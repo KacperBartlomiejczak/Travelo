@@ -165,7 +165,42 @@ describe('PlanResult', () => {
 
   it('shows a text for a day without places', async () => {
     await setup(true, '2026-11-22');
-    expect(screen.getByText('Brak miejsc na ten dzień.')).toBeOnTheScreen();
+    expect(screen.getByText('Dzień wolny — odpocznij albo odkrywaj na własną rękę.')).toBeOnTheScreen();
+    expect(screen.queryByText('Brak miejsc na ten dzień.')).toBeNull();
+  });
+
+  it('shows the free-day text in English', async () => {
+    await i18n.changeLanguage('en');
+    await setup(true, '2026-11-22');
+    expect(screen.getByText('Free day — rest or explore on your own.')).toBeOnTheScreen();
+    expect(screen.queryByText('No places for this day.')).toBeNull();
+  });
+
+  describe('city of a day found in Google Places', () => {
+    const placeDay = (cityPlaceId: string): TripPlan => ({
+      ...plan,
+      days: [{ date: '2026-11-20', cityPlaceId, items: [plan.days[0].items[1]] }],
+    });
+    const withCity: Record<string, PlaceDetails> = {
+      ...places,
+      c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9' },
+    };
+
+    it('uses the name from the place details', async () => {
+      await render(
+        <PlanResult plan={placeDay('c1')} places={withCity} cityName={cityName} travellerCount={3} resolvePeople={resolvePeople} today="2026-01-01" onRegenerate={jest.fn()} canRegenerate />,
+      );
+      expect(screen.getByRole('header', { name: 'Sitges' })).toBeOnTheScreen();
+    });
+
+    it.each([
+      ['pl', 'Miasto niedostępne'],
+      ['en', 'City unavailable'],
+    ])('falls back when the city details are missing (%s)', async (lang, text) => {
+      await i18n.changeLanguage(lang);
+      await setup(true, '2026-01-01', placeDay('missing'));
+      expect(screen.getByRole('header', { name: text })).toBeOnTheScreen();
+    });
   });
 
   it('falls back for a missing place and gives it no maps link', async () => {

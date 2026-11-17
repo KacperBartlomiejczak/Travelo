@@ -75,7 +75,7 @@ export function PlanResult({ plan, places, cityName, travellerCount, resolvePeop
           {t('plan.result.dayHeader', { n: index + 1, weekday, date })}
         </Text>
         <Text accessibilityRole="header" style={[typography.styles.headingLG, { color: theme.text.primary }]}>
-          {cityName(day.cityIata ?? '')}
+          {day.cityPlaceId ? (places[day.cityPlaceId]?.name ?? t('plan.result.cityUnknown')) : cityName(day.cityIata ?? '')}
         </Text>
         <Text style={[typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('plan.result.travellers', { count: travellerCount })}</Text>
       </View>
@@ -88,7 +88,7 @@ export function PlanResult({ plan, places, cityName, travellerCount, resolvePeop
         {canRegenerate ? <TextButton variant="ghost" label={t('plan.result.regenerate')} onPress={onRegenerate} /> : null}
       </View>
       {items.length === 0 ? (
-        <Text style={[typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('plan.result.emptyDay')}</Text>
+        <Text style={[typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('plan.result.freeDay')}</Text>
       ) : (
         <View>
           {items.map((item, i) => {

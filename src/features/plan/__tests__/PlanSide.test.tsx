@@ -184,6 +184,24 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
   });
 
+  it('shows the city name of a cityPlaceId plan from the place details, and asks for the city id', async () => {
+    const cityPlan: TripPlan = { ...plan, days: [{ date: '2026-12-01', cityPlaceId: 'c1', items: plan.days[0].items }] };
+    jest.mocked(fetchAppTripPlan).mockResolvedValue(cityPlan);
+    jest.mocked(fetchAppPlaceDetails).mockResolvedValue({
+      p1: place,
+      c1: { placeId: 'c1', name: 'Sintra', address: null, googleMapsUri: 'https://maps.google.com/?cid=2' },
+    });
+    await open();
+    expect(await screen.findByRole('header', { name: 'Sintra' })).toBeTruthy();
+    expect(jest.mocked(fetchAppPlaceDetails).mock.calls[0][0].sort()).toEqual(['c1', 'p1']);
+  });
+
+  it('still shows the airport city of a cityIata plan', async () => {
+    jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
+    await open();
+    expect(await screen.findByRole('header', { name: /Lizbona|Lisbon/ })).toBeTruthy();
+  });
+
   it('plan details failing shows an error with retry instead of the plan', async () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     jest.mocked(fetchAppPlaceDetails).mockRejectedValueOnce(new TripPlanCallError('failed', 'x'));
