@@ -1,8 +1,11 @@
 // Shared with the Deno Edge Function: no '@/' aliases; the airport list is passed in.
 import type { Airport } from '../schemas/airport.ts';
-import { MAX_PLAN_CITIES, type PlanCity, type PlanScope } from '../schemas/trip-plan.ts';
+import { type PlanCity, type PlanScope } from '../schemas/trip-plan.ts';
 
 export type { PlanCity };
+
+// Temporary: keeps today's 3-city cap until step 4 reworks city selection (MAX_PLAN_CITIES is 6 now).
+const MAX_CITIES_FOR_NOW = 3;
 
 const EARTH_RADIUS_KM = 6371;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -30,6 +33,7 @@ export function planCandidateCities(input: {
   if (!origin) return [];
 
   const toCity = (a: Airport): PlanCity => ({
+    kind: 'airport',
     cityId: a.iata,
     name: a.city,
     distanceKm: Math.round(distanceKm(origin, a)),
@@ -40,7 +44,7 @@ export function planCandidateCities(input: {
 
   const result: Airport[] = [origin];
   const add = (a: Airport | undefined) => {
-    if (a && result.length < MAX_PLAN_CITIES && !result.some((r) => cityKey(r) === cityKey(a))) result.push(a);
+    if (a && result.length < MAX_CITIES_FOR_NOW && !result.some((r) => cityKey(r) === cityKey(a))) result.push(a);
   };
 
   if (input.dayCount > 1) {

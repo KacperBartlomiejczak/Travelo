@@ -7,11 +7,14 @@ import { InterestTagSchema } from './interests.ts';
 // AI trip plan (ai-trip-plan plan, step 1). Imported by the Deno Edge Functions too.
 
 export const PLAN_RADII_KM = [50, 100, 200, 300] as const;
-// Used by the generate Edge Function (step 2) to cap the cities in a plan.
-export const MAX_PLAN_CITIES = 3;
+// Used by the generate Edge Function to cap the cities in a plan.
+export const MAX_PLAN_CITIES = 6;
+// Cap on Google Places calls and on candidates sent to the model per plan.
+export const MAX_PLACES_CALLS_PER_PLAN = 25;
+export const MAX_PLAN_CANDIDATES = 200;
 // Used by the rate limit in step 2 and the remaining-count UI in step 5.
 export const PLANS_PER_DAY = 3;
-// Destination + 2 extra cities = MAX_PLAN_CITIES.
+// Extra IATA cities the organizer may add on top of the destination.
 export const MAX_EXTRA_CITIES = 2;
 
 const isUnique = (items: readonly unknown[]) => new Set(items).size === items.length;
@@ -60,7 +63,8 @@ export type GeneratedPlanItem = z.infer<typeof GeneratedPlanItemSchema>;
 
 export const GeneratedPlanDaySchema = z.object({
   date: IsoDateSchema,
-  cityId: IataCodeSchema,
+  // IATA code or a Google place id (nearby cities).
+  cityId: z.string().min(1).max(300),
   items: z.array(GeneratedPlanItemSchema).max(6),
 });
 export type GeneratedPlanDay = z.infer<typeof GeneratedPlanDaySchema>;
@@ -80,11 +84,12 @@ export const StoredPlanItemSchema = z.object({
 });
 export type StoredPlanItem = z.infer<typeof StoredPlanItemSchema>;
 
-export const StoredPlanDaySchema = z.object({
-  date: IsoDateSchema,
-  cityIata: IataCodeSchema,
-  items: z.array(StoredPlanItemSchema).max(6),
-});
+// A day has either cityIata (rows saved before nearby cities) or cityPlaceId. Plain objects keep stripping unknown keys.
+const storedDayBase = { date: IsoDateSchema, items: z.array(StoredPlanItemSchema).max(6) };
+export const StoredPlanDaySchema = z.union([
+  z.object({ ...storedDayBase, cityIata: IataCodeSchema, cityPlaceId: z.undefined().optional() }),
+  z.object({ ...storedDayBase, cityPlaceId: z.string().min(1).max(300), cityIata: z.undefined().optional() }),
+]);
 export type StoredPlanDay = z.infer<typeof StoredPlanDaySchema>;
 
 export const TripPlanSchema = z.object({
@@ -125,13 +130,22 @@ export const TripPlanErrorSchema = z.object({
 export type TripPlanError = z.infer<typeof TripPlanErrorSchema>;
 
 // Inputs of the plan prompt and the trip as the Edge Function loads it (shared with the Deno function).
-export const PlanCitySchema = z.object({
-  cityId: IataCodeSchema,
-  name: z.string(),
-  distanceKm: z.number(),
-  latitude: z.number(),
-  longitude: z.number(),
-});
+export const PlanCityKindSchema = z.enum(['airport', 'place']);
+export type PlanCityKind = z.infer<typeof PlanCityKindSchema>;
+
+export const PlanCitySchema = z
+  .object({
+    kind: PlanCityKindSchema,
+    cityId: z.string().min(1).max(300),
+    name: z.string(),
+    distanceKm: z.number(),
+    latitude: z.number(),
+    longitude: z.number(),
+  })
+  .refine((c) => c.kind !== 'airport' || IataCodeSchema.safeParse(c.cityId).success, {
+    message: 'airport cityId must be an IATA code',
+    path: ['cityId'],
+  });
 export type PlanCity = z.infer<typeof PlanCitySchema>;
 
 export const PlanPersonSchema = z.object({ personId: PlanPersonIdSchema, interests: z.array(InterestTagSchema) });

@@ -8,8 +8,8 @@ const input: PlanDataInput = {
   arrivalCityId: 'LIS',
   departureCityId: 'OPO',
   cities: [
-    { cityId: 'LIS', name: 'Lisbon', distanceKm: 0, latitude: 38.78, longitude: -9.13 },
-    { cityId: 'OPO', name: 'Porto', distanceKm: 274, latitude: 41.24, longitude: -8.68 },
+    { kind: 'airport' as const, cityId: 'LIS', name: 'Lisbon', distanceKm: 0, latitude: 38.78, longitude: -9.13 },
+    { kind: 'airport' as const, cityId: 'OPO', name: 'Porto', distanceKm: 274, latitude: 41.24, longitude: -8.68 },
   ],
   people: [
     { personId: 'P1', interests: ['museums', 'local_cuisine'] },

@@ -31,7 +31,7 @@ const ids = (input: Parameters<typeof planCandidateCities>[0]) => planCandidateC
 
 describe('planCandidateCities', () => {
   it('city_only returns the destination with coordinates and distance 0', () => {
-    expect(planCandidateCities(base)).toEqual([{ cityId: 'AAA', name: 'Alpha', distanceKm: 0, latitude: 0, longitude: 0 }]);
+    expect(planCandidateCities(base)).toEqual([{ kind: 'airport', cityId: 'AAA', name: 'Alpha', distanceKm: 0, latitude: 0, longitude: 0 }]);
   });
 
   it('includes a city exactly at the radius and excludes radius + 1 km', () => {
