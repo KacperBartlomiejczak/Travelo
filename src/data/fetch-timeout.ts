@@ -5,7 +5,7 @@ export const REQUEST_TIMEOUT_MS = 20_000;
 export const RECOMMEND_PLACES_TIMEOUT_MS = 45_000;
 
 /** `generate-trip-plan` runs Places + Gemini (+ place details) in one request, so it gets the longest wait (ai-trip-plan step 8). */
-export const GENERATE_TRIP_PLAN_TIMEOUT_MS = 60_000;
+export const GENERATE_TRIP_PLAN_TIMEOUT_MS = 120_000;
 
 const RECOMMEND_PLACES_PATH = '/functions/v1/recommend-places';
 const GENERATE_TRIP_PLAN_PATH = '/functions/v1/generate-trip-plan';
