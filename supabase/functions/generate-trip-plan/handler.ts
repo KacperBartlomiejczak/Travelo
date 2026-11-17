@@ -219,7 +219,7 @@ export async function handleGenerateTripPlan(
     const validated = validateGeneratedPlan({
       plan: generated.data,
       placesByCity,
-      allowedCities: cities.map((c) => c.cityId),
+      cities,
       dates,
       refs,
     });
