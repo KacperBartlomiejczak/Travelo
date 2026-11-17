@@ -1,0 +1,285 @@
+# Zadanie: poprawka miast w pobliżu i pustych dni w planie AI (plan-nearby-cities)
+Status: w trakcie (zaakceptowany przez Kacpra 2026-11-17, P1–P12 według rekomendacji: wszystkie (a); P10 — Kacper nagrywa fixture sam)
+
+## Zrozumienie i założenia
+- **Zgłoszenie (Kacper, 2026-11-17).** Plan na 3 tygodnie do Dżakarty, zakres „w pobliżu, 200 km”:
+  1. wiele dni pokazuje „Brak miejsc na ten dzień.”;
+  2. w planie jest tylko Dżakarta, chociaż Bandung i Karawang leżą w promieniu 200 km.
+- **Przyczyny (sprawdzone w kodzie):**
+  - **Przyczyna 1.** `planCandidateCities` (`src/lib/plan-cities.ts:50-55`) w zakresie `nearby` dodaje tylko lotniska z `large: true` w promieniu, bez powtórek miasta i najwyżej `MAX_PLAN_CITIES = 3`.
+    - W `src/data/airports.json` BDO (Bandung) ma `large:false`.
+    - Karawang nie ma lotniska.
+    - CGK i HLP to oba „Jakarta”, więc dedup przez `cityKey` zostawia jedną.
+    - Wynik: zostaje tylko Dżakarta.
+  - **Przyczyna 2.** Jest jedno Nearby Search na miasto (`buildNearbySearchBody`, `maxResultCount: 20`, promień 20 km).
+    - Prompt zabrania powtarzać miejsca, a `validateGeneratedPlan` odrzuca powtórki (`seen`).
+    - Przy 3–5 miejscach na dzień 20 kandydatów wystarcza na ok. 4–6 dni. Reszta dni zostaje pusta: `PlanResult` pokazuje wtedy `plan.result.emptyDay`.
+- **D1 (Kacper, 2026-11-17).** Miasta w pobliżu pochodzą z **Google Places**: prawdziwe miasta w wybranym promieniu, niezależnie od listy lotnisk. Kacper akceptuje, że identyfikator miasta w planie przestaje być tylko kodem IATA (zmiana schematu).
+- **D2 (Kacper, 2026-11-17).** Przy długich podróżach pobieramy **więcej miejsc i więcej miast**:
+  - więcej wyszukiwań, im dłuższa podróż (osobne wyszukiwania np. dla jedzenia / muzeów / natury / życia nocnego);
+  - więcej niż 3 miasta;
+  - dzień, dla którego mimo to nie ma miejsc, pokazuje się jako wyraźny „dzień wolny”, a nie goły komunikat o braku.
+- **„Zrobione” znaczy:**
+  - przy zakresie `nearby` serwer znajduje miasta przez Google Places (bez filtra `large`);
+  - liczba miast i wyszukiwań rośnie z liczbą dni, ale stoi za twardym limitem wywołań Places na plan;
+  - zapisane plany z `cityIata` nadal się wczytują;
+  - dzień bez miejsc pokazuje „dzień wolny” (PL/EN);
+  - Gemini dalej wybiera tylko z kandydatów i tylko z listy miast;
+  - cały suite, `pnpm typecheck` i `pnpm lint` są zielone.
+- **Założenia (do potwierdzenia razem z planem):**
+  - **Bez migracji.** `trip_plans.days` to `jsonb` bez checka na kształt (`20261113120000_trip_plans.sql`), więc nie ma zmiany kolumn, regeneracji typów ani zmiany testu zgodności.
+  - **Zgodność wstecz w Zod.** `StoredPlanDaySchema` przyjmuje albo `cityIata` (miasto z listy lotnisk, jak dziś), albo nowe `cityPlaceId` (miasto znalezione w Google). Stare wiersze są poprawne bez przepisywania.
+  - **Nazw miast z Google nie zapisujemy** (D14, ToS: trwale tylko `placeId`). Nazwa miasta `cityPlaceId` jest pobierana przy oglądaniu przez istniejące `place-details`, tak jak nazwy miejsc.
+  - **Cel podróży, przylot, wylot i ręcznie dodane miasta zostają lotniskowe (IATA).** Google dokłada tylko miasta „w pobliżu”.
+  - **Zakres `city_only` też korzysta z D2** (osobne wyszukiwania kategorii), ale bez szukania miast.
+  - **Tylko przez Edge Function.** Places i Gemini działają wyłącznie w `generate-trip-plan`. Aplikacja nie dostaje nowego endpointu.
+
+## Podejście
+- **Miasta (D1).** Nowy port `citySearch` w `generate-trip-plan/ports.ts`: jedno wywołanie Google Places (New) **Text Search** z filtrem typu „miasto” i prostokątem obejmującym wybrany promień. Serwer odfiltrowuje wynik do koła (haversine).
+  - **Do weryfikacji z aktualną dokumentacją Google w kroku 2; podane z pamięci, to nie fakt:**
+    - endpoint `POST https://places.googleapis.com/v1/places:searchText`;
+    - body: `textQuery` (np. „city”), `includedType: "locality"`, `strictTypeFiltering: true`, `locationRestriction.rectangle` (low/high), `pageSize: 20`, `languageCode`;
+    - field mask: `places.id,places.displayName,places.location,places.types,places.formattedAddress,places.googleMapsUri`.
+  - **Do sprawdzenia w kroku 2:**
+    - czy `locality` jest dozwolone w `includedType` dla Text Search;
+    - czy `locationRestriction` przyjmuje tylko prostokąt;
+    - jaki SKU daje ta maska;
+    - czy jest paginacja (`nextPageToken`).
+  - **Dlaczego Text Search, a nie Nearby Search:** Nearby Search przyjmuje koło o promieniu najwyżej 50 km (z pamięci, do weryfikacji). 200/300 km wymagałoby siatki wielu wywołań.
+  - **Wybór miast** (kolejność według P3):
+    - odstęp ≥ 40 km (2 × `SEARCH_RADIUS_METERS`) od każdego już wybranego miasta. Usuwa to „Jakartę” z Google i miasta, których koła wyszukiwania by się pokrywały;
+    - limit miast zależny od liczby dni (P1).
+  - `distanceKm` w `plan-cities.ts` liczy z `{latitude, longitude}` zamiast z `Airport`, więc obsługuje miasta z Google.
+- **Więcej miejsc (D2).** Typy z `placeTypesFor(interests)` dzielimy na grupy przez istniejące `placeCategory([type])`: `food`, `museum`, `outdoor`, `nightlife`, `other`.
+  - Długa podróż: jedno Nearby Search na (miasto, grupa).
+  - Krótka podróż: jedno wspólne wyszukiwanie na miasto, jak dziś.
+  - `buildNearbySearchBody` dostaje opcjonalne `types`, więc `recommend-places` się nie zmienia.
+  - Twardy limit wywołań i limit kandydatów dla Gemini (P1, P2): przycinanie po równo z każdej listy (miasto, grupa).
+- **Identyfikator miasta.**
+  - `PlanCity` dostaje `kind: 'airport' | 'place'`, a `cityId` to IATA albo Google place id.
+  - `GeneratedPlanDaySchema.cityId` to dowolny niepusty string, sprawdzany względem listy miast jak dziś.
+  - `validateGeneratedPlan` dostaje `cities` zamiast `allowedCities` i zapisuje `cityIata` albo `cityPlaceId`.
+  - Odpowiedź `places` zawiera też szczegóły miast z Google (nazwa, adres, link), więc cache aplikacji ma nazwę od razu.
+- **Aplikacja.**
+  - `planPlaceIds` dokłada `cityPlaceId`.
+  - `PlanResult` bierze nazwę miasta z lotniska (`cityIata`) albo z `places` (`cityPlaceId`).
+  - Pusty dzień pokazuje „dzień wolny”.
+- **Odrzucone:**
+  - Siatka Nearby Search z typem `locality` dla dużego promienia: wiele wywołań na samo znalezienie miast.
+  - Własna lista miast (np. GeoNames w repo): sprzeczne z D1 i to nowy duży plik danych.
+  - Migracja przepisująca `cityIata` w starych planach: niepotrzebna, bo `cityIata` zostaje poprawnym wariantem.
+  - Krótkie id miast `C1…Cn` w prompcie: dodatkowe mapowanie bez potrzeby, skoro `placeId` miejsc już i tak idą do Gemini.
+
+## Struktury danych (Zod)
+W `src/schemas/trip-plan.ts`:
+```ts
+// D2 limits (numbers = P1/P2 recommendation, final after Kacper's answer)
+export const MAX_PLAN_CITIES = 6;                 // was 3; per-trip cap is maxPlanCities(dayCount) in src/lib/plan-cities.ts
+export const MAX_PLACES_CALLS_PER_PLAN = 25;      // 1 city search + ≤ 24 Nearby Searches
+export const MAX_PLAN_CANDIDATES = 200;           // hard cap sent to Gemini; per trip min(200, dayCount * 8)
+export const MAX_EXTRA_CITIES = 2;                // unchanged (P5); comment "Destination + 2 = MAX_PLAN_CITIES" removed
+
+export const PlanCityKindSchema = z.enum(['airport', 'place']);
+
+export const PlanCitySchema = z.object({
+  cityId: z.string().min(1).max(300),  // IATA (kind 'airport') or Google place id (kind 'place')
+  kind: PlanCityKindSchema,
+  name: z.string(),
+  distanceKm: z.number(),
+  latitude: z.number(),
+  longitude: z.number(),
+}).refine((c) => c.kind !== 'airport' || IATA_CODE_PATTERN.test(c.cityId), 'airport city needs an IATA code');
+
+export const GeneratedPlanDaySchema = z.object({
+  date: IsoDateSchema,
+  cityId: z.string().min(1).max(300),  // checked against the cities list in validateGeneratedPlan
+  items: z.array(GeneratedPlanItemSchema).max(6),
+});
+
+// Backward compatible: rows saved before this fix have cityIata only.
+const StoredPlanDayBase = z.object({ date: IsoDateSchema, items: z.array(StoredPlanItemSchema).max(6) });
+export const StoredPlanDaySchema = z.union([
+  StoredPlanDayBase.extend({ cityIata: IataCodeSchema }).strict(),
+  StoredPlanDayBase.extend({ cityPlaceId: z.string().min(1).max(300) }).strict(),
+]);
+```
+- `.strict()` wyklucza dzień z oboma polami. Do potwierdzenia w kroku 1, że `.strict()` nie psuje odczytu dodatkowych kluczy; dziś nadmiarowe klucze są wycinane. Alternatywa: `refine`, które odrzuca dzień z oboma polami.
+- `z.toJSONSchema(GeneratedPlanSchema)` (schemat odpowiedzi Gemini) się zmienia: `cityId` przestaje mieć wzorzec IATA.
+
+W `src/schemas/place.ts` (krok 2, kształt po weryfikacji z dokumentacją):
+```ts
+// Raw Text Search (New) city result; unknown keys stripped. Google returns {} when nothing matches.
+export const GoogleCitySchema = z.object({
+  id: z.string().min(1),
+  displayName: LocalizedTextSchema,
+  location: LocationSchema,
+  types: z.array(z.string()).default([]),
+  formattedAddress: z.string().optional(),
+  googleMapsUri: z.url(),
+});
+export const GoogleCitySearchResponseSchema = z.object({ places: z.array(GoogleCitySchema).default([]) });
+```
+- Bez zmian: `TripPlanSchema` (zmienia się tylko typ elementu `days`), `GenerateTripPlanRequestSchema`, `PlaceDetailsSchema`, kształt odpowiedzi `GenerateTripPlanResponseSchema`.
+- Bez migracji i bez `pnpm db:types`: kolumna `days jsonb` się nie zmienia.
+
+## Testy
+- **`src/schemas/__tests__/trip-plan.test.ts` (krok 1):**
+  - stary dzień `{date, cityIata:'CGK', items}` przechodzi (regresja starych planów);
+  - nowy `{date, cityPlaceId:'ChIJ…', items}` przechodzi;
+  - oba pola naraz, żadne pole, `cityIata:'cgk'`, puste `cityPlaceId` → błąd;
+  - `TripPlanSchema` z mieszanymi dniami przechodzi;
+  - `GeneratedPlanDaySchema`: `cityId` jako IATA i jako place id przechodzi, pusty → błąd;
+  - `PlanCitySchema`: `kind:'airport'` z `cityId:'ChIJ…'` → błąd, `kind:'place'` → ok;
+  - stałe: `MAX_PLAN_CITIES`, `MAX_PLACES_CALLS_PER_PLAN`, `MAX_PLAN_CANDIDATES`.
+- **`src/lib/__tests__/place-types.test.ts` (kroki 2–3):**
+  - `buildCitySearchBody({latitude, longitude, radiusKm, locale})`: prostokąt obejmuje koło, także przy dużej szerokości geograficznej (delta długości rośnie z `1/cos(lat)`); szerokość przycięta do ±90; typ `locality`; `languageCode`;
+  - `parseCitySearch`: poprawny nagrany fixture Dżakarty → lista; `{}` → `[]`; zły rekord → wyjątek; duplikat id → jeden;
+  - `planSearchGroups(interests, dayCount)`: ≤ 3 dni → jedna grupa ze wszystkimi typami; dłużej → grupy wg `placeCategory`, bez pustych, w stałej kolejności `food, museum, outdoor, nightlife, other`; zainteresowania bez typów → `[]`;
+  - `buildNearbySearchBody` z `types` używa ich, a bez `types` daje wynik jak dziś (regresja `recommend-places`).
+- **`src/lib/__tests__/plan-cities.test.ts` (krok 4):**
+  - przypadek z raportu: cel CGK, z Google przychodzą „Jakarta” (≈ 20 km od CGK), Karawang (≈ 60 km), Bandung (≈ 120 km), Bekasi (≈ 40 km), Cirebon (> 200 km). Promień 200 km, 21 dni. Wynik zawiera Bandung i Karawang, nie zawiera Jakarty-duplikatu ani Cirebon;
+  - odstęp ≥ 40 km między wybranymi miastami;
+  - miasto dokładnie na promieniu jest w środku, promień + 1 km na zewnątrz;
+  - limit `maxPlanCities(dayCount)` (7 → 3, 14 → 4, 21 → 6, 1 dzień → tylko cel);
+  - przylot / wylot / ręczne miasta mają pierwszeństwo przed miastami z Google i liczą się do limitu;
+  - `city_only` ignoruje miasta z Google;
+  - małe lotniska nie są już filtrem; stare testy „large” przepisane na nowe źródło (log w planie);
+  - nieznany cel → `[]`;
+  - `kind` i `cityId` poprawne dla obu rodzajów.
+- **`src/lib/__tests__/plan-validate.test.ts` (krok 5):**
+  - dzień w mieście lotniskowym → `cityIata`; w mieście z Google → `cityPlaceId`;
+  - nieznane `cityId` → `unknown_city`;
+  - pozostałe dotychczasowe asercje bez zmian (powtórki, obce `placeId`, `dates_mismatch`, `empty_plan`);
+  - dzień z pustymi `items` zostaje (to jest „dzień wolny”).
+- **`supabase/functions/generate-trip-plan/__tests__/handler.test.ts` (krok 6, fałszywe porty, nagrane JSON-y Google i Gemini, bez sieci):**
+  - `nearby`, 21 dni → `citySearch` wywołane raz, potem Nearby Search na (miasto, grupa);
+  - suma wywołań Places ≤ `MAX_PLACES_CALLS_PER_PLAN` także przy 6 miastach × 5 grupach; przy przycięciu cel dostaje wszystkie grupy;
+  - `city_only` → brak `citySearch`, grupy tylko dla celu;
+  - ≤ 3 dni → jedno wyszukiwanie na miasto (koszt jak dziś);
+  - kandydaci w DATA ≤ `min(200, dni × 8)`, przycięci po równo z każdej listy;
+  - błąd `citySearch` → zachowanie według P8;
+  - `citySearch` zwraca 0 miast → plan z samych miast lotniskowych (bez błędu);
+  - zapisany plan ma `cityPlaceId` dla miast z Google i `cityIata` dla celu;
+  - `places` w odpowiedzi zawiera też szczegóły miast z Google;
+  - nazwy miast z Google trafiają tylko do DATA, nigdy do `systemInstruction`;
+  - logi bez nazw, id i promptów;
+  - dotychczasowe testy (405/401/400/403/429/422/502, zwrot limitu) dalej zielone.
+- **`supabase/functions/generate-trip-plan/__tests__/ports.test.ts` (krok 6):** `citySearch` woła `places:searchText` z kluczem w nagłówku i maską miast; timeout; `!res.ok` → wyjątek; nowe wartości limitów czasu według P6.
+- **`src/data/__tests__/fetch-timeout.test.ts` (krok 7, tylko gdy P6 zmienia czas klienta):** `generate-trip-plan` dostaje nowy czas, inne funkcje bez zmian.
+- **`src/hooks/__tests__/usePlaceDetails.test.ts` (nowy, krok 8):** `planPlaceIds` zawiera `cityPlaceId` dni (bez duplikatów), a stary plan z samym `cityIata` daje to samo co dziś.
+- **`src/features/plan/__tests__/PlanResult.test.tsx` (krok 8):** nagłówek miasta z `cityIata` (lotnisko) i z `cityPlaceId` (z `places`); brak szczegółów miasta → tekst zastępczy według P9; pusty dzień → tekst „dzień wolny” PL/EN zamiast `emptyDay`; dzień z miejscami bez zmian.
+- **`src/features/plan/__tests__/TripPlanSide.test.tsx` (krok 8):** plan z `cityPlaceId` pokazuje nazwę miasta z `place-details`; stary plan z `cityIata` dalej działa.
+- **`src/features/plan/__tests__/PlanWizard.test.tsx` (krok 9, tylko jeśli P4/P5 zmieniają kreator).**
+
+## Pliki
+- `src/schemas/trip-plan.ts`, `src/schemas/place.ts` (+ testy).
+- `src/lib/place-types.ts` (+ `place-types.test.ts`): `buildCitySearchBody`, `parseCitySearch`, `CITY_FIELD_MASK`, `planSearchGroups`, opcjonalne `types` w `buildNearbySearchBody`.
+- `src/lib/plan-cities.ts` (+ `plan-cities.test.ts`): `maxPlanCities`, wejście `nearbyCities`, `distanceKm` po współrzędnych.
+- `src/lib/plan-validate.ts` (+ `plan-validate.test.ts`).
+- `src/lib/plan-prompt.ts`: tylko typ `PlanCity`. Tekst promptu bez zmian, chyba że P7 zdecyduje inaczej.
+- `supabase/functions/generate-trip-plan/{handler.ts,ports.ts}` (+ testy), `index.ts` tylko jeśli dochodzi konfiguracja.
+- `src/data/fetch-timeout.ts` (+ test). Warunkowo, P6.
+- `src/hooks/usePlaceDetails.ts` (+ nowy test).
+- `src/features/plan/PlanResult.tsx`, `src/features/plan/TripPlanSide.tsx` (+ testy); warunkowo `PlanWizard.tsx`.
+- `src/i18n/locales/{pl,en}.json`: `plan.result.freeDay` (+ ewentualnie `plan.result.cityUnknown`).
+- Fixture: nagrana odpowiedź Text Search dla Dżakarty / 200 km (P10), np. `src/lib/__tests__/fixtures/city-search-jakarta.json`.
+- Docs (orchestrator, krok 10): `docs/architecture/backend.md` (opis `generate-trip-plan`, `trip_plans.days`; tekst „not deployed yet” wygląda na nieaktualny), `docs/architecture/shared.md`, `docs/architecture/flows/features/ai-trip-plan.md`, `docs/architecture/frontend.md`, `docs/architecture/decisions.md` (D1, D2, odpowiedzi P*), `docs/architecture/known-limitations.md`.
+- `prompts/plan-day-change/plan.md`: korekta po tej poprawce (sekcja niżej).
+
+## Skille
+- `api-and-interface-design` — kroki 1 i 6 — tożsamość miasta w planie (lotnisko vs miejsce Google), zgodność wstecz, kontrakt portu `citySearch`.
+- `source-driven-development` — krok 2 — weryfikacja Text Search (New), typu `locality`, prostokąta, maski i SKU z aktualną dokumentacją Google; cytaty w dzienniku.
+- `test-driven-development` — kroki 1–9 — red → green.
+- `security-and-hardening` — krok 6 — nazwy miast z Google jako niezaufane dane (tylko w DATA), twardy limit kosztów, brak danych w logach.
+- `frontend-ui-engineering` — krok 8 (i 9) — stan „dzień wolny”, a11y, tokeny, i18n.
+- Uwaga: planner wskazał też skille `domain-modeling` i `supabase`, których nie ma na liście skilli projektu — nie są używane; dodanie ich wymaga zgody Kacpra.
+
+## Kroki
+Gałąź: `fix/plan-nearby-cities` (bazę wybiera Kacper w P11). Każdy krok przechodzi przez verifier.
+- [ ] 1. [backend] Zod: `PlanCitySchema` (+`kind`), `GeneratedPlanDaySchema.cityId`, `StoredPlanDaySchema` jako unia `cityIata | cityPlaceId`, stałe D2 — skill: api-and-interface-design, test-driven-development — najpierw testy: `trip-plan.test.ts` (stary wiersz z `cityIata` przechodzi; nowe i złe przypadki) — weryfikacja: verifier + typecheck. Uwaga: zmiana typów zepsuje kompilację `plan-cities` / `plan-validate` / handlera. Jeśli tak, w tym kroku tylko minimalne dostosowanie typów (`kind:'airport'` w `toCity`, `cityIata` w validate) bez zmiany zachowania, żeby cały suite był zielony.
+- [ ] 2. [backend] Wyszukiwanie miast: **najpierw weryfikacja API z aktualną dokumentacją Google** (endpoint, `includedType: locality`, `strictTypeFiltering`, `locationRestriction.rectangle`, `pageSize`/paginacja, field mask, SKU i cena). Jeśli coś się nie zgadza z tym planem → stop i korekta planu. Potem `GoogleCitySearchResponseSchema`, `buildCitySearchBody`, `parseCitySearch`, `CITY_FIELD_MASK` — skill: source-driven-development, test-driven-development — najpierw testy: `place-types.test.ts` (prostokąt, parsowanie nagranego fixture'u) — weryfikacja: verifier. *(po 1; równolegle z 5)*
+- [ ] 3. [backend] `planSearchGroups(interests, dayCount)` (grupy przez `placeCategory`) i opcjonalne `types` w `buildNearbySearchBody` — skill: test-driven-development — najpierw testy: `place-types.test.ts` (grupy, regresja `recommend-places`) — weryfikacja: verifier. *(po 2 — ten sam plik co krok 2, więc nie naraz)*
+- [ ] 4. [backend] `planCandidateCities`: miasta z Google zamiast `large` lotnisk, `maxPlanCities(dayCount)`, odstęp ≥ 40 km, `distanceKm` po współrzędnych — skill: test-driven-development — najpierw testy: `plan-cities.test.ts` (przypadek Dżakarty, limity, kolejność) — weryfikacja: verifier. *(po 1 i 2)*
+- [ ] 5. [backend] `validateGeneratedPlan` z `cities` → `cityIata` / `cityPlaceId` — skill: test-driven-development — najpierw testy: `plan-validate.test.ts` — weryfikacja: verifier. *(po 1)*
+- [ ] 6. [backend] Handler i porty `generate-trip-plan`: port `citySearch`; wyszukiwania (miasto × grupa) z twardym limitem; limit kandydatów dla Gemini; szczegóły miast w `places`; limity czasu według P6 — skill: security-and-hardening, test-driven-development — najpierw testy: `handler.test.ts`, `ports.test.ts` — weryfikacja: verifier. Wdrożenie funkcji na Supabase tylko za zgodą Kacpra. *(po 2–5)*
+- [ ] 7. [backend] `fetch-timeout.ts`: nowy czas oczekiwania klienta na `generate-trip-plan` (tylko jeśli P6 to zmienia) — skill: test-driven-development — najpierw testy: `fetch-timeout.test.ts` — weryfikacja: verifier. *(po 1; równolegle z 6)*
+- [ ] 8. [frontend] `planPlaceIds` z `cityPlaceId`; nazwa miasta w `PlanResult` (lotnisko albo `places`) przez `TripPlanSide`; „dzień wolny” zamiast `emptyDay`; klucze i18n PL/EN — skill: frontend-ui-engineering, test-driven-development — najpierw testy: `usePlaceDetails.test.ts`, `PlanResult.test.tsx`, `TripPlanSide.test.tsx` — weryfikacja: verifier. *(po 1; równolegle z 2–7)*
+- [ ] 9. [frontend] Kreator, **tylko jeśli** P4/P5 wymagają zmian — skill: frontend-ui-engineering, test-driven-development — najpierw testy: `PlanWizard.test.tsx` — weryfikacja: verifier. Bez zmian, jeśli P4 = a i P5 = a.
+- [ ] 10. [docs] Pliki z listy „Pliki”: stan faktyczny; D1, D2 i odpowiedzi P* w `decisions.md`; w `known-limitations.md`: odległości liczone od lotniska celu, nie od centrum; nazwy miast z Google tylko online; limit wywołań może zostawić dni wolne; korekta `prompts/plan-day-change/plan.md`. Weryfikacja: grep nieaktualnych opisów (`large`, `≤ 3`, `MAX_PLAN_CITIES = 3`, „one Nearby Search per city”), linki, verifier razem z kodem.
+- [ ] 11. Weryfikacja końcowa gałęzi (verifier Sonnet + CodeRabbit). Potem wdrożenie `generate-trip-plan` za zgodą Kacpra, `cve-auditor` (pełny audyt) i tester na emulatorze:
+  - Dżakarta, 21 dni, `nearby` 200 km: są Bandung i Karawang, dni bez miejsc pokazują „dzień wolny”, czas generowania < limitu;
+  - `city_only`, 21 dni;
+  - stary zapisany plan (z `cityIata`) się otwiera;
+  - widok znajomego;
+  - PL/EN, jasny/ciemny, font 1.3.
+
+## Co musi się zmienić w `prompts/plan-day-change/plan.md` (wykonywany po tej poprawce)
+- **Założenie „Miasto dnia = `day.cityIata`”** jest nieaktualne. Dzień ma `cityIata` albo `cityPlaceId`.
+  - Dla `cityIata`: jak w planie (`planCandidateCities({kind:'city_only'})`).
+  - Dla `cityPlaceId`: `planCandidateCities` nie zna miasta, bo działa po IATA. Potrzebne są współrzędne z Google: port Place Details z polem `location` (rozszerzenie maski w `place-details`/nowy port). Współrzędnych z Google nie zapisujemy trwale (ToS; dokładny czas, przez jaki wolno je trzymać, do weryfikacji). Dochodzi test w handlerze `replan-trip-day` dla obu wariantów.
+- **Kandydaci (P9):** zamiast jednego Nearby Search na miasto trzeba użyć `planSearchGroups` z tej poprawki. To łagodzi R1 (częste `no_places`) i tanio daje P9 (c): przy „złej pogodzie” tylko grupy `museum`, `food`, `other`.
+- **Sygnatura `validateGeneratedPlan` się zmienia** (`cities` zamiast `allowedCities`). Kroki 2b i 3 muszą to uwzględnić.
+- **Krok 2 (D4)** rusza `trip-plan.ts` i `plan-prompt.ts`, zmienione tutaj, więc trzeba zrobić rebase. Dłuższe `reason` (350 znaków) zwiększa wyjście Gemini przy 21 dniach. Limit czasu z P6 trzeba sprawdzić razem z D4.
+- Fixtures z `cityIata` w testach `plan-day-change` zostają poprawne. Trzeba dodać przypadki z `cityPlaceId`.
+
+## Dziennik postępu
+
+## Ryzyka i otwarte pytania
+- **P1. Ile miast i ile wyszukiwań w zależności od liczby dni?**
+  - (a) **Rekomendacja:**
+    - miasta razem z celem: `min(6, max(3, ceil(dni / 4)))`, czyli 7 dni → 3, 14 → 4, 21 → 6;
+    - wyszukiwania na miasto: ≤ 3 dni → 1 wspólne (jak dziś), dłużej → 1 na grupę z zainteresowań (≤ 5: jedzenie, muzea, natura, życie nocne, inne);
+    - twardy limit `MAX_PLACES_CALLS_PER_PLAN = 25` (1 wyszukiwanie miast + ≤ 24 Nearby Search);
+    - po przekroczeniu cel dostaje wszystkie grupy, a dalsze miasta grupy w kolejności jedzenie → muzea → natura → życie nocne → inne;
+    - Dżakarta, 21 dni, 4 grupy: 1 + 6×4 = 25 wywołań.
+  - (b) Taniej: maks. 4 miasta i limit 15 wywołań.
+  - (c) Hojniej: maks. 8 miast i limit 40 wywołań.
+  - Koszt: obecna maska (`rating`, `userRatingCount`, `photos`) robi z każdego Nearby Search SKU **Enterprise** (D7 z 2026-11-07). Cenę na 1000 wywołań trzeba sprawdzić w cenniku Google w kroku 2. Przy 25 wywołaniach i 3 planach dziennie na użytkownika to realny koszt.
+- **P2. Tańsza maska dla planu?** Plan nie używa zdjęć ani ocen.
+  - (a) **Rekomendacja:** osobna `PLAN_NEARBY_FIELD_MASK` bez `photos`/`rating`/`userRatingCount`. Prawdopodobnie SKU Pro zamiast Enterprise (do weryfikacji w kroku 2). Dochodzi parametr maski w porcie `nearbySearch`.
+  - (b) Zostawić wspólną maskę.
+  - Limit kandydatów dla Gemini: rekomendacja `min(200, dni × 8)`, przycinane po równo z każdej listy (miasto, grupa).
+- **P3. Które miasta z Google wybrać, gdy jest ich więcej niż limit?** Najbliższe mogą wypełnić limit przedmieściami (Bekasi, Depok, Tangerang) zamiast Bandungu.
+  - (a) **Rekomendacja:** kolejność Google (trafność) z odstępem ≥ 40 km. Do sprawdzenia na nagranym wyniku dla Dżakarty w kroku 2. Jeśli Bandung nie wejdzie — powrót z pytaniem.
+  - (b) Najbliższe najpierw, z odstępem ≥ 40 km.
+  - (c) Rozłożone po odległości (np. co najmniej jedno miasto w drugiej połowie promienia).
+- **P4. Czy organizator widzi i wybiera znalezione miasta w kreatorze przed generowaniem?**
+  - (a) **Rekomendacja:** nie. Serwer wybiera sam, a miasta widać w planie (minimalny zakres, bez nowego endpointu i bez dodatkowego wywołania Places).
+  - (b) Nowy krok kreatora z listą miast do odznaczenia: osobny endpoint/Edge Function, więcej kosztu i UI.
+  - (c) Jak (a) + podpowiedź pod promieniem „Miasta w pobliżu znajdziemy sami”.
+- **P5. Co z ręcznym wyborem „własnych miast” (lotniska, ≤ 2)?**
+  - (a) **Rekomendacja:** zostaje bez zmian. Wybrane miasta mają pierwszeństwo i liczą się do limitu miast.
+  - (b) Usunąć krok przy `nearby` (zostaje przy `city_only`).
+  - (c) Zamienić na wyszukiwarkę miast Google (nowy endpoint autouzupełniania, koszt).
+- **P6. Limity czasu.** Dziś: aplikacja 60 s, Places 10 s, Gemini 40 s. Po zmianie Places to dwa etapy po kolei (miasta, potem równoległe wyszukiwania): do 20 s. Przy 21+ dniach Gemini musi zwrócić ok. 105 pozycji; po D4 z `plan-day-change` (opisy 350 znaków) to ok. 10k+ tokenów wyjścia, co może nie zmieścić się w 40 s.
+  - (a) **Rekomendacja:** Places 2 × 10 s, Gemini 40 → 80 s, aplikacja 60 → 120 s. Pod warunkiem, że limit czasu Edge Function na Supabase na to pozwala (z pamięci 150 s na darmowym planie, do weryfikacji w kroku 6). Komunikaty `PlanGenerating` bez zmian.
+  - (b) Zostawić 60 s i ograniczyć wyjście (krótsze `reason` przy > 14 dniach, mniej kandydatów).
+  - (c) Dzielić Gemini na równoległe kawałki (np. po tygodniu): najpewniejsze czasowo, ale dużo więcej kodu. Odłożone do osobnego planu, jeśli (a) nie wystarczy w pomiarze.
+  - Do ustalenia też limit tokenów wyjścia Gemini (`maxOutputTokens`, domyślny do sprawdzenia w dokumentacji).
+- **P7. „Dzień wolny”: tekst PL/EN i zachowanie AI.**
+  - (a) **Rekomendacja:** jeden tekst w miejscu listy: „Dzień wolny — odpocznij albo odkrywaj na własną rękę.” / „Free day — rest or explore on your own.”. Prompt bez zmian (już pozwala zostawić dzień pusty).
+  - (b) Nagłówek „Dzień wolny” / „Free day” + podpis „Nie znaleźliśmy więcej miejsc na ten dzień.” / „We couldn't find more places for this day.”.
+  - (c) Jak (a) + zasada w prompcie, że przy braku kandydatów AI ma celowo zostawiać całe dni wolne zamiast rozsmarowywać po 1 miejscu.
+  - Ikona/ilustracja: rekomendacja bez (design-context nie ma tego wzoru).
+- **P8. Błąd wyszukiwania miast (Google nie odpowiada).**
+  - (a) **Rekomendacja:** plan powstaje z samych miast lotniskowych (jak dziś przy `city_only` + przylot/wylot), bez błędu.
+  - (b) Błąd `upstream_failed` ze zwrotem limitu (jak przy błędzie Nearby Search).
+- **P9. Nazwa miasta, gdy `place-details` nie zwróci miasta z Google** (pojedynczy błąd).
+  - (a) **Rekomendacja:** nagłówek „Miasto niedostępne” / „City unavailable” (jak „Miejsce niedostępne”).
+  - (b) Ukryć nagłówek miasta.
+- **P10. Nagranie fixture'u Text Search dla Dżakarty** (testy działają bez sieci; potrzebna prawdziwa odpowiedź raz, z kluczem Places).
+  - (a) **Rekomendacja:** Kacper nagrywa sam (curl z kluczem) i podaje plik.
+  - (b) Fixture ręcznie napisany według dokumentacji. Przy nim P3 (a) zostaje niesprawdzone na prawdziwych danych.
+- **P11. Baza gałęzi `fix/plan-nearby-cities`.**
+  - (a) **Rekomendacja:** od `feature/plan-timeline` (obecny `PlanResult`). Potem `feature/plan-day-change` rebase na tę gałąź. Mały konflikt w `trip-plan.ts` z jej krokiem 1.
+  - (b) Od `feature/plan-day-change` (z jej krokiem 1 w historii).
+  - (c) Od `main`, jeśli `plan-timeline` jest już zmergowany.
+- **P12. Stare plany:**
+  - (a) **Rekomendacja:** zostawić. `cityIata` to dalej poprawny wariant, bez migracji. Puste dni starych planów od razu pokażą „dzień wolny”.
+  - (b) Pokazać w starych planach zachętę „Ułóż ponownie, aby dostać więcej miast”.
+- **R1.** Miasta z Google nie mają populacji ani „ważności”. Jakość wyboru zależy od rankingu Text Search (P3). Wynik trzeba obejrzeć na nagranym fixture'ze.
+- **R2.** Odległości są liczone od współrzędnych lotniska celu (CGK leży ok. 20 km od centrum Dżakarty). Miasta przy granicy promienia mogą wypaść lub wejść niezgodnie z intuicją. Zapis w `known-limitations.md`.
+- **R3.** Prostokąt dla 300 km na dużych szerokościach geograficznych jest szeroki. Filtr haversine to naprawia, ale przy limicie 20 wyników (lub 60 z paginacją, do weryfikacji) część miast w kole może się nie zmieścić.
+- **R4.** Nawet przy limicie 25 wywołań mała miejscowość może dać mało miejsc, więc „dni wolne” mogą zostać. D2 to akceptuje.
+- **R5.** `docs/architecture/backend.md` mówi, że `generate-trip-plan` i `place-details` są „not deployed yet”, a Kacper testował plan na telefonie. Doc jest prawdopodobnie nieaktualny; do poprawy w kroku 10 po sprawdzeniu.
+- **R6.** Szczegóły API Google w tym planie (endpoint, `includedType: locality`, prostokąt, maska, SKU, limit 50 km w Nearby Search, ceny, przechowywanie współrzędnych, limit czasu Edge Function) są **z pamięci**. Weryfikacja w krokach 2 i 6 przed kodem.
