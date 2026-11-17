@@ -7,6 +7,7 @@ import {
   NEARBY_FIELD_MASK,
   parseNearbySearch,
   placeTypesFor,
+  planSearchGroups,
   SEARCH_RADIUS_METERS,
 } from '@/lib/place-types';
 
@@ -51,6 +52,55 @@ describe('buildNearbySearchBody', () => {
       languageCode: 'pl',
       locationRestriction: { circle: { center: { latitude: 38.7, longitude: -9.1 }, radius: 20000 } },
     });
+  });
+});
+
+describe('buildNearbySearchBody with explicit types', () => {
+  const base = { latitude: 38.7, longitude: -9.1, interests: ['beaches' as const], locale: 'pl' as const };
+
+  it('uses exactly the given types', () => {
+    expect(buildNearbySearchBody({ ...base, types: ['bar', 'pub'] }).includedTypes).toEqual(['bar', 'pub']);
+  });
+
+  it('is unchanged when types are omitted', () => {
+    expect(buildNearbySearchBody(base)).toEqual({
+      includedTypes: ['beach'],
+      maxResultCount: 20,
+      languageCode: 'pl',
+      locationRestriction: { circle: { center: { latitude: 38.7, longitude: -9.1 }, radius: 20000 } },
+    });
+    expect(JSON.stringify(buildNearbySearchBody(base))).toBe(
+      '{"includedTypes":["beach"],"maxResultCount":20,"languageCode":"pl","locationRestriction":{"circle":{"center":{"latitude":38.7,"longitude":-9.1},"radius":20000}}}',
+    );
+  });
+});
+
+describe('planSearchGroups', () => {
+  const interests = ['nightlife', 'museums', 'local_cuisine', 'beaches', 'shopping'] as const;
+
+  it('returns one group with all types for 3 days or fewer', () => {
+    for (const days of [1, 3]) {
+      const groups = planSearchGroups([...interests], days);
+      expect(groups).toHaveLength(1);
+      expect(groups[0].types).toEqual(placeTypesFor([...interests]));
+    }
+  });
+
+  it('splits by category in fixed order for more than 3 days, omitting empty groups', () => {
+    const groups = planSearchGroups([...interests], 4);
+    expect(groups).toEqual([
+      { category: 'food', types: ['restaurant'] },
+      { category: 'museum', types: ['museum', 'art_museum', 'history_museum'] },
+      { category: 'outdoor', types: ['beach'] },
+      { category: 'nightlife', types: ['bar', 'night_club', 'pub'] },
+      { category: 'other', types: ['shopping_mall', 'market'] },
+    ]);
+    expect(planSearchGroups(['beaches'], 5)).toEqual([{ category: 'outdoor', types: ['beach'] }]);
+  });
+
+  it('returns [] when no interests give types', () => {
+    expect(planSearchGroups([], 2)).toEqual([]);
+    expect(planSearchGroups([], 6)).toEqual([]);
   });
 });
 

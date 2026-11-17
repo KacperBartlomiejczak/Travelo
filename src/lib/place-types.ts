@@ -1,6 +1,8 @@
 // Shared with the Deno Edge Function: import only zod and schema files with explicit .ts extensions.
 import type { InterestTag } from '../schemas/interests.ts';
 import { GoogleNearbySearchResponseSchema, MAX_PLACE_PHOTOS, type Place } from '../schemas/place.ts';
+import type { PlaceCategory } from '../schemas/trip-plan.ts';
+import { placeCategory } from './plan-categories.ts';
 
 // Google Places (New) Table A types, verified 2026-11-06.
 export const INTEREST_PLACE_TYPES: Record<InterestTag, readonly string[]> = {
@@ -35,13 +37,31 @@ export const NEARBY_FIELD_MASK =
 export const placeTypesFor = (interests: InterestTag[]): string[] =>
   [...new Set(interests.flatMap((tag) => INTEREST_PLACE_TYPES[tag]))].slice(0, 50);
 
+const GROUP_ORDER: PlaceCategory[] = ['food', 'museum', 'outdoor', 'nightlife', 'other'];
+
+// Up to 3 days: one search with all types (labelled 'other', the label is not meaningful there).
+// Longer trips: one search per category so each category gets its own 20 results.
+export const planSearchGroups = (
+  interests: InterestTag[],
+  dayCount: number,
+): { category: PlaceCategory; types: string[] }[] => {
+  const types = placeTypesFor(interests);
+  if (types.length === 0) return [];
+  if (dayCount <= 3) return [{ category: 'other', types }];
+  return GROUP_ORDER.map((category) => ({
+    category,
+    types: types.filter((type) => placeCategory([type]) === category),
+  })).filter((group) => group.types.length > 0);
+};
+
 export const buildNearbySearchBody = (input: {
   latitude: number;
   longitude: number;
   interests: InterestTag[];
   locale: 'pl' | 'en';
+  types?: string[];
 }) => ({
-  includedTypes: placeTypesFor(input.interests),
+  includedTypes: input.types ?? placeTypesFor(input.interests),
   maxResultCount: 20,
   languageCode: input.locale,
   locationRestriction: {
