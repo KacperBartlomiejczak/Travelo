@@ -1,5 +1,5 @@
 # Zadanie: poprawka miast w pobliżu i pustych dni w planie AI (plan-nearby-cities)
-Status: w trakcie (zaakceptowany przez Kacpra 2026-11-17, P1–P12 według rekomendacji: wszystkie (a); P10 — Kacper nagrywa fixture sam)
+Status: w trakcie (zaakceptowany przez Kacpra 2026-11-17, P1–P12 według rekomendacji: wszystkie (a); P10 zmienione 2026-11-18 na (b) — fixture napisany ręcznie)
 
 ## Zrozumienie i założenia
 - **Zgłoszenie (Kacper, 2026-11-17).** Plan na 3 tygodnie do Dżakarty, zakres „w pobliżu, 200 km”:
@@ -182,7 +182,7 @@ export const GoogleCitySearchResponseSchema = z.object({ places: z.array(GoogleC
 - `src/hooks/usePlaceDetails.ts` (+ nowy test).
 - `src/features/plan/PlanResult.tsx`, `src/features/plan/TripPlanSide.tsx` (+ testy); warunkowo `PlanWizard.tsx`.
 - `src/i18n/locales/{pl,en}.json`: `plan.result.freeDay` (+ ewentualnie `plan.result.cityUnknown`).
-- Fixture: nagrana odpowiedź Text Search dla Dżakarty / 200 km (P10), np. `src/lib/__tests__/fixtures/city-search-jakarta.json`.
+- Fixture: ręcznie napisana odpowiedź Text Search dla Dżakarty / 200 km (P10 (b)): `src/lib/__tests__/fixtures/city-search-jakarta.json`.
 - Docs (orchestrator, krok 10): `docs/architecture/backend.md` (opis `generate-trip-plan`, `trip_plans.days`; tekst „not deployed yet” wygląda na nieaktualny), `docs/architecture/shared.md`, `docs/architecture/flows/features/ai-trip-plan.md`, `docs/architecture/frontend.md`, `docs/architecture/decisions.md` (D1, D2, odpowiedzi P*), `docs/architecture/known-limitations.md`.
 - `prompts/plan-day-change/plan.md`: korekta po tej poprawce (sekcja niżej).
 
@@ -235,6 +235,7 @@ Gałąź: `fix/plan-nearby-cities` (bazę wybiera Kacper w P11). Każdy krok prz
 - Kroki 3, 5, 8 razem (orchestrator, połączone drzewo): suite 225/4463 ✓, typecheck ✓, lint ✓. Verifiery uruchamiały tylko testy swoich plików i typecheck.
 - Krok 7 (2026-11-17): `GENERATE_TRIP_PLAN_TIMEOUT_MS` 60 s → 120 s · warunek P6 (a) sprawdzony w dokumentacji Supabase (supabase.com/docs/guides/functions/limits): „Request idle timeout: 150s”, czas pracy workera 150 s (free) / 400 s (paid) → 20 s Places + 80 s Gemini mieści się · red: `Expected: 120000, Received: 60000` → green · suite 225/4463 ✓, typecheck ✓, lint ✓ · verifier PASS · do zrobienia w kroku 6: nieaktualny komentarz „60 s” w `src/data/trip-plan.ts:62`.
 - **Blokada (2026-11-17):** kroki 2, 4, 6 czekają na fixture `src/lib/__tests__/fixtures/city-search-jakarta.json` (P10 — Kacper nagrywa `curl`-em; polecenie podane w czacie).
+- **Odblokowanie (2026-11-18):** P10 zmienione na (b) (cytat w P10). <!-- fixture city-search-jakarta.json jest napisany ręcznie, nie nagrany -->
 
 ## Ryzyka i otwarte pytania
 - **P1. Ile miast i ile wyszukiwań w zależności od liczby dni?**
@@ -282,6 +283,7 @@ Gałąź: `fix/plan-nearby-cities` (bazę wybiera Kacper w P11). Każdy krok prz
 - **P10. Nagranie fixture'u Text Search dla Dżakarty** (testy działają bez sieci; potrzebna prawdziwa odpowiedź raz, z kluczem Places).
   - (a) **Rekomendacja:** Kacper nagrywa sam (curl z kluczem) i podaje plik.
   - (b) Fixture ręcznie napisany według dokumentacji. Przy nim P3 (a) zostaje niesprawdzone na prawdziwych danych.
+  - **Decyzja (Kacper, 2026-11-18): zmiana z (a) na (b).** Dwa nagrania `curl` się nie udały (403 bez klucza, potem 400). Kacper: „Nie dziala narazie wpisz dane recznie”. Fixture pisze orchestrator według dokumentacji Text Search (New), tylko pola z maski `CITY_FIELD_MASK`, prawdziwe współrzędne miejscowości. Ryzyko: R7.
 - **P11. Baza gałęzi `fix/plan-nearby-cities`.**
   - (a) **Rekomendacja:** od `feature/plan-timeline` (obecny `PlanResult`). Potem `feature/plan-day-change` rebase na tę gałąź. Mały konflikt w `trip-plan.ts` z jej krokiem 1.
   - (b) Od `feature/plan-day-change` (z jej krokiem 1 w historii).
@@ -294,4 +296,5 @@ Gałąź: `fix/plan-nearby-cities` (bazę wybiera Kacper w P11). Każdy krok prz
 - **R3.** Prostokąt dla 300 km na dużych szerokościach geograficznych jest szeroki. Filtr haversine to naprawia, ale przy limicie 20 wyników (lub 60 z paginacją, do weryfikacji) część miast w kole może się nie zmieścić.
 - **R4.** Nawet przy limicie 25 wywołań mała miejscowość może dać mało miejsc, więc „dni wolne” mogą zostać. D2 to akceptuje.
 - **R5.** `docs/architecture/backend.md` mówi, że `generate-trip-plan` i `place-details` są „not deployed yet”, a Kacper testował plan na telefonie. Doc jest prawdopodobnie nieaktualny; do poprawy w kroku 10 po sprawdzeniu.
+- **R7.** Fixture jest napisany ręcznie (P10 (b)). Czy `includedType: "locality"` ze `strictTypeFiltering: true` naprawdę zwraca Bandung i Karawang dla prostokąta wokół Dżakarty (i czy nie zablokuje tego uwaga „does not apply to geopolitical queries”), da się sprawdzić tylko na prawdziwych danych: test na emulatorze po wdrożeniu albo późniejsze nagranie. Do tego czasu P3 (a) i R1 są niesprawdzone.
 - **R6.** Szczegóły API Google w tym planie (endpoint, `includedType: locality`, prostokąt, maska, SKU, limit 50 km w Nearby Search, ceny, przechowywanie współrzędnych, limit czasu Edge Function) są **z pamięci**. Weryfikacja w krokach 2 i 6 przed kodem.
