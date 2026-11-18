@@ -134,6 +134,7 @@ export async function handleGenerateTripPlan(
       departure: firstReturn?.fromIata,
       dayCount: dates.length,
       airports: ports.airports,
+      nearbyCities: [], // step 6 wires the Google city search
     });
     if (cities.length === 0) return failRefunded(502, 'upstream_failed', 'cities_unknown');
 

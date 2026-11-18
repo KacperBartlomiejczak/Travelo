@@ -1,17 +1,23 @@
 // Shared with the Deno Edge Function: no '@/' aliases; the airport list is passed in.
 import type { Airport } from '../schemas/airport.ts';
-import { type PlanCity, type PlanScope } from '../schemas/trip-plan.ts';
+import type { GoogleCity } from '../schemas/place.ts';
+import { MAX_PLAN_CITIES, type PlanCity, type PlanScope } from '../schemas/trip-plan.ts';
+import { SEARCH_RADIUS_METERS } from './place-types.ts';
 
 export type { PlanCity };
 
-// Temporary: keeps today's 3-city cap until step 4 reworks city selection (MAX_PLAN_CITIES is 6 now).
-const MAX_CITIES_FOR_NOW = 3;
+// Chosen cities stay at least 2 search radii apart so their Nearby Search circles do not overlap.
+const MIN_CITY_GAP_KM = (2 * SEARCH_RADIUS_METERS) / 1000;
+
+export const maxPlanCities = (dayCount: number) => Math.min(MAX_PLAN_CITIES, Math.max(3, Math.ceil(dayCount / 4)));
+
+type Point = { latitude: number; longitude: number };
 
 const EARTH_RADIUS_KM = 6371;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
 // Great-circle (haversine) distance in km.
-function distanceKm(a: Airport, b: Airport): number {
+function distanceKm(a: Point, b: Point): number {
   const dLat = rad(b.latitude - a.latitude);
   const dLon = rad(b.longitude - a.longitude);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLon / 2) ** 2;
@@ -27,6 +33,7 @@ export function planCandidateCities(input: {
   departure?: string;
   dayCount: number;
   airports: readonly Airport[];
+  nearbyCities: readonly GoogleCity[]; // Google relevance order
 }): PlanCity[] {
   const { airports } = input;
   const origin = airports.find((a) => a.iata === input.destination);
@@ -41,11 +48,13 @@ export function planCandidateCities(input: {
     longitude: a.longitude,
   });
   const cityKey = (a: Airport) => `${a.city}|${a.countryCode}`;
+  const cap = maxPlanCities(input.dayCount);
 
   const result: Airport[] = [origin];
   const add = (a: Airport | undefined) => {
-    if (a && result.length < MAX_CITIES_FOR_NOW && !result.some((r) => cityKey(r) === cityKey(a))) result.push(a);
+    if (a && result.length < cap && !result.some((r) => cityKey(r) === cityKey(a))) result.push(a);
   };
+  const places: PlanCity[] = [];
 
   if (input.dayCount > 1) {
     for (const iata of [input.arrival, input.departure, ...input.extraCities]) {
@@ -53,11 +62,15 @@ export function planCandidateCities(input: {
     }
     if (input.scope.kind === 'nearby') {
       const { radiusKm } = input.scope;
-      airports
-        .filter((a) => a.large && distanceKm(origin, a) <= radiusKm)
-        .sort((a, b) => distanceKm(origin, a) - distanceKm(origin, b))
-        .forEach(add);
+      const chosen: Point[] = [...result];
+      for (const c of input.nearbyCities) {
+        if (chosen.length >= cap) break;
+        const d = distanceKm(origin, c.location);
+        if (d > radiusKm || chosen.some((p) => distanceKm(p, c.location) < MIN_CITY_GAP_KM)) continue;
+        chosen.push(c.location);
+        places.push({ kind: 'place', cityId: c.id, name: c.displayName.text, distanceKm: Math.round(d), ...c.location });
+      }
     }
   }
-  return result.map(toCity);
+  return [...result.map(toCity), ...places];
 }
