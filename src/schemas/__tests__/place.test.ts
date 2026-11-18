@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import {
   GeminiPlacePicksSchema,
+  GoogleCitySchema,
+  GoogleCitySearchResponseSchema,
   GoogleNearbySearchResponseSchema,
   GooglePlaceDetailsSchema,
   GooglePhotoMediaSchema,
@@ -290,4 +292,29 @@ describe('GooglePlaceDetailsSchema', () => {
     'rejects %p',
     (value) => expect(GooglePlaceDetailsSchema.safeParse(value).success).toBe(false),
   );
+});
+
+describe('GoogleCitySchema', () => {
+  const city = {
+    id: 'ChIJcity',
+    displayName: { text: 'Bandung', languageCode: 'en' },
+    location,
+    googleMapsUri: 'https://maps.google.com/?cid=2',
+  };
+
+  it('defaults types, strips unknown keys', () => {
+    const parsed = GoogleCitySchema.parse({ ...city, rating: 5 });
+    expect(parsed.types).toEqual([]);
+    expect(parsed).not.toHaveProperty('rating');
+  });
+
+  it.each([{ ...city, id: '' }, { ...city, googleMapsUri: 'nope' }, { ...city, location: { latitude: 99, longitude: 0 } }])(
+    'rejects %p',
+    (value) => expect(GoogleCitySchema.safeParse(value).success).toBe(false),
+  );
+
+  it('defaults places to [] and drops nextPageToken', () => {
+    expect(GoogleCitySearchResponseSchema.parse({})).toEqual({ places: [] });
+    expect(GoogleCitySearchResponseSchema.parse({ places: [city], nextPageToken: 't' })).not.toHaveProperty('nextPageToken');
+  });
 });

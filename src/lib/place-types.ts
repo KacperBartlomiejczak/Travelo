@@ -1,6 +1,12 @@
 // Shared with the Deno Edge Function: import only zod and schema files with explicit .ts extensions.
 import type { InterestTag } from '../schemas/interests.ts';
-import { GoogleNearbySearchResponseSchema, MAX_PLACE_PHOTOS, type Place } from '../schemas/place.ts';
+import {
+  GoogleCitySearchResponseSchema,
+  GoogleNearbySearchResponseSchema,
+  MAX_PLACE_PHOTOS,
+  type GoogleCity,
+  type Place,
+} from '../schemas/place.ts';
 import type { PlaceCategory } from '../schemas/trip-plan.ts';
 import { placeCategory } from './plan-categories.ts';
 
@@ -93,5 +99,46 @@ export const parseNearbySearch = (raw: unknown): Place[] => {
       })),
     });
   }
+  return [...byId.values()];
+};
+
+// Pro SKU fields only (no ratings).
+export const CITY_FIELD_MASK =
+  'places.id,places.displayName,places.location,places.types,places.formattedAddress,places.googleMapsUri';
+
+const KM_PER_DEGREE = 111.32;
+const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
+
+// Text Search (New) accepts only a rectangle as locationRestriction: this one encloses the circle.
+export const buildCitySearchBody = (input: {
+  latitude: number;
+  longitude: number;
+  radiusKm: number;
+  locale: 'pl' | 'en';
+}) => {
+  const latDelta = input.radiusKm / KM_PER_DEGREE;
+  // shortcut: near the poles cos(lat) -> 0, so the longitude span just clamps to the whole globe.
+  const cos = Math.max(Math.cos((clamp(input.latitude, 90) * Math.PI) / 180), 1e-6);
+  const lonDelta = latDelta / cos;
+  return {
+    textQuery: 'city',
+    includedType: 'locality',
+    strictTypeFiltering: true,
+    pageSize: 20,
+    languageCode: input.locale,
+    locationRestriction: {
+      rectangle: {
+        low: { latitude: clamp(input.latitude - latDelta, 90), longitude: clamp(input.longitude - lonDelta, 180) },
+        high: { latitude: clamp(input.latitude + latDelta, 90), longitude: clamp(input.longitude + lonDelta, 180) },
+      },
+    },
+  };
+};
+
+export const parseCitySearch = (raw: unknown): GoogleCity[] => {
+  const parsed = GoogleCitySearchResponseSchema.safeParse(raw);
+  if (!parsed.success) throw new Error(`Invalid city search response: ${parsed.error.message}`);
+  const byId = new Map<string, GoogleCity>();
+  for (const city of parsed.data.places) if (!byId.has(city.id)) byId.set(city.id, city);
   return [...byId.values()];
 };

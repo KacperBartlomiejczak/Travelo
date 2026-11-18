@@ -2,9 +2,12 @@
 import { InterestTagSchema } from '@/schemas/interests';
 import { PlaceSchema } from '@/schemas/place';
 import {
+  buildCitySearchBody,
   buildNearbySearchBody,
+  CITY_FIELD_MASK,
   INTEREST_PLACE_TYPES,
   NEARBY_FIELD_MASK,
+  parseCitySearch,
   parseNearbySearch,
   placeTypesFor,
   planSearchGroups,
@@ -12,6 +15,8 @@ import {
 } from '@/lib/place-types';
 
 import fixture from './fixtures/nearby-search.json';
+import cityEmpty from './fixtures/city-search-empty.json';
+import cityJakarta from './fixtures/city-search-jakarta.json';
 
 const ALL_TAGS = InterestTagSchema.options;
 
@@ -187,5 +192,78 @@ describe('parseNearbySearch', () => {
   it('throws on a malformed response', () => {
     expect(() => parseNearbySearch({ places: [{ id: 'x' }] })).toThrow(Error);
     expect(() => parseNearbySearch('nope')).toThrow(Error);
+  });
+});
+
+describe('buildCitySearchBody', () => {
+  const body = (latitude: number, longitude = 0, radiusKm = 200) =>
+    buildCitySearchBody({ latitude, longitude, radiusKm, locale: 'pl' });
+
+  it('asks for localities only, in the given language', () => {
+    expect(body(0)).toMatchObject({
+      textQuery: 'city',
+      includedType: 'locality',
+      strictTypeFiltering: true,
+      pageSize: 20,
+      languageCode: 'pl',
+    });
+  });
+
+  it('uses a rectangle that encloses the circle', () => {
+    const { low, high } = body(-6.1256, 106.6559).locationRestriction.rectangle;
+    expect(high.latitude - -6.1256).toBeCloseTo(200 / 111.32, 5);
+    expect(-6.1256 - low.latitude).toBeCloseTo(200 / 111.32, 5);
+    expect(high.longitude).toBeGreaterThan(106.6559 + 200 / 111.32 - 1e-9);
+  });
+
+  it('widens the longitude delta with 1/cos(lat)', () => {
+    const at = (lat: number) => {
+      const { low, high } = body(lat).locationRestriction.rectangle;
+      return high.longitude - low.longitude;
+    };
+    expect(at(60)).toBeCloseTo(at(0) * 2, 1);
+  });
+
+  it('clamps to valid coordinates', () => {
+    const { low, high } = body(89.5, 179.9).locationRestriction.rectangle;
+    expect(high.latitude).toBe(90);
+    expect(high.longitude).toBe(180);
+    expect(low.latitude).toBeLessThan(90);
+    const south = body(-89.9, -179.9).locationRestriction.rectangle;
+    expect(south.low.latitude).toBe(-90);
+    expect(south.low.longitude).toBe(-180);
+  });
+});
+
+describe('CITY_FIELD_MASK', () => {
+  it('requests only Pro fields', () => {
+    expect(CITY_FIELD_MASK).toBe(
+      'places.id,places.displayName,places.location,places.types,places.formattedAddress,places.googleMapsUri',
+    );
+  });
+});
+
+describe('parseCitySearch', () => {
+  it('parses the recorded Jakarta response and ignores nextPageToken', () => {
+    const cities = parseCitySearch(cityJakarta);
+    expect(cities).toHaveLength(12);
+    expect(cities.map((c) => c.displayName.text)).toEqual(expect.arrayContaining(['Bandung', 'Karawang', 'Tasikmalaya']));
+    expect(cities[0]).not.toHaveProperty('nextPageToken');
+  });
+
+  it('returns [] for an empty response', () => {
+    expect(parseCitySearch(cityEmpty)).toEqual([]);
+  });
+
+  it('keeps the first of duplicate ids', () => {
+    const [a] = parseCitySearch(cityJakarta);
+    const dup = { ...cityJakarta.places[0], displayName: { text: 'Other' } };
+    const cities = parseCitySearch({ places: [cityJakarta.places[0], dup] });
+    expect(cities).toHaveLength(1);
+    expect(cities[0]).toEqual(a);
+  });
+
+  it('throws on a malformed record', () => {
+    expect(() => parseCitySearch({ places: [{ id: 'x' }] })).toThrow(Error);
   });
 });
