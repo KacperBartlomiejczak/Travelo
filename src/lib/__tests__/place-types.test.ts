@@ -9,6 +9,7 @@ import {
   NEARBY_FIELD_MASK,
   parseCitySearch,
   parseNearbySearch,
+  PLAN_NEARBY_FIELD_MASK,
   placeTypesFor,
   planSearchGroups,
   SEARCH_RADIUS_METERS,
@@ -116,6 +117,20 @@ describe('NEARBY_FIELD_MASK', () => {
     expect(NEARBY_FIELD_MASK).toContain('places.userRatingCount');
     expect(NEARBY_FIELD_MASK).toContain('places.id');
     expect(NEARBY_FIELD_MASK).toContain('places.photos');
+  });
+});
+
+describe('PLAN_NEARBY_FIELD_MASK', () => {
+  it('has no photos or ratings (Pro SKU) but keeps what the plan needs', () => {
+    expect(PLAN_NEARBY_FIELD_MASK).not.toMatch(/photos|rating|userRatingCount|openingHours|reviews|priceLevel/);
+    for (const field of ['id', 'displayName', 'formattedAddress', 'location', 'types', 'googleMapsUri']) {
+      expect(PLAN_NEARBY_FIELD_MASK).toContain(`places.${field}`);
+    }
+  });
+
+  it('is accepted by parseNearbySearch for a response without photos and ratings', () => {
+    const bare = { places: [{ id: 'p1', displayName: { text: 'A' }, location: { latitude: 1, longitude: 2 }, googleMapsUri: 'https://maps.google.com/?cid=1' }] };
+    expect(parseNearbySearch(bare)[0]).toMatchObject({ placeId: 'p1', photoRefs: [] });
   });
 });
 
@@ -244,7 +259,7 @@ describe('CITY_FIELD_MASK', () => {
 });
 
 describe('parseCitySearch', () => {
-  it('parses the recorded Jakarta response and ignores nextPageToken', () => {
+  it('parses the hand-written Jakarta fixture and ignores nextPageToken', () => {
     const cities = parseCitySearch(cityJakarta);
     expect(cities).toHaveLength(12);
     expect(cities.map((c) => c.displayName.text)).toEqual(expect.arrayContaining(['Bandung', 'Karawang', 'Tasikmalaya']));

@@ -1,6 +1,12 @@
+import cityJakarta from '../../../../src/lib/__tests__/fixtures/city-search-jakarta.json';
 import nearby from '../../../../src/lib/__tests__/fixtures/nearby-search.json';
 import { AIRPORTS } from '../../../../src/data/airports';
-import { GenerateTripPlanResponseSchema, TripPlanErrorSchema } from '../../../../src/schemas/trip-plan';
+import { placeTypesFor, PLAN_NEARBY_FIELD_MASK } from '../../../../src/lib/place-types';
+import {
+  GenerateTripPlanResponseSchema,
+  MAX_PLACES_CALLS_PER_PLAN,
+  TripPlanErrorSchema,
+} from '../../../../src/schemas/trip-plan';
 import { handleGenerateTripPlan, type GeneratePlanPorts, type PlanTrip } from '../handler';
 
 const USER = '11111111-1111-4111-8111-111111111111';
@@ -81,6 +87,10 @@ function makePorts(overrides: Partial<GeneratePlanPorts> = {}) {
     },
     refundQuota: async () => {
       calls.push('refundQuota');
+    },
+    citySearch: async () => {
+      calls.push('citySearch');
+      return cityJakarta;
     },
     nearbySearch: async (body) => {
       calls.push('nearbySearch');
@@ -300,5 +310,200 @@ describe('handleGenerateTripPlan', () => {
   it('returns an error body that parses', async () => {
     const { ports } = makePorts({ consumeQuota: async () => null });
     TripPlanErrorSchema.parse((await handleGenerateTripPlan(req(), ports)).body);
+  });
+});
+
+describe('handleGenerateTripPlan: nearby cities and many searches', () => {
+  const INTERESTS = ['nightlife', 'museums', 'local_cuisine', 'beaches', 'shopping'] as const;
+  const CGK = { latitude: -6.1256, longitude: 106.656 };
+  const CGK_JSON = JSON.stringify(CGK);
+  const jakartaTrip = (endDate: string): PlanTrip => ({
+    ...TRIP,
+    destination: 'CGK',
+    startDate: '2026-12-01',
+    endDate,
+    ownerInterests: [...INTERESTS],
+    members: [],
+    segments: [],
+  });
+  const NEARBY_SCOPE = { kind: 'nearby', radiusKm: 200 };
+  type Data = { days: { date: string }[]; cities: { cityId: string }[]; candidates: { placeId: string; cityId: string }[] };
+  const parseData = (data: string) => JSON.parse(data.slice(data.indexOf('\n') + 1)) as Data;
+  type NearbyCall = { body: { includedTypes: string[]; locationRestriction: { circle: { center: unknown } } }; mask: string };
+
+  // Every Nearby Search returns 20 places with ids that are unique per call.
+  let call = 0;
+  const uniquePlaces = async () => {
+    const n = call++;
+    return {
+      places: Array.from({ length: 20 }, (_, i) => ({
+        id: `ChIJ-p${n}-${i}`,
+        displayName: { text: `Place ${n}-${i}` },
+        location: { latitude: 1, longitude: 2 },
+        types: ['restaurant'],
+        googleMapsUri: 'https://maps.google.com/?cid=1',
+      })),
+    };
+  };
+  // Day 1 in Jakarta (CGK) with a CGK candidate, day 2 in a Google city (when there is one), the rest free.
+  const geminiFor = async ({ data }: { data: string }) => {
+    const d = parseData(data);
+    const home = d.candidates.find((c) => c.cityId === 'CGK')!;
+    const other = d.candidates.find((c) => c.cityId !== 'CGK');
+    const item = (placeId: string) => ({ placeId, slot: 'morning', reason: 'Nice.', forPeople: ['P1'] });
+    return JSON.stringify({
+      days: d.days.map((day, i) => ({
+        date: day.date,
+        cityId: i === 1 && other ? other.cityId : 'CGK',
+        items: i === 0 ? [item(home.placeId)] : i === 1 && other ? [item(other.placeId)] : [],
+      })),
+    });
+  };
+  const setupNearby = (endDate: string, scope: unknown, over: Record<string, unknown> = {}) => {
+    call = 0;
+    const citySearchBodies: unknown[] = [];
+    const nearbyCalls: NearbyCall[] = [];
+    const order: string[] = [];
+    const made = makePorts({
+      loadTrip: async () => jakartaTrip(endDate),
+      citySearch: async (body: unknown) => {
+        order.push('citySearch');
+        citySearchBodies.push(body);
+        return cityJakarta;
+      },
+      nearbySearch: async (body: unknown, mask: string) => {
+        order.push('nearbySearch');
+        nearbyCalls.push({ body: body as NearbyCall['body'], mask });
+        return uniquePlaces();
+      },
+      generateWithGemini: async (input: { systemInstruction: string; data: string }) => {
+        made.seen.systemInstruction = input.systemInstruction;
+        made.seen.data = input.data;
+        return geminiFor(input);
+      },
+      ...over,
+    } as Partial<GeneratePlanPorts>);
+    const run = () => handleGenerateTripPlan(req({ body: { ...BODY, scope } }), made.ports);
+    return { ...made, citySearchBodies, nearbyCalls, order, run };
+  };
+  const centerOf = (c: NearbyCall) => JSON.stringify(c.body.locationRestriction.circle.center);
+
+  beforeEach(() => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('nearby, 21 days: one city search from the destination airport, before any Nearby Search', async () => {
+    const t = setupNearby('2026-12-21', NEARBY_SCOPE);
+    expect((await t.run()).status).toBe(200);
+    expect(t.citySearchBodies).toHaveLength(1);
+    expect(t.citySearchBodies[0]).toMatchObject({ languageCode: 'en', includedType: 'locality' });
+    const rect = (t.citySearchBodies[0] as { locationRestriction: { rectangle: { low: typeof CGK; high: typeof CGK } } })
+      .locationRestriction.rectangle;
+    expect(rect.low.latitude).toBeLessThan(CGK.latitude - 1.7);
+    expect(rect.high.latitude).toBeGreaterThan(CGK.latitude + 1.7);
+    expect(t.order[0]).toBe('citySearch');
+    expect(t.order.filter((o) => o === 'nearbySearch').length).toBeGreaterThan(0);
+  });
+
+  it('keeps all Places calls within the cap; the destination gets every group, further cities food first', async () => {
+    const t = setupNearby('2026-12-21', NEARBY_SCOPE);
+    await t.run();
+    expect(t.nearbyCalls.length + t.citySearchBodies.length).toBe(MAX_PLACES_CALLS_PER_PLAN);
+    const home = t.nearbyCalls.filter((c) => centerOf(c) === CGK_JSON);
+    expect(home.map((c) => c.body.includedTypes[0])).toEqual(['restaurant', 'museum', 'beach', 'bar', 'shopping_mall']);
+    const foreign = t.nearbyCalls.filter((c) => centerOf(c) !== CGK_JSON);
+    // 5 further cities: all get food, museum and outdoor; only 4 get nightlife; none gets other.
+    const count = (type: string) => foreign.filter((c) => c.body.includedTypes[0] === type).length;
+    expect(['restaurant', 'museum', 'beach', 'bar', 'shopping_mall'].map(count)).toEqual([5, 5, 5, 4, 0]);
+  });
+
+  it('plan Nearby Searches use the plan field mask (no photos, no ratings)', async () => {
+    const t = setupNearby('2026-12-21', NEARBY_SCOPE);
+    await t.run();
+    expect(t.nearbyCalls.every((c) => c.mask === PLAN_NEARBY_FIELD_MASK)).toBe(true);
+  });
+
+  it('city_only: no city search, groups only for the destination', async () => {
+    const t = setupNearby('2026-12-21', { kind: 'city_only' });
+    expect((await t.run()).status).toBe(200);
+    expect(t.citySearchBodies).toHaveLength(0);
+    expect(t.nearbyCalls).toHaveLength(5);
+    expect(new Set(t.nearbyCalls.map(centerOf))).toEqual(new Set([CGK_JSON]));
+  });
+
+  it('3 days or fewer: one Nearby Search per city with all the types', async () => {
+    const t = setupNearby('2026-12-03', NEARBY_SCOPE);
+    expect((await t.run()).status).toBe(200);
+    expect(t.citySearchBodies).toHaveLength(1);
+    expect(t.nearbyCalls).toHaveLength(3); // the destination + 2 more cities for 3 days
+    for (const c of t.nearbyCalls) expect(c.body.includedTypes).toEqual(placeTypesFor([...INTERESTS]));
+  });
+
+  it('sends at most min(200, days x 8) candidates, taken evenly from every (city, group) list', async () => {
+    const t = setupNearby('2026-12-21', NEARBY_SCOPE);
+    await t.run();
+    const d = parseData(t.seen.data!);
+    expect(d.candidates).toHaveLength(21 * 8);
+    const perCity = new Map<string, number>();
+    for (const c of d.candidates) perCity.set(c.cityId, (perCity.get(c.cityId) ?? 0) + 1);
+    // 24 lists x 7 candidates: the destination has 5 lists, four cities 4 lists, one city 3 lists.
+    expect([...perCity.values()].sort((a, b) => a - b)).toEqual([21, 28, 28, 28, 28, 35]);
+    const short = setupNearby('2026-12-03', NEARBY_SCOPE);
+    await short.run();
+    expect(parseData(short.seen.data!).candidates).toHaveLength(24);
+  });
+
+  it('dedupes places that several searches return', async () => {
+    const t = setupNearby('2026-12-21', { kind: 'city_only' }, { nearbySearch: async () => nearby });
+    await t.run();
+    const ids = parseData(t.seen.data!).candidates.map((c) => c.placeId);
+    expect(ids).toHaveLength(5);
+    expect(new Set(ids).size).toBe(5);
+  });
+
+  it('a failing city search continues with the airport city only, without an error', async () => {
+    const t = setupNearby('2026-12-21', NEARBY_SCOPE, { citySearch: async () => throws() });
+    expect((await t.run()).status).toBe(200);
+    expect(parseData(t.seen.data!).cities.map((c) => c.cityId)).toEqual(['CGK']);
+    expect(t.calls).not.toContain('refundQuota');
+  });
+
+  it('a city search with 0 cities plans from the airport cities', async () => {
+    const t = setupNearby('2026-12-21', NEARBY_SCOPE, { citySearch: async () => ({}) });
+    expect((await t.run()).status).toBe(200);
+    expect(parseData(t.seen.data!).cities.map((c) => c.cityId)).toEqual(['CGK']);
+  });
+
+  it('saves cityPlaceId for a Google city and cityIata for the destination; places has the city details', async () => {
+    const t = setupNearby('2026-12-21', NEARBY_SCOPE);
+    const body = GenerateTripPlanResponseSchema.parse((await t.run()).body);
+    expect(body.plan.days[0]).toMatchObject({ cityIata: 'CGK' });
+    const day = body.plan.days[1] as { cityPlaceId: string };
+    expect(day.cityPlaceId).toEqual(expect.stringMatching(/^ChIJ-city-/));
+    expect(body.places.find((p) => p.placeId === day.cityPlaceId)).toEqual({
+      placeId: day.cityPlaceId,
+      name: expect.any(String),
+      address: expect.any(String),
+      googleMapsUri: expect.stringMatching(/^https:/),
+    });
+  });
+
+  it('puts Google city names in the data only, never in the system instruction', async () => {
+    const t = setupNearby('2026-12-21', NEARBY_SCOPE);
+    await t.run();
+    expect(t.seen.data).toContain('Bandung');
+    expect(t.seen.systemInstruction).not.toMatch(/Bandung|Karawang|ChIJ-city/);
+  });
+
+  it('logs no city names, ids or prompts', async () => {
+    await setupNearby('2026-12-21', NEARBY_SCOPE, { citySearch: async () => throws() }).run();
+    await setupNearby('2026-12-21', NEARBY_SCOPE, { savePlan: async () => throws() }).run();
+    const logged = JSON.stringify(
+      [console.error, console.warn, console.log].flatMap((f) => (f as jest.Mock).mock.calls),
+    );
+    expect(logged).not.toMatch(/Bandung|Karawang|Jakarta|ChIJ|DATA|textQuery/);
   });
 });

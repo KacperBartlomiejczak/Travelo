@@ -2,15 +2,16 @@
 // list are injected, so Jest tests it with fakes. Never log keys, tokens, prompts or request bodies.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { NEARBY_FIELD_MASK } from '../../../src/lib/place-types.ts';
+import { CITY_FIELD_MASK } from '../../../src/lib/place-types.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import { InterestTagSchema } from '../../../src/schemas/interests.ts';
 import { GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
 import type { GeneratePlanPorts, PlanTrip } from './handler.ts';
 
-const PLACES_TIMEOUT_MS = 10_000;
-// The app waits 60 s: Places (10 s) + Gemini (40 s) + DB stay under it, so the refund and the error reach the app.
-export const GEMINI_TIMEOUT_MS = 40_000;
+// Two Places stages in a row (city search, then the parallel Nearby Searches), 10 s each.
+export const PLACES_TIMEOUT_MS = 10_000;
+// The app waits 120 s: 2 x Places (10 s) + Gemini (80 s) + DB stay under it, so the refund and the error reach the app.
+export const GEMINI_TIMEOUT_MS = 80_000;
 const QUOTA_KIND = 'trip_plan';
 
 export interface PortsConfig {
@@ -108,13 +109,27 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Gener
       const { error } = await admin.rpc('refund_ai_quota', { p_user_id: userId, p_kind: QUOTA_KIND });
       if (error) throw error;
     },
-    async nearbySearch(body) {
+    async citySearch(body) {
+      const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': env.placesApiKey,
+          'X-Goog-FieldMask': CITY_FIELD_MASK,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`City search failed: ${res.status}`);
+      return res.json();
+    },
+    async nearbySearch(body, fieldMask) {
       const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': env.placesApiKey,
-          'X-Goog-FieldMask': NEARBY_FIELD_MASK,
+          'X-Goog-FieldMask': fieldMask,
         },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),

@@ -39,6 +39,10 @@ export const SEARCH_RADIUS_METERS = 20000;
 export const NEARBY_FIELD_MASK =
   'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.googleMapsUri,places.primaryType,places.primaryTypeDisplayName,places.photos,places.rating,places.userRatingCount';
 
+// The plan shows no photos or ratings, so its Nearby Search stays Pro SKU (plan-nearby-cities P2).
+export const PLAN_NEARBY_FIELD_MASK =
+  'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.googleMapsUri,places.primaryType,places.primaryTypeDisplayName';
+
 // Google caps includedTypes at 50.
 export const placeTypesFor = (interests: InterestTag[]): string[] =>
   [...new Set(interests.flatMap((tag) => INTEREST_PLACE_TYPES[tag]))].slice(0, 50);
