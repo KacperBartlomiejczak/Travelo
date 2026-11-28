@@ -152,6 +152,7 @@ export async function handleGenerateTripPlan(
     // Google cities near the destination airport (P8: a failed search just leaves the airport cities).
     let nearbyCities: GoogleCity[] = [];
     let citySearchCalls = 0;
+    let citySearchOk = false;
     if (request.scope.kind === 'nearby' && dates.length > 1) {
       citySearchCalls = 1;
       try {
@@ -165,6 +166,7 @@ export async function handleGenerateTripPlan(
             }),
           ),
         );
+        citySearchOk = true;
       } catch {
         console.warn('city_search_failed');
       }
@@ -280,6 +282,14 @@ export async function handleGenerateTripPlan(
       refs,
     });
     if (!validated.ok) return failRefunded(502, 'upstream_failed', 'plan_invalid');
+    if (citySearchOk) {
+      // Counts only: diagnoses why nearby plans stay in the destination city.
+      console.log('city_search_result', {
+        returned: nearbyCities.length,
+        candidates: cities.filter((c) => c.kind === 'place').length,
+        used: new Set(validated.days.flatMap((d) => ('cityPlaceId' in d && d.cityPlaceId ? [d.cityPlaceId] : []))).size,
+      });
+    }
 
     const plan: TripPlan = {
       tripId: request.tripId,

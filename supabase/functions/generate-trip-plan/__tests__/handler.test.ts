@@ -498,6 +498,25 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
     expect(t.seen.systemInstruction).not.toMatch(/Bandung|Karawang|ChIJ-city/);
   });
 
+  const RETURNED = 12;
+  const searchResultLogs =() => (console.log as jest.Mock).mock.calls.filter(([e]) => e === 'city_search_result');
+
+  it('nearby: logs one city_search_result with counts only', async () => {
+    await setupNearby('2026-12-21', NEARBY_SCOPE).run();
+    // returned, candidates and used all differ: Google returns more cities than the planner keeps, Gemini uses one.
+    expect(searchResultLogs()).toEqual([['city_search_result', { returned: RETURNED, candidates: 5, used: 1 }]]);
+  });
+
+  it('city_only: logs no city_search_result', async () => {
+    await setupNearby('2026-12-21', { kind: 'city_only' }).run();
+    expect(searchResultLogs()).toHaveLength(0);
+  });
+
+  it('a failing city search logs no city_search_result', async () => {
+    await setupNearby('2026-12-21', NEARBY_SCOPE, { citySearch: async () => throws() }).run();
+    expect(searchResultLogs()).toHaveLength(0);
+  });
+
   it('logs no city names, ids or prompts', async () => {
     await setupNearby('2026-12-21', NEARBY_SCOPE, { citySearch: async () => throws() }).run();
     await setupNearby('2026-12-21', NEARBY_SCOPE, { savePlan: async () => throws() }).run();
