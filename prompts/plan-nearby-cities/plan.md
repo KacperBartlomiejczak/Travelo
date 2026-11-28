@@ -227,6 +227,14 @@ Gałąź: `fix/plan-nearby-cities` (bazę wybiera Kacper w P11). Każdy krok prz
   - `MAX_PLACES_CALLS_PER_PLAN` 25 → 33 (≤ 9 wyszukiwań miast + 24 Nearby Search miejsc); limit miejsc liczy rzeczywistą liczbę wywołań miast.
   - Znane ograniczenie: luki przy samym środku (50–0,6R−50 km) i krawędzi promienia (np. 170–200 km dla 200 km) → `known-limitations.md`.
   - Skill: source-driven-development, test-driven-development. Najpierw testy: `place-types.test.ts` (liczba i środki kół dla 50/100/200/300 km, środki w odległości 0,6R ± 1 km, body z `locality`/`POPULARITY`; round-robin, dedupe, `{}` → `[]`, zły rekord → wyjątek), `handler.test.ts` (nearby 200 km → 9 wywołań `citySearch`, suma wywołań ≤ 33; jedno nieudane → `city_search_failed`), `ports.test.ts` (URL `places:searchNearby`), `trip-plan.test.ts` (stała 33). Weryfikacja: verifier, `deno check`. Potem deploy za zgodą Kacpra, 1 generowanie (Dżakarta, `nearby` 200 km), odczyt `city_search_result`.
+- [ ] 14. [backend] Gemini wybiera miasta z listy Google (Kacper 2026-11-28: „Gemini wybiera miasta”, po teście: 106 miejscowości z Google, ale do planu wchodzą wsie — Muaratjilamaja zamiast Karawangu, Batujajar zamiast Bandungu):
+  - Zod (`src/schemas/trip-plan.ts`): `CityPickSchema = z.object({ cityIds: z.array(z.string().min(1).max(300)).max(MAX_PICKED_CITIES) })`, `MAX_PICKED_CITIES = 10`; schemat odpowiedzi Gemini z `z.toJSONSchema`.
+  - Lista dla Gemini: miasta Google po `parseCitySearches`, tylko w promieniu (haversine) i ≥ 40 km od miast lotniskowych planu, **bez** odstępu między sobą (inaczej wieś wypycha Bandung); najwyżej 60 pozycji: krótkie id `C1…Cn` → `{ id, name, distanceKm, address }` tylko w DATA; `systemInstruction` bez nazw: „wybierz z listy najważniejsze turystycznie miasta (większe miasta przed wsiami), od najważniejszego, tylko id z listy”.
+  - `pickNearbyCities` (czysta funkcja w `src/lib/plan-cities.ts`): z odpowiedzi tylko znane id, bez powtórek, w kolejności Gemini → wejście `nearbyCities` dla `planCandidateCities` (który dalej stosuje odstęp 40 km i `maxPlanCities`).
+  - Port `pickCitiesWithGemini({ systemInstruction, data })` z `responseJsonSchema` = `CityPickSchema`, `thinkingLevel: 'low'`, limit 15 s. Błąd, zły JSON albo pusta lista → `city_pick_failed` (tylko nazwa zdarzenia) i kolejność Google jak dziś (jak P8 a). Bez dodatkowego wywołania, gdy z Google nie ma miast.
+  - Czas: miasta 10 s + wybór 15 s + miejsca 10 s + plan 80 s = 115 s < 120 s aplikacji i 150 s Supabase.
+  - Log `city_search_result` dostaje `picked` (liczba id od Gemini).
+  - Skill: test-driven-development, security-and-hardening. Najpierw testy: `trip-plan.test.ts` (`CityPickSchema`), `plan-cities.test.ts` (`pickNearbyCities`: kolejność Gemini, nieznane/powtórzone id odrzucone, pusty wynik), `handler.test.ts` (Gemini wybiera „Bandung” spośród wsi → Bandung w `cities`; nazwy miast tylko w DATA; błąd/zły JSON → `city_pick_failed` i kolejność Google; brak miast Google → brak wywołania; `city_only` → brak wywołania), `ports.test.ts` (schemat, limit czasu). Weryfikacja: verifier, `deno check`. Potem deploy za zgodą Kacpra, 1 generowanie, odczyt logu.
 
 ## Co musi się zmienić w `prompts/plan-day-change/plan.md` (wykonywany po tej poprawce)
 - **Założenie „Miasto dnia = `day.cityIata`”** jest nieaktualne. Dzień ma `cityIata` albo `cityPlaceId`.
@@ -355,3 +363,4 @@ Gałąź: `fix/plan-nearby-cities` (bazę wybiera Kacper w P11). Każdy krok prz
   - Scenariusz 5 (widok znajomego): nietestowalny (brak drugiego konta).
   - Poza zakresem: LogBox „Cannot find native module 'ExpoCamera'” w dev buildzie (`BoardingPassScanner` z `main`; dev client do przebudowania).
   - Metro i emulator zamknięte po teście.
+- Krok 14 — akceptacja (2026-11-28): Kacper: „Akceptuję” (z deployem v9, testerem z 1 generowaniem i PR).
