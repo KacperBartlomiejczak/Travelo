@@ -212,6 +212,12 @@ Gałąź: `fix/plan-nearby-cities` (bazę wybiera Kacper w P11). Każdy krok prz
   - stary zapisany plan (z `cityIata`) się otwiera;
   - widok znajomego;
   - PL/EN, jasny/ciemny, font 1.3.
+- [ ] 12. [backend] Diagnoza FAIL scenariusza 1 (Kacper 2026-11-28: „Diagnoza logiem”). W `generate-trip-plan/handler.ts` przy trybie `nearby` jeden wpis `console.log('city_search_result', { returned, candidates, used })` — same liczby, bez nazw i współrzędnych:
+  - `returned` — miasta z Google po `parseCitySearch`;
+  - `candidates` — miasta Google w `cities` po `planCandidateCities` (promień, odstęp 40 km, limit);
+  - `used` — różne `cityPlaceId` w dniach po `validateGeneratedPlan`.
+  - Wpis zostaje na stałe (obserwowalność, bez danych osobowych). Skill: test-driven-development. Najpierw testy w `handler.test.ts`: wpis z poprawnymi liczbami dla `nearby`, brak wpisu dla `city_only` i przy `city_search_failed`. Weryfikacja: verifier, `deno check`.
+  - Potem, za zgodą Kacpra: deploy `generate-trip-plan` (v7), Kacper generuje 1 plan (Dżakarta, `nearby` 200 km, 21 dni), orkiestrator czyta `function_logs`. Wynik rozstrzyga przyczynę: `returned = 0` → Google/R7; `candidates = 0` przy `returned > 0` → filtr; `used = 0` przy `candidates > 0` → Gemini. Poprawka przyczyny to osobny krok, z pytaniem do Kacpra.
 
 ## Co musi się zmienić w `prompts/plan-day-change/plan.md` (wykonywany po tej poprawce)
 - **Założenie „Miasto dnia = `day.cityIata`”** jest nieaktualne. Dzień ma `cityIata` albo `cityPlaceId`.
@@ -320,3 +326,4 @@ Gałąź: `fix/plan-nearby-cities` (bazę wybiera Kacper w P11). Każdy krok prz
 - **R5.** `docs/architecture/backend.md` mówi, że `generate-trip-plan` i `place-details` są „not deployed yet”, a Kacper testował plan na telefonie. Doc jest prawdopodobnie nieaktualny; do poprawy w kroku 10 po sprawdzeniu.
 - **R7.** Fixture jest napisany ręcznie (P10 (b)). Czy `includedType: "locality"` ze `strictTypeFiltering: true` naprawdę zwraca Bandung i Karawang dla prostokąta wokół Dżakarty (i czy nie zablokuje tego uwaga „does not apply to geopolitical queries”), da się sprawdzić tylko na prawdziwych danych: test na emulatorze po wdrożeniu albo późniejsze nagranie. Do tego czasu P3 (a) i R1 są niesprawdzone.
 - **R6.** Szczegóły API Google w tym planie (endpoint, `includedType: locality`, prostokąt, maska, SKU, limit 50 km w Nearby Search, ceny, przechowywanie współrzędnych, limit czasu Edge Function) są **z pamięci**. Weryfikacja w krokach 2 i 6 przed kodem.
+- Wznowienie (2026-11-28, sesja z planu `pro-limits-and-cities`, P6: najpierw ta gałąź): logi `function_logs` z 18.11 14:00–15:30 UTC — `generate-trip-plan` v6 uruchomione 2 razy (14:40, 14:45), tylko wpisy boot/shutdown, **bez `city_search_failed`** (ani `warn`, ani `error`). Google odpowiedział więc poprawnym JSON-em, ale plan nie użył żadnego miasta z okolicy; przyczyny nie widać → krok 12. Przy okazji: `main` ma w `src/lib/__tests__/fixtures/city-search-jakarta.json` stronę błędu Google 400 (HTML, przypadkiem w d688750); przy merge zostaje wersja z tej gałęzi. Merge z `main` ma konflikty w docs, `pnpm-lock.yaml` i tym pliku.
