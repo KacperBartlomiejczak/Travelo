@@ -6,9 +6,9 @@ import { planPeople } from '../../../src/lib/plan-people.ts';
 import { buildPlanData, buildSystemInstruction, localTime, type PlanDataInput } from '../../../src/lib/plan-prompt.ts';
 import { validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
 import {
-  buildCitySearchBody,
+  buildCitySearchBodies,
   buildNearbySearchBody,
-  parseCitySearch,
+  parseCitySearches,
   parseNearbySearch,
   PLAN_NEARBY_FIELD_MASK,
   planSearchGroups,
@@ -46,7 +46,7 @@ export interface GeneratePlanPorts {
   /** Remaining plans today, or null when the limit was already reached. */
   consumeQuota(userId: string, limit: number): Promise<number | null>;
   refundQuota(userId: string): Promise<void>;
-  /** Google Text Search (cities near the destination), raw response. */
+  /** Google Nearby Search (localities) (cities near the destination), raw response. */
   citySearch(body: unknown): Promise<unknown>;
   nearbySearch(body: unknown, fieldMask: string): Promise<unknown>;
   /** The model's JSON text. */
@@ -154,18 +154,15 @@ export async function handleGenerateTripPlan(
     let citySearchCalls = 0;
     let citySearchOk = false;
     if (request.scope.kind === 'nearby' && dates.length > 1) {
-      citySearchCalls = 1;
+      const bodies = buildCitySearchBodies({
+        latitude: airportCities[0]!.latitude,
+        longitude: airportCities[0]!.longitude,
+        radiusKm: request.scope.radiusKm,
+        locale: request.locale,
+      });
+      citySearchCalls = bodies.length;
       try {
-        nearbyCities = parseCitySearch(
-          await ports.citySearch(
-            buildCitySearchBody({
-              latitude: airportCities[0]!.latitude,
-              longitude: airportCities[0]!.longitude,
-              radiusKm: request.scope.radiusKm,
-              locale: request.locale,
-            }),
-          ),
-        );
+        nearbyCities = parseCitySearches(await Promise.all(bodies.map((body) => ports.citySearch(body))));
         citySearchOk = true;
       } catch {
         console.warn('city_search_failed');

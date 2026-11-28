@@ -79,11 +79,11 @@ describe('generate-trip-plan ports', () => {
     await expect(setup(bad(500)).ports.nearbySearch({}, PLAN_NEARBY_FIELD_MASK)).rejects.toThrow('Nearby Search failed: 500');
   });
 
-  it('calls Text Search with the key, the city field mask and the body', async () => {
+  it('calls Nearby Search for cities with the key, the city field mask and the body', async () => {
     const { ports, fetchMock } = setup(ok({ places: [] }));
     expect(await ports.citySearch({ textQuery: 'city' })).toEqual({ places: [] });
     const [url, init] = fetchMock.mock.calls[0]!;
-    expect(url).toBe('https://places.googleapis.com/v1/places:searchText');
+    expect(url).toBe('https://places.googleapis.com/v1/places:searchNearby');
     expect(init?.method).toBe('POST');
     expect(init?.headers).toEqual(
       expect.objectContaining({ 'X-Goog-Api-Key': 'places-key', 'X-Goog-FieldMask': CITY_FIELD_MASK }),
@@ -92,7 +92,7 @@ describe('generate-trip-plan ports', () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('throws when Text Search fails', async () => {
+  it('throws when the city search fails', async () => {
     await expect(setup(bad(500)).ports.citySearch({})).rejects.toThrow('City search failed: 500');
   });
 

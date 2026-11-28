@@ -2,12 +2,12 @@
 import { InterestTagSchema } from '@/schemas/interests';
 import { PlaceSchema } from '@/schemas/place';
 import {
-  buildCitySearchBody,
+  buildCitySearchBodies,
   buildNearbySearchBody,
   CITY_FIELD_MASK,
   INTEREST_PLACE_TYPES,
   NEARBY_FIELD_MASK,
-  parseCitySearch,
+  parseCitySearches,
   parseNearbySearch,
   PLAN_NEARBY_FIELD_MASK,
   placeTypesFor,
@@ -210,43 +210,53 @@ describe('parseNearbySearch', () => {
   });
 });
 
-describe('buildCitySearchBody', () => {
-  const body = (latitude: number, longitude = 0, radiusKm = 200) =>
-    buildCitySearchBody({ latitude, longitude, radiusKm, locale: 'pl' });
+describe('buildCitySearchBodies', () => {
+  type Circle = { center: { latitude: number; longitude: number }; radius: number };
+  const bodies = (radiusKm: number, latitude = -6.1256, longitude = 106.6559) =>
+    buildCitySearchBodies({ latitude, longitude, radiusKm, locale: 'pl' });
+  const circle = (b: ReturnType<typeof bodies>[number]) => b.locationRestriction.circle as Circle;
+  const haversineKm = (a: Circle['center'], b: Circle['center']) => {
+    const rad = (d: number) => (d * Math.PI) / 180;
+    const h =
+      Math.sin(rad(b.latitude - a.latitude) / 2) ** 2 +
+      Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  };
 
-  it('asks for localities only, in the given language', () => {
-    expect(body(0)).toMatchObject({
-      textQuery: 'city',
-      includedType: 'locality',
-      strictTypeFiltering: true,
-      pageSize: 20,
+  it('returns 1, 6, 9, 9 bodies for 50, 100, 200, 300 km', () => {
+    expect([50, 100, 200, 300].map((r) => bodies(r).length)).toEqual([1, 6, 9, 9]);
+  });
+
+  it('asks for popular localities only, in the given language', () => {
+    expect(bodies(200)[0]).toEqual({
+      includedTypes: ['locality'],
+      maxResultCount: 20,
+      rankPreference: 'POPULARITY',
       languageCode: 'pl',
+      locationRestriction: { circle: { center: { latitude: -6.1256, longitude: 106.6559 }, radius: 50000 } },
     });
   });
 
-  it('uses a rectangle that encloses the circle', () => {
-    const { low, high } = body(-6.1256, 106.6559).locationRestriction.rectangle;
-    expect(high.latitude - -6.1256).toBeCloseTo(200 / 111.32, 5);
-    expect(-6.1256 - low.latitude).toBeCloseTo(200 / 111.32, 5);
-    expect(high.longitude).toBeGreaterThan(106.6559 + 200 / 111.32 - 1e-9);
+  it('centres the first circle on the destination with radius min(50, R) km', () => {
+    expect(circle(bodies(30)[0]!)).toEqual({ center: { latitude: -6.1256, longitude: 106.6559 }, radius: 30000 });
+    expect(circle(bodies(300)[0]!).radius).toBe(50000);
   });
 
-  it('widens the longitude delta with 1/cos(lat)', () => {
-    const at = (lat: number) => {
-      const { low, high } = body(lat).locationRestriction.rectangle;
-      return high.longitude - low.longitude;
-    };
-    expect(at(60)).toBeCloseTo(at(0) * 2, 1);
+  it('places ring circles of 50 km at 0.6R from the destination, the first due north', () => {
+    const [, ...ring] = bodies(200);
+    expect(ring).toHaveLength(8);
+    for (const b of ring) {
+      expect(circle(b).radius).toBe(50000);
+      expect(Math.abs(haversineKm({ latitude: -6.1256, longitude: 106.6559 }, circle(b).center) - 120)).toBeLessThan(1);
+    }
+    expect(circle(ring[0]!).center.longitude).toBeCloseTo(106.6559, 5);
+    expect(circle(ring[0]!).center.latitude).toBeGreaterThan(-6.1256);
   });
 
-  it('clamps to valid coordinates', () => {
-    const { low, high } = body(89.5, 179.9).locationRestriction.rectangle;
-    expect(high.latitude).toBe(90);
-    expect(high.longitude).toBe(180);
-    expect(low.latitude).toBeLessThan(90);
-    const south = body(-89.9, -179.9).locationRestriction.rectangle;
-    expect(south.low.latitude).toBe(-90);
-    expect(south.low.longitude).toBe(-180);
+  it('keeps ring longitudes within [-180, 180] across the antimeridian', () => {
+    const lons = bodies(300, 10, 179.5).map((b) => circle(b).center.longitude);
+    expect(lons.every((l) => l >= -180 && l <= 180)).toBe(true);
+    expect(lons.some((l) => l < 0)).toBe(true);
   });
 });
 
@@ -258,27 +268,36 @@ describe('CITY_FIELD_MASK', () => {
   });
 });
 
-describe('parseCitySearch', () => {
+describe('parseCitySearches', () => {
+  const city = (id: string) => ({ ...cityJakarta.places[0]!, id });
+  const ids = (raws: unknown[]) => parseCitySearches(raws).map((c) => c.id);
+
   it('parses the hand-written Jakarta fixture and ignores nextPageToken', () => {
-    const cities = parseCitySearch(cityJakarta);
+    const cities = parseCitySearches([cityJakarta]);
     expect(cities).toHaveLength(12);
     expect(cities.map((c) => c.displayName.text)).toEqual(expect.arrayContaining(['Bandung', 'Karawang', 'Tasikmalaya']));
     expect(cities[0]).not.toHaveProperty('nextPageToken');
   });
 
-  it('returns [] for an empty response', () => {
-    expect(parseCitySearch(cityEmpty)).toEqual([]);
+  it('returns [] for empty responses', () => {
+    expect(parseCitySearches([cityEmpty])).toEqual([]);
+    expect(parseCitySearches([{}, {}])).toEqual([]);
+  });
+
+  it('merges round-robin: the first of each response, then the second', () => {
+    expect(ids([{ places: [city('a1'), city('a2'), city('a3')] }, { places: [city('b1')] }, { places: [city('c1'), city('c2')] }])).toEqual([
+      'a1', 'b1', 'c1', 'a2', 'c2', 'a3',
+    ]);
   });
 
   it('keeps the first of duplicate ids', () => {
-    const [a] = parseCitySearch(cityJakarta);
-    const dup = { ...cityJakarta.places[0], displayName: { text: 'Other' } };
-    const cities = parseCitySearch({ places: [cityJakarta.places[0], dup] });
-    expect(cities).toHaveLength(1);
-    expect(cities[0]).toEqual(a);
+    const dup = { ...city('a1'), displayName: { text: 'Other' } };
+    const cities = parseCitySearches([{ places: [city('a1')] }, { places: [dup, city('b1')] }]);
+    expect(cities.map((c) => c.id)).toEqual(['a1', 'b1']);
+    expect(cities[0]!.displayName.text).not.toBe('Other');
   });
 
   it('throws on a malformed record', () => {
-    expect(() => parseCitySearch({ places: [{ id: 'x' }] })).toThrow(Error);
+    expect(() => parseCitySearches([cityJakarta, { places: [{ id: 'x' }] }])).toThrow(Error);
   });
 });

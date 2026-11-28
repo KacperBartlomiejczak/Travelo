@@ -151,7 +151,7 @@ describe('plan limits', () => {
   it('has the agreed constants', () => {
     expect(MAX_PLAN_CITIES).toBe(6);
     expect(MAX_EXTRA_CITIES).toBe(2);
-    expect(MAX_PLACES_CALLS_PER_PLAN).toBe(25);
+    expect(MAX_PLACES_CALLS_PER_PLAN).toBe(33);
     expect(MAX_PLAN_CANDIDATES).toBe(200);
   });
 });

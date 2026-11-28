@@ -110,39 +110,67 @@ export const parseNearbySearch = (raw: unknown): Place[] => {
 export const CITY_FIELD_MASK =
   'places.id,places.displayName,places.location,places.types,places.formattedAddress,places.googleMapsUri';
 
-const KM_PER_DEGREE = 111.32;
-const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
+const EARTH_RADIUS_KM = 6371;
+const MAX_CITY_CIRCLE_KM = 50; // Nearby Search (New) caps the circle radius at 50 000 m.
+const MAX_RING_CIRCLES = 8;
+const RING_COVERAGE_KM = 90; // arc length one 50 km circle is trusted to cover on the ring
 
-// Text Search (New) accepts only a rectangle as locationRestriction: this one encloses the circle.
-export const buildCitySearchBody = (input: {
+// Spherical destination point; latitude clamped to +-90, longitude normalised to [-180, 180].
+const destination = (lat: number, lon: number, bearing: number, distanceKm: number) => {
+  const rad = Math.PI / 180;
+  const d = distanceKm / EARTH_RADIUS_KM;
+  const lat1 = lat * rad;
+  const lat2 = Math.asin(Math.sin(lat1) * Math.cos(d) + Math.cos(lat1) * Math.sin(d) * Math.cos(bearing));
+  const lon2 =
+    lon * rad +
+    Math.atan2(Math.sin(bearing) * Math.sin(d) * Math.cos(lat1), Math.cos(d) - Math.sin(lat1) * Math.sin(lat2));
+  return {
+    latitude: Math.max(-90, Math.min(90, lat2 / rad)),
+    longitude: ((((lon2 / rad + 180) % 360) + 360) % 360) - 180,
+  };
+};
+
+// Nearby Search (New) takes circles only (max 50 km): one at the destination plus, for a larger radius, a ring around it.
+export const buildCitySearchBodies = (input: {
   latitude: number;
   longitude: number;
   radiusKm: number;
   locale: 'pl' | 'en';
 }) => {
-  const latDelta = input.radiusKm / KM_PER_DEGREE;
-  // shortcut: near the poles cos(lat) -> 0, so the longitude span just clamps to the whole globe.
-  const cos = Math.max(Math.cos((clamp(input.latitude, 90) * Math.PI) / 180), 1e-6);
-  const lonDelta = latDelta / cos;
-  return {
-    textQuery: 'city',
-    includedType: 'locality',
-    strictTypeFiltering: true,
-    pageSize: 20,
+  const body = (center: { latitude: number; longitude: number }, radiusKm: number) => ({
+    includedTypes: ['locality'],
+    maxResultCount: 20,
+    rankPreference: 'POPULARITY',
     languageCode: input.locale,
-    locationRestriction: {
-      rectangle: {
-        low: { latitude: clamp(input.latitude - latDelta, 90), longitude: clamp(input.longitude - lonDelta, 180) },
-        high: { latitude: clamp(input.latitude + latDelta, 90), longitude: clamp(input.longitude + lonDelta, 180) },
-      },
-    },
-  };
+    locationRestriction: { circle: { center, radius: Math.round(radiusKm * 1000) } },
+  });
+  const origin = { latitude: input.latitude, longitude: input.longitude };
+  const bodies = [body(origin, Math.min(MAX_CITY_CIRCLE_KM, input.radiusKm))];
+  if (input.radiusKm > MAX_CITY_CIRCLE_KM) {
+    const ringKm = 0.6 * input.radiusKm;
+    const count = Math.min(MAX_RING_CIRCLES, Math.ceil((2 * Math.PI * ringKm) / RING_COVERAGE_KM));
+    for (let i = 0; i < count; i++) {
+      const center = destination(input.latitude, input.longitude, (2 * Math.PI * i) / count, ringKm);
+      bodies.push(body(center, MAX_CITY_CIRCLE_KM));
+    }
+  }
+  return bodies;
 };
 
-export const parseCitySearch = (raw: unknown): GoogleCity[] => {
-  const parsed = GoogleCitySearchResponseSchema.safeParse(raw);
-  if (!parsed.success) throw new Error(`Invalid city search response: ${parsed.error.message}`);
+// Round-robin across the responses (so every circle is represented), deduped by id keeping the first.
+export const parseCitySearches = (raws: unknown[]): GoogleCity[] => {
+  const lists = raws.map((raw) => {
+    const parsed = GoogleCitySearchResponseSchema.safeParse(raw);
+    if (!parsed.success) throw new Error(`Invalid city search response: ${parsed.error.message}`);
+    return parsed.data.places;
+  });
   const byId = new Map<string, GoogleCity>();
-  for (const city of parsed.data.places) if (!byId.has(city.id)) byId.set(city.id, city);
+  const longest = Math.max(0, ...lists.map((l) => l.length));
+  for (let i = 0; i < longest; i++) {
+    for (const list of lists) {
+      const city = list[i];
+      if (city && !byId.has(city.id)) byId.set(city.id, city);
+    }
+  }
   return [...byId.values()];
 };

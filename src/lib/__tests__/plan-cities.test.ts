@@ -1,7 +1,7 @@
 import type { Airport } from '../../schemas/airport.ts';
 import type { GoogleCity } from '../../schemas/place.ts';
 import { maxPlanCities, planCandidateCities } from '../plan-cities';
-import { parseCitySearch } from '../place-types';
+import { parseCitySearches } from '../place-types';
 import cityJakarta from './fixtures/city-search-jakarta.json';
 
 // 1 degree of longitude on the equator = 111.195 km.
@@ -144,7 +144,7 @@ describe('planCandidateCities', () => {
         airports,
         scope: nearby(200),
         dayCount: 21,
-        nearbyCities: parseCitySearch(cityJakarta),
+        nearbyCities: parseCitySearches([cityJakarta]),
       });
       expect(res.map((c) => c.name)).toEqual(['Jakarta', 'Bandung', 'Bogor', 'Karawang', 'Serang', 'Subang']);
       const names = res.map((c) => c.name);

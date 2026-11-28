@@ -10,7 +10,7 @@ export const PLAN_RADII_KM = [50, 100, 200, 300] as const;
 // Used by the generate Edge Function to cap the cities in a plan.
 export const MAX_PLAN_CITIES = 6;
 // Cap on Google Places calls and on candidates sent to the model per plan.
-export const MAX_PLACES_CALLS_PER_PLAN = 25;
+export const MAX_PLACES_CALLS_PER_PLAN = 33;
 export const MAX_PLAN_CANDIDATES = 200;
 // Used by the rate limit in step 2 and the remaining-count UI in step 5.
 export const PLANS_PER_DAY = 3;

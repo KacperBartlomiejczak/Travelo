@@ -395,22 +395,24 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('nearby, 21 days: one city search from the destination airport, before any Nearby Search', async () => {
+  it('nearby 200 km, 21 days: 9 city searches from the destination airport, all before any Nearby Search', async () => {
     const t = setupNearby('2026-12-21', NEARBY_SCOPE);
     expect((await t.run()).status).toBe(200);
-    expect(t.citySearchBodies).toHaveLength(1);
-    expect(t.citySearchBodies[0]).toMatchObject({ languageCode: 'en', includedType: 'locality' });
-    const rect = (t.citySearchBodies[0] as { locationRestriction: { rectangle: { low: typeof CGK; high: typeof CGK } } })
-      .locationRestriction.rectangle;
-    expect(rect.low.latitude).toBeLessThan(CGK.latitude - 1.7);
-    expect(rect.high.latitude).toBeGreaterThan(CGK.latitude + 1.7);
-    expect(t.order[0]).toBe('citySearch');
+    expect(t.citySearchBodies).toHaveLength(9);
+    expect(t.citySearchBodies[0]).toMatchObject({
+      languageCode: 'en',
+      includedTypes: ['locality'],
+      locationRestriction: { circle: { center: CGK, radius: 50000 } },
+    });
+    expect(t.order.slice(0, 9)).toEqual(Array(9).fill('citySearch'));
+    expect(t.order.slice(9).every((o) => o === 'nearbySearch')).toBe(true);
     expect(t.order.filter((o) => o === 'nearbySearch').length).toBeGreaterThan(0);
   });
 
   it('keeps all Places calls within the cap; the destination gets every group, further cities food first', async () => {
     const t = setupNearby('2026-12-21', NEARBY_SCOPE);
     await t.run();
+    expect(MAX_PLACES_CALLS_PER_PLAN).toBe(33);
     expect(t.nearbyCalls.length + t.citySearchBodies.length).toBe(MAX_PLACES_CALLS_PER_PLAN);
     const home = t.nearbyCalls.filter((c) => centerOf(c) === CGK_JSON);
     expect(home.map((c) => c.body.includedTypes[0])).toEqual(['restaurant', 'museum', 'beach', 'bar', 'shopping_mall']);
@@ -437,7 +439,7 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
   it('3 days or fewer: one Nearby Search per city with all the types', async () => {
     const t = setupNearby('2026-12-03', NEARBY_SCOPE);
     expect((await t.run()).status).toBe(200);
-    expect(t.citySearchBodies).toHaveLength(1);
+    expect(t.citySearchBodies).toHaveLength(9);
     expect(t.nearbyCalls).toHaveLength(3); // the destination + 2 more cities for 3 days
     for (const c of t.nearbyCalls) expect(c.body.includedTypes).toEqual(placeTypesFor([...INTERESTS]));
   });
@@ -469,6 +471,17 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
     expect((await t.run()).status).toBe(200);
     expect(parseData(t.seen.data!).cities.map((c) => c.cityId)).toEqual(['CGK']);
     expect(t.calls).not.toContain('refundQuota');
+  });
+
+  it('one rejecting city search of nine falls back to the airport cities', async () => {
+    let n = 0;
+    const t = setupNearby('2026-12-21', NEARBY_SCOPE, {
+      citySearch: async () => (++n === 4 ? throws() : cityJakarta),
+    });
+    expect((await t.run()).status).toBe(200);
+    expect(parseData(t.seen.data!).cities.map((c) => c.cityId)).toEqual(['CGK']);
+    expect(console.warn).toHaveBeenCalledWith('city_search_failed');
+    expect(searchResultLogs()).toHaveLength(0);
   });
 
   it('a city search with 0 cities plans from the airport cities', async () => {

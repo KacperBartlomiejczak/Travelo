@@ -110,7 +110,7 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Gener
       if (error) throw error;
     },
     async citySearch(body) {
-      const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
