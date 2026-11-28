@@ -65,6 +65,8 @@ function makePorts(overrides: Partial<GeneratePlanPorts> = {}) {
   const seen: {
     systemInstruction?: string;
     data?: string;
+    pickSystemInstruction?: string;
+    pickData?: string;
     saved?: unknown;
     nearbyBodies: unknown[];
     quota?: [string, number];
@@ -102,6 +104,14 @@ function makePorts(overrides: Partial<GeneratePlanPorts> = {}) {
       seen.systemInstruction = systemInstruction;
       seen.data = data;
       return GOOD;
+    },
+    // Default pick: every listed id (at most ten), i.e. the Google order.
+    pickCitiesWithGemini: async ({ systemInstruction, data }) => {
+      calls.push('pickCitiesWithGemini');
+      seen.pickSystemInstruction = systemInstruction;
+      seen.pickData = data;
+      const cities = (JSON.parse(data) as { cities: { id: string }[] }).cities;
+      return JSON.stringify({ cityIds: cities.slice(0, 10).map((c) => c.id) });
     },
     savePlan: async (p) => {
       calls.push('savePlan');
@@ -517,7 +527,7 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
   it('nearby: logs one city_search_result with counts only', async () => {
     await setupNearby('2026-12-21', NEARBY_SCOPE).run();
     // returned, candidates and used all differ: Google returns more cities than the planner keeps, Gemini uses one.
-    expect(searchResultLogs()).toEqual([['city_search_result', { returned: RETURNED, candidates: 5, used: 1 }]]);
+    expect(searchResultLogs()).toEqual([['city_search_result', { returned: RETURNED, picked: 7, candidates: 5, used: 1 }]]);
   });
 
   it('city_only: logs no city_search_result', async () => {
@@ -537,5 +547,95 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
       [console.error, console.warn, console.log].flatMap((f) => (f as jest.Mock).mock.calls),
     );
     expect(logged).not.toMatch(/Bandung|Karawang|Jakarta|ChIJ|DATA|textQuery/);
+  });
+
+  describe('Gemini picks the cities', () => {
+    // Six villages 67+ km apart around the CGK airport, then Bandung last: Google order would drop Bandung.
+    const gcity = (id: string, name: string, latitude: number, longitude: number) => ({
+      id,
+      displayName: { text: name },
+      location: { latitude, longitude },
+      types: ['locality'],
+      formattedAddress: `${name}, Indonesia`,
+      googleMapsUri: 'https://maps.google.com/?cid=1',
+    });
+    const OFFSETS = [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6], [0.6, 0.6], [-0.6, -0.6]] as const;
+    const VILLAGES = {
+      places: [
+        ...OFFSETS.map(([dy, dx], i) => gcity(`ChIJ-city-v${i}`, `Village${i}`, -6.1256 + dy, 106.6559 + dx)),
+        gcity('ChIJ-city-bandung', 'Bandung', -6.9175, 107.6191),
+      ],
+    };
+    const listed = (data: string) => (JSON.parse(data) as { cities: { id: string; name: string }[] }).cities;
+    const pickNames = (...names: string[]) => async ({ data }: { data: string }) =>
+      JSON.stringify({ cityIds: names.map((n) => listed(data).find((c) => c.name === n)!.id) });
+    const planCities = (t: { seen: { data?: string } }) => parseData(t.seen.data!).cities.map((c) => c.cityId);
+
+    it('without a pick the villages win (Google order)', async () => {
+      const t = setupNearby('2026-12-21', NEARBY_SCOPE, {
+        citySearch: async () => VILLAGES,
+        pickCitiesWithGemini: async () => throws(),
+      });
+      await t.run();
+      expect(planCities(t)).not.toContain('ChIJ-city-bandung');
+    });
+
+    it('Bandung picked among the villages is among the plan cities, and the picked order is kept', async () => {
+      const t = setupNearby('2026-12-21', NEARBY_SCOPE, {
+        citySearch: async () => VILLAGES,
+        pickCitiesWithGemini: pickNames('Bandung', 'Village3'),
+      });
+      expect((await t.run()).status).toBe(200);
+      expect(planCities(t)).toEqual(['CGK', 'ChIJ-city-bandung', 'ChIJ-city-v3']);
+      expect(searchResultLogs()).toEqual([['city_search_result', expect.objectContaining({ returned: 7, picked: 2 })]]);
+    });
+
+    it('sends short ids and names in the data of the pick call, names in neither system instruction', async () => {
+      const t = setupNearby('2026-12-21', NEARBY_SCOPE);
+      await t.run();
+      expect(t.calls.filter((c) => c === 'pickCitiesWithGemini')).toHaveLength(1);
+      const cities = listed(t.seen.pickData!);
+      expect(cities.map((c) => c.id)).toEqual(cities.map((_, i) => `C${i + 1}`));
+      expect(t.seen.pickData).toContain('Bandung');
+      expect(t.seen.pickData).not.toContain('ChIJ');
+      expect(t.seen.pickSystemInstruction).not.toMatch(/Bandung|Karawang|ChIJ/);
+      expect(t.seen.systemInstruction).not.toMatch(/Bandung|Karawang|ChIJ/);
+    });
+
+    it.each([
+      ['an error', async () => throws()],
+      ['bad JSON', async () => 'not json'],
+      ['a schema failure', async () => '{"cityIds":"C1"}'],
+      ['only unknown ids', async () => '{"cityIds":["C99","nope"]}'],
+      ['no ids', async () => '{"cityIds":[]}'],
+    ])('%s: warns city_pick_failed and keeps the Google order, without an error', async (_name, pick) => {
+      const t = setupNearby('2026-12-21', NEARBY_SCOPE, { citySearch: async () => VILLAGES, pickCitiesWithGemini: pick });
+      expect((await t.run()).status).toBe(200);
+      expect(console.warn).toHaveBeenCalledWith('city_pick_failed');
+      expect(planCities(t)).toEqual(['CGK', 'ChIJ-city-v0', 'ChIJ-city-v1', 'ChIJ-city-v2', 'ChIJ-city-v3', 'ChIJ-city-v4']);
+      expect(t.calls).not.toContain('refundQuota');
+      expect(searchResultLogs()).toEqual([['city_search_result', expect.objectContaining({ returned: 7, picked: 0 })]]);
+    });
+
+    it('does not call the pick when Google returns no cities, the search fails, or the list is empty', async () => {
+      for (const over of [
+        { citySearch: async () => ({}) },
+        { citySearch: async () => throws() },
+        { citySearch: async () => ({ places: [gcity('ChIJ-city-near', 'Near', -6.1256, 106.6559)] }) }, // < 40 km from the airport
+      ]) {
+        const t = setupNearby('2026-12-21', NEARBY_SCOPE, over);
+        expect((await t.run()).status).toBe(200);
+        expect(t.calls).not.toContain('pickCitiesWithGemini');
+      }
+    });
+
+    it('does not call the pick for city_only or a 1-day trip', async () => {
+      const cityOnly = setupNearby('2026-12-21', { kind: 'city_only' });
+      await cityOnly.run();
+      const oneDay = setupNearby('2026-12-01', NEARBY_SCOPE);
+      await oneDay.run();
+      expect(cityOnly.calls).not.toContain('pickCitiesWithGemini');
+      expect(oneDay.calls).not.toContain('pickCitiesWithGemini');
+    });
   });
 });

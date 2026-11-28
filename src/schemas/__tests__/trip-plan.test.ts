@@ -1,10 +1,12 @@
 import {
+  CityPickSchema,
   GenerateTripPlanRequestSchema,
   GenerateTripPlanResponseSchema,
   GeneratedPlanSchema,
   MAX_EXTRA_CITIES,
   MAX_PLACES_CALLS_PER_PLAN,
   MAX_PLAN_CANDIDATES,
+  MAX_PICKED_CITIES,
   MAX_PLAN_CITIES,
   StoredPlanDaySchema,
   PlaceDetailsRequestSchema,
@@ -153,6 +155,26 @@ describe('plan limits', () => {
     expect(MAX_EXTRA_CITIES).toBe(2);
     expect(MAX_PLACES_CALLS_PER_PLAN).toBe(33);
     expect(MAX_PLAN_CANDIDATES).toBe(200);
+  });
+});
+
+describe('CityPickSchema', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `C${i + 1}`);
+
+  it('has the agreed constant', () => {
+    expect(MAX_PICKED_CITIES).toBe(10);
+  });
+
+  it('accepts up to MAX_PICKED_CITIES ids, including none', () => {
+    expect(CityPickSchema.safeParse({ cityIds: [] }).success).toBe(true);
+    expect(CityPickSchema.safeParse({ cityIds: ids(10) }).success).toBe(true);
+  });
+
+  it('rejects too many ids, empty or overlong ids and a missing field', () => {
+    expect(CityPickSchema.safeParse({ cityIds: ids(11) }).success).toBe(false);
+    expect(CityPickSchema.safeParse({ cityIds: [''] }).success).toBe(false);
+    expect(CityPickSchema.safeParse({ cityIds: ['x'.repeat(301)] }).success).toBe(false);
+    expect(CityPickSchema.safeParse({}).success).toBe(false);
   });
 });
 

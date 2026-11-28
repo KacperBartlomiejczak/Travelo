@@ -9,6 +9,8 @@ import { InterestTagSchema } from './interests.ts';
 export const PLAN_RADII_KM = [50, 100, 200, 300] as const;
 // Used by the generate Edge Function to cap the cities in a plan.
 export const MAX_PLAN_CITIES = 6;
+// Towns Gemini may pick from the Google city list.
+export const MAX_PICKED_CITIES = 10;
 // Cap on Google Places calls and on candidates sent to the model per plan.
 export const MAX_PLACES_CALLS_PER_PLAN = 33;
 export const MAX_PLAN_CANDIDATES = 200;
@@ -68,6 +70,10 @@ export const GeneratedPlanDaySchema = z.object({
   items: z.array(GeneratedPlanItemSchema).max(6),
 });
 export type GeneratedPlanDay = z.infer<typeof GeneratedPlanDaySchema>;
+
+// Gemini's answer to the city pick: short ids (C1..Cn) from the list in DATA, most important first.
+export const CityPickSchema = z.object({ cityIds: z.array(z.string().min(1).max(300)).max(MAX_PICKED_CITIES) });
+export type CityPick = z.infer<typeof CityPickSchema>;
 
 export const GeneratedPlanSchema = z.object({ days: z.array(GeneratedPlanDaySchema).min(1) });
 export type GeneratedPlan = z.infer<typeof GeneratedPlanSchema>;

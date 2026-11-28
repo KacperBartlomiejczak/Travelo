@@ -1,6 +1,6 @@
 import type { Airport } from '../../schemas/airport.ts';
 import type { GoogleCity } from '../../schemas/place.ts';
-import { maxPlanCities, planCandidateCities } from '../plan-cities';
+import { cityPickList, maxPlanCities, pickNearbyCities, planCandidateCities } from '../plan-cities';
 import { parseCitySearches } from '../place-types';
 import cityJakarta from './fixtures/city-search-jakarta.json';
 
@@ -154,5 +154,66 @@ describe('planCandidateCities', () => {
       expect(names).not.toContain('Tasikmalaya');
       expect(res.length).toBeLessThanOrEqual(6);
     });
+  });
+});
+
+describe('cityPickList', () => {
+  const origin = { latitude: 0, longitude: 0 };
+  const list = (nearbyCities: GoogleCity[], over: Partial<Parameters<typeof cityPickList>[0]> = {}) =>
+    cityPickList({ origin, radiusKm: 200, airportCities: [origin], nearbyCities, ...over });
+
+  it('keeps Google order and gives short ids C1..Cn with rounded distance', () => {
+    const res = list([gc('far', 150.4), gc('near', 60)]);
+    expect(res.map((e) => [e.id, e.city.id, e.distanceKm])).toEqual([
+      ['C1', 'far', 150],
+      ['C2', 'near', 60],
+    ]);
+  });
+
+  it('keeps only cities within the radius (on the radius in, +1 km out)', () => {
+    expect(list([gc('in', 200), gc('out', 201)]).map((e) => e.city.id)).toEqual(['in']);
+  });
+
+  it('excludes cities under 40 km from any airport city of the plan', () => {
+    const other = { latitude: 0, longitude: 100 * KM };
+    const res = list([gc('a', 39), gc('b', 41), gc('c', 70), gc('d', 150)], { airportCities: [origin, other] });
+    expect(res.map((e) => e.city.id)).toEqual(['b', 'd']);
+  });
+
+  it('has no gap among the listed cities themselves', () => {
+    expect(list([gc('a', 50), gc('b', 55), gc('c', 60)]).map((e) => e.city.id)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('caps the list at 60 entries', () => {
+    const res = list(Array.from({ length: 80 }, (_, i) => gc(`g${i}`, 50 + i)));
+    expect(res).toHaveLength(60);
+    expect(res[59]!.id).toBe('C60');
+    expect(res[59]!.city.id).toBe('g59');
+  });
+
+  it('returns [] for no cities', () => {
+    expect(list([])).toEqual([]);
+  });
+});
+
+describe('pickNearbyCities', () => {
+  const entries = cityPickList({
+    origin: { latitude: 0, longitude: 0 },
+    radiusKm: 300,
+    airportCities: [{ latitude: 0, longitude: 0 }],
+    nearbyCities: [gc('g1', 100), gc('g2', 150), gc('g3', 200)],
+  });
+
+  it('returns the cities in Gemini order', () => {
+    expect(pickNearbyCities(entries, ['C3', 'C1']).map((c) => c.id)).toEqual(['g3', 'g1']);
+  });
+
+  it('drops unknown and repeated ids', () => {
+    expect(pickNearbyCities(entries, ['C9', 'C2', 'g1', 'C2', 'C1']).map((c) => c.id)).toEqual(['g2', 'g1']);
+  });
+
+  it('returns [] for no valid id', () => {
+    expect(pickNearbyCities(entries, [])).toEqual([]);
+    expect(pickNearbyCities(entries, ['nope'])).toEqual([]);
   });
 });

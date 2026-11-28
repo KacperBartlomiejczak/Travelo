@@ -9,6 +9,9 @@ export type { PlanCity };
 // Chosen cities stay at least 2 search radii apart so their Nearby Search circles do not overlap.
 const MIN_CITY_GAP_KM = (2 * SEARCH_RADIUS_METERS) / 1000;
 
+// Cities offered to the Gemini pick.
+const MAX_PICK_LIST = 60;
+
 export const maxPlanCities = (dayCount: number) => Math.min(MAX_PLAN_CITIES, Math.max(3, Math.ceil(dayCount / 4)));
 
 type Point = { latitude: number; longitude: number };
@@ -73,4 +76,34 @@ export function planCandidateCities(input: {
     }
   }
   return [...result.map(toCity), ...places];
+}
+
+export interface CityPickEntry {
+  id: string; // short id (C1..Cn) sent to Gemini instead of the Google id
+  city: GoogleCity;
+  distanceKm: number;
+}
+
+// Google cities Gemini chooses from: within the radius and >= 40 km from every airport city of the plan. No gap among
+// them (planCandidateCities applies it after the pick). Keeps Google order, capped at MAX_PICK_LIST.
+export function cityPickList(input: {
+  origin: Point;
+  radiusKm: number;
+  airportCities: readonly Point[];
+  nearbyCities: readonly GoogleCity[];
+}): CityPickEntry[] {
+  const entries: CityPickEntry[] = [];
+  for (const city of input.nearbyCities) {
+    const d = distanceKm(input.origin, city.location);
+    if (d > input.radiusKm || input.airportCities.some((p) => distanceKm(p, city.location) < MIN_CITY_GAP_KM)) continue;
+    entries.push({ id: `C${entries.length + 1}`, city, distanceKm: Math.round(d) });
+    if (entries.length === MAX_PICK_LIST) break;
+  }
+  return entries;
+}
+
+// Gemini's ids to cities, in its order; unknown and repeated ids are dropped.
+export function pickNearbyCities(entries: readonly CityPickEntry[], cityIds: readonly string[]): GoogleCity[] {
+  const byId = new Map(entries.map((e) => [e.id, e.city]));
+  return [...new Set(cityIds)].flatMap((id) => byId.get(id) ?? []);
 }

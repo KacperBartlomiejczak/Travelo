@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { GeneratedPlanSchema } from '../../../../src/schemas/trip-plan';
+import { CityPickSchema, GeneratedPlanSchema } from '../../../../src/schemas/trip-plan';
 import { CITY_FIELD_MASK, PLAN_NEARBY_FIELD_MASK } from '../../../../src/lib/place-types';
-import { createPorts, GEMINI_TIMEOUT_MS, PLACES_TIMEOUT_MS } from '../ports';
+import { CITY_PICK_TIMEOUT_MS, createPorts, GEMINI_TIMEOUT_MS, PLACES_TIMEOUT_MS } from '../ports';
 
 const env = { placesApiKey: 'places-key', geminiApiKey: 'gemini-key', geminiModel: 'gemini-env-model' };
 const airports = [] as const;
@@ -112,10 +112,32 @@ describe('generate-trip-plan ports', () => {
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('keeps 2 Places stages (10 s) + Gemini (80 s) under the 120 s the app waits', () => {
+  it('keeps 2 Places stages (10 s) + city pick (15 s) + Gemini (80 s) under the 120 s the app waits', () => {
     expect(PLACES_TIMEOUT_MS).toBe(10_000);
+    expect(CITY_PICK_TIMEOUT_MS).toBe(15_000);
     expect(GEMINI_TIMEOUT_MS).toBe(80_000);
-    expect(2 * PLACES_TIMEOUT_MS + GEMINI_TIMEOUT_MS).toBeLessThan(120_000);
+    expect(2 * PLACES_TIMEOUT_MS + CITY_PICK_TIMEOUT_MS + GEMINI_TIMEOUT_MS).toBeLessThan(120_000);
+  });
+
+  it('city pick: same endpoint, instruction apart from data, CityPickSchema, low thinking, short timeout', async () => {
+    const { ports, fetchMock } = setup(ok({ candidates: [{ content: { parts: [{ text: '{"cityIds":["C1"]}' }] } }] }));
+    expect(await ports.pickCitiesWithGemini({ systemInstruction: 'RULES', data: 'DATA {}' })).toBe('{"cityIds":["C1"]}');
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-env-model:generateContent');
+    expect(init?.headers).toEqual({ 'Content-Type': 'application/json', 'x-goog-api-key': 'gemini-key' });
+    const sent = JSON.parse(init?.body as string);
+    expect(sent.systemInstruction).toEqual({ parts: [{ text: 'RULES' }] });
+    expect(sent.contents).toEqual([{ role: 'user', parts: [{ text: 'DATA {}' }] }]);
+    expect(sent.generationConfig.thinkingConfig).toEqual({ thinkingLevel: 'low' });
+    const { $schema: _marker, ...expected } = z.toJSONSchema(CityPickSchema);
+    expect(sent.generationConfig.responseJsonSchema).toEqual(expected);
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('city pick: throws on an error status or an empty answer', async () => {
+    const input = { systemInstruction: 's', data: 'd' };
+    await expect(setup(bad(500)).ports.pickCitiesWithGemini(input)).rejects.toThrow('Gemini failed: 500');
+    await expect(setup(ok({})).ports.pickCitiesWithGemini(input)).rejects.toThrow('Gemini returned no text');
   });
 
   it('throws on a Gemini error status or an empty answer', async () => {

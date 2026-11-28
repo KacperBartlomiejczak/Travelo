@@ -1,9 +1,16 @@
 // AI trip plan (ai-trip-plan plan, step 5). No Deno globals: everything outside goes through `GeneratePlanPorts`, so
 // Jest tests it with fakes. index.ts wires the real ones. Logs carry event names only: never prompts, names or ids.
 import { placeCategory } from '../../../src/lib/plan-categories.ts';
-import { planCandidateCities } from '../../../src/lib/plan-cities.ts';
+import { cityPickList, pickNearbyCities, planCandidateCities } from '../../../src/lib/plan-cities.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
-import { buildPlanData, buildSystemInstruction, localTime, type PlanDataInput } from '../../../src/lib/plan-prompt.ts';
+import {
+  buildCityPickData,
+  buildCityPickInstruction,
+  buildPlanData,
+  buildSystemInstruction,
+  localTime,
+  type PlanDataInput,
+} from '../../../src/lib/plan-prompt.ts';
 import { validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
 import {
   buildCitySearchBodies,
@@ -16,6 +23,7 @@ import {
 import type { Airport } from '../../../src/schemas/airport.ts';
 import type { GoogleCity, Place } from '../../../src/schemas/place.ts';
 import {
+  CityPickSchema,
   GenerateTripPlanRequestSchema,
   GenerateTripPlanResponseSchema,
   GeneratedPlanSchema,
@@ -51,6 +59,8 @@ export interface GeneratePlanPorts {
   nearbySearch(body: unknown, fieldMask: string): Promise<unknown>;
   /** The model's JSON text. */
   generateWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
+  /** The model's JSON text of the short city pick call. */
+  pickCitiesWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
   /** Upsert per trip. */
   savePlan(plan: TripPlan): Promise<void>;
 }
@@ -168,6 +178,35 @@ export async function handleGenerateTripPlan(
         console.warn('city_search_failed');
       }
     }
+    const googleCityCount = nearbyCities.length;
+
+    // Gemini picks the towns that matter to tourists; any failure keeps the Google order.
+    let picked = 0;
+    const pickList = cityPickList({
+      origin: airportCities[0]!,
+      radiusKm: request.scope.kind === 'nearby' ? request.scope.radiusKm : 0,
+      airportCities,
+      nearbyCities,
+    });
+    if (citySearchOk && pickList.length > 0) {
+      try {
+        const { cityIds } = CityPickSchema.parse(
+          JSON.parse(
+            await ports.pickCitiesWithGemini({
+              systemInstruction: buildCityPickInstruction(),
+              data: buildCityPickData(pickList),
+            }),
+          ),
+        );
+        const chosen = pickNearbyCities(pickList, cityIds);
+        if (chosen.length === 0) throw new Error('no valid city id');
+        nearbyCities = chosen;
+        picked = chosen.length;
+      } catch {
+        console.warn('city_pick_failed');
+      }
+    }
+
     const cities = nearbyCities.length > 0 ? planCandidateCities({ ...cityInput, nearbyCities }) : airportCities;
     const googleCityById = new Map(nearbyCities.map((c) => [c.id, c]));
 
@@ -282,7 +321,8 @@ export async function handleGenerateTripPlan(
     if (citySearchOk) {
       // Counts only: diagnoses why nearby plans stay in the destination city.
       console.log('city_search_result', {
-        returned: nearbyCities.length,
+        returned: googleCityCount,
+        picked,
         candidates: cities.filter((c) => c.kind === 'place').length,
         used: new Set(validated.days.flatMap((d) => ('cityPlaceId' in d && d.cityPlaceId ? [d.cityPlaceId] : []))).size,
       });
