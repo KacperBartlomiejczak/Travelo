@@ -1,0 +1,292 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-29T11:32:00Z"
+  },
+  "title": "Travelo — Alpine Origin mobile UI",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 2140,
+      "w": 390,
+      "h": 1320,
+      "title": "1A · Trip overview",
+      "is_interactive": true
+    },
+    "Drawer.dc.html": {
+      "x": 470,
+      "y": 2140,
+      "w": 390,
+      "h": 844,
+      "title": "1B · Your trips drawer",
+      "is_interactive": true
+    },
+    "TripMenu.dc.html": {
+      "x": 940,
+      "y": 2140,
+      "w": 390,
+      "h": 844,
+      "title": "1C · Trip menu sheet",
+      "is_interactive": true
+    },
+    "Foundations.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1600,
+      "title": "Variables & text styles"
+    },
+    "Components.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1560,
+      "title": "Components"
+    },
+    "TabBar.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 390,
+      "h": 112,
+      "title": "BottomTabPillBar",
+      "is_interactive": true
+    },
+    "NewTrip1.dc.html": {
+      "x": 0,
+      "y": 3820,
+      "w": 390,
+      "h": 844,
+      "title": "2A · Step 1 · Flights",
+      "is_interactive": true
+    },
+    "NewTrip2.dc.html": {
+      "x": 470,
+      "y": 3820,
+      "w": 390,
+      "h": 844,
+      "title": "2B · Step 2 · Budget",
+      "is_interactive": true
+    },
+    "NewTrip3.dc.html": {
+      "x": 940,
+      "y": 3820,
+      "w": 390,
+      "h": 844,
+      "title": "2C · Step 3 · Summary",
+      "is_interactive": true
+    },
+    "ExpensesEmpty.dc.html": {
+      "x": 1570,
+      "y": 3820,
+      "w": 390,
+      "h": 844,
+      "title": "3A · Expenses · empty",
+      "is_interactive": true
+    },
+    "ExpensesList.dc.html": {
+      "x": 2040,
+      "y": 3820,
+      "w": 390,
+      "h": 940,
+      "title": "3A · Expenses · populated",
+      "is_interactive": true
+    },
+    "PlanAI.dc.html": {
+      "x": 0,
+      "y": 5100,
+      "w": 390,
+      "h": 1500,
+      "title": "4A · AI trip plan",
+      "is_interactive": true
+    },
+    "Discover.dc.html": {
+      "x": 470,
+      "y": 5100,
+      "w": 390,
+      "h": 1100,
+      "title": "4B · AI place discovery",
+      "is_interactive": true
+    },
+    "Profile.dc.html": {
+      "x": 1090,
+      "y": 5100,
+      "w": 390,
+      "h": 1330,
+      "title": "5A · Profile",
+      "is_interactive": true
+    },
+    "EditProfile.dc.html": {
+      "x": 1560,
+      "y": 5100,
+      "w": 390,
+      "h": 980,
+      "title": "5B · Edit profile",
+      "is_interactive": true
+    },
+    "Settings.dc.html": {
+      "x": 2030,
+      "y": 5100,
+      "w": 390,
+      "h": 1130,
+      "title": "5C · Settings",
+      "is_interactive": true
+    },
+    "Paywall.dc.html": {
+      "x": 2500,
+      "y": 5100,
+      "w": 390,
+      "h": 1000,
+      "title": "5D · Travelo PRO",
+      "is_interactive": true
+    },
+    "DarkMain.dc.html": {
+      "x": 0,
+      "y": 7060,
+      "w": 390,
+      "h": 1320,
+      "title": "1A · Trip overview · Dark"
+    },
+    "DarkExpenses.dc.html": {
+      "x": 470,
+      "y": 7060,
+      "w": 390,
+      "h": 940,
+      "title": "3A · Expenses · Dark"
+    },
+    "DarkPlan.dc.html": {
+      "x": 940,
+      "y": 7060,
+      "w": 390,
+      "h": 1500,
+      "title": "4A · AI trip plan · Dark"
+    },
+    "DarkDiscover.dc.html": {
+      "x": 1410,
+      "y": 7060,
+      "w": 390,
+      "h": 1100,
+      "title": "4B · AI place discovery · Dark"
+    },
+    "DarkProfile.dc.html": {
+      "x": 1880,
+      "y": 7060,
+      "w": 390,
+      "h": 1330,
+      "title": "5A · Profile · Dark"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Drawer.dc.html",
+    "TripMenu.dc.html",
+    "Foundations.dc.html",
+    "Components.dc.html",
+    "TabBar.dc.html",
+    "NewTrip1.dc.html",
+    "NewTrip2.dc.html",
+    "NewTrip3.dc.html",
+    "ExpensesEmpty.dc.html",
+    "ExpensesList.dc.html",
+    "PlanAI.dc.html",
+    "Discover.dc.html",
+    "Profile.dc.html",
+    "EditProfile.dc.html",
+    "Settings.dc.html",
+    "Paywall.dc.html",
+    "DarkMain.dc.html",
+    "DarkExpenses.dc.html",
+    "DarkPlan.dc.html",
+    "DarkDiscover.dc.html",
+    "DarkProfile.dc.html"
+  ],
+  "notes": {
+    "t-system": {
+      "x": 0,
+      "y": -260,
+      "text": "Alpine Origin — variables, text styles & components",
+      "kind": "title1",
+      "maxW": 3430,
+      "w": 240
+    },
+    "t-trip": {
+      "x": 0,
+      "y": 1880,
+      "text": "1 · Trip workspace",
+      "kind": "title1",
+      "maxW": 1330,
+      "w": 240
+    },
+    "t-new": {
+      "x": 0,
+      "y": 3560,
+      "text": "2 · New trip",
+      "kind": "title1",
+      "maxW": 1330,
+      "w": 240
+    },
+    "t-exp": {
+      "x": 1570,
+      "y": 3560,
+      "text": "3 · Expenses",
+      "kind": "title1",
+      "maxW": 860,
+      "w": 240
+    },
+    "t-plan": {
+      "x": 0,
+      "y": 4840,
+      "text": "4 · Plan & Discover",
+      "kind": "title1",
+      "maxW": 860,
+      "w": 240
+    },
+    "t-profile": {
+      "x": 1090,
+      "y": 4840,
+      "text": "5 · Profile, settings & PRO",
+      "kind": "title1",
+      "maxW": 1800,
+      "w": 240
+    },
+    "t-dark": {
+      "x": 0,
+      "y": 6800,
+      "text": "Dark mode showcase",
+      "kind": "title1",
+      "maxW": 2270,
+      "w": 240
+    },
+    "n-photos": {
+      "x": 3040,
+      "y": 220,
+      "w": 390,
+      "text": "Scenic images on these screens are generated stand-ins (layered-ridge renders), not photography. Swap them for licensed, self-hosted photos before handoff.",
+      "fill": "gray"
+    }
+  },
+  "designSystems": [
+    {
+      "title": "Travelo — Alpine Origin",
+      "namespace": "alpine-origin",
+      "artifact": "https://claude.ai/artifact/QtXutSHCo9CegVZajvN44H",
+      "version": "1795950550-7ddd",
+      "copiedAt": "2026-11-29T11:32:00Z"
+    }
+  ],
+  "attachments": {},
+  "noteOrder": [
+    "t-system",
+    "t-trip",
+    "t-new",
+    "t-exp",
+    "t-plan",
+    "t-profile",
+    "t-dark",
+    "n-photos"
+  ]
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit profile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./alpine.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv tv-{{theme}}" style="width:390px;height:980px;background:var(--background);font-family:Inter,sans-serif">
+<header style="position:absolute;top:47px;left:8px;right:8px;height:48px;display:flex;align-items:center">
+<a href="Profile.dc.html" class="icon-btn" aria-label="Back"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+<h1 class="t-h4" style="flex:1;text-align:center">Edit profile</h1>
+<span style="width:48px"></span>
+</header>
+
+<main style="position:absolute;top:103px;left:20px;right:20px;display:flex;flex-direction:column;gap:16px">
+<section aria-label="Profile photo" style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:4px">
+<div style="position:relative;width:96px;height:96px">
+<span class="av" style="width:96px;height:96px;font-size:32px">AK</span>
+<button aria-label="Change photo: camera or gallery" style="position:absolute;right:-12px;bottom:-12px;width:48px;height:48px;display:flex;align-items:center;justify-content:center"><span style="width:36px;height:36px;border-radius:999px;background:var(--primary);color:var(--on-primary);border:3px solid var(--background);display:flex;align-items:center;justify-content:center"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path><circle cx="12" cy="13" r="3"></circle></svg></span></button>
+</div>
+<p class="t-caption c2" style="margin-top:8px">No photo? Pick an alpine avatar</p>
+<div role="radiogroup" aria-label="Preset avatars" style="display:flex;gap:12px">
+<button role="radio" aria-checked="false" aria-label="Mountains" class="photo" style="width:48px;height:48px;border-radius:999px"><img src="/_blob/e9e84348300b4a5db62eb28774dbfdc4" alt=""></button>
+<button role="radio" aria-checked="false" aria-label="Lake" class="photo" style="width:48px;height:48px;border-radius:999px"><img src="/_blob/9d0c488b148179f2443626c0ff3dcced" alt=""></button>
+<button role="radio" aria-checked="false" aria-label="Coast" class="photo" style="width:48px;height:48px;border-radius:999px"><img src="/_blob/796350eab0afc57945ab061bcf51e61d" alt=""></button>
+<button role="radio" aria-checked="false" aria-label="Volcano" class="photo" style="width:48px;height:48px;border-radius:999px"><img src="/_blob/d29aa182cdeb11ee745f39d3f4f78310" alt=""></button>
+</div>
+</section>
+
+<div class="field"><label for="dname">Display name</label><div class="input"><input id="dname" value="Anna Kowalska"></div></div>
+<div class="field"><label for="handle">Username</label><div class="input focus"><span class="c3">@</span><input id="handle" value="anna.travels" style="margin-left:-6px"><svg class="i" width="18" height="18" viewBox="0 0 24 24" role="img" aria-label="Available" style="color:var(--success)"><path d="M20 6 9 17l-5-5"></path></svg></div></div>
+<div class="field"><label for="home">Home airport or city</label><div class="input"><svg class="i c3" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 22h20"></path><path d="M6.36 17.4 4 17l-2-4 1.1-.55a2 2 0 0 1 1.8 0l.17.1a2 2 0 0 0 1.8 0L8 12 5 6l.9-.45a2 2 0 0 1 2.09.2l4.02 3a2 2 0 0 0 2.1.2l4.19-2.06a2.41 2.41 0 0 1 1.73-.17L21 7a1.4 1.4 0 0 1 .87 1.99l-.38.76c-.23.46-.6.84-1.07 1.08L7.58 17.2a2 2 0 0 1-1.22.18Z"></path></svg><input id="home" value="Warsaw · WAW"><svg class="i c2" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></div></div>
+
+<div style="display:flex;flex-direction:column;gap:4px">
+<span class="t-label c2" id="dc-lbl">Default currency</span>
+<div role="radiogroup" aria-labelledby="dc-lbl" style="display:flex;gap:8px">
+<button class="chip-hit" role="radio" aria-checked="true"><span class="chip on" style="padding:0 14px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>PLN</span></button>
+<button class="chip-hit" role="radio" aria-checked="false"><span class="chip" style="padding:0 16px">EUR</span></button>
+<button class="chip-hit" role="radio" aria-checked="false"><span class="chip" style="padding:0 16px">USD</span></button>
+</div>
+</div>
+
+<section aria-labelledby="int-h" style="display:flex;flex-direction:column;gap:4px;margin-top:4px">
+<h2 class="t-h4" id="int-h">Default travel interests</h2>
+<p class="t-body c2" style="margin-bottom:6px">New trips start with these. You can skip this.</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px 8px">
+<button aria-pressed="true" class="chip food"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path></svg>Food</button>
+<button aria-pressed="true" class="chip culture"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22h18"></path><path d="M6 18v-7"></path><path d="M10 18v-7"></path><path d="M14 18v-7"></path><path d="M18 18v-7"></path><path d="M12 2 20 7H4z"></path></svg>Culture</button>
+<button aria-pressed="true" class="chip nature"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"></path><path d="M7 16v6"></path><path d="M13 19v3"></path><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"></path></svg>Nature</button>
+<button aria-pressed="false" class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path></svg>Nightlife</button>
+<button aria-pressed="false" class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v2"></path><path d="M14 2v2"></path><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"></path><path d="M6 2v2"></path></svg>Chill</button>
+<button aria-pressed="false" class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"></path></svg>Adventure</button>
+<button aria-pressed="false" class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>Budget</button>
+</div>
+</section>
+</main>
+
+<div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 12px 20px 34px; background: var(--background); border-top: 1px solid var(--divider); color: var(--on-primary, #ffffff)">
+<a href="Profile.dc.html" class="btn btn-primary" style="width:100%">Save changes</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'light' };
+  }
+}
+</script>
+</body>
+</html>

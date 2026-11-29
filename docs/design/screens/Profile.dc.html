@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Profile</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./alpine.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv tv-{{theme}}" style="width:390px;height:1330px;background:var(--background);font-family:Inter,sans-serif">
+<header style="position:absolute;top:47px;left:20px;right:8px;height:48px;display:flex;align-items:center">
+<h1 class="t-h1" style="flex:1">Profile</h1>
+<a href="Settings.dc.html" class="icon-btn" aria-label="Settings"><svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></a>
+</header>
+
+<main style="position:absolute;top:103px;left:20px;right:20px;display:flex;flex-direction:column;gap:24px">
+<section aria-label="About you" style="display:flex;align-items:center;gap:16px">
+<span class="av" style="width:64px;height:64px;font-size:22px">AK</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0">
+<h2 class="t-h3">Anna Kowalska</h2>
+<p class="t-body c2">@anna.travels</p>
+<span class="chip chip-sm" style="align-self:flex-start;margin-top:4px;background:var(--primary-soft);color:var(--primary)"><svg class="i" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>Organizer · Warsaw</span>
+</div>
+<a href="EditProfile.dc.html" class="icon-btn" aria-label="Edit profile" style="background:var(--surface-secondary)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg></a>
+</section>
+
+<section aria-label="Your interests" style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:center;justify-content:space-between"><h2 class="t-h4">Your interests</h2><a href="EditProfile.dc.html" class="btn btn-ghost" style="padding:0 4px">Edit</a></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px">
+<span class="chip food"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>Food</span>
+<span class="chip culture"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M12 2 20 7H4z"/></svg>Culture</span>
+<span class="chip nature"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"/><path d="M7 16v6"/><path d="M13 19v3"/><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"/></svg>Nature</span>
+<span class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>Nightlife</span>
+<span class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg>Chill</span>
+<span class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>Adventure</span>
+<span class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Budget</span>
+</div>
+</section>
+
+<section class="group" aria-label="Your friend code" style="padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px">
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><span class="t-label c2">Your friend code</span><span class="num" style="font:700 20px/26px Inter,sans-serif;letter-spacing:2px">4829 3175</span></div>
+<button class="icon-btn" aria-label="Copy friend code" style="background:var(--surface)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
+<button class="icon-btn" aria-label="Share friend code" style="background:var(--surface)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98"/><path d="m15.41 6.51-6.82 3.98"/></svg></button>
+</div>
+<p class="t-caption c2">Friends who enter this code can see your trips. Read-only access: they can't change anything.</p>
+</section>
+
+<section class="card" aria-label="Your travels" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+<h2 class="t-h4">Your travels</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<div class="group" style="padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:6px"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--icon-muted)"><path d="M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"/><path d="M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"/><path d="M10 20h4"/><circle cx="16" cy="20" r="2"/><circle cx="8" cy="20" r="2"/></svg><span><span class="t-num" style="display:block">3</span><span class="t-caption c2">Trips</span></span></div>
+<div class="group" style="padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:6px"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--icon-muted)"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg><span><span class="t-num" style="display:block">3</span><span class="t-caption c2">Countries</span></span></div>
+<div class="group" style="padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:6px"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--icon-muted)"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/></svg><span><span class="t-num" style="display:block">28</span><span class="t-caption c2">Days travelled</span></span></div>
+<div class="group" style="padding:12px;border-radius:12px;display:flex;flex-direction:column;gap:6px"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--icon-muted)"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg><span><span class="t-num" style="display:block">8</span><span class="t-caption c2">Flights</span></span></div>
+<div class="group" style="grid-column:1 / -1;padding:12px;border-radius:12px;display:flex;align-items:center;gap:12px"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--icon-muted)"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg><span style="flex:1"><span class="t-num" style="display:block">28,760</span><span class="t-caption c2">Km flown · about 0.7× around the Earth</span></span></div>
+</div>
+</section>
+
+<section aria-label="Past trips" style="display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:center;justify-content:space-between"><h2 class="t-h4">Past trips</h2><a href="Drawer.dc.html" class="btn btn-ghost" style="padding:0 4px">See all</a></div>
+<div style="display:flex;gap:12px;margin-right:-20px;overflow:hidden">
+<a href="#madeira" class="photo" style="width:156px;height:196px;border-radius:20px"><img src="/_blob/796350eab0afc57945ab061bcf51e61d" alt=""><span class="scrim" style="background:var(--hero-scrim)"></span><span style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column"><span class="t-stitle cw">Madeira</span><span class="t-caption cw num">Mar 2026 · 9 days</span></span></a>
+<a href="#tatra" class="photo" style="width:156px;height:196px;border-radius:20px"><img src="/_blob/e9e84348300b4a5db62eb28774dbfdc4" alt=""><span class="scrim" style="background:var(--hero-scrim)"></span><span style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column"><span class="t-stitle cw">Tatra Mountains</span><span class="t-caption cw num">Aug 2025 · 5 days</span></span></a>
+<a href="#bromo" class="photo" style="width:156px;height:196px;border-radius:20px"><img src="/_blob/d29aa182cdeb11ee745f39d3f4f78310" alt=""><span class="scrim" style="background:var(--hero-scrim)"></span><span style="position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-direction:column"><span class="t-stitle cw">Bromo &amp; East Java</span><span class="t-caption cw num">Jul 2024 · 14 days</span></span></a>
+</div>
+</section>
+</main>
+
+<div style="position:absolute;left:0;bottom:0;width:390px;height:112px">
+<dc-import name="TabBar" theme="{{theme}}" active="profile" hint-size="390px,112px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1330}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'light' };
+  }
+}
+</script>
+</body>
+</html>
