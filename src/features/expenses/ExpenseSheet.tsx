@@ -18,6 +18,7 @@ import { useIsOffline } from '@/providers/BudgetSync';
 import { EXPENSE_NAME_MAX_LENGTH, ExpenseFormSchema, ExpenseSchema, type ExpenseCategory, type LocalExpense, type TripOverview } from '@/schemas';
 import { tokens } from '@/theme/sunline/tokens';
 import { useTheme } from '@/theme/sunline/useTheme';
+import { useTheme as useAlpineTheme } from '@/theme/useTheme';
 
 import { CATEGORY_META } from './category-meta';
 
@@ -187,6 +188,7 @@ export function ExpenseSheet({ overview, expense, today, onClose, onSaved }: Pro
 function DateField({ label, value, onChange }: { label: string; value: string; onChange: (date: string) => void }) {
   const { i18n } = useTranslation();
   const theme = useTheme();
+  const alpineTheme = useAlpineTheme();
   const [open, setOpen] = useState(false);
   const [focused, setFocused] = useState(false);
   const shown = new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${value}T00:00:00Z`));
@@ -200,7 +202,7 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
         onPress={() => setOpen(!open)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[inputBoxStyle(theme, { focused: focused || open, error: false }), { justifyContent: 'center' }]}
+        style={[inputBoxStyle(alpineTheme, { focused: focused || open, error: false }), { justifyContent: 'center' }]}
       >
         <Text style={[typography.styles.bodyLG, { color: theme.text.primary }]}>{shown}</Text>
       </Pressable>

@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { useColorScheme } from 'react-native';
 
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import type { DateTimeFieldProps } from './DateTimeFieldBase';
 import { Field, inputBoxStyle } from './Field';
@@ -10,7 +9,6 @@ import { Field, inputBoxStyle } from './Field';
 // Web: the browser's date-time input (the @expo/ui picker renders nothing on web).
 export function DateTimeField({ label, value, onChange, error }: DateTimeFieldProps) {
   const theme = useTheme();
-  const scheme = useColorScheme();
   const [focused, setFocused] = useState(false);
   const box = inputBoxStyle(theme, { focused, error: Boolean(error) });
   return (
@@ -30,10 +28,10 @@ export function DateTimeField({ label, value, onChange, error }: DateTimeFieldPr
           border: `${box.borderWidth}px solid ${box.borderColor}`,
           outline: 'none',
           backgroundColor: box.backgroundColor,
-          color: theme.text.primary,
-          fontFamily: tokens.typography.styles.bodyLG.fontFamily,
-          fontSize: tokens.typography.styles.bodyLG.fontSize,
-          colorScheme: scheme === 'dark' ? 'dark' : 'light',
+          color: theme.textPrimary,
+          fontFamily: tokens.typography.scale.bodyLarge.fontFamily,
+          fontSize: tokens.typography.scale.bodyLarge.fontSize,
+          colorScheme: theme.mode,
         }}
       />
     </Field>

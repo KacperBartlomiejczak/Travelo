@@ -4,12 +4,12 @@ import { StyleSheet, type TextInputInstance } from 'react-native';
 
 import { TextField } from '@/components/TextField';
 import i18n from '@/i18n';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { DarkThemeScope } from '@/theme/sunline/useTheme';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { semantic, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 const { input } = tokens.components;
-const { styles } = tokens.typography;
+const { scale } = tokens.typography;
 
 beforeEach(async () => {
   await i18n.changeLanguage('pl');
@@ -29,56 +29,56 @@ describe('TextField', () => {
     expect(screen.getByText('(opcjonalnie)')).toBeTruthy();
   });
 
-  // Sunline Editorial §8.4.
-  it('is 52dp, 16dp radius, surface.primary with a 1dp border.default by default, value in bodyLG', async () => {
+  // Alpine Origin DESIGN §8 field rules.
+  it('is 52dp, 12dp radius, surface with a 1dp border by default, value in bodyLG', async () => {
     await render(<TextField label="Imię" value="" onChangeText={() => {}} />);
     const field = screen.getByLabelText('Imię');
     expect(field).toHaveStyle({
       minHeight: input.height,
       borderWidth: input.borderWidth,
-      borderColor: lightTheme.border.default,
+      borderColor: lightTheme.border,
       borderRadius: input.radius,
-      backgroundColor: lightTheme.surface.primary,
+      backgroundColor: lightTheme.surface,
       paddingHorizontal: input.horizontalPadding,
-      ...styles.bodyLG,
-      color: lightTheme.text.primary,
+      ...scale.bodyLarge,
+      color: lightTheme.textPrimary,
     });
-    expect(field.props.placeholderTextColor).toBe(lightTheme.text.tertiary);
-    expect(field.props.cursorColor).toBe(lightTheme.brand.primary);
+    expect(field.props.placeholderTextColor).toBe(lightTheme.textTertiary);
+    expect(field.props.cursorColor).toBe(tokens.brand.pine);
   });
 
   it('shows an error under the field with a 2dp error border, an icon, and reads it to screen readers', async () => {
     await render(<TextField label="Imię" value="" error="Wpisz imię" onChangeText={() => {}} />);
     expect(screen.getByLabelText('Imię').props.accessibilityHint).toBe('Wpisz imię');
-    expect(screen.getByText('Wpisz imię')).toHaveStyle({ color: lightTheme.semantic.error.foreground });
+    expect(screen.getByText('Wpisz imię')).toHaveStyle({ color: semantic.error.light });
     expect(screen.getByTestId('field-error-icon', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByLabelText('Imię')).toHaveStyle({
       borderWidth: input.focusBorderWidth,
-      borderColor: lightTheme.semantic.error.foreground,
+      borderColor: semantic.error.light,
     });
   });
 
-  it('shows a 2dp border.focus border while focused, without changing the text position', async () => {
+  it('shows a 2dp pine border while focused, without changing the text position', async () => {
     await render(<TextField label="Imię" value="" onChangeText={() => {}} />);
     await fireEvent(screen.getByLabelText('Imię'), 'focus');
     expect(screen.getByLabelText('Imię')).toHaveStyle({
       borderWidth: input.focusBorderWidth,
-      borderColor: lightTheme.border.focus,
+      borderColor: tokens.brand.pine,
       paddingHorizontal: input.horizontalPadding - (input.focusBorderWidth - input.borderWidth),
     });
     await fireEvent(screen.getByLabelText('Imię'), 'blur');
-    expect(screen.getByLabelText('Imię')).toHaveStyle({ borderWidth: input.borderWidth, borderColor: lightTheme.border.default });
+    expect(screen.getByLabelText('Imię')).toHaveStyle({ borderWidth: input.borderWidth, borderColor: lightTheme.border });
   });
 
   it('uses the dark colors in dark mode', async () => {
     await render(<TextField label="Imię" value="" onChangeText={() => {}} />, { wrapper: DarkThemeScope });
     await fireEvent(screen.getByLabelText('Imię'), 'focus');
     expect(screen.getByLabelText('Imię')).toHaveStyle({
-      backgroundColor: darkTheme.surface.primary,
-      borderColor: darkTheme.border.focus,
-      color: darkTheme.text.primary,
+      backgroundColor: darkTheme.surface,
+      borderColor: tokens.brand.pine,
+      color: darkTheme.textPrimary,
     });
-    expect(screen.getByLabelText('Imię').props.cursorColor).toBe(darkTheme.brand.primary);
+    expect(screen.getByLabelText('Imię').props.cursorColor).toBe(tokens.brand.pine);
   });
 
   it('draws no browser outline on top of its own focus border (web)', async () => {
@@ -91,7 +91,7 @@ describe('TextField hint (auth-onboarding step 8)', () => {
   it('shows a hint under the field and reads it to screen readers', async () => {
     await render(<TextField label="Nick" hint="3–20 znaków" value="" onChangeText={() => {}} />);
     expect(screen.getByText('3–20 znaków')).toBeTruthy();
-    expect(screen.getByText('3–20 znaków')).toHaveStyle({ ...styles.caption, color: lightTheme.text.secondary });
+    expect(screen.getByText('3–20 znaków')).toHaveStyle({ ...scale.caption, color: lightTheme.textSecondary });
     expect(screen.getByLabelText('Nick').props.accessibilityHint).toBe('3–20 znaków');
   });
 
@@ -145,18 +145,18 @@ describe('TextField input behaviour (auth-onboarding step 7)', () => {
     expect(ref.current?.focus).toEqual(expect.any(Function));
   });
 
-  it('is editable by default, and not editable with the disabled tokens (no opacity) when disabled (§8.4)', async () => {
+  it('is editable by default, and not editable with the disabled tokens (no opacity) when disabled', async () => {
     const { rerender } = await render(<TextField label="Kod" value="" onChangeText={() => {}} />);
     expect(screen.getByLabelText('Kod').props.editable).not.toBe(false);
-    expect(screen.getByLabelText('Kod')).toHaveStyle({ backgroundColor: lightTheme.surface.primary, color: lightTheme.text.primary });
+    expect(screen.getByLabelText('Kod')).toHaveStyle({ backgroundColor: lightTheme.surface, color: lightTheme.textPrimary });
 
     await rerender(<TextField label="Kod" value="" onChangeText={() => {}} editable={false} />);
     const disabled = screen.getByLabelText('Kod');
     expect(disabled.props.editable).toBe(false);
     expect(disabled).toHaveStyle({
-      backgroundColor: lightTheme.disabled.background,
-      color: lightTheme.disabled.foreground,
-      borderColor: lightTheme.border.default,
+      backgroundColor: lightTheme.surfaceSecondary,
+      color: lightTheme.textTertiary,
+      borderColor: lightTheme.border,
     });
     expect(StyleSheet.flatten(disabled.props.style).opacity).toBeUndefined();
   });

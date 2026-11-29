@@ -1,7 +1,7 @@
 import { useState, type Ref } from 'react';
 import { TextInput, type TextInputInstance, type TextInputProps } from 'react-native';
 
-import { useTheme } from '@/theme/sunline/useTheme';
+import { useTheme } from '@/theme/useTheme';
 
 import { Field, inputBoxStyle, inputCursorProps, inputTextStyle } from './Field';
 
@@ -45,7 +45,7 @@ export function TextField({ label, value, onChangeText, optional, hint, error, i
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholderTextColor={theme.text.tertiary}
+        placeholderTextColor={theme.textTertiary}
         {...inputCursorProps(theme)}
         style={[inputBoxStyle(theme, { focused, error: Boolean(error), disabled }), inputTextStyle(theme, disabled)]}
       />

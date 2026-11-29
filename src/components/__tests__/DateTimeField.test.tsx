@@ -2,12 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DateTimeField } from '@/components/DateTimeField';
 import i18n from '@/i18n';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { DarkThemeScope } from '@/theme/sunline/useTheme';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { semantic, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 const { input } = tokens.components;
-const { styles } = tokens.typography;
+const { scale } = tokens.typography;
 
 // The native picker is replaced by a button that "picks" 2 Nov 2026, 10:15 shown in UTC.
 jest.mock('@expo/ui/community/datetime-picker', () => {
@@ -58,54 +58,54 @@ describe('DateTimeField (iOS)', () => {
     expect(screen.getByRole('button', { name: 'Wylot' }).props.accessibilityHint).toBe('Wybierz datę i godzinę wylotu');
   });
 
-  // Sunline Editorial §8.4: the field is drawn as a text input.
+  // Alpine Origin DESIGN §8 field rules: the field is drawn as a text input.
   describe('look', () => {
-    it('is 52dp, surface.primary with a 1dp border.default; the value is bodyLG text.primary, the placeholder text.tertiary', async () => {
+    it('is 52dp, surface with a 1dp border; the value is bodyLG text.primary, the placeholder text.tertiary', async () => {
       const { rerender } = await render(<DateTimeField label="Wylot" value="" onChange={() => {}} />);
       const field = screen.getByRole('button', { name: 'Wylot' });
       expect(field).toHaveStyle({
         minHeight: input.height,
         borderRadius: input.radius,
-        backgroundColor: lightTheme.surface.primary,
+        backgroundColor: lightTheme.surface,
         borderWidth: input.borderWidth,
-        borderColor: lightTheme.border.default,
+        borderColor: lightTheme.border,
         paddingHorizontal: input.horizontalPadding,
       });
-      expect(screen.getByText('Wybierz datę i godzinę')).toHaveStyle({ ...styles.bodyLG, color: lightTheme.text.tertiary });
+      expect(screen.getByText('Wybierz datę i godzinę')).toHaveStyle({ ...scale.bodyLarge, color: lightTheme.textTertiary });
       await rerender(<DateTimeField label="Wylot" value="2026-11-02T10:15" onChange={() => {}} />);
-      expect(screen.getByText('2 lis 2026, 10:15')).toHaveStyle({ ...styles.bodyLG, color: lightTheme.text.primary });
+      expect(screen.getByText('2 lis 2026, 10:15')).toHaveStyle({ ...scale.bodyLarge, color: lightTheme.textPrimary });
     });
 
-    it('draws the 2dp border.focus border while the picker is open and while focused', async () => {
+    it('draws the 2dp pine border while the picker is open and while focused', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />);
       const field = screen.getByRole('button', { name: 'Wylot' });
       await fireEvent(field, 'focus');
-      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: lightTheme.border.focus });
+      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine });
       await fireEvent(field, 'blur');
-      expect(field).toHaveStyle({ borderWidth: input.borderWidth, borderColor: lightTheme.border.default });
+      expect(field).toHaveStyle({ borderWidth: input.borderWidth, borderColor: lightTheme.border });
       await fireEvent.press(field);
-      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: lightTheme.border.focus });
+      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine });
     });
 
-    it('draws a 2dp semantic.error.foreground border on error', async () => {
+    it('draws a 2dp semantic.error border on error', async () => {
       await render(<DateTimeField label="Wylot" value="" error="Wybierz datę" onChange={() => {}} />);
       expect(screen.getByRole('button', { name: 'Wylot' })).toHaveStyle({
         borderWidth: input.focusBorderWidth,
-        borderColor: lightTheme.semantic.error.foreground,
+        borderColor: semantic.error.light,
       });
     });
 
-    it('tints the wheel with brand.primary', async () => {
+    it('tints the wheel with pine', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />);
       await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
-      expect(screen.getByTestId('picker').props.accessibilityHint).toBe(lightTheme.brand.primary);
+      expect(screen.getByTestId('picker').props.accessibilityHint).toBe(tokens.brand.pine);
     });
 
     it('uses the dark colors in dark mode', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />, { wrapper: DarkThemeScope });
       await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
-      expect(screen.getByRole('button', { name: 'Wylot' })).toHaveStyle({ backgroundColor: darkTheme.surface.primary });
-      expect(screen.getByTestId('picker').props.accessibilityHint).toBe(darkTheme.brand.primary);
+      expect(screen.getByRole('button', { name: 'Wylot' })).toHaveStyle({ backgroundColor: darkTheme.surface });
+      expect(screen.getByTestId('picker').props.accessibilityHint).toBe(tokens.brand.pine);
     });
   });
 });

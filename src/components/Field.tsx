@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Text, View, type TextStyle } from 'react-native';
 
-import type { Theme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import type { Theme } from '@/theme/theme';
+import { semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 type Props = {
   label: string;
@@ -18,41 +18,43 @@ type Props = {
 };
 
 const { input } = tokens.components;
-const { styles } = tokens.typography;
+const { scale } = tokens.typography;
+const helperGap = input.labelGap; // alpine.css .field: 6 between every child
 
-// External label, control, helper or error line (design-context §8.4). A hint sits where the error would; while an error shows, the hint is hidden.
+// External label, control, helper or error line (DESIGN §8 field rules, alpine.css `.field`). A hint sits where the error would; while an error shows, the hint is hidden.
 export function Field({ label, optional = false, hint, error, messagesFirst = false, children }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const errorColor = semantic.error[theme.mode];
   const messages =
     error || hint ? (
-      <View testID="field-messages" style={messagesFirst ? { marginBottom: input.helperGap } : { marginTop: input.helperGap }}>
+      <View testID="field-messages" style={messagesFirst ? { marginBottom: helperGap } : { marginTop: helperGap }}>
         {error ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1] }}>
             <CircleAlert
               testID="field-error-icon"
               size={tokens.iconography.size.xs}
               strokeWidth={tokens.iconography.strokeWidth}
-              color={theme.semantic.error.foreground}
+              color={errorColor}
               aria-hidden
             />
             <Text
               accessibilityLiveRegion="polite"
-              style={[styles.caption, { color: theme.semantic.error.foreground, flexShrink: 1 }]}
+              style={[scale.caption, { color: errorColor, flexShrink: 1 }]}
             >
               {error}
             </Text>
           </View>
         ) : (
-          <Text style={[styles.caption, { color: theme.text.secondary }]}>{hint}</Text>
+          <Text style={[scale.caption, { color: theme.textSecondary }]}>{hint}</Text>
         )}
       </View>
     ) : null;
   return (
     <View>
-      <Text style={[styles.labelMD, { color: theme.text.primary, marginBottom: input.labelGap }]}>
+      <Text style={[scale.label, { color: theme.textSecondary, marginBottom: input.labelGap }]}>
         {label}
-        {optional && <Text style={{ color: theme.text.secondary }}>{` ${t('common.optional')}`}</Text>}
+        {optional && <Text style={{ color: theme.textTertiary }}>{` ${t('common.optional')}`}</Text>}
       </Text>
       {messagesFirst && messages}
       {children}
@@ -63,16 +65,16 @@ export function Field({ label, optional = false, hint, error, messagesFirst = fa
 
 type InputState = { focused: boolean; error: boolean; disabled?: boolean };
 
-/** 1dp border.default; 2dp border.focus when focused; 2dp error foreground on error (§8.4). Disabled stays 1dp default unless there is an error. */
+/** 1dp border; 2dp pine when focused; 2dp error on error (DESIGN §8). Disabled stays 1dp default unless there is an error. */
 export function inputBorder(theme: Theme, { focused, error, disabled = false }: InputState): { borderWidth: number; borderColor: string } {
   // D16: an error stays visible on a disabled field.
-  if (error) return { borderWidth: input.focusBorderWidth, borderColor: theme.semantic.error.foreground };
-  if (disabled) return { borderWidth: input.borderWidth, borderColor: theme.border.default };
-  if (focused) return { borderWidth: input.focusBorderWidth, borderColor: theme.border.focus };
-  return { borderWidth: input.borderWidth, borderColor: theme.border.default };
+  if (error) return { borderWidth: input.focusBorderWidth, borderColor: semantic.error[theme.mode] };
+  if (disabled) return { borderWidth: input.borderWidth, borderColor: theme.border };
+  if (focused) return { borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine };
+  return { borderWidth: input.borderWidth, borderColor: theme.border };
 }
 
-/** Box of a text-like control: 52dp, padding 16 less what the thicker border takes, radius 16 (§8.4). */
+/** Box of a text-like control: 52dp, padding 14 less what the thicker border takes, radius 12 (alpine.css `.input`). */
 // Plain numbers/strings so the style fits both View (Pressable) and Text (TextInput) props.
 export function inputBoxStyle(
   theme: Theme,
@@ -93,19 +95,19 @@ export function inputBoxStyle(
     // Web: no browser focus outline over the 2dp focus border.
     outlineStyle: 'solid',
     outlineWidth: 0,
-    // §8.4: the thicker focus/error border is paid for by the padding, so the text does not move.
+    // The thicker focus/error border is paid for by the padding, so the text does not move.
     paddingHorizontal: input.horizontalPadding - (border.borderWidth - input.borderWidth),
     borderRadius: input.radius,
-    backgroundColor: state.disabled ? theme.disabled.background : theme.surface.primary,
+    backgroundColor: state.disabled ? theme.surfaceSecondary : theme.surface,
     ...border,
   };
 }
 
 export function inputTextStyle(theme: Theme, disabled = false): TextStyle {
-  return { ...styles.bodyLG, color: disabled ? theme.disabled.foreground : theme.text.primary };
+  return { ...scale.bodyLarge, color: disabled ? theme.textTertiary : theme.textPrimary };
 }
 
-/** Cursor in brand.primary (§8.4). iOS has no separate cursor color; Android keeps its own selection highlight. */
+/** Cursor in pine. iOS has no separate cursor color; Android keeps its own selection highlight. */
 export function inputCursorProps(theme: Theme): { cursorColor: string; selectionColor?: string } {
-  return { cursorColor: theme.brand.primary, ...(Platform.OS === 'ios' && { selectionColor: theme.brand.primary }) };
+  return { cursorColor: tokens.brand.pine, ...(Platform.OS === 'ios' && { selectionColor: tokens.brand.pine }) };
 }

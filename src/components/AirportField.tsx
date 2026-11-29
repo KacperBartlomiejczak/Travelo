@@ -4,8 +4,8 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { findAirport, searchAirports } from '@/lib/airport-search';
 import type { Airport } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { Field, inputBoxStyle, inputCursorProps, inputTextStyle } from './Field';
 
@@ -19,10 +19,10 @@ type Props = {
   onQueryChange?: (text: string) => void;
 };
 
-const { input, listRow, focusRing } = tokens.components;
-const { styles } = tokens.typography;
+const { input, listRow } = tokens.components;
+const { scale } = tokens.typography;
 
-// One result: a list row (§8.8). Pressed is background.sunken, focused a 2dp inset border.focus (paid for by the padding,
+// One result: a list row (DESIGN §8). Pressed is surfaceSecondary, focused a 2dp inset pine border (paid for by the padding,
 // so the text stays put); the divider above starts at the text column.
 function AirportOption({ airport, first, onChoose }: { airport: Airport; first: boolean; onChoose: (airport: Airport) => void }) {
   const theme = useTheme();
@@ -37,10 +37,10 @@ function AirportOption({ airport, first, onChoose }: { airport: Airport; first: 
       style={({ pressed }) => ({
         minHeight: listRow.minHeight,
         justifyContent: 'center',
-        paddingHorizontal: listRow.horizontalPadding - (focused ? focusRing.width : 0),
-        paddingVertical: listRow.verticalPadding - (focused ? focusRing.width : 0),
-        backgroundColor: pressed ? theme.background.sunken : theme.surface.primary,
-        ...(focused ? { borderWidth: focusRing.width, borderColor: theme.border.focus } : {}),
+        paddingHorizontal: listRow.horizontalPadding - (focused ? input.focusBorderWidth : 0),
+        paddingVertical: tokens.spacing[3] - (focused ? input.focusBorderWidth : 0),
+        backgroundColor: pressed ? theme.surfaceSecondary : theme.surface,
+        ...(focused ? { borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine } : {}),
       })}
     >
       {!first && (
@@ -52,12 +52,12 @@ function AirportOption({ airport, first, onChoose }: { airport: Airport; first: 
             left: listRow.horizontalPadding,
             right: 0,
             height: input.borderWidth,
-            backgroundColor: theme.border.subtle,
+            backgroundColor: theme.divider,
           }}
         />
       )}
-      <Text style={[styles.labelLG, { color: theme.text.primary }]}>{`${airport.city} · ${airport.iata}`}</Text>
-      <Text numberOfLines={1} style={[styles.caption, { color: theme.text.secondary }]}>
+      <Text style={[scale.bodyMedium, { color: theme.textPrimary }]}>{`${airport.city} · ${airport.iata}`}</Text>
+      <Text numberOfLines={1} style={[scale.caption, { color: theme.textSecondary }]}>
         {airport.name}
       </Text>
     </Pressable>
@@ -96,7 +96,7 @@ export function AirportField({ label, iata, onSelect, error, onQueryChange }: Pr
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         placeholder={t('airportField.placeholder')}
-        placeholderTextColor={theme.text.tertiary}
+        placeholderTextColor={theme.textTertiary}
         {...inputCursorProps(theme)}
         autoCorrect={false}
         autoCapitalize="words"
@@ -107,16 +107,17 @@ export function AirportField({ label, iata, onSelect, error, onQueryChange }: Pr
           testID="airport-field-list"
           style={{
             borderWidth: input.borderWidth,
-            borderColor: theme.border.default,
+            borderColor: theme.border,
             borderRadius: input.radius,
-            backgroundColor: theme.surface.primary,
+            backgroundColor: theme.surface,
             overflow: 'hidden',
           }}
         >
           {results.length === 0 ? (
-            <Text style={[styles.bodyMD, { color: theme.text.secondary, padding: listRow.horizontalPadding }]}>
-              {t('airportField.noResults')}
-            </Text>
+            <View style={{ padding: listRow.horizontalPadding }}>
+              <Text style={[scale.bodyMedium, { color: theme.textPrimary }]}>{t('airportField.noResults')}</Text>
+              <Text style={[scale.body, { color: theme.textSecondary }]}>{t('airportField.noResultsHint')}</Text>
+            </View>
           ) : (
             results.map((airport, index) => (
               <AirportOption key={airport.iata} airport={airport} first={index === 0} onChoose={choose} />

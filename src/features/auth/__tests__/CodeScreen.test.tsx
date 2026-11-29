@@ -11,6 +11,7 @@ import { headerConfigs, openCodeScreen, renderEmailFlow } from '@/test/auth-emai
 import { setNetwork } from '@/test/mock-network';
 import { lightTheme } from '@/theme/sunline/theme';
 import { tokens } from '@/theme/sunline/tokens';
+import { semantic as alpineSemantic } from '@/theme/tokens';
 
 // The real sign-in (Supabase) is mocked for every test by jest.setup.ts.
 const sendEmailCode = jest.mocked(appAuth.sendEmailCode);
@@ -157,7 +158,7 @@ describe('CodeScreen (auth-onboarding D6, P3, P5, D17)', () => {
 
       expect(screen.getByText(FORMAT_ERROR)).toBeTruthy();
       expect(field().props.accessibilityHint).toBe(FORMAT_ERROR);
-      expect(field()).toHaveStyle({ borderWidth: 2, borderColor: lightTheme.semantic.error.foreground });
+      expect(field()).toHaveStyle({ borderWidth: 2, borderColor: alpineSemantic.error.light });
       expect(announce).toHaveBeenCalledWith(FORMAT_ERROR);
       expect(verifyEmailCode).not.toHaveBeenCalled();
     });
@@ -238,8 +239,8 @@ describe('CodeScreen (auth-onboarding D6, P3, P5, D17)', () => {
 
       await waitFor(() => expect(screen.getByText(WRONG_CODE)).toBeTruthy());
       expect(field().props.accessibilityHint).toBe(WRONG_CODE);
-      expect(field()).toHaveStyle({ borderWidth: 2, borderColor: lightTheme.semantic.error.foreground });
-      expect(screen.getByText(WRONG_CODE)).toHaveStyle({ color: lightTheme.semantic.error.foreground });
+      expect(field()).toHaveStyle({ borderWidth: 2, borderColor: alpineSemantic.error.light });
+      expect(screen.getByText(WRONG_CODE)).toHaveStyle({ color: alpineSemantic.error.light });
       expect(announce).toHaveBeenCalledWith(WRONG_CODE);
       expect(field().props.value).toBe('123456');
       expect(field().props.editable).not.toBe(false);

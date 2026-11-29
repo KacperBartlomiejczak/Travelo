@@ -11,6 +11,7 @@ import { setNetwork } from '@/test/mock-network';
 import { headerConfigs, openEmailScreen } from '@/test/auth-email-flow';
 import { lightTheme } from '@/theme/sunline/theme';
 import { tokens } from '@/theme/sunline/tokens';
+import { semantic as alpineSemantic } from '@/theme/tokens';
 
 let mockWidth = 750;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -146,9 +147,9 @@ describe('EmailScreen (auth-onboarding D6, P3, P5, D17)', () => {
       await fireEvent.press(sendButton());
 
       expect(screen.getByText(FORMAT_ERROR)).toBeTruthy();
-      expect(screen.getByText(FORMAT_ERROR)).toHaveStyle({ color: lightTheme.semantic.error.foreground });
+      expect(screen.getByText(FORMAT_ERROR)).toHaveStyle({ color: alpineSemantic.error.light });
       expect(field().props.accessibilityHint).toBe(FORMAT_ERROR);
-      expect(field()).toHaveStyle({ borderWidth: 2, borderColor: lightTheme.semantic.error.foreground });
+      expect(field()).toHaveStyle({ borderWidth: 2, borderColor: alpineSemantic.error.light });
       expect(announce).toHaveBeenCalledWith(FORMAT_ERROR);
       expect(sendEmailCode).not.toHaveBeenCalled();
     });

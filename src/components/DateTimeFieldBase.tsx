@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, Text } from 'react-native';
 
 import { formatLocalDateTime } from '@/lib/date-time';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { Field, inputBoxStyle } from './Field';
 
@@ -49,7 +49,7 @@ export function DateTimeFieldBase({
         onBlur={() => setFocused(false)}
         style={[inputBoxStyle(theme, { focused: focused || open, error: Boolean(error) }), { justifyContent: 'center' }]}
       >
-        <Text style={[tokens.typography.styles.bodyLG, { color: value ? theme.text.primary : theme.text.tertiary }]}>
+        <Text style={[tokens.typography.scale.bodyLarge, { color: value ? theme.textPrimary : theme.textTertiary }]}>
           {value ? formatLocalDateTime(value, i18n.language) : t('dateTimeField.placeholder')}
         </Text>
       </Pressable>

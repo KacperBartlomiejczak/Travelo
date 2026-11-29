@@ -3,14 +3,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { fromPickerDate, toPickerDate } from '@/lib/date-time';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
 
 import { DateTimeFieldBase, fallbackSuggestion, type DateTimeFieldProps } from './DateTimeFieldBase';
 
 // iOS: tapping the field shows a wheel picker under it (D24).
 export function DateTimeField({ label, value, onChange, suggested, error }: DateTimeFieldProps) {
   const { i18n } = useTranslation();
-  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const start = value || suggested || fallbackSuggestion();
 
@@ -29,7 +28,7 @@ export function DateTimeField({ label, value, onChange, suggested, error }: Date
           value={toPickerDate(start)}
           timeZoneName="UTC"
           locale={i18n.language}
-          accentColor={theme.brand.primary}
+          accentColor={tokens.brand.pine}
           onValueChange={(_, date) => onChange(fromPickerDate(date))}
         />
       )}
