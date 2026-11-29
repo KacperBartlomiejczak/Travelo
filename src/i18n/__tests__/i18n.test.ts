@@ -115,3 +115,14 @@ describe('i18n profile upgrade keys', () => {
     expect(loadI18nFor('pl-PL', 'pl').t('profile.shareMessage', { code: 'ABC123' })).toContain('ABC123');
   });
 });
+
+describe('i18n alpine-redesign copy (D19)', () => {
+  it('has the thinking and airport field strings in both locales', () => {
+    expect(en.ai.thinking).toBe('Thinking…');
+    expect(pl.ai.thinking).toBe('Myślę…');
+    expect(en.airportField.placeholder).toBe('Airport or city');
+    expect(pl.airportField.placeholder).toBe('Lotnisko lub miasto');
+    expect(en.airportField.noResultsHint).toBe('Try a city or a code like CGK.');
+    expect(pl.airportField.noResultsHint).toBe('Wpisz miasto albo kod, np. CGK.');
+  });
+});

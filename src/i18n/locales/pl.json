@@ -248,9 +248,13 @@
       "cancel": "Anuluj"
     }
   },
+  "ai": {
+    "thinking": "Myślę…"
+  },
   "airportField": {
-    "placeholder": "Miasto lub kod lotniska",
-    "noResults": "Nie znaleziono lotniska"
+    "placeholder": "Lotnisko lub miasto",
+    "noResults": "Nie znaleziono lotniska",
+    "noResultsHint": "Wpisz miasto albo kod, np. CGK."
   },
   "dateTimeField": {
     "placeholder": "Wybierz datę i godzinę"

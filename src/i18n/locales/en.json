@@ -248,9 +248,13 @@
       "cancel": "Cancel"
     }
   },
+  "ai": {
+    "thinking": "Thinking…"
+  },
   "airportField": {
-    "placeholder": "City or airport code",
-    "noResults": "No airport found"
+    "placeholder": "Airport or city",
+    "noResults": "No airport found",
+    "noResultsHint": "Try a city or a code like CGK."
   },
   "dateTimeField": {
     "placeholder": "Choose date and time"
