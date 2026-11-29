@@ -6,11 +6,11 @@ import { launchImageLibraryAsync } from 'expo-image-picker';
 import { CoverPicker } from '@/components/CoverPicker';
 import i18n from '@/i18n';
 import { COVER_PRESET_IDS, DEFAULT_COVER } from '@/schemas';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { DarkThemeScope } from '@/theme/sunline/useTheme';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { components, focusRing, iconography, layout, radii, semantic, typography } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
-const { coverPicker, focusRing } = tokens.components;
+const { coverPicker, destinationHeader } = components;
 const flat = (element: ReturnType<typeof screen.getByRole>) => StyleSheet.flatten(element.props.style);
 
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
@@ -74,28 +74,28 @@ describe('CoverPicker (trip-covers P1)', () => {
     await render(<CoverPicker value="preset:bali" onChange={() => {}} />);
     const selected = screen.getByRole('radio', { name: 'Bali' });
     expect(within(selected).getByTestId('cover-tile-check', hidden)).toBeTruthy();
-    expect(selected).toHaveStyle({ borderColor: lightTheme.brand.primary, borderWidth: focusRing.width });
-    expect(within(selected).getByTestId('cover-tile-check', hidden).props.stroke).toBe(lightTheme.brand.onBrand);
+    expect(selected).toHaveStyle({ outlineColor: lightTheme.primary, outlineWidth: focusRing.width, outlineOffset: focusRing.offset });
+    expect(within(selected).getByTestId('cover-tile-check', hidden).props.stroke).toBe(lightTheme.onPrimary);
     const other = screen.getByRole('radio', { name: 'Auckland' });
     expect(within(other).queryByTestId('cover-tile-check', hidden)).toBeNull();
-    expect(other).toHaveStyle({ borderWidth: focusRing.width, borderColor: 'transparent' });
+    expect(flat(other).outlineWidth).toBeUndefined();
     expect(screen.getAllByTestId('cover-tile-check', hidden)).toHaveLength(1);
   });
 
-  it('gives the tiles the cover tile size from the theme, 16:9, and a touch target of at least 44dp', async () => {
+  it('gives the tiles the cover tile size from the theme, square, and a touch target of at least 48dp', async () => {
     await render(<CoverPicker value={DEFAULT_COVER} onChange={() => {}} />);
     expect(coverPicker.tileWidth).toBe(112);
     for (const tile of [...tiles(), screen.getByRole('button', { name: 'Z galerii' })]) {
       expect(tile).toHaveStyle({ width: coverPicker.tileWidth });
-      const style = Object.assign({}, ...[tile.props.style].flat(2)) as { minHeight: number };
-      expect(style.minHeight).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
+      expect(flat(tile).aspectRatio).toBe(1);
+      expect(coverPicker.tileWidth).toBeGreaterThanOrEqual(layout.touchTarget);
     }
   });
 
   it('shows a large preview of the selected cover and a thumbnail on every tile', async () => {
     await render(<CoverPicker value="preset:bali" onChange={() => {}} />);
     expect(screen.getByTestId('cover-preview', hidden).props.source).toEqual([{ uri: 'bundled/bali.jpg' }]);
-    expect(screen.getByTestId('cover-preview', hidden)).toHaveStyle({ aspectRatio: 16 / 9 });
+    expect(screen.getByTestId('cover-preview', hidden)).toHaveStyle({ aspectRatio: destinationHeader.aspectRatio });
     const tile = screen.getByRole('radio', { name: 'Pekin' });
     expect(within(tile).getByTestId('cover-tile-image', hidden).props.source).toEqual([{ uri: 'bundled/beijing_thumb.jpg' }]);
   });
@@ -194,57 +194,57 @@ describe('CoverPicker (trip-covers P1)', () => {
     expect(screen.queryByText('Usuń zdjęcie')).toBeNull();
   });
 
-  it('uses one corner radius for the preview and the tiles: radii.sm', async () => {
+  it('rounds the preview with radii.md and the tiles with radii.sm', async () => {
     await render(<CoverPicker value="preset:bali" onChange={() => {}} />);
-    expect(screen.getByTestId('cover-preview', hidden)).toHaveStyle({ borderRadius: tokens.radii.sm });
+    expect(screen.getByTestId('cover-preview', hidden)).toHaveStyle({ borderRadius: radii.md });
     for (const tile of [...tiles(), screen.getByRole('button', { name: 'Z galerii' })]) {
-      expect(tile).toHaveStyle({ borderRadius: tokens.radii.sm });
+      expect(tile).toHaveStyle({ borderRadius: radii.sm });
     }
   });
 
-  describe('Sunline Editorial look (§8.0, §8.6)', () => {
-    it('shows the gallery tile on the primary surface with a default border and a 20dp icon, label in caption', async () => {
+  describe('Alpine look (DESIGN §8.0, mockup NewTrip3)', () => {
+    it('shows the gallery tile on the surface with a border and a 20dp icon, label in caption', async () => {
       await render(<CoverPicker value={DEFAULT_COVER} onChange={() => {}} />);
       const gallery = screen.getByRole('button', { name: 'Z galerii' });
-      expect(gallery).toHaveStyle({ borderColor: lightTheme.border.default, backgroundColor: lightTheme.surface.primary, borderWidth: focusRing.width });
-      expect(screen.getByText('Z galerii')).toHaveStyle({ ...tokens.typography.styles.caption, color: lightTheme.text.primary });
+      expect(gallery).toHaveStyle({ borderColor: lightTheme.border, backgroundColor: lightTheme.surface, borderWidth: components.input.borderWidth });
+      expect(screen.getByText('Z galerii')).toHaveStyle({ ...typography.scale.caption, color: lightTheme.textPrimary });
       const icon = within(gallery).getByTestId('cover-gallery-icon', hidden);
-      expect(icon.props.width).toBe(tokens.iconography.size.sm);
-      expect(icon.props.strokeWidth).toBe(tokens.iconography.strokeWidth);
-      expect(icon.props.stroke).toBe(lightTheme.icon.primary);
+      expect(icon.props.width).toBe(iconography.size.sm);
+      expect(icon.props.strokeWidth).toBe(iconography.strokeWidth);
+      expect(icon.props.stroke).toBe(lightTheme.icon);
     });
 
-    it('presses the gallery tile to the sunken background, and a selected tile to the pressed brand color', async () => {
+    it('presses the gallery tile to surfaceTertiary, and a selected tile to the pressed primary outline', async () => {
       await render(<CoverPicker value="preset:bali" onChange={() => {}} />);
       const gallery = screen.getByRole('button', { name: 'Z galerii' });
       await fireEvent(gallery, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
-      expect(flat(gallery).backgroundColor).toBe(lightTheme.background.sunken);
+      expect(flat(gallery).backgroundColor).toBe(lightTheme.surfaceTertiary);
       const selected = screen.getByRole('radio', { name: 'Bali' });
       await fireEvent(selected, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
-      expect(flat(selected).borderColor).toBe(lightTheme.brand.pressed);
+      expect(flat(selected).outlineColor).toBe(lightTheme.primaryPressed);
       const other = screen.getByRole('radio', { name: 'Auckland' });
       await fireEvent(other, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
-      expect(flat(other).borderColor).toBe(lightTheme.border.default);
+      expect(flat(other).outlineColor).toBe(lightTheme.border);
     });
 
-    it('shows the 2dp focus ring in border.focus with a 2dp gap on a focused tile', async () => {
+    it('shows the 2dp info focus ring with a 2dp gap on a focused tile', async () => {
       await render(<CoverPicker value="preset:bali" onChange={() => {}} />);
       const tile = screen.getByRole('radio', { name: 'Auckland' });
       await fireEvent(tile, 'focus');
-      expect(tile).toHaveStyle({ outlineWidth: focusRing.width, outlineColor: lightTheme.border.focus, outlineOffset: focusRing.offset });
+      expect(tile).toHaveStyle({ outlineWidth: focusRing.width, outlineColor: semantic.info.light, outlineOffset: focusRing.offset });
       const gallery = screen.getByRole('button', { name: 'Z galerii' });
       await fireEvent(gallery, 'focus');
-      expect(gallery).toHaveStyle({ outlineWidth: focusRing.width, outlineColor: lightTheme.border.focus, outlineOffset: focusRing.offset });
+      expect(gallery).toHaveStyle({ outlineWidth: focusRing.width, outlineColor: semantic.info.light, outlineOffset: focusRing.offset });
       await fireEvent(gallery, 'blur');
       expect(gallery).not.toHaveStyle({ outlineWidth: focusRing.width });
     });
 
     it('uses the dark colors in dark mode', async () => {
       await render(<CoverPicker value="preset:bali" onChange={() => {}} />, { wrapper: DarkThemeScope });
-      expect(screen.getByRole('radio', { name: 'Bali' })).toHaveStyle({ borderColor: darkTheme.brand.primary });
+      expect(screen.getByRole('radio', { name: 'Bali' })).toHaveStyle({ outlineColor: darkTheme.primary });
       expect(screen.getByRole('button', { name: 'Z galerii' })).toHaveStyle({
-        borderColor: darkTheme.border.default,
-        backgroundColor: darkTheme.surface.primary,
+        borderColor: darkTheme.border,
+        backgroundColor: darkTheme.surface,
       });
     });
   });

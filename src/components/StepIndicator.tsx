@@ -1,48 +1,78 @@
+import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { useTheme } from '@/theme/useTheme';
+import { brand, components, radii, spacing, typography } from '@/theme/tokens';
 
-// 4 dp as before (sunline-redesign D13): the spacing step, since tokens have no 4 dp bar.
-const BAR_HEIGHT = tokens.spacing[1];
+const { timeline } = components;
 
-// "Krok 2 z 4" + progress bar (D12, D23).
+// "Krok 2 z 4" + the route-style progress of the new-trip mockups (NewTrip1.dc.html): one node per step joined by dashed
+// lines; finished steps and passed lines are pine, the current one is larger with a soft ring, later ones are outlined.
 export function StepIndicator({ current, total }: { current: number; total: number }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const label = t('newTrip.step', { current, total });
 
   return (
-    <View style={{ gap: tokens.spacing[2] }}>
-      {/* Hidden from screen readers: the progress bar below announces the same label once. */}
-      <Text aria-hidden style={[tokens.typography.styles.bodySM, { color: theme.text.secondary }]}>
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 1, max: total, now: current }}
+      style={{ gap: spacing[2] }}
+    >
+      {/* Hidden from screen readers: the progressbar announces the same label once. */}
+      <Text aria-hidden style={[typography.scale.label, { color: theme.textSecondary }]}>
         {label}
       </Text>
-      <View
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={label}
-        accessibilityValue={{ min: 1, max: total, now: current }}
-        style={[
-          styles.track,
-          { height: BAR_HEIGHT, borderRadius: tokens.radii.pill, backgroundColor: theme.border.subtle },
-        ]}
-      >
-        <View
-          testID="step-indicator-fill"
-          style={{
-            width: `${(current / total) * 100}%`,
-            height: BAR_HEIGHT,
-            borderRadius: tokens.radii.pill,
-            backgroundColor: theme.brand.primary,
-          }}
-        />
+      <View aria-hidden style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1], paddingHorizontal: spacing[1] }}>
+        {Array.from({ length: total }, (_, index) => {
+          const step = index + 1;
+          const isCurrent = step === current;
+          const done = step < current;
+          const size = isCurrent ? timeline.currentNodeSize : timeline.confirmedNodeSize;
+          const dot = (
+            <View
+              testID={isCurrent ? 'step-indicator-current' : done ? 'step-indicator-done' : 'step-indicator-todo'}
+              style={{
+                width: size,
+                height: size,
+                borderRadius: size / 2,
+                borderWidth: isCurrent ? 0 : timeline.confirmedNodeOutline,
+                borderColor: done ? brand.pine : theme.border,
+                backgroundColor: isCurrent ? theme.primary : done ? brand.pine : theme.surface,
+              }}
+            />
+          );
+          return (
+            <Fragment key={step}>
+              {index > 0 && (
+                <View
+                  testID="step-indicator-line"
+                  style={{
+                    flex: 1,
+                    borderTopWidth: timeline.railWidth,
+                    // Passed segments are solid pine, upcoming ones dashed (NewTrip2/3 mockups).
+                    ...(step <= current ? { borderStyle: 'solid', borderColor: brand.pine } : { borderStyle: 'dashed', borderColor: theme.border }),
+                  }}
+                />
+              )}
+              {isCurrent ? (
+                // The soft ring of the current step, drawn outside the dot like the mockup's box-shadow.
+                <View
+                  testID="step-indicator-ring"
+                  style={{ padding: timeline.currentNodeRing, borderRadius: radii.pill, backgroundColor: theme.primarySoft, margin: -timeline.currentNodeRing }}
+                >
+                  {dot}
+                </View>
+              ) : (
+                dot
+              )}
+            </Fragment>
+          );
+        })}
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  track: { overflow: 'hidden' },
-});

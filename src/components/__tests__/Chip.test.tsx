@@ -2,17 +2,23 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { Chip } from '@/components/Chip';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { DarkThemeScope } from '@/theme/sunline/useTheme';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { brand, components, focusRing, interestColors, semantic, typography } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
-const { chip, focusRing } = tokens.components;
-const { styles } = tokens.typography;
-const checkSize = tokens.iconography.size.xs;
+const { chip } = components;
+const checkSize = chip.iconSize;
+const flat = (element: ReturnType<typeof screen.getByRole>) => StyleSheet.flatten(element.props.style);
 
 const press = (element: ReturnType<typeof screen.getByRole>) =>
   fireEvent(element, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
 
+const modes = [
+  ['light', lightTheme, undefined],
+  ['dark', darkTheme, DarkThemeScope],
+] as const;
+
+// DESIGN §8.6, alpine.css .chip / .chip.on / .chip-sm.
 describe('Chip', () => {
   it('is a checkbox that toggles', async () => {
     const onToggle = jest.fn();
@@ -23,72 +29,93 @@ describe('Chip', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
-  // Sunline Editorial §8.6.
-  it('unselected: surface.primary, 1dp border.default, text.secondary labelMD, at least 36dp, fully rounded', async () => {
-    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
-    expect(screen.getByRole('checkbox')).toHaveStyle({
-      minHeight: chip.visualHeight,
-      borderRadius: chip.radius,
-      borderWidth: chip.borderWidth,
-      borderColor: lightTheme.border.default,
-      backgroundColor: lightTheme.surface.primary,
+  describe.each(modes)('%s mode', (_name, theme, wrapper) => {
+    it('unselected: surfaceSecondary, transparent border, textSecondary label, 36 dp, fully rounded', async () => {
+      await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />, { wrapper });
+      expect(screen.getByRole('checkbox')).toHaveStyle({
+        minHeight: chip.visualHeight,
+        borderRadius: chip.radius,
+        borderWidth: chip.borderWidth,
+        borderColor: 'transparent',
+        backgroundColor: theme.surfaceSecondary,
+      });
+      expect(screen.getByText('Plaże')).toHaveStyle({ ...typography.scale.label, color: theme.textSecondary });
+      expect(screen.queryByTestId('chip-check', { includeHiddenElements: true })).toBeNull();
     });
-    expect(screen.getByText('Plaże')).toHaveStyle({ ...styles.labelMD, color: lightTheme.text.secondary });
-    expect(screen.queryByTestId('chip-check', { includeHiddenElements: true })).toBeNull();
-  });
 
-  it('selected: brand.tint with a 1dp brand.focus border, text.brand and a check mark, so the state is not shown by colour alone', async () => {
-    await render(<Chip label="Plaże" selected onToggle={() => {}} />);
-    const target = screen.getByRole('checkbox', { name: 'Plaże' });
-    expect(target).toBeChecked();
-    expect(target).toHaveStyle({
-      backgroundColor: lightTheme.brand.tint,
-      borderWidth: chip.borderWidth,
-      borderColor: lightTheme.brand.focus,
+    it('selected without a category (filter / currency pill): primarySoft, 1 px pine border, primary text, check mark', async () => {
+      await render(<Chip label="PLN" selected onToggle={() => {}} />, { wrapper });
+      const target = screen.getByRole('checkbox', { name: 'PLN' });
+      expect(target).toBeChecked();
+      expect(target).toHaveStyle({ backgroundColor: theme.primarySoft, borderWidth: chip.borderWidth, borderColor: brand.pine });
+      expect(screen.getByText('PLN')).toHaveStyle({ color: theme.primary });
+      const check = screen.getByTestId('chip-check', { includeHiddenElements: true });
+      expect(check.props.width).toBe(checkSize);
+      expect(check.props.stroke).toBe(theme.primary);
     });
-    expect(screen.getByText('Plaże')).toHaveStyle({ color: lightTheme.text.brand });
-    // Decorative for screen readers: the checked state is announced instead.
-    const check = screen.getByTestId('chip-check', { includeHiddenElements: true });
-    expect(check.props.width).toBe(checkSize);
-    expect(check.props.strokeWidth).toBe(tokens.iconography.strokeWidth);
-    expect(check.props.stroke).toBe(lightTheme.text.brand);
-  });
 
-  it('uses the dark colors in dark mode', async () => {
-    const { rerender } = await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />, { wrapper: DarkThemeScope });
-    expect(screen.getByRole('checkbox')).toHaveStyle({
-      backgroundColor: darkTheme.surface.primary,
-      borderColor: darkTheme.border.default,
-    });
-    expect(screen.getByText('Plaże')).toHaveStyle({ color: darkTheme.text.secondary });
-    await rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
-    expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: darkTheme.brand.tint, borderColor: darkTheme.brand.focus });
-    expect(screen.getByText('Plaże')).toHaveStyle({ color: darkTheme.text.brand });
-  });
-
-  it('is background.sunken while pressed, selected or not', async () => {
-    const { rerender } = await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
-    await press(screen.getByRole('checkbox'));
-    expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: lightTheme.background.sunken });
-    await rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
-    await press(screen.getByRole('checkbox'));
-    expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: lightTheme.background.sunken });
-  });
-
-  it('shows a 2dp border.focus border while focused, without changing the size', async () => {
-    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
-    const target = screen.getByRole('checkbox');
-    const before = StyleSheet.flatten(target.props.style);
-    await fireEvent(target, 'focus');
-    const focused = StyleSheet.flatten(screen.getByRole('checkbox').props.style);
-    expect(focused.borderWidth).toBe(focusRing.width);
-    expect(focused.borderColor).toBe(lightTheme.border.focus);
-    // The thicker border takes its extra width from the padding, so the chip keeps its size.
-    expect((focused.paddingLeft as number) + (focused.borderWidth as number)).toBe(
-      (before.paddingLeft as number) + (before.borderWidth as number),
+    it.each(Object.keys(interestColors) as (keyof typeof interestColors)[])(
+      'selected %s: interest colours of the mode',
+      async (category) => {
+        await render(<Chip label="X" selected category={category} onToggle={() => {}} />, { wrapper });
+        const palette = interestColors[category][theme.mode];
+        expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: palette.background, borderColor: palette.border });
+        expect(screen.getByText('X')).toHaveStyle({ color: palette.foreground });
+      },
     );
-    await fireEvent(target, 'blur');
-    expect(screen.getByRole('checkbox')).toHaveStyle({ borderColor: lightTheme.border.default });
+
+    it('unselected with a category stays neutral', async () => {
+      await render(<Chip label="X" selected={false} category="food" onToggle={() => {}} />, { wrapper });
+      expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: theme.surfaceSecondary, borderColor: 'transparent' });
+    });
+
+    it('is surfaceTertiary while an unselected chip is pressed', async () => {
+      await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />, { wrapper });
+      await press(screen.getByRole('checkbox'));
+      expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: theme.surfaceTertiary });
+    });
+
+    it('shows an info focus ring while focused, without changing the size', async () => {
+      await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />, { wrapper });
+      const target = screen.getByRole('checkbox');
+      const before = flat(target);
+      await fireEvent(target, 'focus');
+      const focused = flat(screen.getByRole('checkbox'));
+      expect(focused.outlineWidth).toBe(focusRing.width);
+      expect(focused.outlineOffset).toBe(focusRing.offset);
+      expect(focused.outlineColor).toBe(semantic.info[theme.mode]);
+      expect(focused.paddingLeft).toBe(before.paddingLeft);
+      await fireEvent(target, 'blur');
+      expect(flat(screen.getByRole('checkbox')).outlineWidth).toBeUndefined();
+    });
+
+    it('can be disabled: no toggle, announced as disabled, surfaceSecondary with textTertiary, no opacity', async () => {
+      const onToggle = jest.fn();
+      await render(<Chip label="Plaże" selected category="food" onToggle={onToggle} disabled />, { wrapper });
+      const target = screen.getByRole('checkbox', { name: 'Plaże' });
+      expect(target).toBeDisabled();
+      expect(target).toHaveStyle({ backgroundColor: theme.surfaceSecondary, borderColor: 'transparent' });
+      expect(flat(target).opacity).toBeUndefined();
+      expect(screen.getByText('Plaże')).toHaveStyle({ color: theme.textTertiary });
+      expect(screen.getByTestId('chip-check', { includeHiddenElements: true }).props.stroke).toBe(theme.textTertiary);
+      await fireEvent.press(target);
+      expect(onToggle).not.toHaveBeenCalled();
+    });
+  });
+
+  it('sm: 28 dp tall, 10 dp padding, 4 dp icon gap, still a 48 dp touch target', async () => {
+    await render(<Chip label="Plaże" selected onToggle={() => {}} size="sm" />);
+    const target = screen.getByRole('checkbox');
+    expect(target).toHaveStyle({ minHeight: chip.compactHeight, paddingLeft: chip.compactHorizontalPadding, gap: chip.compactIconGap });
+    const { hitSlop } = target.props;
+    expect(chip.compactHeight + hitSlop.top + hitSlop.bottom).toBe(chip.hitHeight);
+  });
+
+  it('md has a 48 dp touch target although it is 36 dp tall', async () => {
+    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    const { hitSlop } = screen.getByRole('checkbox').props;
+    expect(hitSlop).toEqual({ top: 6, bottom: 6, left: 0, right: 0 });
+    expect(chip.visualHeight + hitSlop.top + hitSlop.bottom).toBe(chip.hitHeight);
   });
 
   it('grows and wraps with large text instead of clipping (§3.4)', async () => {
@@ -98,64 +125,22 @@ describe('Chip', () => {
     expect(screen.getByText('Aquaparki i parki rozrywki')).toHaveStyle({ flexShrink: 1 });
   });
 
-  it('has a 44dp touch target although it is 36dp tall', async () => {
-    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
-    const { hitSlop } = screen.getByRole('checkbox').props;
-    expect(hitSlop).toEqual({ top: 4, bottom: 4, left: 0, right: 0 });
-    expect(chip.visualHeight + hitSlop.top + hitSlop.bottom).toBe(chip.touchHeight);
-  });
-
-  describe('constant width (theme-split D9)', () => {
+  it('keeps the same width selected and unselected: the check mark room moves into the padding', async () => {
     const sides = () => {
-      const style = StyleSheet.flatten(screen.getByRole('checkbox').props.style);
+      const style = flat(screen.getByRole('checkbox'));
       return { left: style.paddingLeft as number, right: style.paddingRight as number, gap: style.gap as number };
     };
-
-    it('reserves the room of the check mark in the padding of an unselected chip, so toggling does not change the width', async () => {
-      await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
-      const unselected = sides();
-      await screen.rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
-      const selected = sides();
-
-      expect(selected.left).toBe(chip.horizontalPadding);
-      expect(selected.right).toBe(chip.horizontalPadding);
-      expect(selected.gap).toBe(chip.iconGap);
-      expect(unselected.left).toBe(unselected.right);
-      // unselected padding = selected padding + (check + gap), content = label only; selected content = check + gap + label
-      expect(unselected.left + unselected.right).toBe(selected.left + selected.right + checkSize + selected.gap);
-      expect(unselected.gap).toBe(selected.gap);
-    });
-
-    it('shows the check mark only when selected, left of the label', async () => {
-      await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
-      expect(screen.queryByTestId('chip-check', { includeHiddenElements: true })).toBeNull();
-      await screen.rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
-      expect(screen.getByTestId('chip-check', { includeHiddenElements: true })).toBeTruthy();
-      expect(screen.getByRole('checkbox')).toHaveStyle({ borderColor: lightTheme.brand.focus });
-    });
+    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    const unselected = sides();
+    await screen.rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
+    const selected = sides();
+    expect(selected.left).toBe(chip.horizontalPadding);
+    expect(unselected.left + unselected.right).toBe(selected.left + selected.right + checkSize + selected.gap);
   });
 
-  it('can be disabled: it does not toggle, is announced as disabled and uses the disabled tokens, not opacity (§8.0)', async () => {
-    const onToggle = jest.fn();
-    await render(<Chip label="Plaże" selected={false} onToggle={onToggle} disabled />);
-    const target = screen.getByRole('checkbox', { name: 'Plaże' });
-    expect(target).toBeDisabled();
-    expect(target).toHaveStyle({ backgroundColor: lightTheme.disabled.background });
-    expect(StyleSheet.flatten(target.props.style).opacity).toBeUndefined();
-    expect(screen.getByText('Plaże')).toHaveStyle({ color: lightTheme.disabled.foreground });
-    await fireEvent.press(target);
-    expect(onToggle).not.toHaveBeenCalled();
-  });
-
-  it('keeps the check mark of a disabled selected chip, in the disabled foreground', async () => {
-    await render(<Chip label="Plaże" selected onToggle={() => {}} disabled />);
-    expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: lightTheme.disabled.background });
-    expect(screen.getByTestId('chip-check', { includeHiddenElements: true }).props.stroke).toBe(lightTheme.disabled.foreground);
-  });
-
-  it('is enabled by default', async () => {
+  it('is enabled by default and uses no opacity', async () => {
     await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
     expect(screen.getByRole('checkbox')).toBeEnabled();
-    expect(StyleSheet.flatten(screen.getByRole('checkbox').props.style).opacity).toBeUndefined();
+    expect(flat(screen.getByRole('checkbox')).opacity).toBeUndefined();
   });
 });
