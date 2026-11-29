@@ -6,8 +6,10 @@ import { tokens } from '@/theme/tokens';
 
 // The Reanimated test mock turns animations into plain numbers; this wrapper records whether a loop was started.
 const mockWithRepeat = jest.fn((animation: number, _times?: number) => animation);
+const mockWithTiming = jest.fn((toValue: number, _config?: { duration?: number }) => toValue);
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: number, config?: { duration?: number }) => mockWithTiming(toValue, config),
   withRepeat: (animation: number, times?: number) => mockWithRepeat(animation, times),
 }));
 
@@ -29,6 +31,17 @@ describe('ButtonSpinner', () => {
     await render(<ButtonSpinner testID="spin" color="#123456" />);
     await act(async () => {});
     expect(mockWithRepeat).toHaveBeenCalledWith(expect.anything(), -1);
+  });
+
+  it('one turn takes motion.spinnerRotation, or the duration prop', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const { unmount } = await render(<ButtonSpinner testID="spin" color="#123456" />);
+    await act(async () => {});
+    expect(mockWithTiming).toHaveBeenLastCalledWith(1, expect.objectContaining({ duration: tokens.motion.spinnerRotation }));
+    await unmount();
+    await render(<ButtonSpinner testID="spin" color="#123456" duration={tokens.motion.duration.aiPulse} />);
+    await act(async () => {});
+    expect(mockWithTiming).toHaveBeenLastCalledWith(1, expect.objectContaining({ duration: tokens.motion.duration.aiPulse }));
   });
 
   it('stands still when the system asks to reduce motion', async () => {

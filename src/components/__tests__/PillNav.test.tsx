@@ -76,12 +76,12 @@ describe('PillNav (DESIGN §8.11, handoff README decision 2, D13)', () => {
       expect(icon(key).props.stroke).toBe(theme.textTertiary);
       expect(style(screen.getByTestId(`pill-nav-area-${key}`)).backgroundColor).toBe('transparent');
     });
-    expect(style(screen.getByText('Plan'))).toMatchObject({ color: theme.textTertiary, ...typography.scale.caption });
+    expect(style(screen.getByText('Plan'))).toMatchObject({ color: theme.textTertiary, ...typography.component.tabLabel });
   });
 
   it('uses the 56x30 icon area and 22 dp icons', async () => {
     await render(ui());
-    expect(style(screen.getByTestId('pill-nav-area-index'))).toMatchObject({ width: 56, height: 30, borderRadius: radii.pill });
+    expect(style(screen.getByTestId('pill-nav-area-index'))).toMatchObject({ width: components.tabBar.iconAreaWidth, height: components.tabBar.iconAreaHeight, borderRadius: radii.pill });
     NAV_TABS.forEach(({ key }) => expect(icon(key).props.width).toBe(components.tabBar.iconSize));
   });
 

@@ -66,6 +66,28 @@ Status: czeka na akceptację
 - **D17. Cienie per motyw:** `elevation.{light,dark}.level0–4` zamiast płaskiego `elevation.level1–4` z handoffu —
   w ciemnym motywie poziom to ramka bez cienia (DESIGN §5); komponent bierze `elevation[theme.mode].levelN`.
 
+- **D18. Nazwy grup zainteresowań bez zmian** (Food, Culture, Nature, Fun, Relax & more, Active / Jedzenie, Kultura,
+  Natura, Zabawa, Relaks i inne, Aktywnie); zmieniają się tylko kolory (D6).
+- **D19. Nowe teksty fali 2:** `ai.thinking` „Thinking…” / „Myślę…”; `airportField.placeholder` „Airport or city” /
+  „Lotnisko lub miasto”; `airportField.noResultsHint` „Try a city or a code like CGK.” / „Wpisz miasto albo kod,
+  np. CGK.”.
+
+- **D20. Tokeny po fali 2 (krok 2.T):** `typography.component.tabLabel` (Inter 600 11/15),
+  `components.tabBar.iconArea` 56×30 i `labelGap` 2 (zamiast lokalnych stałych w `PillNav`), `motion.press.button`
+  0.985 (Primary/Secondary, zamiast Sunline 0.98 w domyślnym `usePressScale`).
+- **D21. Kolejne tokeny kroku 2.T:** `typography.scale.buttonSmall` Inter 700 14/20 (etykiety Ghost i Destructive,
+  alpine.css) i `motion.spinnerRotation` 1000 ms (spinner zwykłych przycisków; `AIButton` zostaje na `aiPulse`).
+  W 2.T `usePressScale` bierze też czas wciśnięcia z `motion.duration.instant` (100) zamiast Sunline 90.
+- **D22. Skeleton przy ograniczonym ruchu:** dwa stałe tony — tło `surfaceSecondary`, podświetlenie `surfaceTertiary`
+  zatrzymane na nieprzezroczystości 0.5 (token w 2.T), bez animacji (DESIGN §8.15).
+- **D23. Akcje dialogu po 48 dp** (DESIGN §8.14 wygrywa z §8.1 w dialogu): `PrimaryButton` dostaje opcjonalny
+  rozmiar 48 używany tylko w `ConfirmDialog` (krok 2.T).
+- **Zakres kroku 2.T** (frontend, właściciel `src/theme/**` w tym kroku): tokeny D20–D22; `useTheme` Alpine respektuje
+  na czas migracji ciemny zakres Sunline (`DarkThemeScope`), żeby komponenty Alpine na ekranach wymuszonych na
+  ciemno (powitanie, przeglądarka zdjęć) rysowały się ciemno — znika przy kroku 24; przejście `PillNav`,
+  `usePressScale`, `TextButton`, `ButtonSpinner`, `SkeletonBlock`, `PrimaryButton` + `ConfirmDialog` na nowe tokeny;
+  testy `WelcomeScreen` i `home-clearance` na wartości Alpine.
+
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
   ekran ustawia u siebie, więc krok 8 nie rusza 7 wywołań.
@@ -79,6 +101,14 @@ Status: czeka na akceptację
   fontów).
 - **O6.** Wspólny test wyglądu kreatora (`src/__tests__/app/trips/new/look.test.tsx`) krok 12 dzieli na
   `look-friends`, `look-budget` i `look-summary`, bez zmiany asercji. Ich właścicielami są kroki 13, 14 i 15.
+
+- **O7. Szczegóły komponentów z makiety** (wynika z D5/D13, inwentaryzacja fali 2): Secondary wypełniony
+  `surfaceSecondary` bez ramki; Ghost i pozostałe 48 dp; Destructive pełna czerwień z `onError`; ładowanie = spinner
+  `LoaderCircle`; `IconButton plain | floating` (floating = jasne koło 48 z elevation 2; `HeroIconButton` staje się
+  wariantem floating, API bez zmian); fokus = pierścień `info` 2/2, pole w fokusie = ramka 2 `pine`; `BottomSheet`
+  dostaje przycisk X (`common.close`) i cień wg makiety; snackbar 3000 ms; skeleton shimmer 1400; tab bar: etykiety
+  zawsze widoczne, aktywna zakładka `primarySoft` + `primary`, ikony Luggage / Receipt / Route / CircleUserRound,
+  odstęp 16; chip: kolor kategorii tylko gdy wybrany, filtr wybrany = `primarySoft` + 1 `pine`.
 
 ## Podejście
 1. **Najpierw dokumenty, potem audyt tokenów bez kodu, stop.** Rule każe zaproponować brakujący token do `tokens.ts`
@@ -229,20 +259,20 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   - test „brak hexów” (O3).
 
   Weryfikacja: suite zielony, aplikacja startuje bez zmian wizualnych.
-- [ ] 3. [frontend] Przyciski: `PrimaryButton` (+ secondary/ghost/destructive), `TextButton`, `IconButton`,
+- [x] 3. [frontend] Przyciski: `PrimaryButton` (+ secondary/ghost/destructive), `TextButton`, `IconButton`,
   `HeroIconButton` (floating), `Fab` (56 dp), `usePressScale`, nowy `AIButton`.
-- [ ] 4a. [frontend] Pola: `Field`, `TextField`, `AmountField` (`numericDisplay`), `AirportField`,
+- [x] 4a. [frontend] Pola: `Field`, `TextField`, `AmountField` (`numericDisplay`), `AirportField`,
   `DateTimeField{,.android,.web}`, `DateTimeFieldBase`.
-- [ ] 4b. [frontend] Wybór: `Chip`, `InterestChips` (md 36 / sm 28, hit 48, `.on`, D6), `SegmentedControl`,
+- [x] 4b. [frontend] Wybór: `Chip`, `InterestChips` (md 36 / sm 28, hit 48, `.on`, D6), `SegmentedControl`,
   `StepIndicator` (styl „trasy” z 2A), `Stepper`, `CoverPicker`, `CoverImage`, `Checkbox` (nowy w `main`).
-- [ ] 5. [frontend] Powierzchnie: `Card` (outlined/grouped), `BottomSheet` (scrim, radius 24), `ConfirmDialog`,
+- [x] 5. [frontend] Powierzchnie: `Card` (outlined/grouped), `BottomSheet` (scrim, radius 24), `ConfirmDialog`,
   `Snackbar`, `OfflineBanner`, `SkeletonBlock`, `SyncIndicator`.
 - [ ] 6. [frontend] Ludzie: przeróbka istniejących `Avatar` i `AvatarGroup` (= `AvatarStack` z handoffu, API bez
   zmian) oraz nowy `FriendCodeBox` (z `features/profile/FriendCode.tsx`, stary plik usunięty, jeden import w
   `ProfileScreen`).
 - [ ] 7. [frontend] AI i oś czasu: nowe `AIBadge`, `AISuggestionCard`, `TimelineRow` (confirmed / next / ai / transit),
   przerobiony `LayoverLabel`, test kontraktu AI. `PlanResult` nie jest ruszany, `TimelineRow` wpina krok 17.
-- [ ] 8. [frontend] Nawigacja: `PillNav` w wyglądzie `BottomTabPillBar` (64 wys., 16 odstępu, `surfaceElevated`,
+- [x] 8. [frontend] Nawigacja: `PillNav` w wyglądzie `BottomTabPillBar` (64 wys., 16 odstępu, `surfaceElevated`,
   border 1, elevation 2), `features/nav/{usePillClearance,tabs}.ts` (O1), `(tabs)/_layout.tsx`, nagłówki Stack w
   `src/app/_layout.tsx` (O5).
 - [ ] 9a. [frontend] 1A, powłoka:
@@ -300,7 +330,7 @@ Każdą falę z krokami frontend otwiera **N.0 i18n** (D9). Po każdej fali jest
 |---|---|---|
 | 0 | 0 → 1 (stop: decyzja o tokenach) | — |
 | 1 | 2.0 → 2 (sam w fali, ok. 150 plików importów) | 1 |
-| 2 | 2.N i18n → **3, 4a, 4b, 5, 8** | 2 |
+| 2 | 2.N i18n → **3, 4a, 4b, 5, 8** → 2.T tokeny (D20) | 2 |
 | 3 | 3.N i18n → **6, 7, 9b, 10, 11** | 3, 4a, 4b, 5 |
 | 4 | 4.N i18n → **9a, 12, 16, 17, 18** | 6, 7, 11 |
 | 5 | 5.N i18n → **13, 14, 15, 19, 20** | 12, 6 |
@@ -410,6 +440,28 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   systemu designu (zamiast edytować jego format ręcznie).
   Verifier FAIL: odstępstwa (a) i (d) bez zgody Kacpra → Kacper zatwierdził je jako D16 i D17 → verifier PASS
   (suite 250/5146 ✓, typecheck ✓, lint ✓). Koniec fali 1, stop na review (D4).
+
+- Fala 2 zaakceptowana („Ruszaj falę 2”). Inwentaryzacja (explorer Haiku) → D18, D19, O7.
+- Krok 2.N i18n: `ai.thinking`, `airportField.placeholder`, `airportField.noResultsHint` (D19) · red ✓ → green ✓ ·
+  verifier PASS · `0f37878`.
+- Kroki 3, 4a, 4b, 5, 8 równolegle (5 agentów frontend). Przerwa na limit użycia, wznowienie bez utraty pracy.
+  Wszyscy agenci pisali testy po kodzie → red potwierdzony mutacjami (3: 13/13, 4a: 7/7 + dopisany test web,
+  4b: 10/10, 5: 6/6, 8: 5/5 + dopisany test kolorów nagłówka).
+  · Krok 8: verifier PASS · `f74de15`, `c72f55b` (zapytania o rolę `tab` w `drawer-swipe`).
+  · Krok 4a: verifier FAIL (odstęp pod polem 4 zamiast 6, test dopasowany do błędu; kod waluty `h4`) → poprawka →
+    PASS · `0a5a2b9`; minimalna zmiana w `ExpenseSheet` (wywołanie `inputBoxStyle`).
+  · Krok 3: verifier FAIL (etykieta Secondary w `primary` zamiast `textPrimary`) → poprawka → PASS · `2f8a775`;
+    nowe `AIButton`, `ButtonSpinner`.
+  · Krok 4b: verifier FAIL (pasek postępu: przebyte odcinki ciągłe `pine`) → poprawka → PASS · `1a3e374`.
+  · Krok 5: verifier FAIL (usunięta asercja w `profile.test`, arkusz bez przenikania przy reduced motion) → poprawki
+    → PASS · `d2c4559`; jedyny czerwony test (arkusz na ekranie powitalnym) przeniesiony do 2.T.
+  · Decyzje Kacpra w trakcie: D20, D21, D22, D23.
+- Krok 2.T: tokeny D20–D22, `PrimaryButton size="dialog"` (D23), most `useTheme` do ciemnego zakresu Sunline (do
+  usunięcia w kroku 24), dodatek A.6 w DESIGN.md / design-context · red ✓ (13 testów) → green · verifier FAIL
+  (krzywa wciśnięcia bez decyzji) → DESIGN §7.1 podaje ease-out, test dopisany → PASS · suite 253/5268 ✓,
+  typecheck ✓, lint ✓.
+- Audyt CVE (pełny, przed zrzutami): CLEAN dla aplikacji i Edge Functions; zgłoszenia tylko w narzędziach
+  deweloperskich (`node-forge`, `minimatch`, `glob` przez Expo CLI / jest) — do podbicia razem z łatką Expo.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,

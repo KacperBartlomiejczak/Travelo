@@ -85,7 +85,7 @@ export function ConfirmDialog({
           {destructive ? (
             <TextButton variant="destructive" label={confirmLabel} onPress={onConfirm} disabled={confirmDisabled} loading={busy} />
           ) : (
-            <PrimaryButton label={confirmLabel} onPress={onConfirm} disabled={confirmDisabled} loading={busy} />
+            <PrimaryButton size="dialog" label={confirmLabel} onPress={onConfirm} disabled={confirmDisabled} loading={busy} />
           )}
         </View>
     </>

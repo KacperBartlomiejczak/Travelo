@@ -131,6 +131,12 @@ describe('ConfirmDialog (DESIGN §8.14)', () => {
     });
   });
 
+  it.each([true, false])('D23: both actions are dialog.actionHeight (48) tall, destructive=%s', async (destructive) => {
+    await renderDialog({ destructive });
+    expect(style(confirmButton()).minHeight).toBe(tokens.components.dialog.actionHeight);
+    expect(style(cancelButton()).minHeight).toBe(tokens.components.dialog.actionHeight);
+  });
+
   describe('destructive', () => {
     it('draws the confirm label in onError on the destructive button (D12), still with its text label', async () => {
       await renderDialog({ destructive: true });

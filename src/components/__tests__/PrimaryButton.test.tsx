@@ -30,6 +30,11 @@ describe.each([
   const renderButton = (props: Partial<React.ComponentProps<typeof PrimaryButton>> = {}) =>
     render(<PrimaryButton label={label} onPress={jest.fn()} {...props} />, { wrapper });
 
+  it("size 'dialog' is dialog.actionHeight (48) tall", async () => {
+    await render(<PrimaryButton label="Zapisz" size="dialog" onPress={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Zapisz' })).toHaveStyle({ minHeight: tokens.components.dialog.actionHeight });
+  });
+
   it('is a 52dp labelled button in primary with an onPrimary 15/700 label', async () => {
     await renderButton();
     const primary = screen.getByRole('button', { name: label });

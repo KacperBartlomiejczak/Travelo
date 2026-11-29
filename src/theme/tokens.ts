@@ -233,6 +233,7 @@ export const typography = {
     label: { fontFamily: family.inter600, fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.1 },
     caption: { fontFamily: family.inter500, fontSize: 11, lineHeight: 15, fontWeight: '500', letterSpacing: 0.1 },
     button: { fontFamily: family.inter700, fontSize: 15, lineHeight: 20, fontWeight: '700', letterSpacing: 0 },
+    buttonSmall: { fontFamily: family.inter700, fontSize: 14, lineHeight: 20, fontWeight: '700', letterSpacing: 0 }, // D21: ghost, destructive
     scheduleTime: {
       fontFamily: family.inter700,
       fontSize: 14,
@@ -272,6 +273,7 @@ export const typography = {
       letterSpacing: 2,
       fontVariant: tabularNums,
     }, // §8.12
+    tabLabel: { fontFamily: family.inter600, fontSize: 11, lineHeight: 15, fontWeight: '600', letterSpacing: 0.1 }, // D20
     aiButtonLabel: { fontFamily: family.manrope700, fontSize: 15, lineHeight: 20, fontWeight: '700', letterSpacing: 0 }, // §2.6
   },
 } as const;
@@ -375,7 +377,7 @@ export const motion = {
     emphasis: [0.2, 0.8, 0.2, 1],
   },
   reducedMaxDuration: 120,
-  press: { chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99, heroImage: 1.015 },
+  press: { button: 0.985, chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99, heroImage: 1.015 },
   pressedOpacityAI: 0.88,
   aiPulseMinOpacity: 0.88,
   aiIconRotation: 420,
@@ -385,6 +387,7 @@ export const motion = {
   reorderLift: 4,
   imageTransition: 250,
   skeletonShimmer: 1400,
+  spinnerRotation: 1000, // D21: one turn of a button spinner
   welcomeRevealed: { itemDuration: 500 }, // theme-split-and-profile-prefill D13
   planGenerated: { cardEnterDuration: 220, cardStagger: 45, maxStaggeredCards: 6 }, // plan generation reveal
 } as const;
@@ -458,11 +461,12 @@ export const components = {
     darkScrimOpacity: 0.56,
   },
   // D13 exception to DESIGN §8.11: the tab bar stays the floating pill of the README (64 high, 16 inset, 1 border, level 2).
-  tabBar: { pillHeight: 64, inset: 16, borderWidth: 1, iconSize: 22, elevationLevel: 'level2' },
+  tabBar: { pillHeight: 64, inset: 16, borderWidth: 1, iconSize: 22, iconAreaWidth: 56, iconAreaHeight: 30, labelGap: 2, elevationLevel: 'level2' },
   dialog: { maxWidth: 420, horizontalMargin: 20, radius: radii.lg, padding: 24, actionHeight: 48 },
   snackbar: { minHeight: 48, radius: radii.sm, horizontalPadding: 16, duration: 3000, copyDuration: 2200 },
   progress: { trackHeight: 8, largeTrackHeight: 12, radius: radii.pill, markerSize: 16 }, // sizes §8; marker from Sunline progress
-  skeleton: { lineHeight: 14, titleHeight: 22, radius: radii.sm }, // geometry kept from Sunline (sunline-redesign D5)
+  skeleton: { lineHeight: 14, titleHeight: 22, radius: radii.sm, reducedHighlightOpacity: 0.5 }, // D22: static two-tone under reduced motion
+  // skeleton geometry (above) kept from Sunline (sunline-redesign D5)
   timeline: {
     timeColumnWidth: 68,
     railColumnWidth: 20,

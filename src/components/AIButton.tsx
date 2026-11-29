@@ -108,7 +108,7 @@ export function AIButton({ label, onPress, loading = false, disabled = false, ac
           ]}
         >
           {loading ? (
-            <ButtonSpinner testID="ai-button-spinner" color={labelColor} />
+            <ButtonSpinner testID="ai-button-spinner" color={labelColor} duration={tokens.motion.duration.aiPulse} />
           ) : (
             !disabled && <GradientSparkles />
           )}

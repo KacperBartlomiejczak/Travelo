@@ -4,7 +4,8 @@ import { darkTheme, lightTheme } from '../theme';
 import { colors, elevation } from '../tokens';
 import { setThemePreference } from '../themePreference';
 import { DarkThemeScope, useTheme } from '../useTheme';
-import { useTheme as useSunlineTheme } from '../sunline/useTheme';
+import { createElement } from 'react';
+import { DarkThemeScope as SunlineDarkThemeScope, useTheme as useSunlineTheme } from '../sunline/useTheme';
 import { darkTheme as sunlineDark, lightTheme as sunlineLight } from '../sunline/theme';
 
 let mockScheme: 'light' | 'dark' | null = null;
@@ -67,5 +68,14 @@ describe('useTheme (Alpine)', () => {
     mockScheme = 'light';
     setThemePreference('light');
     expect((await renderHook(() => useTheme(), { wrapper: DarkThemeScope })).result.current).toBe(darkTheme);
+  });
+});
+
+describe('useTheme (Alpine) inside the Sunline dark scope (transitional bridge)', () => {
+  it('returns the dark Alpine theme on a light device', async () => {
+    mockScheme = 'light';
+    setThemePreference('system');
+    const wrapper = ({ children }: { children: React.ReactNode }) => createElement(SunlineDarkThemeScope, null, children);
+    expect((await renderHook(() => useTheme(), { wrapper })).result.current).toBe(darkTheme);
   });
 });

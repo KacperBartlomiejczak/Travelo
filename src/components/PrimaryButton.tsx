@@ -15,6 +15,8 @@ type PrimaryButtonProps = {
   icon?: LucideIcon;
   disabled?: boolean;
   loading?: boolean;
+  /** 'dialog' is 48 dp (D23) so dialog actions share one height; default is the 52 dp primary button. */
+  size?: 'default' | 'dialog';
 };
 
 const { button } = tokens.components;
@@ -22,7 +24,7 @@ const { focusRing } = tokens;
 
 // Primary button, DESIGN §8.1: 52 dp, primary fill, primaryPressed while pressed, surfaceSecondary + textTertiary when
 // disabled, 2 dp `info` focus ring, loading = LoaderCircle in the icon's place with the label kept.
-export function PrimaryButton({ label, onPress, icon: Icon, disabled = false, loading = false }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, icon: Icon, disabled = false, loading = false, size = 'default' }: PrimaryButtonProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const { style: motionStyle, ...pressHandlers } = usePressScale();
@@ -42,7 +44,7 @@ export function PrimaryButton({ label, onPress, icon: Icon, disabled = false, lo
         style={({ pressed }) => [
           styles.base,
           {
-            minHeight: button.primaryHeight,
+            minHeight: size === 'dialog' ? tokens.components.dialog.actionHeight : button.primaryHeight,
             paddingHorizontal: button.horizontalPadding,
             gap: button.iconGap,
             borderRadius: button.radius,

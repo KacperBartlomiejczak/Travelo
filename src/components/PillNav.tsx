@@ -14,10 +14,7 @@ type Props = {
   onSelect: (key: string) => void;
 };
 
-const { pillHeight, inset, borderWidth, iconSize, elevationLevel } = components.tabBar;
-// shortcut: the 56x30 icon area and 2 dp icon-label gap come from TabBar.dc.html and have no token; add them to
-// components.tabBar when the theme is next touched.
-const ICON_AREA = { width: 56, height: 30, gap: 2 } as const;
+const { pillHeight, inset, borderWidth, iconSize, elevationLevel, iconAreaWidth, iconAreaHeight, labelGap } = components.tabBar;
 
 // Floating tab pill (DESIGN §8.11, handoff README decision 2, D13): 64 dp high, 16 dp from the sides and the bottom,
 // surfaceElevated with a 1 px border and elevation 2. Four equal tabs, each a 56x30 icon area over an always visible
@@ -79,7 +76,7 @@ function PillNavTab({ item, selected, onPress }: TabProps) {
         alignSelf: "stretch",
         alignItems: "center",
         justifyContent: "center",
-        gap: ICON_AREA.gap,
+        gap: labelGap,
         borderRadius: radii.pill,
         ...(focused && {
           outlineStyle: "solid",
@@ -94,8 +91,8 @@ function PillNavTab({ item, selected, onPress }: TabProps) {
           <View
             testID={`pill-nav-area-${key}`}
             style={{
-              width: ICON_AREA.width,
-              height: ICON_AREA.height,
+              width: iconAreaWidth,
+              height: iconAreaHeight,
               borderRadius: radii.pill,
               alignItems: "center",
               justifyContent: "center",
@@ -109,7 +106,7 @@ function PillNavTab({ item, selected, onPress }: TabProps) {
               color={color}
             />
           </View>
-          <Text numberOfLines={1} style={[typography.scale.caption, { color }]}>
+          <Text numberOfLines={1} style={[typography.component.tabLabel, { color }]}>
             {label}
           </Text>
         </>

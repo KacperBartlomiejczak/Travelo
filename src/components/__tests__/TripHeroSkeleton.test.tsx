@@ -63,7 +63,7 @@ describe('TripHeroSkeleton', () => {
     await render(<TripHeroSkeleton />);
     await act(async () => {});
     expect(mockWithRepeat).not.toHaveBeenCalled();
-    expect(StyleSheet.flatten(screen.getByTestId('trip-hero-skeleton-highlight', hidden).props.style).opacity).toBe(0);
+    expect(StyleSheet.flatten(screen.getByTestId('trip-hero-skeleton-highlight', hidden).props.style).opacity).toBe(tokens.components.skeleton.reducedHighlightOpacity);
   });
 
   it('does not pulse while the system has not yet said whether to reduce motion', async () => {
@@ -79,6 +79,6 @@ describe('TripHeroSkeleton', () => {
     await render(<TripHeroSkeleton />);
     await act(async () => {});
     expect(mockWithRepeat).not.toHaveBeenCalled();
-    expect(StyleSheet.flatten(screen.getByTestId('trip-hero-skeleton-highlight', hidden).props.style).opacity).toBe(0);
+    expect(StyleSheet.flatten(screen.getByTestId('trip-hero-skeleton-highlight', hidden).props.style).opacity).toBe(tokens.components.skeleton.reducedHighlightOpacity);
   });
 });

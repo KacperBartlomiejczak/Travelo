@@ -110,7 +110,7 @@ describe.each([
     });
   });
 
-  it('labels: secondary 14/600, ghost 14/700, destructive 15/700', async () => {
+  it('labels: secondary 14/600, ghost and destructive buttonSmall 14/700', async () => {
     const view = await renderButton('secondary');
     expect(screen.getByText('Zapisz')).toHaveStyle({ fontSize: 14, fontWeight: '600' });
     await view.unmount();
@@ -118,7 +118,7 @@ describe.each([
     expect(screen.getByText('Zapisz')).toHaveStyle({ fontSize: 14, fontWeight: '700' });
     await ghost.unmount();
     await renderButton('destructive');
-    expect(screen.getByText('Zapisz')).toHaveStyle({ fontSize: 15, fontWeight: '700' });
+    expect(screen.getByText('Zapisz')).toHaveStyle({ fontSize: 14, fontWeight: '700' });
   });
 });
 

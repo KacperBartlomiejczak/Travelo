@@ -12,6 +12,11 @@ export function DarkThemeScope({ children }: { children: ReactNode }) {
   return createElement(ForcedTheme.Provider, { value: darkTheme }, children);
 }
 
+/** Whether the Sunline dark scope is active; read by the Alpine useTheme (transitional bridge). */
+export function useInSunlineDarkScope(): boolean {
+  return useContext(ForcedTheme) !== null;
+}
+
 export function useTheme(): Theme {
   const forced = useContext(ForcedTheme);
   const scheme = useColorScheme();

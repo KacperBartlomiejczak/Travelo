@@ -8,7 +8,7 @@ import { AppProviders } from '@/providers/AppProviders';
 import { setNetwork } from '@/test/mock-network';
 import { darkTheme, lightTheme } from '@/theme/sunline/theme';
 import { tokens } from '@/theme/sunline/tokens';
-import { lightTheme as alpineLightTheme } from '@/theme/theme';
+import { darkTheme as alpineDarkTheme } from '@/theme/theme';
 
 import { WelcomeScreen } from '../WelcomeScreen';
 
@@ -101,8 +101,8 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     expect(screen.getByTestId('welcome-screen')).toHaveStyle({ backgroundColor: darkTheme.background.canvas });
     expect(screen.getByText('Witaj w Travelo')).toHaveStyle({ ...tokens.typography.styles.displayXL, color: darkTheme.hero.text });
     expect(screen.getByText(/Zaplanuj wyjazd/)).toHaveStyle({ ...tokens.typography.styles.bodyLG, color: darkTheme.text.secondary });
-    // Transitional: PrimaryButton is Alpine now but this screen still forces the Sunline dark scope; the welcome step moves it to the Alpine scope.
-    expect(signInButton()).toHaveStyle({ backgroundColor: alpineLightTheme.primary });
+    // Transitional: the Alpine useTheme follows the Sunline dark scope (bridge, removed in step 24), so the button is dark Alpine.
+    expect(signInButton()).toHaveStyle({ backgroundColor: alpineDarkTheme.primary });
     expect(signInButton()).not.toHaveStyle({ backgroundColor: lightTheme.brand.primary });
     expect(mockStatusBarStyle).toBe('light');
   });
@@ -169,7 +169,7 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     expect(within(sheet).getByRole('header', { name: 'Zaloguj się' })).toBeTruthy();
     expect(within(sheet).getAllByRole('button').filter((b) => /Kontynuuj/.test(String(b.props.accessibilityLabel)))).toHaveLength(3);
     // Inside the dark scope, so the sheet is dark too.
-    expect(sheet).toHaveStyle({ backgroundColor: darkTheme.surface.overlay });
+    expect(sheet).toHaveStyle({ backgroundColor: alpineDarkTheme.surfaceElevated });
   });
 
   it('closing the sheet leaves the welcome screen, and it opens again afresh', async () => {

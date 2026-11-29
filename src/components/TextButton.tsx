@@ -26,9 +26,8 @@ const { focusRing, typography } = tokens;
 
 const labelStyle = {
   secondary: typography.scale.bodyMedium,
-  // 14/700: the secondary style in the bold Inter of the button label.
-  ghost: { ...typography.scale.bodyMedium, fontFamily: typography.family.inter700, fontWeight: '700' },
-  destructive: typography.scale.button,
+  ghost: typography.scale.buttonSmall,
+  destructive: typography.scale.buttonSmall,
 } as const;
 
 // Secondary, ghost and destructive buttons, DESIGN §8.1 (all 48 dp, radius 12): secondary = surfaceSecondary fill with

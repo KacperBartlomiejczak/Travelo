@@ -17,7 +17,7 @@ import { createTripInputFixture } from '@/test/fixtures';
 import { setNetwork } from '@/test/mock-network';
 import { darkTheme as sunlineDarkTheme } from '@/theme/sunline/theme';
 import { tokens } from '@/theme/sunline/tokens';
-import { lightTheme as alpineLightTheme } from '@/theme/theme';
+import { darkTheme as alpineDarkTheme } from '@/theme/theme';
 import { tokens as alpineTokens } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
@@ -237,7 +237,7 @@ describe('Photo viewer — closing', () => {
     await openViewer();
     for (const name of ['Zamknij', 'Usuń zdjęcie']) {
       const button = viewer().getByRole('button', { name });
-      expect(button).toHaveStyle({ width: alpineTokens.layout.touchTarget, height: alpineTokens.layout.touchTarget, backgroundColor: alpineLightTheme.surfaceElevated });
+      expect(button).toHaveStyle({ width: alpineTokens.layout.touchTarget, height: alpineTokens.layout.touchTarget, backgroundColor: alpineDarkTheme.surfaceElevated });
     }
   });
 });
@@ -348,7 +348,7 @@ describe('Photo viewer — deleting a photo (P5)', () => {
     await openViewer();
     const button = viewer().getByRole('button', { name: 'Usuń zdjęcie' });
     expect(button).toBeDisabled();
-    expect(button).toHaveStyle({ backgroundColor: alpineLightTheme.surfaceElevated });
+    expect(button).toHaveStyle({ backgroundColor: alpineDarkTheme.surfaceElevated });
     expect(StyleSheet.flatten(button.props.style).opacity).toBeUndefined();
     await fireEvent.press(button);
     expect(screen.queryByTestId('bottom-sheet')).toBeNull();

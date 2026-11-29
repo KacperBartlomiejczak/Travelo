@@ -3,6 +3,7 @@ import { AccessibilityInfo, processColor, StyleSheet } from 'react-native';
 
 import { lightTheme } from '@/theme/sunline/theme';
 import { partnerBrand, tokens } from '@/theme/sunline/tokens';
+import { tokens as alpineTokens } from '@/theme/tokens';
 
 import { DiscordButton } from '../DiscordButton';
 import { GoogleButton } from '../GoogleButton';
@@ -114,7 +115,7 @@ describe.each([
       const brandButton = screen.getByRole('button', { name: label });
       expect(scaleOf()).toBe(1);
       await fireEvent(brandButton, 'pressIn');
-      expect(scaleOf()).toBe(tokens.motion.press.scale);
+      expect(scaleOf()).toBe(alpineTokens.motion.press.button);
       await fireEvent(brandButton, 'pressOut');
       expect(scaleOf()).toBe(1);
     });

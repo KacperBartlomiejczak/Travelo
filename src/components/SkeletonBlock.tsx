@@ -18,8 +18,9 @@ type Props = { width: DimensionValue; height: number; radius?: number; color?: s
 
 // A placeholder block with the geometry of the content it stands for (DESIGN §8.15). Base `surfaceSecondary`; a
 // `surfaceTertiary` highlight fades in and out over it, one pass per `motion.skeletonShimmer` (1400 ms), repeating.
-// It stays still (the base tone only) with reduce motion on, and until the system has said whether it is on. Hidden
-// from screen readers: the parent says "loading". `color` is for a block on a surface that is itself `surfaceSecondary`.
+// With reduce motion on it is a static two-tone (`reducedHighlightOpacity`, D22); base tone only until the
+// system answers. Hidden from screen readers: the parent says "loading".
+// `color` is for a block on a surface that is itself `surfaceSecondary`.
 export function SkeletonBlock({ width, height, radius, color, testID }: Props) {
   const theme = useTheme();
   const reduceMotion = useReduceMotion();
@@ -37,6 +38,8 @@ export function SkeletonBlock({ width, height, radius, color, testID }: Props) {
   }, [reduceMotion, highlight, shimmer]);
 
   const animatedStyle = useAnimatedStyle(() => ({ opacity: highlight.value }));
+  // D22: with reduce motion on, a static two-tone (highlight at a fixed opacity) replaces the shimmer.
+  const staticOpacity = reduceMotion === true ? tokens.components.skeleton.reducedHighlightOpacity : undefined;
   const borderRadius = radius ?? tokens.components.skeleton.radius;
 
   return (
@@ -47,7 +50,7 @@ export function SkeletonBlock({ width, height, radius, color, testID }: Props) {
     >
       <Animated.View
         testID={testID ? `${testID}-highlight` : undefined}
-        style={[StyleSheet.absoluteFill, { backgroundColor: theme.surfaceTertiary }, animatedStyle]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: theme.surfaceTertiary }, staticOpacity === undefined ? animatedStyle : { opacity: staticOpacity }]}
       />
     </View>
   );

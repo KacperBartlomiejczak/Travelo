@@ -1514,3 +1514,15 @@ in addition to it. Each one takes its value from the prose of this file or from 
 `partnerBrand` (Google and Discord official colors), `components.drawer` (max width 360, thumbnail 56),
 `components.coverPicker`, `components.emptyState`, `components.offlineBanner`, timeline group lanes,
 `motion.welcomeRevealed`, `motion.planGenerated`, `screenMetrics.splash`, `screenMetrics.tripOverview.photoStripHeight`.
+
+## A.6 Tokens added after wave 2 (D20–D23)
+
+| Token | Value | Source |
+|---|---|---|
+| `typography.component.tabLabel` | Inter 600, 11/15 | `TabBar.dc.html` (D20) |
+| `typography.scale.buttonSmall` | Inter 700, 14/20 (Ghost and Destructive labels) | `alpine.css` `.btn-ghost`, `.btn-destructive` (D21) |
+| `components.tabBar.iconAreaWidth` / `iconAreaHeight` / `labelGap` | 56 / 30 / 2 | `TabBar.dc.html` (D20) |
+| `motion.press.button` | 0.985 (Primary, Secondary, Ghost, Destructive) | `Components.dc.html` (D20) |
+| `motion.spinnerRotation` | 1000 ms per turn (button spinners; `AIButton` keeps `aiPulse`) | D21 |
+| `components.skeleton.reducedHighlightOpacity` | 0.5: static two-tone skeleton under reduced motion | §8.15 (D22) |
+| `PrimaryButton size="dialog"` | 48 dp (`components.dialog.actionHeight`), used by `ConfirmDialog` | §8.14 wins in dialogs (D23) |

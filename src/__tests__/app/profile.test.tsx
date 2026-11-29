@@ -953,8 +953,8 @@ describe('Profile screen — photo and nick (A3)', () => {
       const skeleton = await skeletonAppears();
       expect(withRepeatSpy).not.toHaveBeenCalled();
       expect(withTimingSpy).not.toHaveBeenCalled();
-      // Still: the highlight over the base stays hidden.
-      expect(style(within(skeleton).getByTestId('profile-photo-skeleton-highlight', { includeHiddenElements: true })).opacity).toBe(0);
+      // Static two-tone (D22): the highlight sits at the reduced-motion token.
+      expect(style(within(skeleton).getByTestId('profile-photo-skeleton-highlight', { includeHiddenElements: true })).opacity).toBe(alpine.components.skeleton.reducedHighlightOpacity);
     });
   });
 

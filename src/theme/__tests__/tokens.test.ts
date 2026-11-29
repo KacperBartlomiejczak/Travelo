@@ -205,6 +205,15 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.motion.copyFeedback).toBe(2200);
   });
 
+  it('has the step 2.T tokens (D20-D22)', () => {
+    expect(tokens.typography.component.tabLabel).toMatchObject({ fontSize: 11, lineHeight: 15, fontWeight: '600' });
+    expect(tokens.typography.scale.buttonSmall).toMatchObject({ fontSize: 14, lineHeight: 20, fontWeight: '700' });
+    expect(tokens.components.tabBar).toMatchObject({ iconAreaWidth: 56, iconAreaHeight: 30, labelGap: 2 });
+    expect(tokens.motion.press.button).toBe(0.985);
+    expect(tokens.motion.spinnerRotation).toBe(1000);
+    expect(tokens.components.skeleton.reducedHighlightOpacity).toBe(0.5);
+  });
+
   it('iconography uses a 2 stroke and 16/20/24/28 sizes', () => {
     expect(tokens.iconography.strokeWidth).toBe(2);
     expect(tokens.iconography.size).toEqual({ xs: 16, sm: 20, md: 24, lg: 28 });

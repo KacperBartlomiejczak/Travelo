@@ -11,7 +11,7 @@ import type { SyncStatus, TripOverview } from '@/schemas';
 import { LOCAL_PROFILE_ID } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
 import { lightTheme } from '@/theme/legacy/theme';
-import { tokens } from '@/theme/sunline/tokens';
+import { tokens } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -54,7 +54,7 @@ const TRIP_ID = '0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a01';
 const { spacing, size } = lightTheme;
 // The pill floats 16dp above the inset (D13, handoff README decision 2).
 const PILL_GAP = 16;
-const PILL_HEIGHT = tokens.components.tabs.height + 2 * tokens.components.tabs.containerPadding;
+const PILL_HEIGHT = tokens.components.tabBar.pillHeight;
 const CLEARANCE = INSET_BOTTOM + PILL_GAP + PILL_HEIGHT;
 const OFFLINE = { isConnected: false, isInternetReachable: false };
 const CREATE = 'Utwórz podróż';

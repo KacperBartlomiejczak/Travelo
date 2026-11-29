@@ -97,13 +97,15 @@ describe('SkeletonBlock (DESIGN §8.15)', () => {
     expect(style(screen.getByTestId('block', { includeHiddenElements: true })).transform).toBeUndefined();
   });
 
-  it('reduced motion on: no animation at all, a static base tone with the highlight hidden', async () => {
+  it('reduced motion on (D22): no animation, a static two-tone with the highlight at the reduced token', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await render(<SkeletonBlock testID="block" width={48} height={30} />);
     await act(async () => {});
     expect(mockWithTiming).not.toHaveBeenCalled();
     expect(mockWithRepeat).not.toHaveBeenCalled();
-    expect(style(screen.getByTestId('block-highlight', { includeHiddenElements: true })).opacity).toBe(0);
+    expect(style(screen.getByTestId('block-highlight', { includeHiddenElements: true })).opacity).toBe(
+      tokens.components.skeleton.reducedHighlightOpacity,
+    );
   });
 
   it('waits for the system to answer before moving: no animation while reduced motion is unknown', async () => {
