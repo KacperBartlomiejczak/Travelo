@@ -52,8 +52,8 @@ jest.mock('@/data/app-trip-repository', () => ({
 
 const TRIP_ID = '0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a01';
 const { spacing, size } = lightTheme;
-// The pill floats 12dp above the inset (§8.14, sunline-redesign D23; was 16).
-const PILL_GAP = tokens.spacing[3];
+// The pill floats 16dp above the inset (D13, handoff README decision 2).
+const PILL_GAP = 16;
 const PILL_HEIGHT = tokens.components.tabs.height + 2 * tokens.components.tabs.containerPadding;
 const CLEARANCE = INSET_BOTTOM + PILL_GAP + PILL_HEIGHT;
 const OFFLINE = { isConnected: false, isInternetReachable: false };

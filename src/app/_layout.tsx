@@ -27,8 +27,8 @@ import { FullScreenError } from "@/features/auth/FullScreenError";
 import { useGateView } from "@/features/auth/useGateView";
 import { LegalDocSchema } from "@/schemas/legal";
 import { AppProviders } from "@/providers/AppProviders";
-import { tokens } from "@/theme/sunline/tokens";
-import { useTheme } from "@/theme/sunline/useTheme";
+import { layout, typography } from "@/theme/tokens";
+import { useTheme } from "@/theme/useTheme";
 
 // The header title of a legal document; empty for an unknown one (the screen itself shows the error).
 function legalTitle(t: TFunction, doc: string | undefined) {
@@ -132,9 +132,9 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
           name="settings"
           options={{
             title: t("profile.settings"),
-            headerStyle: { backgroundColor: theme.background.canvas },
-            headerTintColor: theme.text.primary,
-            headerTitleStyle: tokens.typography.styles.headingSM,
+            headerStyle: { backgroundColor: theme.background },
+            headerTintColor: theme.icon,
+            headerTitleStyle: typography.scale.h4,
             headerShadowVisible: false,
             headerTitleAlign: "center",
             headerLeft: () => <IconButton icon={ArrowLeft} label={t("settings.back")} onPress={() => router.back()} />,
@@ -145,8 +145,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
           name="edit-profile"
           options={{
             title: "",
-            headerStyle: { backgroundColor: theme.background.canvas },
-            headerTintColor: theme.text.primary,
+            headerStyle: { backgroundColor: theme.background },
+            headerTintColor: theme.icon,
             headerShadowVisible: false,
             headerLeft: ({ tintColor }) => (
               <HeaderBackButton
@@ -155,8 +155,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
                 tintColor={tintColor}
                 style={
                   Platform.OS === "ios"
-                    ? { minWidth: tokens.layout.touchTarget, minHeight: tokens.layout.touchTarget }
-                    : { minHeight: tokens.layout.touchTarget }
+                    ? { minWidth: layout.touchTarget, minHeight: layout.touchTarget }
+                    : { minHeight: layout.touchTarget }
                 }
                 onPress={() => router.back()}
               />
@@ -168,8 +168,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
           name="discover"
           options={{
             title: "",
-            headerStyle: { backgroundColor: theme.background.canvas },
-            headerTintColor: theme.text.primary,
+            headerStyle: { backgroundColor: theme.background },
+            headerTintColor: theme.icon,
             headerShadowVisible: false,
             headerLeft: ({ tintColor }) => (
               <HeaderBackButton
@@ -177,8 +177,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
                 tintColor={tintColor}
                 style={
                   Platform.OS === "ios"
-                    ? { minWidth: tokens.layout.touchTarget, minHeight: tokens.layout.touchTarget }
-                    : { minHeight: tokens.layout.touchTarget }
+                    ? { minWidth: layout.touchTarget, minHeight: layout.touchTarget }
+                    : { minHeight: layout.touchTarget }
                 }
                 onPress={() => router.back()}
               />
@@ -199,9 +199,9 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
         name="legal/[doc]"
         options={({ route }) => ({
           title: legalTitle(t, (route.params as { doc?: string } | undefined)?.doc),
-          headerStyle: { backgroundColor: theme.background.canvas },
-          headerTintColor: theme.text.primary,
-          headerTitleStyle: tokens.typography.styles.headingSM,
+          headerStyle: { backgroundColor: theme.background },
+          headerTintColor: theme.icon,
+          headerTitleStyle: typography.scale.h4,
           headerShadowVisible: false,
           headerLeft: ({ tintColor }) => (
             <HeaderBackButton
@@ -210,8 +210,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
               tintColor={tintColor}
               style={
                 Platform.OS === "ios"
-                  ? { minWidth: tokens.layout.touchTarget, minHeight: tokens.layout.touchTarget }
-                  : { minHeight: tokens.layout.touchTarget }
+                  ? { minWidth: layout.touchTarget, minHeight: layout.touchTarget }
+                  : { minHeight: layout.touchTarget }
               }
               onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
             />
