@@ -16,6 +16,8 @@ import { setNetwork } from '@/test/mock-network';
 import { darkTheme, lightTheme } from '@/theme/legacy/theme';
 import { darkTheme as sunlineDarkTheme, lightTheme as sunlineLightTheme } from '@/theme/sunline/theme';
 import { tokens } from '@/theme/sunline/tokens';
+import { darkTheme as alpineDarkTheme, lightTheme as alpineLightTheme } from '@/theme/theme';
+import { tokens as alpineTokens } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -257,9 +259,9 @@ describe('Home screen — current trip (D4)', () => {
   // §8.9 Base Card (sunline-redesign step 7, replaces theme-split D7's white card with a shadow): primary surface, 20dp
   // corners, 16dp padding; a 1dp subtle border in light, the dark level 1 border (no shadow) in dark.
   it.each([
-    ['light', sunlineLightTheme],
-    ['dark', sunlineDarkTheme],
-  ] as const)('draws the cards as §8.9 base cards in the %s theme', async (scheme, theme) => {
+    ['light', alpineLightTheme],
+    ['dark', alpineDarkTheme],
+  ] as const)('draws the cards as DESIGN §8.8 base cards in the %s theme', async (scheme, theme) => {
     mockScheme = scheme;
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
@@ -267,11 +269,11 @@ describe('Home screen — current trip (D4)', () => {
     for (const testID of ['home-flights', 'home-travellers', 'home-budget']) {
       const style = StyleSheet.flatten(screen.getByTestId(testID).props.style);
       expect(style).toMatchObject({
-        backgroundColor: theme.surface.primary,
-        borderRadius: tokens.components.card.radius,
-        padding: tokens.components.card.padding,
-        borderWidth: tokens.components.card.borderWidth,
-        borderColor: theme.border.subtle,
+        backgroundColor: theme.surface,
+        borderRadius: alpineTokens.components.card.radius,
+        padding: alpineTokens.components.card.padding,
+        borderWidth: alpineTokens.components.card.borderWidth,
+        borderColor: theme.border,
       });
       expect(style.shadowOpacity ?? 0).toBe(0);
       expect(style.elevation ?? 0).toBe(0);
@@ -304,8 +306,9 @@ describe('Home screen — current trip (D4)', () => {
     await screen.findByTestId('home-screen');
     for (const name of [MENU, 'Opcje podróży']) {
       const button = screen.getByRole('button', { name });
-      expect(button).toHaveStyle({ backgroundColor: (scheme === 'dark' ? sunlineDarkTheme : sunlineLightTheme).hero.controlBackground });
-      expect(within(button).getByTestId('hero-icon-button-icon', { includeHiddenElements: true }).props.stroke).toBe((scheme === 'dark' ? sunlineDarkTheme : sunlineLightTheme).hero.text);
+      const alpine = scheme === 'dark' ? alpineDarkTheme : alpineLightTheme;
+      expect(button).toHaveStyle({ backgroundColor: alpine.surfaceElevated });
+      expect(within(button).getByTestId('hero-icon-button-icon', { includeHiddenElements: true }).props.stroke).toBe(alpine.icon);
     }
   });
 
@@ -840,13 +843,13 @@ describe('Home screen — menu button (trips-drawer P5)', () => {
 
   it('stays pinned over the photo: it does not scroll away with the trip', async () => {
     await showState('trip');
-    expect(screen.getByRole('button', { name: MENU })).toHaveStyle({ backgroundColor: sunlineLightTheme.hero.controlBackground });
+    expect(screen.getByRole('button', { name: MENU })).toHaveStyle({ backgroundColor: alpineLightTheme.surfaceElevated });
     expect(within(screen.getByTestId('home-scroll')).queryByRole('button', { name: MENU })).toBeNull();
   });
 
   it('is there over the skeleton while the trip loads (§10.18)', async () => {
     await showState('loading');
-    expect(screen.getByRole('button', { name: MENU })).toHaveStyle({ backgroundColor: sunlineLightTheme.hero.controlBackground });
+    expect(screen.getByRole('button', { name: MENU })).toHaveStyle({ backgroundColor: alpineLightTheme.surfaceElevated });
   });
 
   it('comes first for screen readers, before the trip (§15 focus order: navigation first)', async () => {
@@ -878,7 +881,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     await screen.findByTestId('home-screen');
-    expect(screen.getByRole('button', { name: OPEN })).toHaveStyle({ backgroundColor: sunlineLightTheme.hero.controlBackground });
+    expect(screen.getByRole('button', { name: OPEN })).toHaveStyle({ backgroundColor: alpineLightTheme.surfaceElevated });
     expect(within(screen.getByTestId('home-scroll')).queryByRole('button', { name: OPEN })).toBeNull();
     // The mirror image of ☰ (D4): same top, the same side inset, but on the right.
     const menu = screen.getByRole('button', { name: MENU }).parent;
@@ -1157,15 +1160,15 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     await confirm();
     // The trip view follows the phone's theme (theme-split D1): on this light device the snackbar is the light theme's.
     expect(await screen.findByRole('header', { name: 'Kraków → Rome' })).toBeTruthy();
-    expect(await screen.findByTestId('snackbar')).toHaveStyle({ backgroundColor: sunlineLightTheme.surface.inverse });
-    expect(screen.getByText(SNACKBAR)).toHaveStyle({ color: sunlineLightTheme.text.inverse });
+    expect(await screen.findByTestId('snackbar')).toHaveStyle({ backgroundColor: alpineLightTheme.snackbarBackground });
+    expect(screen.getByText(SNACKBAR)).toHaveStyle({ color: alpineTokens.neutral[0] });
 
     await openConfirmation('Kraków → Rome');
     deletingLeaves(null);
     await confirm();
     expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
-    expect(await screen.findByTestId('snackbar')).toHaveStyle({ backgroundColor: sunlineLightTheme.surface.inverse });
-    expect(screen.getByText(SNACKBAR)).toHaveStyle({ color: sunlineLightTheme.text.inverse });
+    expect(await screen.findByTestId('snackbar')).toHaveStyle({ backgroundColor: alpineLightTheme.snackbarBackground });
+    expect(screen.getByText(SNACKBAR)).toHaveStyle({ color: alpineTokens.neutral[0] });
   });
 
   it('reads in English', async () => {

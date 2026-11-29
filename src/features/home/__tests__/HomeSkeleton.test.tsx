@@ -2,7 +2,8 @@ import { act, isHiddenFromAccessibility, render, screen, within } from '@testing
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { HomeSkeleton } from '@/features/home/HomeSkeleton';
-import { colors, tokens } from '@/theme/sunline/tokens';
+import { tokens } from '@/theme/sunline/tokens';
+import { colors as alpineColors, tokens as alpine } from '@/theme/tokens';
 
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
@@ -92,32 +93,32 @@ describe('HomeSkeleton (app-loading-skeleton D1, D3, A2, §10.18)', () => {
     expect(screen.queryByTestId('home-photos', hidden)).toBeNull();
   });
 
-  it.each(['light', 'dark'] as const)('draws the cards on the Sunline card spec (surface.primary, border.subtle, radius, padding) in %s', async (scheme) => {
+  it.each(['light', 'dark'] as const)('draws the cards on the Alpine card spec (surface, border, radius, padding) in %s', async (scheme) => {
     mockScheme = scheme;
     await render(<HomeSkeleton />);
-    const { card } = tokens.components;
+    const { card } = alpine.components;
     for (const id of ['home-skeleton-flights', 'home-skeleton-travellers', 'home-skeleton-budget']) {
       expect(style(screen.getByTestId(id, hidden))).toMatchObject({
-        backgroundColor: colors[scheme].surface.primary,
+        backgroundColor: alpineColors[scheme].surface,
         borderRadius: card.radius,
         borderWidth: card.borderWidth,
-        borderColor: colors[scheme].border.subtle,
+        borderColor: alpineColors[scheme].border,
         padding: card.padding,
-        gap: tokens.spacing[3],
+        gap: alpine.spacing[3],
       });
     }
   });
 
-  it.each(['light', 'dark'] as const)('draws every block, hero and cards, in skeleton.base, which differs from the card (D2) in %s', async (scheme) => {
+  it.each(['light', 'dark'] as const)('draws every block, hero and cards, in surfaceSecondary, which differs from the card (D2) in %s', async (scheme) => {
     mockScheme = scheme;
-    expect(colors[scheme].skeleton.base).not.toBe(colors[scheme].surface.primary);
+    expect(alpineColors[scheme].surfaceSecondary).not.toBe(alpineColors[scheme].surface);
     await render(<HomeSkeleton />);
     for (const name of ['flights', 'travellers', 'budget']) {
       const card = screen.getByTestId(`home-skeleton-${name}`, hidden);
       const blocks = [within(card).getByTestId('home-skeleton-title', hidden), ...within(card).queryAllByTestId('home-skeleton-action', hidden), ...linesOf(card)];
-      for (const block of blocks) expect(style(block).backgroundColor).toBe(colors[scheme].skeleton.base);
+      for (const block of blocks) expect(style(block).backgroundColor).toBe(alpineColors[scheme].surfaceSecondary);
     }
-    expect(style(screen.getByTestId('trip-hero-skeleton', hidden)).backgroundColor).toBe(colors[scheme].skeleton.base);
+    expect(style(screen.getByTestId('trip-hero-skeleton', hidden)).backgroundColor).toBe(alpineColors[scheme].surfaceSecondary);
   });
 
   it.each([

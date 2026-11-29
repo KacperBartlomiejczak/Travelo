@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppLoading } from '@/features/auth/AppLoading';
 import i18n from '@/i18n';
 import { colors, tokens } from '@/theme/sunline/tokens';
+import { colors as alpineColors } from '@/theme/tokens';
 
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
@@ -95,7 +96,7 @@ describe('AppLoading (app-loading-skeleton step 4, D2, A3, A4)', () => {
       position: 'absolute',
       left: 0,
       right: 0,
-      bottom: metrics.insets.bottom + tokens.spacing[3], // the real pill's offset (usePillBottomOffset)
+      bottom: metrics.insets.bottom + 16, // the real pill's offset (usePillBottomOffset, D13)
       alignItems: 'center',
     });
   });
@@ -110,7 +111,7 @@ describe('AppLoading (app-loading-skeleton step 4, D2, A3, A4)', () => {
     mockScheme = scheme;
     await render(ui());
     const hero = style(screen.getByTestId('trip-hero-skeleton', hidden)).backgroundColor;
-    expect(hero).toBe(colors[scheme].skeleton.base);
+    expect(hero).toBe(alpineColors[scheme].surfaceSecondary);
     for (const id of ['app-loading-menu', 'app-loading-pill']) {
       const color = style(screen.getByTestId(id, hidden)).backgroundColor;
       expect(color).toBe(colors[scheme].border.default);

@@ -21,6 +21,8 @@ import { inDays } from '@/test/fixtures';
 import { repositoryWithProfile, setAppProfileRepository } from '@/test/fake-profile-repository';
 import { darkTheme, lightTheme } from '@/theme/sunline/theme';
 import { tokens } from '@/theme/sunline/tokens';
+import { darkTheme as alpineDarkTheme, lightTheme as alpineLightTheme } from '@/theme/theme';
+import { tokens as alpine } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -158,10 +160,10 @@ describe('Flights step look', () => {
 
     const card = screen.getByTestId('Lot tam-Odcinek 1');
     expect(card).toHaveStyle({
-      backgroundColor: lightTheme.surface.primary,
-      borderRadius: tokens.components.card.radius,
-      borderWidth: tokens.components.card.borderWidth,
-      borderColor: lightTheme.border.subtle,
+      backgroundColor: alpineLightTheme.surface,
+      borderRadius: alpine.components.card.radius,
+      borderWidth: alpine.components.card.borderWidth,
+      borderColor: alpineLightTheme.border,
     });
     expect(within(card).getByText('Odcinek 1')).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
   });
@@ -170,7 +172,7 @@ describe('Flights step look', () => {
     mockScheme = 'dark';
     await open('flights');
     expect(screen.getByRole('header', { name: 'Kiedy i dokąd lecisz?' })).toHaveStyle({ color: darkTheme.text.primary });
-    expect(screen.getByTestId('Lot tam-Odcinek 1')).toHaveStyle({ backgroundColor: darkTheme.surface.primary });
+    expect(screen.getByTestId('Lot tam-Odcinek 1')).toHaveStyle({ backgroundColor: alpineDarkTheme.surface });
   });
 
   it('keeps the card title row 44 dp tall', async () => {
@@ -187,9 +189,9 @@ describe('Friends step look', () => {
 
     const card = screen.getByTestId('friend-1');
     expect(card).toHaveStyle({
-      backgroundColor: lightTheme.surface.primary,
-      borderRadius: tokens.components.card.radius,
-      borderColor: lightTheme.border.subtle,
+      backgroundColor: alpineLightTheme.surface,
+      borderRadius: alpine.components.card.radius,
+      borderColor: alpineLightTheme.border,
     });
     expect(within(card).getByText('Znajomy 1')).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
     expect(within(card).getByText('Co lubi?')).toHaveStyle({ ...styles.labelMD, color: lightTheme.text.primary });
@@ -199,7 +201,7 @@ describe('Friends step look', () => {
     mockScheme = 'dark';
     await open('friends');
     expect(screen.getByText('Zaznacz, co lubią — plan dnia to uwzględni.')).toHaveStyle({ color: darkTheme.text.secondary });
-    expect(screen.getByTestId('friend-1')).toHaveStyle({ backgroundColor: darkTheme.surface.primary });
+    expect(screen.getByTestId('friend-1')).toHaveStyle({ backgroundColor: alpineDarkTheme.surface });
   });
 
   it('shows the code check as a bodySM text.secondary line while the code is being checked', async () => {
@@ -242,9 +244,9 @@ describe('Summary step look', () => {
 
     for (const id of ['summary-details', 'summary-trip', 'summary-travellers', 'summary-budget']) {
       expect(screen.getByTestId(id)).toHaveStyle({
-        backgroundColor: lightTheme.surface.primary,
-        borderRadius: tokens.components.card.radius,
-        borderColor: lightTheme.border.subtle,
+        backgroundColor: alpineLightTheme.surface,
+        borderRadius: alpine.components.card.radius,
+        borderColor: alpineLightTheme.border,
       });
     }
     expect(within(screen.getByTestId('summary-details')).getByRole('header', { name: 'Nazwa i zdjęcie' })).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
@@ -269,7 +271,7 @@ describe('Summary step look', () => {
   it('draws the cards and texts in the dark theme', async () => {
     mockScheme = 'dark';
     await open('summary');
-    expect(screen.getByTestId('summary-budget')).toHaveStyle({ backgroundColor: darkTheme.surface.primary });
+    expect(screen.getByTestId('summary-budget')).toHaveStyle({ backgroundColor: alpineDarkTheme.surface });
     expect(section('travellers').getByText('Ty')).toHaveStyle({ color: darkTheme.text.primary });
     expect(section('budget').getByText('dziennie na osobę')).toHaveStyle({ color: darkTheme.text.secondary });
   });

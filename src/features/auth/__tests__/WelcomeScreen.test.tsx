@@ -8,6 +8,7 @@ import { AppProviders } from '@/providers/AppProviders';
 import { setNetwork } from '@/test/mock-network';
 import { darkTheme, lightTheme } from '@/theme/sunline/theme';
 import { tokens } from '@/theme/sunline/tokens';
+import { lightTheme as alpineLightTheme } from '@/theme/theme';
 
 import { WelcomeScreen } from '../WelcomeScreen';
 
@@ -100,7 +101,8 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     expect(screen.getByTestId('welcome-screen')).toHaveStyle({ backgroundColor: darkTheme.background.canvas });
     expect(screen.getByText('Witaj w Travelo')).toHaveStyle({ ...tokens.typography.styles.displayXL, color: darkTheme.hero.text });
     expect(screen.getByText(/Zaplanuj wyjazd/)).toHaveStyle({ ...tokens.typography.styles.bodyLG, color: darkTheme.text.secondary });
-    expect(signInButton()).toHaveStyle({ backgroundColor: darkTheme.brand.primary });
+    // Transitional: PrimaryButton is Alpine now but this screen still forces the Sunline dark scope; the welcome step moves it to the Alpine scope.
+    expect(signInButton()).toHaveStyle({ backgroundColor: alpineLightTheme.primary });
     expect(signInButton()).not.toHaveStyle({ backgroundColor: lightTheme.brand.primary });
     expect(mockStatusBarStyle).toBe('light');
   });

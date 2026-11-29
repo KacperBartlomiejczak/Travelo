@@ -18,6 +18,7 @@ import { setAppProfileRepository, withMyProfile } from '@/test/fake-profile-repo
 import { setNetwork } from '@/test/mock-network';
 import { darkTheme, lightTheme } from '@/theme/legacy/theme';
 import { colors, tokens } from '@/theme/sunline/tokens';
+import { colors as alpineColors, tokens as alpine } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -155,7 +156,7 @@ describe('Profile screen — header (profile-screen D6, D10)', () => {
   it('has a gear button labelled "Ustawienia", at least 44dp, that opens /settings', async () => {
     const rendered = await renderProfile();
     const gear = screen.getByRole('button', { name: 'Ustawienia' });
-    expect(gear).toHaveStyle({ width: lightTheme.size.touchTarget, height: lightTheme.size.touchTarget });
+    expect(gear).toHaveStyle({ width: alpine.layout.touchTarget, height: alpine.layout.touchTarget });
     await fireEvent.press(gear);
     await waitFor(() => expect(rendered.getPathname()).toBe('/settings'));
   });
@@ -489,7 +490,7 @@ describe('Profile screen — photo and nick (A3)', () => {
       const shown = await findPhoto();
       expect(photoSkeleton()).toBeTruthy();
       expect(style(shown).backgroundColor).toBeUndefined();
-      expect(style(theSkeleton()).backgroundColor).toBe(colors[scheme].skeleton.base);
+      expect(style(theSkeleton()).backgroundColor).toBe(alpineColors[scheme].surfaceSecondary);
     });
 
     it('a photo that cannot load is the skeleton, not the placeholder', async () => {
@@ -782,7 +783,8 @@ describe('Profile screen — photo and nick (A3)', () => {
     });
 
     describe('the skeleton fades out when the photo has loaded (D22)', () => {
-      const fadeCalls = () => withTimingSpy.mock.calls.filter(([toValue]) => toValue === 0);
+      // The shimmer's own second leg also ends at 0 (700 ms, with an easing); the fade is the 0 over duration.small.
+      const fadeCalls = () => withTimingSpy.mock.calls.filter(([toValue, config]) => toValue === 0 && config?.duration === lightTheme.duration.small);
       // The Reanimated mock makes a whole pulse (`withSequence`) 0, which is also where the fade ends. Give the pulse its own
       // value, so that an opacity of 0 can only come from the fade, and 1 (before the load) only from the wrapper at rest.
       const PULSE = 0.77;
@@ -801,11 +803,15 @@ describe('Profile screen — photo and nick (A3)', () => {
         await renderProfile();
         const shown = await findPhoto();
         await act(async () => {});
+        // Nothing fades before the load: no fade animation has started (checked before the spy is cleared, so a fade started
+        // by the first render would show) and the wrapper is fully opaque.
+        expect(fadeCalls()).toHaveLength(0);
         withTimingSpy.mockClear();
-        // At rest: the wrapper is at 1 and the pulses at PULSE; nothing is at 0.
+        // At rest: the wrapper is at 1 and the shimmer highlights at PULSE. (The highlight's first render starts at 0 before its
+        // effect runs; a 0 that can only come from the fade is checked after the load, on the cleared spy.)
         expect(opacities().map((result) => result.opacity)).toContain(1);
         expect(opacities().map((result) => result.opacity)).toContain(PULSE);
-        expect(opacities().map((result) => result.opacity)).not.toContain(0);
+        expect(style(screen.getByTestId('profile-photo-fade', { includeHiddenElements: true })).opacity).toBe(1);
 
         // From here only the styles of the components rendered after the load (those still on the screen).
         useAnimatedStyleSpy.mockClear();
@@ -938,8 +944,8 @@ describe('Profile screen — photo and nick (A3)', () => {
       expect(withRepeatSpy).toHaveBeenCalledTimes(1);
       expect(withRepeatSpy).toHaveBeenCalledWith(expect.anything(), -1);
       const legs = withTimingSpy.mock.calls.map(([toValue, config]) => ({ toValue, duration: config?.duration ?? 0 }));
-      expect(legs.map((leg) => leg.toValue)).toEqual([lightTheme.opacity.skeletonPulseMin, 1]);
-      expect(legs.reduce((sum, leg) => sum + leg.duration, 0)).toBe(lightTheme.duration.skeletonPulse);
+      expect(legs.map((leg) => leg.toValue)).toEqual([1, 0]);
+      expect(legs.reduce((sum, leg) => sum + leg.duration, 0)).toBe(alpine.motion.skeletonShimmer);
     });
 
     it('reduced motion on: it stays still', async () => {
@@ -947,7 +953,8 @@ describe('Profile screen — photo and nick (A3)', () => {
       const skeleton = await skeletonAppears();
       expect(withRepeatSpy).not.toHaveBeenCalled();
       expect(withTimingSpy).not.toHaveBeenCalled();
-      expect(style(skeleton).opacity).toBe(1);
+      // Still: the highlight over the base stays hidden.
+      expect(style(within(skeleton).getByTestId('profile-photo-skeleton-highlight', { includeHiddenElements: true })).opacity).toBe(0);
     });
   });
 
@@ -1074,7 +1081,7 @@ describe('Profile screen — theme and layout', () => {
     expect(screen.getByTestId('profile-screen')).toHaveStyle({ backgroundColor: darkTheme.colors.background });
     expect(style(screen.getByRole('header', { name: 'Profil' })).color).toBe(darkTheme.colors.text.primary);
     const [skeleton] = await screen.findAllByTestId('stat-skeleton', { includeHiddenElements: true });
-    expect(style(skeleton).backgroundColor).toBe(colors.dark.skeleton.base);
+    expect(style(skeleton).backgroundColor).toBe(alpineColors.dark.surfaceSecondary);
   });
 
   it('standard side padding of 20dp', async () => {

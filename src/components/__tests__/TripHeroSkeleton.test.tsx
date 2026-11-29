@@ -3,7 +3,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { heroHeight } from '@/components/TripHero';
 import { TripHeroSkeleton } from '@/components/TripHeroSkeleton';
-import { colors, tokens } from '@/theme/sunline/tokens';
+import { colors, tokens } from '@/theme/tokens';
 
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
@@ -22,7 +22,7 @@ jest.mock('react-native-reanimated', () => ({
   withRepeat: (animation: number, times?: number) => mockWithRepeat(animation, times),
 }));
 
-const { skeletonPulse } = tokens.motion.microinteraction;
+const shimmer = tokens.motion.skeletonShimmer;
 const hidden = { includeHiddenElements: true };
 const skeleton = () => screen.getByTestId('trip-hero-skeleton', hidden);
 const style = () => StyleSheet.flatten(skeleton().props.style);
@@ -33,37 +33,37 @@ beforeEach(() => {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 
-// Sunline Editorial §8.19 geometry and colors; a SkeletonBlock of the hero's size (sunline-merge-main, D19).
+// DESIGN §8.15 geometry and colors; a SkeletonBlock of the hero's size (sunline-merge-main, D19).
 describe('TripHeroSkeleton', () => {
   it('is a full-width, square-cornered block of the hero height, hidden from screen readers', async () => {
     await render(<TripHeroSkeleton />);
     expect(screen.queryByTestId('trip-hero-skeleton')).toBeNull();
     expect(isHiddenFromAccessibility(skeleton())).toBe(true);
-    expect(style()).toMatchObject({ width: '100%', height: heroHeight(812), borderRadius: tokens.radii.none });
+    expect(style()).toMatchObject({ width: '100%', height: heroHeight(812), borderRadius: 0 });
     expect(heroHeight(812)).toBe(422);
   });
 
-  it.each(['light', 'dark'] as const)('is skeleton.base in %s', async (scheme) => {
+  it.each(['light', 'dark'] as const)('is surfaceSecondary in %s', async (scheme) => {
     mockScheme = scheme;
     await render(<TripHeroSkeleton />);
-    expect(style().backgroundColor).toBe(colors[scheme].skeleton.base);
+    expect(style().backgroundColor).toBe(colors[scheme].surfaceSecondary);
   });
 
-  it('pulses opacity 1 -> minOpacity -> 1 over skeletonPulse.duration, forever', async () => {
+  it('shimmers the highlight 0 -> 1 -> 0 over motion.skeletonShimmer, forever', async () => {
     await render(<TripHeroSkeleton />);
     await act(async () => {});
     const legs = mockWithTiming.mock.calls.map(([toValue, config]) => ({ toValue, duration: config?.duration }));
-    expect(legs.map((leg) => leg.toValue)).toEqual([skeletonPulse.minOpacity, 1]);
-    expect(legs.reduce((sum, leg) => sum + (leg.duration ?? 0), 0)).toBe(skeletonPulse.duration);
+    expect(legs.map((leg) => leg.toValue)).toEqual([1, 0]);
+    expect(legs.reduce((sum, leg) => sum + (leg.duration ?? 0), 0)).toBe(shimmer);
     expect(mockWithRepeat).toHaveBeenCalledWith(expect.anything(), -1);
   });
 
-  it('stays static at full opacity when the system asks to reduce motion', async () => {
+  it('stays static (highlight hidden) when the system asks to reduce motion', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await render(<TripHeroSkeleton />);
     await act(async () => {});
     expect(mockWithRepeat).not.toHaveBeenCalled();
-    expect(style().opacity).toBe(1);
+    expect(StyleSheet.flatten(screen.getByTestId('trip-hero-skeleton-highlight', hidden).props.style).opacity).toBe(0);
   });
 
   it('does not pulse while the system has not yet said whether to reduce motion', async () => {
@@ -71,7 +71,7 @@ describe('TripHeroSkeleton', () => {
     await render(<TripHeroSkeleton />);
     await act(async () => {});
     expect(mockWithRepeat).not.toHaveBeenCalled();
-    expect(style().opacity).toBe(1);
+    expect(StyleSheet.flatten(screen.getByTestId('trip-hero-skeleton-highlight', hidden).props.style).opacity).toBe(0);
   });
 
   it('stays static when the system cannot say whether to reduce motion', async () => {
@@ -79,6 +79,6 @@ describe('TripHeroSkeleton', () => {
     await render(<TripHeroSkeleton />);
     await act(async () => {});
     expect(mockWithRepeat).not.toHaveBeenCalled();
-    expect(style().opacity).toBe(1);
+    expect(StyleSheet.flatten(screen.getByTestId('trip-hero-skeleton-highlight', hidden).props.style).opacity).toBe(0);
   });
 });
