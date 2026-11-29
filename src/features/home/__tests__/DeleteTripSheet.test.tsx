@@ -10,6 +10,7 @@ import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
 import { lightTheme } from '@/theme/sunline/theme';
 import { tokens } from '@/theme/sunline/tokens';
+import { lightTheme as alpineLightTheme } from '@/theme/theme';
 
 import { DeleteTripSheet } from '../DeleteTripSheet';
 
@@ -75,7 +76,7 @@ describe('DeleteTripSheet (trip-edit-menu D7, D8, D10, D19)', () => {
 
   it('puts the destructive "Usuń podróż" above "Anuluj", full width and 16dp apart, never adjacent (D19)', async () => {
     await setup();
-    expect(screen.getByText('Usuń podróż')).toHaveStyle({ color: lightTheme.semantic.error.foreground });
+    expect(screen.getByText('Usuń podróż')).toHaveStyle({ color: alpineLightTheme.onError });
     // One column, "Usuń podróż" first; the gap between the two is spacing[4].
     const actions = screen.getByTestId('delete-trip-actions');
     expect(actions).toHaveStyle({ gap: tokens.spacing[4] });

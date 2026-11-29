@@ -3,23 +3,24 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { usePressScale } from './usePressScale';
 
 type Props = { label: string; onPress: () => void; testID?: string };
 
-const { fab, focusRing } = tokens.components;
+const { fab } = tokens.components;
+const { focusRing } = tokens;
 
-// Floating quick-add button (design-context §8.3): 56 dp, brand.primary, level 3 elevation, a Plus. The caller places it
-// (right inset, above the pill). Pressed = brand.pressed and the shared press scale; focused = 2 dp brand.focus ring.
+// Floating quick-add button (DESIGN §8.3): 56 dp pill, `primary` (forest in light), level 2 elevation, a 24 dp Plus.
+// The caller places it (right inset, above the pill). Pressed = primaryPressed and scale .97; focused = 2 dp `info` ring.
 export function Fab({ label, onPress, testID }: Props) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
-  const { style: motionStyle, ...pressHandlers } = usePressScale();
+  const { style: motionStyle, ...pressHandlers } = usePressScale(tokens.motion.press.fab);
   return (
-    <Animated.View style={motionStyle}>
+    <Animated.View testID="fab-motion" style={motionStyle}>
       <Pressable
         testID={testID}
         accessibilityRole="button"
@@ -32,16 +33,21 @@ export function Fab({ label, onPress, testID }: Props) {
           {
             width: fab.size,
             height: fab.size,
-            borderRadius: tokens.radii.pill,
+            borderRadius: fab.radius,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: pressed ? theme.brand.pressed : theme.brand.primary,
-            ...theme.elevation.level3,
+            backgroundColor: pressed ? theme.primaryPressed : theme.primary,
+            ...theme.elevation.level2,
           },
-          focused && { outlineStyle: 'solid', outlineWidth: focusRing.width, outlineColor: theme.brand.focus, outlineOffset: focusRing.offset },
+          focused && {
+            outlineStyle: 'solid',
+            outlineWidth: focusRing.width,
+            outlineColor: semantic.info[theme.mode],
+            outlineOffset: focusRing.offset,
+          },
         ]}
       >
-        <Plus testID="fab-icon" size={fab.iconSize} strokeWidth={tokens.iconography.strokeWidth} color={theme.brand.onBrand} aria-hidden />
+        <Plus testID="fab-icon" size={fab.iconSize} strokeWidth={tokens.iconography.strokeWidth} color={theme.onPrimary} aria-hidden />
       </Pressable>
     </Animated.View>
   );

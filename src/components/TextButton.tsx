@@ -1,11 +1,12 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
+import { ButtonSpinner } from './ButtonSpinner';
 import { usePressScale } from './usePressScale';
 
 type Props = {
@@ -16,38 +17,40 @@ type Props = {
   disabled?: boolean;
   /** Work is running: a spinner replaces the icon and the button cannot be pressed again; the colours stay as they are. */
   loading?: boolean;
-  /** For screen readers when the visible label needs context, e.g. "Zmień: Budżet" (§13.3). */
+  /** For screen readers when the visible label needs context, e.g. "Zmień: Budżet". */
   accessibilityLabel?: string;
 };
 
-const { button, focusRing } = tokens.components;
+const { button } = tokens.components;
+const { focusRing, typography } = tokens;
 
-// Secondary, ghost and destructive buttons from design-context §8.1. Ghost is the compact size (44dp, labelMD), the others the default (52dp, labelLG).
+const labelStyle = {
+  secondary: typography.scale.bodyMedium,
+  // 14/700: the secondary style in the bold Inter of the button label.
+  ghost: { ...typography.scale.bodyMedium, fontFamily: typography.family.inter700, fontWeight: '700' },
+  destructive: typography.scale.button,
+} as const;
+
+// Secondary, ghost and destructive buttons, DESIGN §8.1 (all 48 dp, radius 12): secondary = surfaceSecondary fill with
+// textPrimary text and no border, ghost = text only in primary, destructive = solid error fill with the onError label. Pressed adds a 4 % ink overlay.
 export function TextButton({ variant, label, onPress, icon: Icon, disabled = false, loading = false, accessibilityLabel }: Props) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const { style: motionStyle, ...pressHandlers } = usePressScale();
-  const { error } = theme.semantic;
-  const compact = variant === 'ghost';
   const contentColor = disabled
-    ? theme.disabled.foreground
+    ? theme.textTertiary
     : variant === 'destructive'
-      ? error.foreground
+      ? theme.onError
       : variant === 'secondary'
-        ? theme.text.primary
-        : theme.text.brand;
-
-  const background = (pressed: boolean) => {
-    if (disabled) return theme.disabled.background;
-    if (variant === 'destructive') return error.background;
-    if (variant === 'secondary') return pressed ? theme.background.sunken : theme.surface.primary;
-    return pressed ? theme.brand.tint : 'transparent';
-  };
-  // The border is always reserved, so pressing a destructive button never moves the layout.
-  const borderColor = (pressed: boolean) => {
-    if (variant === 'secondary') return theme.border.default;
-    return variant === 'destructive' && pressed && !disabled ? error.foreground : 'transparent';
-  };
+        ? theme.textPrimary
+        : theme.primary;
+  const background = disabled
+    ? theme.surfaceSecondary
+    : variant === 'destructive'
+      ? semantic.error[theme.mode]
+      : variant === 'secondary'
+        ? theme.surfaceSecondary
+        : 'transparent';
 
   return (
     <Animated.View testID="text-button-motion" style={motionStyle}>
@@ -60,43 +63,53 @@ export function TextButton({ variant, label, onPress, icon: Icon, disabled = fal
         {...pressHandlers}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={({ pressed }) => [
+        style={[
           styles.base,
           {
-            minHeight: compact ? button.compactHeight : button.height,
+            minHeight: button.height,
             paddingHorizontal: button.horizontalPadding,
             gap: button.iconGap,
             borderRadius: button.radius,
-            borderWidth: button.borderWidth,
-            borderColor: borderColor(pressed),
-            backgroundColor: background(pressed),
+            backgroundColor: background,
           },
           focused && {
             outlineStyle: 'solid',
             outlineWidth: focusRing.width,
             outlineOffset: focusRing.offset,
-            outlineColor: variant === 'destructive' ? error.foreground : theme.border.focus,
+            outlineColor: semantic.info[theme.mode],
           },
         ]}
       >
-        {loading ? (
-          <View testID="text-button-spinner-slot" style={styles.iconSlot}>
-            <ActivityIndicator testID="text-button-spinner" size="small" color={contentColor} />
-          </View>
-        ) : (
-          Icon && (
-            <Icon
-              testID="text-button-icon"
-              size={tokens.iconography.size.sm}
-              strokeWidth={tokens.iconography.strokeWidth}
-              color={contentColor}
-              aria-hidden
-            />
-          )
+        {({ pressed }) => (
+          <>
+            {pressed && !disabled && (
+              <View
+                testID="text-button-overlay"
+                pointerEvents="none"
+                style={[
+                  StyleSheet.absoluteFill,
+                  { borderRadius: button.radius, backgroundColor: theme.textPrimary, opacity: button.pressedOverlayOpacity },
+                ]}
+              />
+            )}
+            {loading ? (
+              <View testID="text-button-spinner-slot" style={styles.iconSlot}>
+                <ButtonSpinner testID="text-button-spinner" color={contentColor} />
+              </View>
+            ) : (
+              Icon && (
+                <Icon
+                  testID="text-button-icon"
+                  size={button.leadingIconSize}
+                  strokeWidth={tokens.iconography.strokeWidth}
+                  color={contentColor}
+                  aria-hidden
+                />
+              )
+            )}
+            <Text style={[labelStyle[variant], styles.label, { color: contentColor }]}>{label}</Text>
+          </>
         )}
-        <Text style={[compact ? tokens.typography.styles.labelMD : tokens.typography.styles.labelLG, styles.label, { color: contentColor }]}>
-          {label}
-        </Text>
       </Pressable>
     </Animated.View>
   );
@@ -104,7 +117,7 @@ export function TextButton({ variant, label, onPress, icon: Icon, disabled = fal
 
 const styles = StyleSheet.create({
   base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  // The spinner takes exactly the icon's place, so loading never changes the button's size.
-  iconSlot: { width: tokens.iconography.size.sm, height: tokens.iconography.size.sm, alignItems: 'center', justifyContent: 'center' },
+  // The spinner takes the icon's place, so loading never changes the button's size.
+  iconSlot: { width: button.leadingIconSize, height: button.leadingIconSize, alignItems: 'center', justifyContent: 'center' },
   label: { flexShrink: 1, textAlign: 'center' },
 });

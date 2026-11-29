@@ -13,8 +13,9 @@ import SettingsRoute from '@/app/settings';
 import i18n from '@/i18n';
 import { useFakeAppSession } from '@/test/fake-session-source';
 import { setNetwork } from '@/test/mock-network';
-import { lightTheme } from '@/theme/legacy/theme';
+import { tokens as alpineTokens } from '@/theme/tokens';
 import { tokens } from '@/theme/sunline/tokens';
+import { darkTheme as alpineDark, lightTheme as alpineLight } from '@/theme/theme';
 import { darkTheme as sunlineDark, lightTheme as sunlineLight } from '@/theme/sunline/theme';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
@@ -122,25 +123,25 @@ describe('Settings — screen (profile-screen A4)', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/profile'));
   });
 
-  it('on iOS the back control is a 44x44 round icon button, keeping its label', async () => {
+  it('on iOS the back control is a 48x48 round icon button, keeping its label', async () => {
     const platform = jest.replaceProperty(Platform, 'OS', 'ios');
     try {
       await openSettings();
       const back = screen.getByRole('button', { name: 'Wróć, Profil' });
-      // iOS has no hitSlop on the header buttons (HeaderButton.js), so the control itself must be 44dp.
+      // iOS has no hitSlop on the header buttons (HeaderButton.js), so the control itself must be 48dp.
       expect(back.props.hitSlop).toBeUndefined();
-      expect(StyleSheet.flatten(back.props.style)).toMatchObject({ width: 44, height: 44 });
+      expect(StyleSheet.flatten(back.props.style)).toMatchObject({ width: 48, height: 48 });
     } finally {
       platform.restore();
     }
   });
 
-  it('on Android the back control is 44x44 as well', async () => {
+  it('on Android the back control is 48x48 as well', async () => {
     const platform = jest.replaceProperty(Platform, 'OS', 'android');
     try {
       await openSettings();
       const style = StyleSheet.flatten(screen.getByRole('button', { name: 'Wróć, Profil' }).props.style);
-      expect(style).toMatchObject({ width: 44, height: 44 });
+      expect(style).toMatchObject({ width: 48, height: 48 });
     } finally {
       platform.restore();
     }
@@ -207,8 +208,18 @@ describe('Settings — screen (profile-screen A4)', () => {
     await openSettings();
     expect(StyleSheet.flatten(screen.getByTestId('settings-scroll').props.contentContainerStyle)).toMatchObject({ flexGrow: 1 });
     expect(StyleSheet.flatten(screen.getByTestId('settings-bottom').props.style)).toMatchObject({ marginTop: 'auto' });
-    expect(signOutButton()).toHaveStyle({ minHeight: lightTheme.size.buttonPrimary });
-    expect(lightTheme.size.buttonPrimary).toBeGreaterThanOrEqual(44);
+    expect(signOutButton()).toHaveStyle({ minHeight: alpineTokens.components.button.height });
+    expect(alpineTokens.components.button.height).toBeGreaterThanOrEqual(44);
+  });
+
+  it.each([
+    ['light', alpineLight],
+    ['dark', alpineDark],
+  ] as const)('draws the header in the Alpine %s colors: background and icon tint', async (mode, theme) => {
+    mockScheme = mode;
+    const app = await openSettings();
+    const config = app.container.queryAll((node) => node.type === 'RNSScreenStackHeaderConfig' && node.props.title === 'Ustawienia')[0];
+    expect(config.props).toMatchObject({ backgroundColor: theme.background, color: theme.icon, titleColor: theme.icon });
   });
 
   it('uses the light background token in light mode', async () => {

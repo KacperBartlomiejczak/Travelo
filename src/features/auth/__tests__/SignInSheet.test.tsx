@@ -11,6 +11,7 @@ import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
 import { lightTheme } from '@/theme/sunline/theme';
 import { tokens } from '@/theme/sunline/tokens';
+import { tokens as alpineTokens } from '@/theme/tokens';
 
 import { SignInSheet } from '../SignInSheet';
 
@@ -320,7 +321,7 @@ describe('SignInSheet — legal line', () => {
     ['Polityka prywatności', '/legal/privacy'],
   ])('the button "%s" is at least 44dp tall, closes the sheet and opens %s', async (name, path) => {
     const { onClose, getPathname } = await setup();
-    expect(screen.getByRole('button', { name })).toHaveStyle({ minHeight: tokens.layout.touchTarget });
+    expect(screen.getByRole('button', { name })).toHaveStyle({ minHeight: alpineTokens.layout.touchTarget });
     await fireEvent.press(screen.getByRole('button', { name }));
     expect(onClose).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(getPathname()).toBe(path));
