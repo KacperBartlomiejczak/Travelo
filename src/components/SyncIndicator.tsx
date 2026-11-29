@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import type { SyncStatus } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { TextButton } from './TextButton';
 

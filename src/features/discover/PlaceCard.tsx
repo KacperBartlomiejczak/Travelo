@@ -18,8 +18,8 @@ import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { TextButton } from '@/components/TextButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PlacePhoto, PlaceRecommendation } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 const { spacing, typography, layout } = tokens;
 const { card } = tokens.components;

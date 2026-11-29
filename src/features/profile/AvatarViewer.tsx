@@ -10,8 +10,8 @@ import { HeroIconButton } from '@/components/HeroIconButton';
 import { usePickAvatar } from '@/hooks/usePickAvatar';
 import { useChangeAvatar, useMyProfile, useRemoveAvatar } from '@/hooks/useProfile';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { AvatarSheet } from './AvatarSheet';
 

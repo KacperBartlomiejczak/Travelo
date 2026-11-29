@@ -7,8 +7,8 @@ import { TextButton } from '@/components/TextButton';
 import { useDeleteTripPhoto } from '@/hooks/useTripPhotos';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { ShownTripPhoto } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Props = { photo: ShownTripPhoto; onClose: () => void; onDeleted: () => void };
 

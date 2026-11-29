@@ -3,8 +3,8 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { drawsCircleAlert } from '@/test/alert-icon';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { FullScreenError } from '../FullScreenError';
 

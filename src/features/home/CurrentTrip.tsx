@@ -26,8 +26,8 @@ import { formatMoney } from '@/lib/money';
 import { isoToLocal, todayIn } from '@/lib/time';
 import { useIsOffline, useRequestBudgetSync } from '@/providers/BudgetSync';
 import type { FlightSegment, SyncStatus, TripOverview } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { BudgetSheet } from './BudgetSheet';
 import { DeleteTripSheet } from './DeleteTripSheet';

@@ -11,8 +11,8 @@ import { currencyMinorDigits, formatMoney, parseAmountToMinor } from '@/lib/mone
 import { tripDayCount } from '@/lib/trip-days';
 import { deriveTripDates } from '@/lib/trip-dates';
 import { BudgetStepInputSchema } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 // Step 3 — daily budget per person, without flights: one amount for everyone or one per person (daily-budget B1, B2, B4).
 export default function BudgetStep() {

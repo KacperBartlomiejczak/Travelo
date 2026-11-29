@@ -10,7 +10,7 @@ import { AppProviders } from '@/providers/AppProviders';
 import type { RecommendPlacesRequest, RecommendPlacesResponse } from '@/schemas';
 import { setAppProfileRepository, repositoryWithProfile, withMyProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { DiscoverScreen } from '../DiscoverScreen';
 

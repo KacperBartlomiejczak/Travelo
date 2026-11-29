@@ -8,8 +8,8 @@ import { AppProviders } from '@/providers/AppProviders';
 import { TRIP_NAME_MAX_LENGTH, type TripSummary } from '@/schemas';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
-import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { TripDetailsSheet } from '../TripDetailsSheet';
 

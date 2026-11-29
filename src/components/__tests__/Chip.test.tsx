@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { Chip } from '@/components/Chip';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 const { chip, focusRing } = tokens.components;
 const { styles } = tokens.typography;

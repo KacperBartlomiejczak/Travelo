@@ -7,8 +7,8 @@ import { Card } from '@/components/Card';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { formatMoney } from '@/lib/money';
 import type { GroupBudget, PersonBudget } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Props = { group: GroupBudget; me?: PersonBudget; solo?: boolean; currency: string; testID?: string };
 type Scope = 'group' | 'me';

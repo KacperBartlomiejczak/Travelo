@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DateTimeField } from '@/components/DateTimeField.android';
 import i18n from '@/i18n';
-import { lightTheme } from '@/theme/theme';
+import { lightTheme } from '@/theme/sunline/theme';
 
 // Dialog picker stand-in, behaving like @expo/ui on Android: the date dialog returns UTC midnight of
 // the chosen day (2 Nov 2026), the time dialog a device-local time (10:15).

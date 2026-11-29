@@ -5,9 +5,9 @@ import i18n from "@/i18n";
 
 import { Avatar } from "@/components/Avatar";
 import { AvatarGroup } from "@/components/AvatarGroup";
-import { darkTheme, lightTheme } from "@/theme/theme";
-import { tokens } from "@/theme/tokens";
-import { DarkThemeScope } from "@/theme/useTheme";
+import { darkTheme, lightTheme } from "@/theme/sunline/theme";
+import { tokens } from "@/theme/sunline/tokens";
+import { DarkThemeScope } from "@/theme/sunline/useTheme";
 
 const { avatar } = tokens.components;
 const person = (n: number) => ({

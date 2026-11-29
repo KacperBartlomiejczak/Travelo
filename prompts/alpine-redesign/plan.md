@@ -61,6 +61,11 @@ Status: czeka na akceptację
 - **D15. Awatary neutralne** jak w makiecie (DESIGN §8.7): szare tło i inicjały wszędzie. Paleta osób z
   plan-timeline (`avatarFallback`, `colorIndex`) znika w kroku 6; na osi czasu osoby rozróżniają inicjały i podpisy.
 
+- **D16. `tokens.json` bez zmian** (zamiast części D12): zostaje czystym eksportem z Claude Design; tokeny dodane w
+  aplikacji opisuje Appendix A w DESIGN.md (i design-context) oraz `tokens.ts`.
+- **D17. Cienie per motyw:** `elevation.{light,dark}.level0–4` zamiast płaskiego `elevation.level1–4` z handoffu —
+  w ciemnym motywie poziom to ramka bez cienia (DESIGN §5); komponent bierze `elevation[theme.mode].levelN`.
+
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
   ekran ustawia u siebie, więc krok 8 nie rusza 7 wywołań.
@@ -214,9 +219,9 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   - Wynik idzie do planu, potem **stop i decyzja Kacpra**.
 
   Weryfikacja: raport obejmuje każdą zmienną z `alpine.css`.
-- [ ] 2.0. [cve-auditor] `@expo-google-fonts/manrope` i `@expo-google-fonts/inter` (tryb pakietu). EXISTS albo
+- [x] 2.0. [cve-auditor] `@expo-google-fonts/manrope` i `@expo-google-fonts/inter` (tryb pakietu). EXISTS albo
   UNKNOWN oznacza pytanie do Kacpra.
-- [ ] 2. [frontend] **Fundament:**
+- [x] 2. [frontend] **Fundament:**
   - `tokens.ts` → `src/theme/sunline/tokens.ts` (tylko importy, ok. 150 plików);
   - nowy Alpine `tokens.ts` z decyzjami z kroku 1;
   - `useTheme` udostępnia Alpine obok Sunline, plus alpejski `DarkThemeScope` (O2);
@@ -390,6 +395,21 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
 - Krok 1: audyt tokenów i przegląd nowego `main` (sekcje wyżej) · stop na decyzję Kacpra · plan uzupełniony o 23e,
   `Checkbox`, przeróbkę `Avatar`/`AvatarGroup`, oś czasu w `PlanResult` i import biletu · decyzje Kacpra D12–D15 ·
   czeka na akceptację zmian planu i start fali 1.
+- Fala 1 zaakceptowana („Kontynuuj”, 2026-11-29).
+- Krok 2.0: cve-auditor CLEAN dla `@expo-google-fonts/manrope@0.4.3` i `@expo-google-fonts/inter@0.4.2` (OSV, brak zależności).
+- Krok 2: Sunline przeniesiony do `src/theme/sunline/` (`git mv`, ok. 185 plików z przepisanym importem); nowy Alpine
+  `tokens.ts` / `theme.ts` / `useTheme.ts` z `DarkThemeScope`; fonty Manrope + Inter ładowane obok DM Sans / Fraunces ·
+  testy: `tokens`, `contrast`, `useTheme`, `fonts`, `no-hex` w `src/theme/__tests__/` · red ✓ (fonts od razu; pozostałe
+  potwierdzone mutacją: zmiana koloru, kontrastu, preferencji, wstawiony hex → red → revert → green) · suite 250/5146 ✓,
+  lint ✓ · typecheck: 2 stare błędy `/pro-welcome` z nieaktualnego `.expo/types/router.d.ts` (gitignored) → typy
+  odświeżone krótkim startem Metro, typecheck ✓, bez zmian w kodzie · skill: test-driven-development,
+  source-driven-development · odstępstwa: (a) `elevation.{light,dark}.level0–4` zamiast płaskiego `elevation.level*`,
+  bo ciemny motyw to ramka bez cienia (DESIGN §5); (b) linia transferu bez liczbowego wzoru kreski (brak w źródłach);
+  (c) usunięte rozmiary awatarów 32/48/64/96 z Sunline — kroki 6/19 zapytają o rozmiary profilu (O4); (d) dodatki
+  do tokenów opisane jako Appendix A w DESIGN.md i design-context; `tokens.json` zostaje bez zmian jako eksport z
+  systemu designu (zamiast edytować jego format ręcznie).
+  Verifier FAIL: odstępstwa (a) i (d) bez zgody Kacpra → Kacper zatwierdził je jako D16 i D17 → verifier PASS
+  (suite 250/5146 ✓, typecheck ✓, lint ✓). Koniec fali 1, stop na review (D4).
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,

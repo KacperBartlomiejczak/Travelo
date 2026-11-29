@@ -1,8 +1,8 @@
 import { View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 const VIEWBOX = 160; // the drawing's own coordinates
 const SIZE = tokens.components.emptyState.illustrationSize; // §8.20: illustration target 96 × 96

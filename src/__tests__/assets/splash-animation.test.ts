@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { colors, primitives } from '../../theme/tokens';
+import { colors, primitives } from '../../theme/sunline/tokens';
 
 type LottieLayer = {
   nm?: string;

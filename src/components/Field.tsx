@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Text, View, type TextStyle } from 'react-native';
 
-import type { Theme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import type { Theme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Props = {
   label: string;

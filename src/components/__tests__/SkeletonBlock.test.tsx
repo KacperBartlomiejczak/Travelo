@@ -2,7 +2,7 @@ import { act, isHiddenFromAccessibility, render, screen } from '@testing-library
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { SkeletonBlock } from '@/components/SkeletonBlock';
-import { colors, radii, tokens } from '@/theme/tokens';
+import { colors, radii, tokens } from '@/theme/sunline/tokens';
 
 const { skeletonPulse } = tokens.motion.microinteraction;
 const skeletonRadius = tokens.components.skeleton.radius;

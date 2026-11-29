@@ -1,6 +1,6 @@
 import { useWindowDimensions } from 'react-native';
 
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { SkeletonBlock } from './SkeletonBlock';
 import { heroHeight } from './TripHero';

@@ -5,9 +5,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import i18n from '@/i18n';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 // The first render of a Modal loads react-native's lazy modules and takes ~1 s idle, 4-6 s on a loaded machine, which is the
 // whole 5 s budget of the first test. Pay it here, with its own generous timeout, so every test measures only itself.

@@ -9,7 +9,7 @@ import { formatMoney } from '@/lib/money';
 import { todayIn } from '@/lib/time';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { LocalExpense, TripOverview } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { ExpensesScreen } from '../ExpensesScreen';
 

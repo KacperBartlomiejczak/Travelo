@@ -2,9 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 
 import { AirportField } from '@/components/AirportField';
 import i18n from '@/i18n';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 const { input, listRow, focusRing } = tokens.components;
 const { styles } = tokens.typography;

@@ -6,8 +6,8 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { TextField } from '@/components/TextField';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useMyProfile } from '@/hooks/useProfile';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Props = { visible: boolean; onClose: () => void };
 

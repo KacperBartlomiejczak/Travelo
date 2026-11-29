@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { TripHeroSkeleton } from '@/components/TripHeroSkeleton';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 const { spacing, layout, typography, components } = tokens;
 

@@ -1,150 +1,213 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { partnerBrand as legacyPartnerBrand } from '../legacy/tokens';
-import { colors, partnerBrand, tokens, typography } from '../tokens';
+import { aiGradients, colors, elevation, imageScrims, interestColors, layout, radii, spacing, tokens } from '../tokens';
 
-type Tree = { [key: string]: string | Tree };
-
-const keyPaths = (tree: Tree, prefix = ''): string[] =>
-  Object.entries(tree).flatMap(([key, value]) =>
-    typeof value === 'string' ? [`${prefix}${key}`] : keyPaths(value, `${prefix}${key}.`),
-  );
-
-const lookup = (tree: Tree, path: string): string =>
-  path.split('.').reduce<string | Tree>((node, key) => (node as Tree)[key], tree) as string;
-
-const channel = (hex: string, start: number) => {
-  const value = parseInt(hex.slice(start, start + 2), 16) / 255;
-  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-};
-const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
-const contrast = (a: string, b: string) => {
-  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
-  return (hi + 0.05) / (lo + 0.05);
+type Json = {
+  color: { tokens: { name: string; value: { light: string; dark: string } }[] };
+  type: { groups: { styles: Record<string, string | number>[] }[] };
+  spacing: { tokens: { name: string; value: string }[] };
+  radius: { tokens: { name: string; value: string }[] };
+  shadow: { tokens: { name: string; value: string }[] };
+  layout: { tokens: { name: string; value: string }[] };
 };
 
-describe('colors', () => {
-  it('light and dark have identical key paths', () => {
-    expect(keyPaths(colors.dark as unknown as Tree)).toEqual(keyPaths(colors.light as unknown as Tree));
+const root = join(__dirname, '../../../docs/design');
+const json = JSON.parse(readFileSync(join(root, 'tokens.json'), 'utf8')) as Json;
+const css = readFileSync(join(root, 'alpine.css'), 'utf8');
+
+const camel = (kebab: string) => kebab.replace(/-([a-z0-9])/g, (_m, c: string) => c.toUpperCase());
+// Names where the brief and README use a different token key than the kebab → camel form.
+const aliases: Record<string, string> = { 'snackbar-bg': 'snackbarBackground', 'shadow-color': 'shadow' };
+const px = (value: string) => Number.parseFloat(value);
+const nums = (value: string) => (value.match(/\d*\.?\d+/g) ?? []).map(Number);
+const modes = ['light', 'dark'] as const;
+const stops = ['start', 'mid', 'end'];
+
+const byName = new Map(json.color.tokens.map((t) => [t.name, t.value]));
+const themeKeys = new Set(Object.keys(colors.light));
+
+describe('colors parity with docs/design/tokens.json', () => {
+  it('light and dark have the same keys', () => {
+    expect(Object.keys(colors.dark)).toEqual(Object.keys(colors.light));
   });
 
-  it('matches design-context §2.3 (light) and §2.4 (dark) spot values', () => {
-    expect(colors.light.background.canvas).toBe('#F8F4EC');
-    expect(colors.light.surface.primary).toBe('#FFFCF7');
-    expect(colors.light.text.primary).toBe('#242321');
-    expect(colors.light.brand.primary).toBe('#E96F51');
-    expect(colors.light.brand.text).toBe('#913222');
-    expect(colors.light.border.focus).toBe('#B54A33');
-    expect(colors.dark.background.canvas).toBe('#171716');
-    expect(colors.dark.surface.primary).toBe('#201F1D');
-    expect(colors.dark.text.primary).toBe('#F5F1E8');
-    expect(colors.dark.brand.primary).toBe('#F07D5E');
-    expect(colors.dark.brand.text).toBe('#FF967A');
-    expect(colors.dark.border.focus).toBe('#FF967A');
-  });
-});
+  it.each(json.color.tokens.map((t) => [t.name, t.value] as const))('%s', (name, value) => {
+    const resolve = (raw: string, mode: 'light' | 'dark') => {
+      const ref = /^\{(.+)\}$/.exec(raw);
+      return ref ? (byName.get(ref[1] as string) as { light: string; dark: string })[mode] : raw;
+    };
+    const key = aliases[name] ?? camel(name);
 
-// design-context §2.9: [foreground path, background path, minimum ratio], AA = 4.5, AAA = 7 (the table's WCAG column).
-const AA = 4.5;
-const AAA = 7;
-const rows = (mode: 'light' | 'dark'): [string, string, number][] => [
-  ['text.primary', 'background.canvas', AAA],
-  ['text.primary', 'surface.primary', AAA],
-  ['text.primary', 'surface.elevated', AAA],
-  ['text.secondary', 'background.canvas', AAA],
-  ['text.secondary', 'surface.primary', AAA],
-  ['text.secondary', 'surface.elevated', AAA],
-  ['text.tertiary', 'background.canvas', mode === 'light' ? AA : AAA],
-  ['text.tertiary', 'surface.primary', AA],
-  ['text.tertiary', 'surface.elevated', AA],
-  ['brand.text', 'background.canvas', AAA],
-  ['brand.text', 'surface.primary', AAA],
-  ['text.inverse', 'surface.inverse', AAA],
-  ['brand.onBrand', 'brand.primary', AA],
-  ['brand.onBrand', 'brand.pressed', AA],
-  ['disabled.foreground', 'disabled.background', AA],
-  ['semantic.success.foreground', 'semantic.success.background', AAA],
-  ['semantic.warning.foreground', 'semantic.warning.background', AAA],
-  ['semantic.error.foreground', 'semantic.error.background', AAA],
-  ['semantic.info.foreground', 'semantic.info.background', AAA],
-];
-
-describe.each(['light', 'dark'] as const)('§2.9 text contrast, %s', (mode) => {
-  it.each(rows(mode))('%s on %s is at least %d:1', (fg, bg, min) => {
-    const tree = colors[mode] as unknown as Tree;
-    expect(contrast(lookup(tree, fg), lookup(tree, bg))).toBeGreaterThanOrEqual(min);
-  });
-});
-
-describe.each(['light', 'dark'] as const)('avatarFallback palette, %s', (mode) => {
-  const palette = colors[mode].avatarFallback;
-
-  it('has 6 distinct colours', () => {
-    expect(palette).toHaveLength(6);
-    expect(new Set(palette.map((entry) => entry.background)).size).toBe(6);
-  });
-
-  it.each(palette.map((entry, index) => [index, entry] as const))('letter %d is at least 4.5:1 on its background', (_index, entry) => {
-    expect(contrast(entry.foreground, entry.background)).toBeGreaterThanOrEqual(AA);
-  });
-});
-
-describe('typography', () => {
-  const layout = readFileSync(join(__dirname, '../../app/_layout.tsx'), 'utf8');
-
-  it('every font family in the scale is loaded by the root layout', () => {
-    const families = new Set([
-      ...Object.values(typography.family),
-      ...Object.values(typography.styles).map((style) => style.fontFamily),
-    ]);
-    expect(families.size).toBeGreaterThan(0);
-    for (const family of families) {
-      expect(layout).toContain(family);
+    for (const mode of modes) {
+      const expected = resolve(value[mode], mode);
+      let actual: string | undefined;
+      let match: RegExpExecArray | null;
+      if (themeKeys.has(key)) {
+        actual = (colors[mode] as Record<string, string>)[key];
+      } else if ((match = /^(success|warning|error|info)(-container)?$/.exec(name))) {
+        const s = tokens.semantic[match[1] as 'success'];
+        actual = match[2] ? s[`${mode}Container`] : s[mode];
+      } else if (['forest', 'pine', 'emerald', 'mint', 'mint-strong', 'evergreen'].includes(name)) {
+        actual = (tokens.brand as Record<string, string>)[key];
+      } else if ((match = /^neutral-(\d+)$/.exec(name))) {
+        actual = (tokens.neutral as Record<string, string>)[match[1] as string];
+      } else if ((match = /^ai-signature-(start|mid|end)$/.exec(name))) {
+        actual = aiGradients.signature.colors[stops.indexOf(match[1] as string)];
+      } else if ((match = /^ai-surface-(start|mid|end)$/.exec(name))) {
+        actual = aiGradients.surface[mode].colors[stops.indexOf(match[1] as string)];
+      } else if (name === 'scrim-ink') {
+        actual = tokens.scrimInk;
+      } else if ((match = /^interest-(\w+)-(bg|fg|border)$/.exec(name))) {
+        const field = { bg: 'background', fg: 'foreground', border: 'border' }[match[2] as 'bg'] as 'background';
+        actual = interestColors[match[1] as 'food'][mode][field];
+      }
+      expect(actual?.replace(/\s/g, '')).toBe(expected.replace(/\s/g, ''));
     }
   });
 });
 
-describe('spacing', () => {
-  it('has exactly the §4.1 steps', () => {
-    expect(tokens.spacing).toEqual({
-      0: 0,
-      1: 4,
-      2: 8,
-      3: 12,
-      4: 16,
-      5: 20,
-      6: 24,
-      8: 32,
-      10: 40,
-      12: 48,
-      16: 64,
-      20: 80,
-      24: 96,
-    });
+describe('gradients and scrims', () => {
+  it('aiSignature and aiButton use the 0 / 48 / 100 stops, left to right', () => {
+    expect(aiGradients.signature.locations).toEqual([0, 0.48, 1]);
+    expect(aiGradients.signature.start).toEqual({ x: 0, y: 0.5 });
+    expect(aiGradients.signature.end).toEqual({ x: 1, y: 0.5 });
+    expect(aiGradients.button).toEqual(aiGradients.signature);
+  });
+
+  it('aiSurface uses the 0 / 52 / 100 stops in both themes', () => {
+    for (const mode of modes) expect(aiGradients.surface[mode].locations).toEqual([0, 0.52, 1]);
+  });
+
+  it.each([
+    ['hero', '--hero-scrim'],
+    ['header', '--header-scrim'],
+    ['aiPhoto', '--ai-photo-scrim'],
+    ['emptyPhoto', '--empty-photo-scrim'],
+  ] as const)('%s scrim matches %s in alpine.css', (name, variable) => {
+    const line = new RegExp(`${variable}:linear-gradient\\(([^;]+)\\);`).exec(css)?.[1] as string;
+    const found = [...line.matchAll(/rgba\(([^)]+)\)\s*([\d.]+)%/g)];
+    const scrim = imageScrims[name];
+    expect(scrim.colors.map((c) => nums(c))).toEqual(found.map((s) => nums(s[1] as string)));
+    expect(scrim.locations).toEqual(found.map((s) => Number(s[2]) / 100));
+    expect(scrim.start).toEqual({ x: 0, y: 0 });
+    expect(scrim.end).toEqual({ x: 0, y: 1 });
+  });
+
+  it('scrimInk is the last hero stop', () => {
+    expect(nums(tokens.scrimInk)).toEqual(nums(imageScrims.hero.colors.at(-1) as string));
   });
 });
 
-describe('project additions', () => {
-  it('partnerBrand is exported, in tokens, and equals the legacy one', () => {
-    expect(partnerBrand).toEqual(legacyPartnerBrand);
-    expect(tokens.partnerBrand).toBe(partnerBrand);
+describe('spacing, radii, layout', () => {
+  it('spacing matches', () => {
+    const expected = Object.fromEntries(json.spacing.tokens.map((t) => [t.name.replace('space-', ''), px(t.value)]));
+    expect(spacing).toEqual(expected);
   });
 
-  it('has the app-specific sizes', () => {
-    expect(tokens.layout.compactBreakpoint).toBe(390);
-    expect(tokens.components.drawer).toEqual({ maxWidth: 360, thumbnailSize: 48 });
-    expect(tokens.components.coverPicker).toEqual({ tileWidth: 112 });
-    expect(tokens.components.avatar.xxl).toBe(96);
-    expect(tokens.components.emptyState).toEqual({ illustrationSize: 96 }); // sunline-redesign D22
-    expect(tokens.screenMetrics.tripOverview.heroFadeStart).toBe(0.35);
-    expect(tokens.motion.microinteraction.welcomeRevealed).toEqual({ itemDuration: 500 });
-    expect(tokens.motion.microinteraction.skeletonPulse).toEqual({ duration: 1200, minOpacity: 0.5 });
+  it('radii match', () => {
+    const expected = Object.fromEntries(json.radius.tokens.map((t) => [t.name.replace('radius-', ''), px(t.value)]));
+    expect(radii).toEqual(expected);
   });
 
-  it('has the shared control tokens (sunline-redesign D10)', () => {
-    expect(tokens.components.button.borderWidth).toBe(1);
-    expect(tokens.components.focusRing).toEqual({ width: 2, offset: 2 });
-    expect(tokens.motion.press).toEqual({ scale: 0.98 });
+  it.each(json.layout.tokens.map((t) => [t.name, px(t.value)] as const))('layout %s', (name, value) => {
+    expect((layout as Record<string, number>)[camel(name)]).toBe(value);
+  });
+
+  it('uses the 360 dp compact breakpoint of DESIGN §4.2', () => {
+    expect(layout.compactBreakpoint).toBe(360);
+  });
+});
+
+describe('elevation', () => {
+  it.each([1, 2, 3, 4] as const)('light level %d matches tokens.json and the Android steps', (level) => {
+    const token = json.shadow.tokens.find((t) => t.name === `elevation-${level}`) as { value: string };
+    const [x, y, blur, , , , opacity] = nums(token.value) as [number, number, number, number, number, number, number];
+    const style = elevation.light[`level${level}`];
+    expect(style.shadowOffset).toEqual({ width: x, height: y });
+    expect(style.shadowRadius).toBe(blur);
+    expect(style.shadowOpacity).toBe(opacity);
+    expect(style.shadowColor).toBe('#10251B');
+    expect(style.elevation).toBe([1, 3, 6, 12][level - 1]);
+  });
+
+  it('level 0 is flat in both themes', () => {
+    expect(elevation.light.level0.shadowOpacity).toBe(0);
+    expect(elevation.dark.level0.elevation).toBe(0);
+  });
+
+  it.each([1, 2, 3, 4] as const)('dark level %d is tonal: no shadow, a visible border', (level) => {
+    const style = elevation.dark[`level${level}`];
+    expect(style.shadowOpacity).toBe(0);
+    expect(style.elevation).toBe(0);
+    expect(style.borderWidth).toBe(1);
+    expect(style.borderColor).toBe(colors.dark.border);
+  });
+});
+
+describe('typography', () => {
+  const scale = tokens.typography.scale as Record<string, Record<string, unknown>>;
+
+  it('matches the type scale of tokens.json', () => {
+    for (const group of json.type.groups) {
+      for (const style of group.styles) {
+        const actual = scale[style.name as string] as Record<string, unknown>;
+        expect(actual).toBeDefined();
+        expect(actual.fontSize).toBe(px(style.fontSize as string));
+        expect(actual.lineHeight).toBe(px(style.lineHeight as string));
+        expect(actual.fontWeight).toBe(String(style.fontWeight));
+        expect(actual.letterSpacing).toBe(px(style.letterSpacing as string));
+      }
+    }
+  });
+
+  it('headings use Manrope, everything else Inter (DESIGN §3.1)', () => {
+    for (const name of ['display', 'h1', 'h2', 'h3', 'h4']) expect(String(scale[name]?.fontFamily)).toMatch(/^Manrope_/);
+    for (const name of ['bodyLarge', 'body', 'bodyMedium', 'label', 'caption', 'button', 'scheduleTime', 'scheduleTitle', 'numericLarge', 'numericDisplay']) {
+      expect(String(scale[name]?.fontFamily)).toMatch(/^Inter_/);
+    }
+  });
+
+  it('numericDisplay is Inter 700 32/38 tabular (D12)', () => {
+    expect(scale.numericDisplay).toMatchObject({ fontFamily: 'Inter_700Bold', fontSize: 32, lineHeight: 38, fontWeight: '700', fontVariant: ['tabular-nums'] });
+  });
+
+  it('times and counters are tabular', () => {
+    for (const name of ['scheduleTime', 'numericLarge', 'numericDisplay']) expect(scale[name]?.fontVariant).toEqual(['tabular-nums']);
+  });
+});
+
+describe('app mapping tokens and exclusions', () => {
+  it('maps budget state and expense categories onto Alpine palettes (D14)', () => {
+    expect(tokens.budgetState).toEqual({ under: 'success', near: 'warning', over: 'error' });
+    expect(tokens.expenseCategoryInterest).toEqual({ food: 'food', transport: 'chill', stay: 'culture', activities: 'adventure', other: 'budget' });
+    for (const key of Object.values(tokens.expenseCategoryInterest)) expect(interestColors[key]).toBeDefined();
+  });
+
+  it('has no per-person colors (D15)', () => {
+    expect(JSON.stringify(tokens)).not.toMatch(/avatarFallback|colorIndex/);
+  });
+
+  it('keeps the app-specific tokens', () => {
+    expect(tokens.partnerBrand.google.background).toBeDefined();
+    expect(tokens.components.drawer.thumbnailSize).toBe(56);
+    expect(tokens.components.tabBar.pillHeight).toBe(64);
+    expect(tokens.components.tabBar.inset).toBe(16);
+    expect(tokens.screenMetrics.splash.animationWidth).toBeDefined();
+    expect(tokens.screenMetrics.tripOverview.photoStripHeight).toBeDefined();
+  });
+
+  it('motion follows DESIGN §7', () => {
+    expect(tokens.motion.duration).toMatchObject({ instant: 100, fast: 160, standard: 220, emphasis: 320, slow: 420, aiPulse: 1400 });
+    expect(tokens.motion.reducedMaxDuration).toBe(120);
+    expect(tokens.motion.press).toMatchObject({ chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99 });
+    expect(tokens.motion.sheet).toEqual({ open: 220, close: 180 });
+    expect(tokens.motion.copyFeedback).toBe(2200);
+  });
+
+  it('iconography uses a 2 stroke and 16/20/24/28 sizes', () => {
+    expect(tokens.iconography.strokeWidth).toBe(2);
+    expect(tokens.iconography.size).toEqual({ xs: 16, sm: 20, md: 24, lg: 28 });
+    expect(tokens.focusRing).toEqual({ width: 2, offset: 2, color: 'info' });
   });
 });

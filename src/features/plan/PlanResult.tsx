@@ -12,8 +12,8 @@ import { avatarColorIndex, avatarInitial } from '@/lib/avatar-color';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
 import { PlanSlotSchema, type PlaceDetails, type PlanPersonRef, type TripPlan } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { PlanDayPicker } from './PlanDayPicker';
 

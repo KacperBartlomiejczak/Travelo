@@ -6,7 +6,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import type { PlaceDetails, PlanPersonRef, TripPlan } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 // require (not import) so jest.spyOn can replace useWindowDimensions on the module object
 // eslint-disable-next-line @typescript-eslint/no-require-imports

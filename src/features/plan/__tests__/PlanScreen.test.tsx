@@ -8,7 +8,7 @@ import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { setAppProfileRepository, repositoryWithProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { PlanScreen } from '../PlanScreen';
 

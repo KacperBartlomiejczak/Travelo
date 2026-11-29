@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Props = { children: ReactNode; testID?: string; onLayout?: (event: LayoutChangeEvent) => void };
 

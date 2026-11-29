@@ -1,9 +1,9 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 import { PhotoSkeleton } from '../PhotoTile';
 

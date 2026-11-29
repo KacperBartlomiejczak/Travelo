@@ -2,9 +2,9 @@ import { act, isHiddenFromAccessibility, render, screen } from '@testing-library
 import { AccessibilityInfo } from 'react-native';
 
 import { CoverImage } from '@/components/CoverImage';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 // Jest turns every image into the number 1, so each file is stood in by a distinct object.
 jest.mock('../../../assets/covers/auckland.jpg', () => ({ uri: 'bundled/auckland.jpg' }));

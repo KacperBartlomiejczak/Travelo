@@ -1,6 +1,6 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 // The shared pill: the items plus the padding around them (places-legal-navbar D6).
 export const PILL_HEIGHT = tokens.components.tabs.height + 2 * tokens.components.tabs.containerPadding;

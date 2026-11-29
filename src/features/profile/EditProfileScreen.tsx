@@ -14,7 +14,7 @@ import { FullScreenError } from '@/features/auth/FullScreenError';
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { ProfileEditInputSchema, type InterestTag, type ShownProfile } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((item) => b.includes(item));
 

@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import i18n from '@/i18n';
 import { drawsCircleAlert } from '@/test/alert-icon';
-import { lightTheme } from '@/theme/theme';
+import { lightTheme } from '@/theme/sunline/theme';
 import { formatMoney } from '@/lib/money';
 import type { GroupBudget, PersonBudget } from '@/schemas';
 

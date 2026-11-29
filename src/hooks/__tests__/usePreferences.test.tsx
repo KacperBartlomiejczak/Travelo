@@ -4,8 +4,8 @@ import { Appearance } from 'react-native';
 import { writeChartStylePreference, writeLanguagePreference, writeThemePreference } from '@/data/preferences';
 import i18n from '@/i18n';
 import { darkTheme as legacyDark, lightTheme as legacyLight } from '@/theme/legacy/theme';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { DarkThemeScope, useTheme } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { DarkThemeScope, useTheme } from '@/theme/sunline/useTheme';
 import { useTheme as useLegacyTheme, DarkThemeScope as LegacyDarkThemeScope } from '@/theme/legacy/useTheme';
 import { setThemePreference } from '@/theme/themePreference';
 import { applyThemePreference, usePreferences } from '../usePreferences';
@@ -126,7 +126,7 @@ describe('the theme store with nothing set yet', () => {
       jest.doMock('react', () => React);
       loaded = {
         usePreferences: require('../usePreferences').usePreferences,
-        useTheme: require('@/theme/useTheme').useTheme,
+        useTheme: require('@/theme/sunline/useTheme').useTheme,
         useLegacyTheme: require('@/theme/legacy/useTheme').useTheme,
       };
       /* eslint-enable @typescript-eslint/no-require-imports */

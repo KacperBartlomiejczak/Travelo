@@ -5,9 +5,9 @@ import { ActivityIndicator, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { darkTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { darkTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import splash from '../../assets/animations/splash.json';
 

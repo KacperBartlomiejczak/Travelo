@@ -3,9 +3,9 @@ import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import i18n from '@/i18n';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 const { dialog } = tokens.components;
 

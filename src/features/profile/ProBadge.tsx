@@ -4,8 +4,8 @@ import { Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useIsPro } from '@/providers/Purchases';
-import { radii, tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { radii, tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 // Small "PRO" pill next to the nick (profile-upgrade D4, D7). The brand-to-sun gradient is the one allowed decorative gradient (D14).
 export function ProBadge() {

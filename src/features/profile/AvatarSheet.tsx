@@ -3,8 +3,8 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import { TextButton } from '@/components/TextButton';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Props = { busy: boolean; offline: boolean; saving: boolean; onChange: () => void; onRemove: () => void; onClose: () => void };
 

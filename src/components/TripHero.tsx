@@ -7,8 +7,8 @@ import { CoverImage } from '@/components/CoverImage';
 import { formatDateRange } from '@/lib/date-time';
 import { tripDayCount } from '@/lib/trip-days';
 import type { TripSummary } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 const { heroMinHeight, heroHeightRatio, heroFadeStart } = tokens.screenMetrics.tripOverview;
 

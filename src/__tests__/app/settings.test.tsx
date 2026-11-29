@@ -14,8 +14,8 @@ import i18n from '@/i18n';
 import { useFakeAppSession } from '@/test/fake-session-source';
 import { setNetwork } from '@/test/mock-network';
 import { lightTheme } from '@/theme/legacy/theme';
-import { tokens } from '@/theme/tokens';
-import { darkTheme as sunlineDark, lightTheme as sunlineLight } from '@/theme/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { darkTheme as sunlineDark, lightTheme as sunlineLight } from '@/theme/sunline/theme';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);

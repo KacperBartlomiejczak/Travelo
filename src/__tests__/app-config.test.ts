@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { colors, screenMetrics } from '../theme/tokens';
+import { colors, screenMetrics } from '../theme/sunline/tokens';
 
 const root = join(__dirname, '..', '..');
 const read = (path: string) => readFileSync(join(root, path));

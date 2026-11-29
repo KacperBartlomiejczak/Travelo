@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 const { duration, easing, press } = tokens.motion;
 

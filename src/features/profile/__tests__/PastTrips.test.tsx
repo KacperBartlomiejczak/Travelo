@@ -3,8 +3,8 @@ import { processColor } from 'react-native';
 
 import i18n from '@/i18n';
 import type { TripListItem } from '@/schemas';
-import { lightTheme } from '@/theme/theme';
-import { radii, tokens } from '@/theme/tokens';
+import { lightTheme } from '@/theme/sunline/theme';
+import { radii, tokens } from '@/theme/sunline/tokens';
 
 import { PastTrips } from '../PastTrips';
 

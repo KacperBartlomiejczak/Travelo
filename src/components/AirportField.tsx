@@ -4,8 +4,8 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { findAirport, searchAirports } from '@/lib/airport-search';
 import type { Airport } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { Field, inputBoxStyle, inputCursorProps, inputTextStyle } from './Field';
 

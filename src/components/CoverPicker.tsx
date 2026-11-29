@@ -6,8 +6,8 @@ import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type ScrollV
 
 import { COVER_PRESETS, presetIdOf } from '@/lib/cover-presets';
 import { COVER_PRESET_IDS, CoverChoiceSchema, type CoverChoice, type CoverUrls } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { CoverImage } from './CoverImage';
 import { Field } from './Field';

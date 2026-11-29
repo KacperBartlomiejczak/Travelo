@@ -1375,3 +1375,87 @@ A release is visually aligned with Alpine Origin when:
 **Final product rule:** Travelo should make planning feel lighter. If a
 visual element adds decoration but does not improve orientation,
 confidence, decision-making or delight, remove it.
+
+------------------------------------------------------------------------
+
+# Appendix A. Tokens added in the app (Travelo, D12–D15)
+
+`tokens.json` is the export from the design system and stays as received. These tokens exist in `src/theme/tokens.ts`
+in addition to it. Each one takes its value from the prose of this file or from `alpine.css`.
+
+## A.1 Colors and gradients
+
+| Token | Value | Source |
+|---|---|---|
+| `colors.<mode>.onError` | light `#FFFFFF`, dark `#10231A` | `tokens.json` `on-error` (no row in §2.4) |
+| `colors.<mode>.sheetScrim` | `rgba(0,0,0,.40)` light, `rgba(0,0,0,.56)` dark | §8.10 |
+| `colors.<mode>.snackbarBackground` | `#18231D` light, `#24352D` dark | §8.13 |
+| `colors.<mode>.shadow` | `#10251B` | §5 |
+| `scrimInk` | `rgba(10,30,22,.88)` | `alpine.css` `--scrim-ink` |
+| `imageScrims.hero` | alpha 0 → .12 @ .28 → .55 @ .62 → .88 of `rgba(10,30,22,a)`, top to bottom | §2.7 |
+| `imageScrims.header` | 0 → .18 @ .5 → .72 | §2.7 |
+| `imageScrims.aiPhoto` | .08 → .28 @ .4 → .82 | §2.7 |
+| `imageScrims.emptyPhoto` | .08 → .40 @ .55 → .86 | §2.7 |
+| `aiGradients.signature` / `button` | locations 0 / .48 / 1, left to right | §2.6 |
+| `aiGradients.surface[mode]` | locations 0 / .52 / 1, left to right | §2.6 |
+| `budgetState` | under → `success`, near → `warning`, over → `error` | D14 |
+| `expenseCategoryInterest` | food → food, transport → chill, stay → culture, activities → adventure, other → budget | D14 |
+
+## A.2 Typography
+
+| Token | Value | Source |
+|---|---|---|
+| `typography.scale.numericDisplay` | Inter 700, 32/38, tabular | D12 (large amounts in 2B and 3A) |
+| `typography.component.heroTitle` | Manrope 700, 22/28 | §8.4 |
+| `typography.component.heroMeta` | Inter 500, 12/16 | §8.4 |
+| `typography.component.avatarInitials` | Manrope 700, 14 | §8.7 |
+| `typography.component.friendName` | Inter 600, 15 | §8.7 |
+| `typography.component.friendCode` | Inter 700, 20, letter spacing 2, tabular | §8.12 |
+| `typography.component.aiButtonLabel` | Manrope 700, 15/20 | §2.6 |
+
+## A.3 Layout, icons, focus and motion
+
+| Token | Value | Source |
+|---|---|---|
+| `layout.compactBreakpoint` | 360 | §4.2 |
+| `iconography` | sizes 16 / 20 / 24 / 28, stroke 2, touch target 48 | §6.1, §4.3 |
+| `focusRing` | width 2, offset 2, color `info` | §8.1 |
+| `motion.duration` | instant 100, fast 160, standard 220, emphasis 320, slow 420, aiPulse 1400 | §7.1 |
+| `motion.easing` | easeOut, easeInOut (CSS keyword curves), emphasis `cubic-bezier(.2,.8,.2,1)` | §7.1 |
+| `motion.reducedMaxDuration` | 120 | §7.3 |
+| `motion.press` | chip .97, fab .97, ai .985, card .99, hero image 1.015 | §7.2 |
+| `motion` (other) | AI pressed opacity .88, sheet open 220 / close 180, copy feedback 2200, skeleton shimmer 1400 | §7.2, §8.15 |
+
+## A.4 Component sizes (`components.*`)
+
+| Token | Value | Source |
+|---|---|---|
+| `button` | primary 52, others 48, radius 12 | §8.1 |
+| `aiButton` | 52 high, radius 16, inner core 40 high, radius 12 | §2.6 |
+| `iconButton` | 48, radius 12, icon 20 / 24 | §8.2 |
+| `fab` | 56, icon 24, inset 16 | §8.3 |
+| `input` | 52 high, radius 12, border 1, focus border 2 | `alpine.css` |
+| `chip` | 36 visual (compact 28), 48 hit, padding 12 | §8.6 |
+| `dayPill` | 44 high, 48 hit, gap 8 | §8.5 |
+| `segmentedControl` | 44 high, padding 4, radius 12 | `alpine.css` |
+| `card` | padding 16, radius 16, border 1 | §8.8 |
+| `tripHero` | 16:9, min 176, radius 20 | §8.4 |
+| `destinationHeader` | 16:7, min 220 | §6.2 |
+| `aiCard` | padding 16, radius 16, image 4:3, image min 148 | §8.9 |
+| `aiBadge` | 28 high, padding 10, border 1 | `alpine.css` |
+| `emptyCanvas` | 4:5, min 280 | §8.16 |
+| `avatar` | 24 / 40, stack overlap 6, max 4 visible; neutral, no per-person colors | §8.7, D15 |
+| `rosterCard` | min 72, padding 12, radius 16 | §8.7 |
+| `friendCodeBox` | padding 16, radius 16 | §8.12 |
+| `bottomSheet` | radius 24, max height 90%, handle 36×4 | §8.10 |
+| `tabBar` | floating pill 64 high, inset 16, border 1, elevation 2 | handoff README (D13 exception to §8.11) |
+| `dialog` | max 420, radius 20, padding 24 | §8.14 |
+| `snackbar` | min 48, radius 12, 3000 ms | §8.13 |
+| `progress` | track 8, large 12 | §8 |
+| `timeline` | time column 68, rail 2, confirmed node 10, current node 12 + ring 3, AI node 10, transit rail dashed | §6.3 |
+
+## A.5 App-specific tokens (no design source)
+
+`partnerBrand` (Google and Discord official colors), `components.drawer` (max width 360, thumbnail 56),
+`components.coverPicker`, `components.emptyState`, `components.offlineBanner`, timeline group lanes,
+`motion.welcomeRevealed`, `motion.planGenerated`, `screenMetrics.splash`, `screenMetrics.tripOverview.photoStripHeight`.

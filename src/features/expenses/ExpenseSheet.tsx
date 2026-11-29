@@ -16,8 +16,8 @@ import { useDeleteExpense, useExpenseWriter, useSaveExpense } from '@/hooks/useE
 import { currencyMinorDigits, formatAmountInput, parseAmountToMinor } from '@/lib/money';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { EXPENSE_NAME_MAX_LENGTH, ExpenseFormSchema, ExpenseSchema, type ExpenseCategory, type LocalExpense, type TripOverview } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { CATEGORY_META } from './category-meta';
 

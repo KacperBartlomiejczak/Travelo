@@ -15,8 +15,8 @@ import { photoPaths } from '@/lib/trip-photos';
 import type { TripPhoto } from '@/schemas';
 import { createTripInputFixture } from '@/test/fixtures';
 import { setNetwork } from '@/test/mock-network';
-import { darkTheme as sunlineDarkTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme as sunlineDarkTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);

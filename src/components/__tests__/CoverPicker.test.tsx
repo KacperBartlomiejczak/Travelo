@@ -6,9 +6,9 @@ import { launchImageLibraryAsync } from 'expo-image-picker';
 import { CoverPicker } from '@/components/CoverPicker';
 import i18n from '@/i18n';
 import { COVER_PRESET_IDS, DEFAULT_COVER } from '@/schemas';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 const { coverPicker, focusRing } = tokens.components;
 const flat = (element: ReturnType<typeof screen.getByRole>) => StyleSheet.flatten(element.props.style);

@@ -1,6 +1,6 @@
 import Svg, { Path } from 'react-native-svg';
 
-import { partnerBrand, tokens } from '@/theme/tokens';
+import { partnerBrand, tokens } from '@/theme/sunline/tokens';
 
 // Discord's official white logo (auth-onboarding D13); its colour is the Discord text token.
 export function DiscordLogo() {

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/i18n';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { HeroMenuButton } from '../HeroMenuButton';
 import { TripMenuButton } from '../TripMenuButton';

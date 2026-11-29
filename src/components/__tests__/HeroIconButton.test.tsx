@@ -3,9 +3,9 @@ import { Menu } from 'lucide-react-native';
 import { StyleSheet } from 'react-native';
 
 import { HeroIconButton } from '@/components/HeroIconButton';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 const label = 'Otwórz listę podróży';
 const { iconButton, focusRing } = tokens.components;

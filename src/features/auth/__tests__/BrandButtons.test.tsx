@@ -1,8 +1,8 @@
 import { fireEvent, isHiddenFromAccessibility, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, processColor, StyleSheet } from 'react-native';
 
-import { lightTheme } from '@/theme/theme';
-import { partnerBrand, tokens } from '@/theme/tokens';
+import { lightTheme } from '@/theme/sunline/theme';
+import { partnerBrand, tokens } from '@/theme/sunline/tokens';
 
 import { DiscordButton } from '../DiscordButton';
 import { GoogleButton } from '../GoogleButton';

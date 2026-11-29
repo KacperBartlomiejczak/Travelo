@@ -18,8 +18,8 @@ import NewTripLayout from '@/app/trips/new/_layout';
 import { WizardScreen } from '@/features/trip-create/WizardScreen';
 import i18n from '@/i18n';
 import { drawsCircleAlert } from '@/test/alert-icon';
-import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 // Keyboard events have no native side in Jest: the test captures the listeners and fires them itself.
 let keyboardListeners: Record<string, ((event: KeyboardEvent) => void)[]> = {};

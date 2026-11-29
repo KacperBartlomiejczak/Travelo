@@ -17,7 +17,7 @@ import i18n from '@/i18n';
 import { extractTicket } from '@/data/ticket-import';
 import { pickTicketPdf } from '@/features/trip-create/ticket-pick';
 import { toPickerDate } from '@/lib/date-time';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);

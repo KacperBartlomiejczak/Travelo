@@ -9,7 +9,7 @@ import { useRemoveAvatar } from '@/hooks/useProfile';
 import { AppProviders } from '@/providers/AppProviders';
 import { setAppProfileRepository } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { lightTheme } from '@/theme/theme';
+import { lightTheme } from '@/theme/sunline/theme';
 
 import { ProfileScreen } from '../ProfileScreen';
 

@@ -19,8 +19,8 @@ import { useGoToNextStep, WizardScreen } from '@/features/trip-create/WizardScre
 import { findAirport } from '@/lib/airport-search';
 import { layoverMinutes } from '@/lib/layovers';
 import { FlightsStepInputSchema, MAX_COMPANIONS, type BoardingPass, type ExtractTicketResponse } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Direction = 'outbound' | 'return';
 

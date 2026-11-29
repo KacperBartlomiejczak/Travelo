@@ -3,9 +3,9 @@ import { Minus } from 'lucide-react-native';
 import { StyleSheet } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 const label = 'Zmniejsz';
 const { iconButton, focusRing } = tokens.components;

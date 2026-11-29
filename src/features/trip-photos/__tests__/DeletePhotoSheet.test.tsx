@@ -9,8 +9,8 @@ import { AppProviders } from '@/providers/AppProviders';
 import type { ShownTripPhoto, TripPhoto } from '@/schemas';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
-import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const TRIP_ID = '0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a01';

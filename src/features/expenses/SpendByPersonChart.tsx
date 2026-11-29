@@ -5,8 +5,8 @@ import { Pressable, Text, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { formatMoney } from '@/lib/money';
 import type { PersonBudget } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { CATEGORY_META } from './category-meta';
 import { PersonCategoriesSheet } from './PersonCategoriesSheet';

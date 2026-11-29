@@ -10,7 +10,7 @@ import { todayIn } from '@/lib/time';
 import { AppProviders } from '@/providers/AppProviders';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { TripOverview } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { ExpensesScreen } from '../ExpensesScreen';
 

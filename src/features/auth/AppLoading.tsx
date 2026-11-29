@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { HomeSkeleton } from '@/features/home/HomeSkeleton';
 import { PILL_HEIGHT, usePillBottomOffset } from '@/features/nav/usePillClearance';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 // What the gate shows while the session or the profile is read and the splash screen is already gone, e.g. right after
 // signing in (app-loading-skeleton D2, A3, A4): always the home skeleton, because the app does not know yet whether the

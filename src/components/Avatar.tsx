@@ -3,8 +3,8 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
-import { tokens } from "@/theme/tokens";
-import { useTheme } from "@/theme/useTheme";
+import { tokens } from "@/theme/sunline/tokens";
+import { useTheme } from "@/theme/sunline/useTheme";
 
 export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
 

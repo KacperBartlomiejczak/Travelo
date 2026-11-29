@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { formatDuration } from '@/lib/layovers';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 // Layover label between two flight segments (§8.12): Clock icon + text in the neutral info color (the warning palette
 // waits for a product threshold).

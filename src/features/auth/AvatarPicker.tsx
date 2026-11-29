@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { usePickAvatar } from '@/hooks/usePickAvatar';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { FormError } from './AuthFormScreen';
 

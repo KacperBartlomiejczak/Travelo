@@ -10,7 +10,7 @@ import FlightsStep from '@/app/trips/new/index';
 import NewTripLayout from '@/app/trips/new/_layout';
 import i18n from '@/i18n';
 import { darkTheme, lightTheme } from '@/theme/legacy/theme';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 let mockScheme: 'light' | 'dark' | null = 'light';
 let mockWindowWidth = 375;

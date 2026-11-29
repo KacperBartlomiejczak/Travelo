@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react-native';
 import { processColor } from 'react-native';
 
 import { TripsEmptyIllustration } from '@/components/TripsEmptyIllustration';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 // react-native-svg turns a color into a paint object.
 const paint = (color: string) => ({ payload: processColor(color), type: 0 });

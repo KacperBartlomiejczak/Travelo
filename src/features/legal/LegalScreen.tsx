@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FullScreenError } from '@/features/auth/FullScreenError';
 import { LegalDocSchema, LegalDocumentSchema, type LegalDocument } from '@/schemas/legal';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 const { typography, spacing, layout } = tokens;
 

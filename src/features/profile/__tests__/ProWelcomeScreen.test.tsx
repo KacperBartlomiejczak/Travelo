@@ -4,8 +4,8 @@ import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
-import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { ProWelcomeScreen } from '../ProWelcomeScreen';
 

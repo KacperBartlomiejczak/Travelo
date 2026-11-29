@@ -6,8 +6,8 @@ import { Card } from '@/components/Card';
 import { DateTimeField } from '@/components/DateTimeField';
 import { TextButton } from '@/components/TextButton';
 import { TextField } from '@/components/TextField';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import type { SegmentDraft } from './draft';
 

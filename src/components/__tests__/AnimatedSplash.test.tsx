@@ -4,9 +4,9 @@ import LottieView from 'lottie-react-native';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { primitives, tokens } from '@/theme/tokens';
-import { DarkThemeScope } from '@/theme/useTheme';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { primitives, tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope } from '@/theme/sunline/useTheme';
 
 import splash from '../../../assets/animations/splash.json';
 

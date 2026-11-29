@@ -3,7 +3,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { heroHeight } from '@/components/TripHero';
 import { TripHeroSkeleton } from '@/components/TripHeroSkeleton';
-import { colors, tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/sunline/tokens';
 
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));

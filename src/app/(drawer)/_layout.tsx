@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Platform, useWindowDimensions, View } from 'react-native';
 
 import { TripsDrawer } from '@/features/drawer/TripsDrawer';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 // trips-drawer P1: the panel takes 85 % of the screen, up to `components.drawer.maxWidth`.
 const PANEL_SHARE = 0.85;

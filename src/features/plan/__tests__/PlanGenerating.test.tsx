@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { PlanGenerating } from '@/features/plan/PlanGenerating';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual('react-native-reanimated/mock'),

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { Field, inputBoxStyle, inputCursorProps } from './Field';
 

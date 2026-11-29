@@ -16,8 +16,8 @@ import {
   PLAN_RADII_KM,
   type PlanPreference,
 } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Props = {
   tripId: string;

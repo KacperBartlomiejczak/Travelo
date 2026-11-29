@@ -5,6 +5,8 @@ import {
   DMSans_700Bold,
 } from "@expo-google-fonts/dm-sans";
 import { Fraunces_500Medium, Fraunces_600SemiBold, Fraunces_700Bold } from "@expo-google-fonts/fraunces";
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
+import { Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { useFonts } from "expo-font";
 import { ArrowLeft } from "lucide-react-native";
 import { router, Stack } from "expo-router";
@@ -25,8 +27,8 @@ import { FullScreenError } from "@/features/auth/FullScreenError";
 import { useGateView } from "@/features/auth/useGateView";
 import { LegalDocSchema } from "@/schemas/legal";
 import { AppProviders } from "@/providers/AppProviders";
-import { tokens } from "@/theme/tokens";
-import { useTheme } from "@/theme/useTheme";
+import { tokens } from "@/theme/sunline/tokens";
+import { useTheme } from "@/theme/sunline/useTheme";
 
 // The header title of a legal document; empty for an unknown one (the screen itself shows the error).
 function legalTitle(t: TFunction, doc: string | undefined) {
@@ -47,6 +49,14 @@ export default function RootLayout() {
     Fraunces_500Medium,
     Fraunces_600SemiBold,
     Fraunces_700Bold,
+    // Alpine Origin fonts (DESIGN §3.1); DM Sans and Fraunces stay until the cleanup step.
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
   });
   // On a font error the app still renders, with system fonts.
   const ready = fontsLoaded || fontError !== null;

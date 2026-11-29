@@ -2,7 +2,7 @@ import { act, isHiddenFromAccessibility, render, screen, within } from '@testing
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { HomeSkeleton } from '@/features/home/HomeSkeleton';
-import { colors, tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/sunline/tokens';
 
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));

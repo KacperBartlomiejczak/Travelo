@@ -17,8 +17,8 @@ import {
   type RecommendPlacesRequest,
   type RecommendPlacesResponse,
 } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { PlaceCard, PlaceCardSkeleton } from './PlaceCard';
 

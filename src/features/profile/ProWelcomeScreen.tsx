@@ -8,8 +8,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { iconography, radii, spacing, tokens, typography } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { iconography, radii, spacing, tokens, typography } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 // Same entrance as the welcome screen: each part fades in and rises 16dp (spacing[4]) over 500 ms, 150 ms apart, on the enter easing.
 const ENTRANCE_STAGGER_MS = 150;

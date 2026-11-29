@@ -9,8 +9,8 @@ import i18n from '@/i18n';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { headerConfigs, openCodeScreen, renderEmailFlow } from '@/test/auth-email-flow';
 import { setNetwork } from '@/test/mock-network';
-import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 // The real sign-in (Supabase) is mocked for every test by jest.setup.ts.
 const sendEmailCode = jest.mocked(appAuth.sendEmailCode);

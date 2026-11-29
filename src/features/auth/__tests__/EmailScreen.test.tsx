@@ -9,8 +9,8 @@ import i18n from '@/i18n';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
 import { headerConfigs, openEmailScreen } from '@/test/auth-email-flow';
-import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 let mockWidth = 750;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({

@@ -17,9 +17,9 @@ import ReAnimated, {
 import { usePressScale } from "@/components/usePressScale";
 import { usePillBottomOffset } from "@/features/nav/usePillClearance";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
-import { darkTheme } from "@/theme/theme";
-import { tokens } from "@/theme/tokens";
-import { useTheme } from "@/theme/useTheme";
+import { darkTheme } from "@/theme/sunline/theme";
+import { tokens } from "@/theme/sunline/tokens";
+import { useTheme } from "@/theme/sunline/useTheme";
 
 export type PillNavItem = { key: string; label: string; Icon: LucideIcon };
 

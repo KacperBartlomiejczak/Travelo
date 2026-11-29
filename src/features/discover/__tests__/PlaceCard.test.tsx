@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 
 import i18n from '@/i18n';
-import { tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/sunline/tokens';
 import type { PlaceRecommendation } from '@/schemas';
 
 import { PlaceCard, PlaceCardSkeleton } from '../PlaceCard';

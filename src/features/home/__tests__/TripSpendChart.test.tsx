@@ -5,7 +5,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import type { DailySpend } from '@/schemas';
-import { colors, tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/sunline/tokens';
 
 import { TripSpendChart } from '../TripSpendChart';
 

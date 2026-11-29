@@ -10,8 +10,8 @@ import { setAppProfileRepository } from '@/test/fake-profile-repository';
 import { useFakeAppSession } from '@/test/fake-session-source';
 import { setNetwork } from '@/test/mock-network';
 import { PAYWALL_RESULT, purchasesUiMock } from '@/test/mock-purchases';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { SettingsScreen } from '../SettingsScreen';
 

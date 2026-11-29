@@ -7,8 +7,8 @@ import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { currencyMinorDigits, formatMoney } from "@/lib/money";
 import type { DailySpend } from "@/schemas";
 import type { ChartStylePreference } from "@/schemas/preferences";
-import { tokens } from "@/theme/tokens";
-import { useTheme } from "@/theme/useTheme";
+import { tokens } from "@/theme/sunline/tokens";
+import { useTheme } from "@/theme/sunline/useTheme";
 
 type Props = {
   style: ChartStylePreference;

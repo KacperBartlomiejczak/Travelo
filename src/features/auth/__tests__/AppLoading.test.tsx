@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AppLoading } from '@/features/auth/AppLoading';
 import i18n from '@/i18n';
-import { colors, tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/sunline/tokens';
 
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));

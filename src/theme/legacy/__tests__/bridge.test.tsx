@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
-import { darkTheme } from '@/theme/theme';
-import { useTheme } from '@/theme/useTheme';
+import { darkTheme } from '@/theme/sunline/theme';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { DarkThemeScope } from '../useTheme';
 

@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { DarkThemeScope as SunlineDarkThemeScope } from '../useTheme';
+import { DarkThemeScope as SunlineDarkThemeScope } from '../sunline/useTheme';
 import { darkTheme, lightTheme, type Theme } from './theme';
 import { useThemePreference } from '../themePreference';
 

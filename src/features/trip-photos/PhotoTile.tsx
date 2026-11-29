@@ -8,8 +8,8 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PhotoUpload } from '@/hooks/useTripPhotos';
 import { photoPaths } from '@/lib/trip-photos';
 import type { ShownTripPhoto } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 /** What one tile of the strip stands for: a photo on the server, or one on its way (trip-photos P3). */
 export type StripItem = { kind: 'photo'; photo: ShownTripPhoto } | { kind: 'upload'; upload: PhotoUpload };

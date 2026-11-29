@@ -4,8 +4,8 @@ import { Text, View } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { formatMoney } from '@/lib/money';
 import type { PersonBudget } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { CATEGORY_META } from './category-meta';
 

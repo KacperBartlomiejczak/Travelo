@@ -22,8 +22,8 @@ import { formatMoney } from '@/lib/money';
 import { tripDayCount } from '@/lib/trip-days';
 import { deriveTripDates } from '@/lib/trip-dates';
 import { CreateTripInputSchema, TRIP_NAME_MAX_LENGTH, TripDetailsInputSchema } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 // Not shown anywhere; only lets the redirect guard ignore the name.
 const GUARD_NAME = 'Trip';

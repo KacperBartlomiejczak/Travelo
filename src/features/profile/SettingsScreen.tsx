@@ -25,9 +25,9 @@ import { useTripRepository } from '@/providers/AppProviders';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro, useIsProIdentityConfirmed } from '@/providers/Purchases';
 import type { ShownProfile } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import type { Theme } from '@/theme/theme';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import type { Theme } from '@/theme/sunline/theme';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 const { typography, spacing, layout, iconography, components, radii } = tokens;
 

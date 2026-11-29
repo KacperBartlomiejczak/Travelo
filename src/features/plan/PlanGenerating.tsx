@@ -13,8 +13,8 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 const MESSAGES = ['plan.generating.finding', 'plan.generating.arranging', 'plan.generating.almost'] as const;
 // Copy pacing (how long a line is readable), not motion, so it is not a token. The backend exposes no stage, so the

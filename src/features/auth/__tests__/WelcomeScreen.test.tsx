@@ -6,8 +6,8 @@ import { AccessibilityInfo, Animated, Easing, StyleSheet, Text } from 'react-nat
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { setNetwork } from '@/test/mock-network';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { WelcomeScreen } from '../WelcomeScreen';
 

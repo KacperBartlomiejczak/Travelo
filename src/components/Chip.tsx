@@ -2,8 +2,8 @@ import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Props = { label: string; selected: boolean; onToggle: () => void; disabled?: boolean };
 

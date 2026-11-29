@@ -12,8 +12,8 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useSession } from '@/providers/Session';
-import { tokens } from '@/theme/tokens';
-import { DarkThemeScope, useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { DarkThemeScope, useTheme } from '@/theme/sunline/useTheme';
 
 import { SignInSheet } from './SignInSheet';
 

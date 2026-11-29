@@ -9,8 +9,8 @@ import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { usePressScale } from '@/components/usePressScale';
 import { findAirport } from '@/lib/airport-search';
 import type { TripListItem } from '@/schemas';
-import { radii, tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { radii, tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 const { spacing, typography } = tokens;
 const cardHeight = tokens.components.card.tripImageHeight;

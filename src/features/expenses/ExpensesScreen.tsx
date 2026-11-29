@@ -23,8 +23,8 @@ import { computeExpenseBudget } from '@/lib/expense-budget';
 import { todayIn } from '@/lib/time';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { LocalExpense, TripOverview } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { BudgetHero } from './BudgetHero';
 import { ExpenseSheet } from './ExpenseSheet';

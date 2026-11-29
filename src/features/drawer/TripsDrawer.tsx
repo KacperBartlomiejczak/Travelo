@@ -14,8 +14,8 @@ import { formatDateRange } from '@/lib/date-time';
 import { deviceToday, tripSections } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { TripListItem } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Props = { onClose: () => void; onCreate: () => void };
 

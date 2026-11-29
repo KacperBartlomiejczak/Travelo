@@ -19,8 +19,8 @@ import i18n from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import { inDays } from '@/test/fixtures';
 import { repositoryWithProfile, setAppProfileRepository } from '@/test/fake-profile-repository';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);

@@ -17,7 +17,7 @@ import type { TripListItem } from '@/schemas';
 import { setAppProfileRepository, withMyProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
 import { darkTheme, lightTheme } from '@/theme/legacy/theme';
-import { colors, tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/sunline/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);

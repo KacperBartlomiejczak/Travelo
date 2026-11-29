@@ -2,8 +2,8 @@ import { render, screen } from '@testing-library/react-native';
 import { processColor, StyleSheet } from 'react-native';
 
 import i18n from '@/i18n';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { radii, tokens } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { radii, tokens } from '@/theme/sunline/tokens';
 
 import { ProBadge } from '../ProBadge';
 

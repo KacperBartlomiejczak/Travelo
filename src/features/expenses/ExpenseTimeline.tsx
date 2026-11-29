@@ -8,8 +8,8 @@ import { groupExpensesByDay } from '@/lib/expense-budget';
 import { formatMoney } from '@/lib/money';
 import { useRequestBudgetSync } from '@/providers/BudgetSync';
 import type { LocalExpense, PersonBudget } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { CATEGORY_META } from './category-meta';
 

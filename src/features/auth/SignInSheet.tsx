@@ -10,8 +10,8 @@ import type { OAuthProvider } from '@/data/auth';
 import { useSignIn } from '@/hooks/useSignIn';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { LegalDoc } from '@/schemas/legal';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { DiscordButton } from './DiscordButton';
 import { GoogleButton } from './GoogleButton';

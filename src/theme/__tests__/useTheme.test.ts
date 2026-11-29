@@ -4,30 +4,33 @@ import { darkTheme, lightTheme } from '../theme';
 import { colors, elevation } from '../tokens';
 import { setThemePreference } from '../themePreference';
 import { DarkThemeScope, useTheme } from '../useTheme';
-import { DarkThemeScope as LegacyScope, useTheme as useLegacyTheme } from '../legacy/useTheme';
-import { darkTheme as legacyDark, lightTheme as legacyLight } from '../legacy/theme';
+import { useTheme as useSunlineTheme } from '../sunline/useTheme';
+import { darkTheme as sunlineDark, lightTheme as sunlineLight } from '../sunline/theme';
 
 let mockScheme: 'light' | 'dark' | null = null;
 
-// useColorScheme reads Appearance through an internal import, so it is mocked at its module path.
 jest.mock('@/data/preferences', () => ({ readThemePreference: jest.fn(() => 'system') }));
 
+// useColorScheme reads Appearance through an internal import, so it is mocked at its module path.
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,
   default: () => mockScheme,
 }));
 
-describe('themes', () => {
-  it('spread the semantic colors and elevation of their mode (D3)', () => {
-    expect(lightTheme.surface.primary).toBe(colors.light.surface.primary);
-    expect(lightTheme.semantic.error.foreground).toBe(colors.light.semantic.error.foreground);
+describe('Alpine themes', () => {
+  it('spread the flat colors and elevation of their mode', () => {
+    expect(lightTheme.mode).toBe('light');
+    expect(darkTheme.mode).toBe('dark');
+    expect(lightTheme.surfaceSecondary).toBe(colors.light.surfaceSecondary);
+    expect(darkTheme.primary).toBe(colors.dark.primary);
     expect(lightTheme.elevation).toEqual(elevation.light);
-    expect(darkTheme.brand.primary).toBe(colors.dark.brand.primary);
     expect(darkTheme.elevation.level1).toEqual(elevation.dark.level1);
   });
 });
 
-describe('useTheme', () => {
+describe('useTheme (Alpine)', () => {
+  beforeEach(() => setThemePreference('system'));
+
   it('returns the light theme on a light device', async () => {
     mockScheme = 'light';
     expect((await renderHook(() => useTheme())).result.current).toBe(lightTheme);
@@ -45,30 +48,24 @@ describe('useTheme', () => {
 
   it('DarkThemeScope forces dark on a light device', async () => {
     mockScheme = 'light';
-    const { result } = await renderHook(() => useTheme(), { wrapper: DarkThemeScope });
-    expect(result.current).toBe(darkTheme);
+    expect((await renderHook(() => useTheme(), { wrapper: DarkThemeScope })).result.current).toBe(darkTheme);
   });
-});
-
-describe('explicit theme preference wins over the reported scheme', () => {
-  beforeEach(() => setThemePreference('system'));
 
   it.each([
-    ['dark', 'light', darkTheme, legacyDark],
-    ['light', 'dark', lightTheme, legacyLight],
-    ['system', 'dark', darkTheme, legacyDark],
-    ['system', 'light', lightTheme, legacyLight],
-  ] as const)('preference %s with scheme %s', async (pref, scheme, expected, legacyExpected) => {
+    ['dark', 'light', darkTheme, sunlineDark],
+    ['light', 'dark', lightTheme, sunlineLight],
+    ['system', 'dark', darkTheme, sunlineDark],
+    ['system', 'light', lightTheme, sunlineLight],
+  ] as const)('preference %s with scheme %s agrees with the Sunline hook', async (pref, scheme, expected, sunlineExpected) => {
     mockScheme = scheme;
     setThemePreference(pref);
     expect((await renderHook(() => useTheme())).result.current).toBe(expected);
-    expect((await renderHook(() => useLegacyTheme())).result.current).toBe(legacyExpected);
+    expect((await renderHook(() => useSunlineTheme())).result.current).toBe(sunlineExpected);
   });
 
   it('DarkThemeScope still forces dark on a light preference', async () => {
     mockScheme = 'light';
     setThemePreference('light');
     expect((await renderHook(() => useTheme(), { wrapper: DarkThemeScope })).result.current).toBe(darkTheme);
-    expect((await renderHook(() => useLegacyTheme(), { wrapper: LegacyScope })).result.current).toBe(legacyDark);
   });
 });

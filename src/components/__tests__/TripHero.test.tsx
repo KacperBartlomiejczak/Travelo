@@ -4,8 +4,8 @@ import { processColor, StyleSheet } from 'react-native';
 import { TripHero } from '@/components/TripHero';
 import i18n from '@/i18n';
 import type { TripSummary } from '@/schemas';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 // The hero follows the phone's theme (theme-split D1, D6); tests switch the scheme.
 let mockScheme: 'light' | 'dark' = 'light';

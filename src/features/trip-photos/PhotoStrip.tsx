@@ -8,8 +8,8 @@ import { usePhotoUploads, useTripPhotos, type PhotoUpload } from '@/hooks/useTri
 import { compareTakenAt } from '@/lib/trip-photos';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { ShownTripPhoto } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { pickTripPhotos } from './pick-trip-photos';
 import { AddPhotoTile, PhotoSkeleton, PhotoTile, type StripItem } from './PhotoTile';

@@ -10,8 +10,8 @@ import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { DEFAULT_COVER, type CurrentTrip, type TripListItem } from '@/schemas';
 import { setNetwork } from '@/test/mock-network';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 const { drawer, listRow, skeleton } = tokens.components;
 const { styles } = tokens.typography;

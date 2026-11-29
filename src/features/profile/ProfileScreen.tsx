@@ -20,8 +20,8 @@ import { travelStats } from '@/lib/travel-stats';
 import { deviceToday, tripSections } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useTheme } from '@/theme/legacy/useTheme';
-import { tokens } from '@/theme/tokens';
-import { useTheme as useSunlineTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme as useSunlineTheme } from '@/theme/sunline/useTheme';
 
 import { FriendCode } from './FriendCode';
 import { PastTrips } from './PastTrips';

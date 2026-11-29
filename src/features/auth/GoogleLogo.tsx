@@ -1,6 +1,6 @@
 import Svg, { Path } from 'react-native-svg';
 
-import { partnerBrand, tokens } from '@/theme/tokens';
+import { partnerBrand, tokens } from '@/theme/sunline/tokens';
 
 // Google's official multicolour "G" (auth-onboarding D10), colours from the `partnerBrand` tokens.
 export function GoogleLogo() {

@@ -2,8 +2,8 @@ import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 
 import { Avatar, type AvatarSize } from "@/components/Avatar";
-import { tokens } from "@/theme/tokens";
-import { useTheme } from "@/theme/useTheme";
+import { tokens } from "@/theme/sunline/tokens";
+import { useTheme } from "@/theme/sunline/useTheme";
 
 type Person = {
   key: string;

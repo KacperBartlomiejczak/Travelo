@@ -9,8 +9,8 @@ import RootLayout from '@/app/_layout';
 import i18n from '@/i18n';
 import type { CurrentTrip, TripListItem } from '@/schemas';
 import { drawerStatus } from '@/test/drawer-status';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);

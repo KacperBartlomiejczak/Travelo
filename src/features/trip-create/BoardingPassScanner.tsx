@@ -13,8 +13,8 @@ import { findAirport } from '@/lib/airport-search';
 import { parseBcbp } from '@/lib/ticket-parse/bcbp';
 import { deviceToday } from '@/lib/trip-sections';
 import type { BoardingPass } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type Direction = 'outbound' | 'return';
 

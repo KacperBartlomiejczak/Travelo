@@ -14,8 +14,8 @@ import { drawerStatus } from '@/test/drawer-status';
 import { LOCAL_PROFILE_ID } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
 import { darkTheme, lightTheme } from '@/theme/legacy/theme';
-import { darkTheme as sunlineDarkTheme, lightTheme as sunlineLightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme as sunlineDarkTheme, lightTheme as sunlineLightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);

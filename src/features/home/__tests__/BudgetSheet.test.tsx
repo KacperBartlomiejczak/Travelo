@@ -17,8 +17,8 @@ import { formatMoney } from '@/lib/money';
 import { AppProviders } from '@/providers/AppProviders';
 import type { TripMember, TripSummary } from '@/schemas';
 import { drawsCircleAlert } from '@/test/alert-icon';
-import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { lightTheme } from '@/theme/sunline/theme';
+import { tokens } from '@/theme/sunline/tokens';
 
 import { BudgetSheet } from '../BudgetSheet';
 

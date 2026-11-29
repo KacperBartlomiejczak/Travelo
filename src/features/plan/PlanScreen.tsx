@@ -9,8 +9,8 @@ import { EmptyScreen } from '@/features/nav/EmptyScreen';
 import { TripPlanSide } from '@/features/plan/TripPlanSide';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import { usePillClearance } from '@/features/nav/usePillClearance';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 const { layout, spacing } = tokens;
 

@@ -12,8 +12,8 @@ import { currencyMinorDigits, formatAmountInput, formatMoney, parseAmountToMinor
 import { useScrollFocusedFieldIntoView } from '@/features/trip-create/WizardScreen';
 import { tripDayCount } from '@/lib/trip-days';
 import { TripBudgetFormSchema, type TripBudgetForm, type TripMember, type TripSummary } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 type BudgetMode = TripBudgetForm['mode'];
 type Props = { trip: TripSummary; members: TripMember[]; onClose: () => void };

@@ -12,8 +12,8 @@ import { useTripPhotos } from '@/hooks/useTripPhotos';
 import { photoPaths } from '@/lib/trip-photos';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { ShownTripPhoto } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { DeletePhotoSheet } from './DeletePhotoSheet';
 

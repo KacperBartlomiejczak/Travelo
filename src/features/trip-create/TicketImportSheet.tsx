@@ -15,8 +15,8 @@ import { NotATicketError, TicketLimitError, UnsupportedTicketFileError } from '@
 import { useExtractTicket } from '@/hooks/useExtractTicket';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { ExtractTicketResponse } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/useTheme';
+import { tokens } from '@/theme/sunline/tokens';
+import { useTheme } from '@/theme/sunline/useTheme';
 
 import { pickTicketPdf, pickTicketPhoto } from './ticket-pick';
 
