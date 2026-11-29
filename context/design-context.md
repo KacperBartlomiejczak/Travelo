@@ -16,10 +16,31 @@ handoff (2026-11-29); the handoff itself (screens, PNGs, `alpine.css`, `tokens.j
   `nature` → Nature, `fun` → Nightlife, `relax` → Chill, `active` → Adventure. The Budget color stays in the tokens,
   unused (D6).
 - **Gradient means AI only:** PRO (trial button, Go PRO banner, PRO badge) uses the forest-green brand colors, not the
-  AI gradient, unlike the handoff mockups (D8, §12.1).
+  AI gradient, unlike the handoff mockups (D8, §12 "Human vs AI visual contract").
 - **New-trip wizard** keeps four steps (Flights → Friends → Budget → Summary); Friends has no mockup and is built from
   the same components as the other steps. The counter reads "X of 4", or "X of 3" when the organizer travels alone
   (D3, D10).
+- **Context files (D1):** this file replaces the Sunline design context; `context/app-context.md` is unchanged.
+- **Review per wave (D4):** every redesign step is its own commit with its own verifier; after each wave of parallel
+  steps the orchestrator shows Light/Dark screenshots and waits for Kacper's OK.
+- **Paywall (D7):** the PRO paywall becomes an in-app screen built from the 5D mockup (a separate feature task); until
+  then the RevenueCat paywall stays.
+- **i18n per wave (D9):** each wave opens with one "i18n" step that adds all of the wave's keys to `pl` and `en`; the
+  other steps of the wave never edit the locale files and return `Status: question` for a missing key.
+- **Sign-in code email (D11):** the email template moves to the Alpine colors.
+- **Pill clearance (O1):** `usePillClearance` keeps returning offset + pill height; each screen adds its own 24 dp.
+- **Dark scope (O2):** the Alpine theme provides its own `DarkThemeScope` for the photo viewer and avatar preview.
+- **No hex test (O3):** one test scans every `src/` file that no longer imports `@/theme/sunline` or
+  `@/theme/legacy`; at the end it covers all of `src/` except `src/theme/tokens.ts`.
+- **Theme ownership (O4):** only the foundation and cleanup steps edit `src/theme/**`. A missing token is a
+  `Status: question`; Kacper decides before it is added here and in `tokens.ts`.
+- **Root layout (O5):** `src/app/_layout.tsx` is edited only by the foundation (fonts), navigation (all Stack headers)
+  and cleanup steps.
+- **Wizard look tests (O6):** the shared wizard look test is split per step (`look-friends`, `look-budget`,
+  `look-summary`) without changing assertions.
+- **Old section numbers:** code comments and `docs/architecture/` still cite Sunline section numbers (§8.14, §9.4,
+  §10.x, §12.11, §13.7 …) that do not match this file. Each redesign step updates the references in the files it
+  touches; the final docs step fixes `docs/architecture/`.
 - **Scope:** design elements that need data the app does not have yet are not drawn until their own feature task
   adds that data (D5, plan Part B). Current features the mockups do not show stay, restyled (plan R3).
 
