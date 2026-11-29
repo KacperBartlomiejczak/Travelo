@@ -41,6 +41,12 @@ handoff (2026-11-29); the handoff itself (screens, PNGs, `alpine.css`, `tokens.j
 - **Old section numbers:** code comments and `docs/architecture/` still cite Sunline section numbers (§8.14, §9.4,
   §10.x, §12.11, §13.7 …) that do not match this file. Each redesign step updates the references in the files it
   touches; the final docs step fixes `docs/architecture/`.
+- **Token decisions (D12–D15):** every token missing from `tokens.json` is added with the values in this file's prose,
+  including `numericDisplay` (Inter 700 32/38 tabular). Where this file and the old Sunline values differ, this file
+  wins; the only exception is the floating pill tab bar (64 dp). Expense colors come from Alpine palettes: budget
+  under / near / over → `success` / `warning` / `error`; categories → interest colors (food→Food, transport→Chill,
+  stay→Culture, activities→Adventure, other→Budget). Avatars are neutral with initials everywhere (§8.7); there are
+  no per-person colors.
 - **Scope:** design elements that need data the app does not have yet are not drawn until their own feature task
   adds that data (D5, plan Part B). Current features the mockups do not show stay, restyled (plan R3).
 

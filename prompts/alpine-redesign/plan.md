@@ -50,6 +50,17 @@ Status: czeka na akceptację
 - **D10. Licznik kreatora:** „Krok X z 4”, gdy organizator jedzie z towarzyszami, i „X z 3”, gdy jedzie sam (jak dziś).
 - **D11. Mail z kodem logowania** przechodzi na kolory Alpine (krok backend 24b).
 
+- **D12. Brakujące tokeny** (audyt kroku 1) dodajemy wszystkie, w tym `numericDisplay` (Inter 700 32/38 tabular),
+  z wartościami z prozy DESIGN.md. W kroku 2 trafiają do `tokens.ts` (frontend), a orchestrator w tym samym kroku
+  dopisuje je do `context/design-context.md`, `docs/design/DESIGN.md` i `docs/design/tokens.json`.
+- **D13. Konflikty DESIGN.md kontra kod:** wygrywa DESIGN.md (lista w „Audycie tokenów”). Jedyny wyjątek: tab bar
+  zostaje pływającą pigułką 64 dp z README.
+- **D14. Kolory wydatków z palet Alpine:** stan budżetu pod / blisko / ponad → `success` / `warning` / `error`;
+  kategorie → kolory zainteresowań: jedzenie→Food, transport→Chill, nocleg→Culture, atrakcje→Adventure,
+  inne→Budget. Bez nowych hexów.
+- **D15. Awatary neutralne** jak w makiecie (DESIGN §8.7): szare tło i inicjały wszędzie. Paleta osób z
+  plan-timeline (`avatarFallback`, `colorIndex`) znika w kroku 6; na osi czasu osoby rozróżniają inicjały i podpisy.
+
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
   ekran ustawia u siebie, więc krok 8 nie rusza 7 wywołań.
@@ -196,7 +207,7 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   - linki w `CLAUDE.md`.
 
   Weryfikacja: grep bez martwych odwołań, verifier.
-- [ ] 1. [orchestrator + explorer] **Audyt tokenów:** `alpine.css` + `tokens.json` + DESIGN.md kontra to, co musi
+- [x] 1. [orchestrator + explorer] **Audyt tokenów:** `alpine.css` + `tokens.json` + DESIGN.md kontra to, co musi
   mieć nowy `tokens.ts`. Do tego lista tokenów aplikacji z Sunline bez odpowiednika w Alpine (`partnerBrand`,
   `drawer`, `coverPicker`, `splash`, `emptyState`, `offlineBanner`, `screenMetrics` …).
   - Znane braki: `onError`, `numericDisplay` (32/38 Inter 700 tabular), `scrimInk`.
@@ -347,7 +358,7 @@ pigułką 64 z README, bo tak już działa aplikacja. Lista konfliktów:
 - **zostają jako tokeny aplikacji** w `components` / `screenMetrics`: `partnerBrand` (oficjalne kolory Google i
   Discord), `drawer`, `coverPicker`, `emptyState`, `offlineBanner`, `timeline` (pasy grupy), `progress`, `skeleton`
   (geometria), `welcomeRevealed`, `planGenerated`, `splash`, `photoStripHeight`.
-- **do decyzji Kacpra:**
+- **rozstrzygnięte w D14 i D15:**
   - `budget.{under,near,over}`;
   - `expenseCategory.*` (5 kolorów);
   - `avatarFallback`: paleta osób z plan-timeline, podczas gdy DESIGN §8.7 i makieta 1A mają neutralne awatary z
@@ -377,7 +388,8 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   D11, O1–O6 w notatkach, martwe §12.1) → poprawka → verifier PASS · skill: brak · niezacommitowane zmiany Kacpra
   w regułach agentów przeniesione na gałąź bez commitu.
 - Krok 1: audyt tokenów i przegląd nowego `main` (sekcje wyżej) · stop na decyzję Kacpra · plan uzupełniony o 23e,
-  `Checkbox`, przeróbkę `Avatar`/`AvatarGroup`, oś czasu w `PlanResult` i import biletu.
+  `Checkbox`, przeróbkę `Avatar`/`AvatarGroup`, oś czasu w `PlanResult` i import biletu · decyzje Kacpra D12–D15 ·
+  czeka na akceptację zmian planu i start fali 1.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
