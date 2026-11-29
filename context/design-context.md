@@ -33,7 +33,7 @@ handoff (2026-11-29); the handoff itself (screens, PNGs, `alpine.css`, `tokens.j
 - **No hex test (O3):** one test scans every `src/` file that no longer imports `@/theme/sunline` or
   `@/theme/legacy`; at the end it covers all of `src/` except `src/theme/tokens.ts`.
 - **Theme ownership (O4):** only the foundation and cleanup steps edit `src/theme/**`. A missing token is a
-  `Status: question`; Kacper decides before it is added here and in `tokens.ts`.
+  `Status: question`; after Kacper's decision a separate token step between waves adds it here and in `tokens.ts`.
 - **Root layout (O5):** `src/app/_layout.tsx` is edited only by the foundation (fonts), navigation (all Stack headers)
   and cleanup steps.
 - **Wizard look tests (O6):** the shared wizard look test is split per step (`look-friends`, `look-budget`,

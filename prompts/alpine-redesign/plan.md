@@ -43,7 +43,7 @@ Status: czeka na akceptację
   `fun`→Nightlife, `relax`→Chill, `active`→Adventure. Kolor Budget zostaje w tokenach, nieużywany.
 - **D7. Paywall 5D:** własny ekran wg makiety zamiast natywnego paywalla RevenueCat (Część B10).
 - **D8. Gradient tylko dla AI:** PRO (przycisk trialu, baner Go PRO, odznaka) jest w zieleni marki, nie w gradiencie
-  AI (DESIGN.md §12.1). Sunline'owy wyjątek „gradient PRO” znika.
+  AI (DESIGN.md §12, „Human vs AI visual contract”). Sunline'owy wyjątek „gradient PRO” znika.
 - **D9. i18n:** każdą falę otwiera krok „N.0 i18n”. Jeden frontend-agent dodaje wtedy wszystkie klucze fali w `pl` i
   `en`, z testem obecności kluczy. Pozostałe kroki fali słowników nie edytują. Brak klucza w trakcie kroku oznacza
   `Status: question`, a klucz dopisuje właściciel i18n.
@@ -56,7 +56,7 @@ Status: czeka na akceptację
 - **O2.** Krok 2 dostarcza alpejski `DarkThemeScope`, żeby 23c nie musiał edytować `src/theme/`.
 - **O3.** Jeden test „brak hexów”, utworzony w kroku 2. Skanuje każdy plik `src/`, który już nie importuje
   `@/theme/sunline` ani `@/theme/legacy`, więc obejmuje kolejne pliki sam, w miarę migracji. Krok 24 rozszerza go na
-  cały `src/`.
+  cały `src/` poza `src/theme/tokens.ts` (jedyne miejsce na hexy).
 - **O4.** `src/theme/**` należy tylko do kroków 2 i 24. Gdy krok ekranu potrzebuje brakującego tokena, wraca
   `Status: question`, a token dodaje osobny krok między falami (po decyzji Kacpra, rule „stop and propose”).
 - **O5.** `src/app/_layout.tsx` edytują tylko kroki 2 (fonty), 8 (wszystkie nagłówki Stack) i 24 (usunięcie starych
@@ -188,7 +188,7 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 3. Budowa.
 4. Porównanie z `.dc.html` i PNG z `docs/design/screensImage/`.
 
-- [ ] 0. [orchestrator] Przygotowanie gałęzi i dokumentów:
+- [x] 0. [orchestrator] Przygotowanie gałęzi i dokumentów:
   - gałąź `feature/alpine-redesign` z aktualnego `origin/main`;
   - commit handoffu (`docs/design/`, razem z `screensImage/`);
   - D1, czyli design-context = DESIGN.md + „Notatki projektu” (D1–D11, O1–O6, tłumaczenie ścieżek, mapowanie D6) i
@@ -218,13 +218,14 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [ ] 4a. [frontend] Pola: `Field`, `TextField`, `AmountField` (`numericDisplay`), `AirportField`,
   `DateTimeField{,.android,.web}`, `DateTimeFieldBase`.
 - [ ] 4b. [frontend] Wybór: `Chip`, `InterestChips` (md 36 / sm 28, hit 48, `.on`, D6), `SegmentedControl`,
-  `StepIndicator` (styl „trasy” z 2A), `Stepper`, `CoverPicker`, `CoverImage`.
+  `StepIndicator` (styl „trasy” z 2A), `Stepper`, `CoverPicker`, `CoverImage`, `Checkbox` (nowy w `main`).
 - [ ] 5. [frontend] Powierzchnie: `Card` (outlined/grouped), `BottomSheet` (scrim, radius 24), `ConfirmDialog`,
   `Snackbar`, `OfflineBanner`, `SkeletonBlock`, `SyncIndicator`.
-- [ ] 6. [frontend] Ludzie: nowe `Avatar`, `AvatarStack` i `FriendCodeBox` (z `features/profile/FriendCode.tsx`,
-  stary plik usunięty, jeden import w `ProfileScreen`).
+- [ ] 6. [frontend] Ludzie: przeróbka istniejących `Avatar` i `AvatarGroup` (= `AvatarStack` z handoffu, API bez
+  zmian) oraz nowy `FriendCodeBox` (z `features/profile/FriendCode.tsx`, stary plik usunięty, jeden import w
+  `ProfileScreen`).
 - [ ] 7. [frontend] AI i oś czasu: nowe `AIBadge`, `AISuggestionCard`, `TimelineRow` (confirmed / next / ai / transit),
-  przerobiony `LayoverLabel`, test kontraktu AI.
+  przerobiony `LayoverLabel`, test kontraktu AI. `PlanResult` nie jest ruszany, `TimelineRow` wpina krok 17.
 - [ ] 8. [frontend] Nawigacja: `PillNav` w wyglądzie `BottomTabPillBar` (64 wys., 16 odstępu, `surfaceElevated`,
   border 1, elevation 2), `features/nav/{usePillClearance,tabs}.ts` (O1), `(tabs)/_layout.tsx`, nagłówki Stack w
   `src/app/_layout.tsx` (O5).
@@ -239,13 +240,16 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [ ] 11. [frontend] 1C Menu podróży: `TripMenuSheet` (nagłówek z okładką, podpisy wierszy), `BudgetSheet`,
   `TripDetailsSheet`, `DeleteTripSheet`.
 - [ ] 12. [frontend] 2A Kreator, Loty, razem ze wspólną powłoką: `WizardScreen`, `SegmentCard`, `steps.ts` (D10),
-  `trips/new/{_layout,index}.tsx`, podział `look.test` (O6).
+  `trips/new/{_layout,index}.tsx`, podział `look.test` (O6). Import biletu działa już naprawdę (w makiecie
+  „Coming soon”): przycisk wg makiety, ale aktywny; podpięcie `TicketImportSheet` / `BoardingPassScanner` /
+  `ConfirmDialog` w `index.tsx` zostaje bez zmian.
 - [ ] 13. [frontend] Kreator, Znajomi (D3): `friends.tsx`, `FriendCard`.
 - [ ] 14. [frontend] 2B Kreator, Budżet (rozpisanie „100 PLN × 2 × 27 dni”).
 - [ ] 15. [frontend] 2C Kreator, Podsumowanie.
 - [ ] 16. [frontend] 3A Wydatki, pusty i lista: `src/features/expenses/**`, `(tabs)/expenses.tsx`.
-- [ ] 17. [frontend] 4A Plan AI: `PlanScreen` (nagłówek „Plan”), `PlanResult` (dni jako zakładki, `forPeople` jako
-  chipy, karty propozycji AI), `TripPlanSide`, `EmptyScreen`.
+- [ ] 17. [frontend] 4A Plan AI: `PlanScreen` (nagłówek „Plan”), `PlanResult` (istniejąca oś czasu z `main`
+  przechodzi na `TimelineRow` z kroku 7; dni jako zakładki, wiersze AI jako propozycje AI), `TripPlanSide`,
+  `EmptyScreen`.
 - [ ] 18. [frontend] 4B Odkrywaj: `src/features/discover/**`, `src/app/discover.tsx`.
 - [ ] 19. [frontend] 5A Profil: `ProfileScreen` (sekcja zainteresowań), `TravelStatsCard`, `PastTrips` (daty, liczba
   dni), `ProBadge` w zieleni marki (D8).
@@ -256,7 +260,9 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   `AuthFormScreen`, przyciski partnerów, `(auth)/*`, `auth/callback.tsx`.
 - [ ] 23b. [frontend] Bez makiety, onboarding: `ProfileSetupScreen`, `AvatarPicker`, `onboarding.tsx`.
 - [ ] 23c. [frontend] Bez makiety, media: `PhotoViewer`, `DeletePhotoSheet`, `AvatarViewer`, `AvatarSheet`,
-  `avatar.tsx`, `trips/[tripId]/photos.tsx`.
+  `avatar.tsx`, `trips/[tripId]/photos.tsx` (import `DarkThemeScope` z legacy na alpejski, O2).
+- [ ] 23e. [frontend] Bez makiety, nowe w `main`: `TicketImportSheet`, `BoardingPassScanner`, `ProWelcomeScreen`
+  (PRO w zieleni marki, D8), `src/app/pro-welcome.tsx`.
 - [ ] 23d. [frontend] Bez makiety, powłoka i plan: `AppLoading`, `FullScreenError`, `AnimatedSplash`, `LegalScreen`,
   `legal/[doc].tsx`, `PlanWizard`, `PlanGenerating`.
 - [ ] 24. [frontend] Sprzątanie:
@@ -283,6 +289,7 @@ Każdą falę z krokami frontend otwiera **N.0 i18n** (D9). Po każdej fali jest
 | 4 | 4.N i18n → **9a, 12, 16, 17, 18** | 6, 7, 11 |
 | 5 | 5.N i18n → **13, 14, 15, 19, 20** | 12, 6 |
 | 6 | 6.N i18n → **21, 23a, 23b, 23c, 23d** | 8, 9a, 17 |
+| 6b | **23e** | 3, 4b, 5, 12 |
 | 7 | **24, 24b** | wszystkie powyżej |
 | 8 | 25 → 26 → 27 | 24, 24b |
 
@@ -302,9 +309,75 @@ W każdej fali najwyżej 5 równoległych agentów frontend, każdy z własnym v
   - przełączenie Light ↔ Dark i PL ↔ EN;
   - offline (baner, zablokowane akcje), Dynamic Type 1.3×.
 
+## Audyt tokenów (krok 1, explorer Haiku, 2026-11-29)
+Wszystkie grupy z `alpine.css`, `tokens.json` i DESIGN.md §2–8 da się zbudować w kształcie Alpine.
+
+**Braki (tokenu nie ma w `tokens.json` albo nigdzie); propozycja: dodać do `tokens.ts`, `tokens.json` i DESIGN.md:**
+- `onError` (FFFFFF / 10231A; jest w `tokens.json`, brak wiersza w DESIGN §2.4) i `scrimInk` rgba(10,30,22,.88);
+- `numericDisplay`: Inter 700 32/38 tabular (2B „100”, 3A „5,400 PLN”), brak w obu plikach;
+- scrimy zdjęć `heroScrim` / `headerScrim` / `aiPhotoScrim` / `emptyPhotoScrim` (tylko DESIGN §2.7);
+- ruch: czasy 100/160/220/320/420, `aiPulse` 1400, krzywe, reduced ≤ 120, press (chip/FAB .97, AI .985, karty
+  .99), arkusz 220/180, kopiowanie 2200 (tylko DESIGN §7);
+- `focusRing` 2/2 w kolorze `info`, ikony 16/20/24/28 z obrysem 2, pasek postępu 8/12, przerywana linia transferu
+  (wzór kreski), rozmiary komponentów z prozy DESIGN §8 (FAB 56, chip 36/28, day pill 44, karta AI 4:3, nagłówek
+  16:7, arkusz 24, dialog 420/20/24, snackbar 12/3000, awatary 24/40), `interest.*.border` (jest w JSON).
+
+**Konflikty DESIGN.md kontra obecny kod.** Propozycja: wygrywa DESIGN.md. Wyjątek: tab bar zostaje pływającą
+pigułką 64 z README, bo tak już działa aplikacja. Lista konfliktów:
+- czasy animacji;
+- promień arkusza 28→24, scrim .48→.40/.56;
+- karta 20→16, pole 16→12, cel dotyku 44→48;
+- breakpoint 390→360, max szerokość 720→560, odstęp sekcji 32→24;
+- kolumna czasu 56→68;
+- obrys ikon 1.75→2;
+- elewacja Androida, dialog, snackbar, padding chipa;
+- focus pól (pierścień `info`);
+- miniatura szuflady 48→56;
+- skeleton: pulse 1200 → shimmer 1400.
+
+**Tokeny Sunline bez odpowiednika w Alpine:**
+- **mapowane wprost:**
+  - `brand.*` → `primary*`, `semantic.*` → semantic + `*Container`, `sync.*` → success/warning/error;
+  - `disabled.*` / `skeleton.*` → `surfaceSecondary` / `surfaceTertiary` / `textTertiary`;
+  - `hero.scrim` → `heroScrim`;
+  - style tekstu: headingXL→h1 … moneyXL→`numericDisplay`, moneyLG→`numericLarge`, displayXL/LG→`display`,
+    eyebrow→`label`, moneyMD/numeric→`numericLarge`, bodySM→`caption`.
+- **usuwane** (zero użyć albo konkurencyjna paleta, której DESIGN zabrania): `primitives`, `accent.*`,
+  `quickExpense`, `shareSummary`, martwe klucze `layout.*` i `motion.microinteraction.*`.
+- **zostają jako tokeny aplikacji** w `components` / `screenMetrics`: `partnerBrand` (oficjalne kolory Google i
+  Discord), `drawer`, `coverPicker`, `emptyState`, `offlineBanner`, `timeline` (pasy grupy), `progress`, `skeleton`
+  (geometria), `welcomeRevealed`, `planGenerated`, `splash`, `photoStripHeight`.
+- **do decyzji Kacpra:**
+  - `budget.{under,near,over}`;
+  - `expenseCategory.*` (5 kolorów);
+  - `avatarFallback`: paleta osób z plan-timeline, podczas gdy DESIGN §8.7 i makieta 1A mają neutralne awatary z
+    inicjałami.
+
+**Fonty:** Manrope 600/700/800 i Inter 400/500/600/700 nie są ani zainstalowane, ani ładowane. Dziś ładujemy DM Sans
+i Fraunces.
+
+## Zmiany po nowym `main` (gałąź z `bc5a55b`, explorer Haiku, 2026-11-29)
+Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, import biletów i ekran powitalny PRO.
+- **Krok 6:** `Avatar` i `AvatarGroup` już istnieją, więc to przeróbka, nie tworzenie.
+- **Kroki 7 i 17:** `PlanResult` jest już osią czasu z awatarami. `TimelineRow` tworzy krok 7, a wpina krok 17.
+  Część B4 jest częściowo zrobiona; zostają godziny, dojazdy, „Add to itinerary” i stan potwierdzony.
+- **Krok 12:** import biletu to prawdziwa funkcja: arkusz, skaner kart pokładowych, zgoda przez `Checkbox`.
+- **Krok 4b:** dochodzi nowy `Checkbox`.
+- **Kroki 3 i 5:** zachować API używane przez import biletu (`TextButton` z `icon`, `BottomSheet` z
+  `dismissible`/`onDismissed`, `OfflineBanner` z `text`).
+- **Nowy krok 23e:** `TicketImportSheet`, `BoardingPassScanner`, `ProWelcomeScreen` (bez makiety).
+- **Krok 8:** zachować wpis `pro-welcome` w `src/app/_layout.tsx`.
+- **Krok 17, pytanie na falę 4:** makieta 4A pokazuje chipy zainteresowań „Food · 2 of 2”, a `main` pokazuje awatary
+  osób. Rozstrzygniemy przy inwentaryzacji tego kroku.
+
 ## Dziennik postępu
 - 2026-11-29: szkic planu. Explorer (Haiku) zmapował ekrany na kod i wypisał braki danych (→ Część B). Task-planner
-  ułożył fale. Odpowiedzi Kacpra to D1–D11.
+  ułożył fale. Odpowiedzi Kacpra to D1–D11. Plan zaakceptowany.
+- Krok 0: commity `e015e37`, `bd66f29` · gałąź z `origin/main` `bc5a55b` · verifier FAIL (brak D1, D4, D7, D9,
+  D11, O1–O6 w notatkach, martwe §12.1) → poprawka → verifier PASS · skill: brak · niezacommitowane zmiany Kacpra
+  w regułach agentów przeniesione na gałąź bez commitu.
+- Krok 1: audyt tokenów i przegląd nowego `main` (sekcje wyżej) · stop na decyzję Kacpra · plan uzupełniony o 23e,
+  `Checkbox`, przeróbkę `Avatar`/`AvatarGroup`, oś czasu w `PlanResult` i import biletu.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
