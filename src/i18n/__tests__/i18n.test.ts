@@ -37,19 +37,19 @@ describe('i18n', () => {
   it('uses Polish on a Polish device', () => {
     const i18n = loadI18nFor('pl-PL', 'pl');
     expect(i18n.language).toBe('pl');
-    expect(i18n.t('trips.empty.heading')).toBe('Nie masz jeszcze żadnej podróży.');
+    expect(i18n.t('trips.empty.heading')).toBe('Czas zaplanować coś dobrego');
   });
 
   it('uses English on an English device', () => {
     const i18n = loadI18nFor('en-US', 'en');
     expect(i18n.language).toBe('en');
-    expect(i18n.t('trips.empty.heading')).toBe("You don't have any trips yet.");
+    expect(i18n.t('trips.empty.heading')).toBe('Time to plan something good');
   });
 
   it('falls back to English on an unsupported locale', () => {
     const i18n = loadI18nFor('de-DE', 'de');
     expect(i18n.language).toBe('en');
-    expect(i18n.t('trips.empty.heading')).toBe("You don't have any trips yet.");
+    expect(i18n.t('trips.empty.heading')).toBe('Time to plan something good');
   });
 
   it('has the same keys in Polish and English', () => {
@@ -154,5 +154,66 @@ describe('i18n alpine-redesign wave-3 copy (D27)', () => {
     const plT = loadI18nFor('pl-PL', 'pl').t;
     expect([1, 2, 5].map((count) => enT('drawer.people', { count }))).toEqual(['1 person', '2 people', '5 people']);
     expect([1, 2, 5].map((count) => plT('drawer.people', { count }))).toEqual(['1 osoba', '2 osoby', '5 osób']);
+  });
+});
+
+describe('i18n alpine-redesign wave-4 copy (D30)', () => {
+  const copy: [string, string, string][] = [
+    ['home.metrics.duration', 'Duration', 'Długość'],
+    ['home.metrics.travellers', 'Travellers', 'Podróżni'],
+    ['home.metrics.dailyBudget', 'Daily budget', 'Budżet dzienny'],
+    ['home.flightNonstop', 'nonstop', 'bez przesiadek'],
+    ['home.flightVia', 'via {{airport}}', 'przez {{airport}}'],
+    ['home.budgetTotal', 'Total trip budget', 'Budżet całej podróży'],
+    [
+      'home.budgetGroupDaily',
+      '{{amount}} a day for the group · unspent money rolls over',
+      '{{amount}} dziennie na grupę · niewydane pieniądze przechodzą dalej',
+    ],
+    ['home.travellersShared', '{{interest}} · {{count}} of {{total}} travellers', '{{interest}} · {{count}} z {{total}} podróżnych'],
+    ['trips.empty.heading', 'Time to plan something good', 'Czas zaplanować coś dobrego'],
+    ['trips.empty.description', 'Add your first trip and keep the plan in one place.', 'Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.'],
+    ['newTrip.flights.heading', 'Add your flights', 'Dodaj swoje loty'],
+    ['newTrip.flights.hint', 'They set your trip dates and the first day of the plan.', 'Ustalą daty podróży i pierwszy dzień planu.'],
+    ['newTrip.steps.flights', 'Flights', 'Loty'],
+    ['newTrip.steps.friends', 'Friends', 'Znajomi'],
+    ['newTrip.steps.budget', 'Budget', 'Budżet'],
+    ['newTrip.steps.summary', 'Summary', 'Podsumowanie'],
+    ['expenses.groupBudget', 'Group budget', 'Budżet grupy'],
+    ['expenses.progress', '{{spent}} of {{total}} spent · day {{day}} of {{days}}', 'Wydano {{spent}} z {{total}} · dzień {{day}} z {{days}}'],
+    ['expenses.nothingSpent', 'Nothing spent yet · {{amount}} a day for the group', 'Nic jeszcze nie wydano · {{amount}} dziennie na grupę'],
+    ['expenses.today', 'Today · {{date}}', 'Dziś · {{date}}'],
+    ['expenses.paidBy', 'Paid by {{name}}', 'Płatnik: {{name}}'],
+    ['plan.result.basis', "From the travellers' interests", 'Na podstawie zainteresowań podróżnych'],
+    ['plan.result.dayPill', 'Day {{n}} · {{date}}', 'Dzień {{n}} · {{date}}'],
+    ['discover.cardLabel', 'AI suggestion {{n}} of {{total}}: {{name}}', 'Propozycja AI {{n}} z {{total}}: {{name}}'],
+  ];
+
+  it.each(copy)('has %s in both locales', (key, enCopy, plCopy) => {
+    expect(loadI18nFor('en-US', 'en').t(key, { skipInterpolation: true })).toBe(enCopy);
+    expect(loadI18nFor('pl-PL', 'pl').t(key, { skipInterpolation: true })).toBe(plCopy);
+  });
+
+  const plurals: [string, string[], string[]][] = [
+    ['home.flightLegs', ['1 leg', '2 legs', '5 legs'], ['1 odcinek', '2 odcinki', '5 odcinków', '22 odcinki', '12 odcinków']],
+    ['home.flightStops', ['1 stop', '2 stops', '5 stops'], ['1 przesiadka', '2 przesiadki', '5 przesiadek', '22 przesiadki', '12 przesiadek']],
+    [
+      'plan.result.aiCount',
+      ['1 AI suggestion to review', '2 AI suggestions to review', '5 AI suggestions to review'],
+      [
+        '1 propozycja AI do przejrzenia',
+        '2 propozycje AI do przejrzenia',
+        '5 propozycji AI do przejrzenia',
+        '22 propozycje AI do przejrzenia',
+        '12 propozycji AI do przejrzenia',
+      ],
+    ],
+  ];
+
+  it.each(plurals)('pluralizes %s', (key, enCopy, plCopy) => {
+    const enT = loadI18nFor('en-US', 'en').t;
+    const plT = loadI18nFor('pl-PL', 'pl').t;
+    expect([1, 2, 5].map((count) => enT(key, { count }))).toEqual(enCopy);
+    expect([1, 2, 5, 22, 12].map((count) => plT(key, { count }))).toEqual(plCopy);
   });
 });

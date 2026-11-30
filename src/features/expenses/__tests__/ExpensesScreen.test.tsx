@@ -155,7 +155,7 @@ describe('ExpensesScreen (expenses step 7)', () => {
 
   it('no trip: the existing no-trip copy and the create button', async () => {
     await setup({ trip: { data: null } });
-    expect(screen.getByText('Nie masz jeszcze żadnej podróży.')).toBeOnTheScreen();
+    expect(screen.getByText('Czas zaplanować coś dobrego')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeOnTheScreen();
   });
 

@@ -110,6 +110,31 @@ Status: czeka na akceptację
 - **D28. Próg „blisko” na wykresie wydatków (2026-11-30):** od 80% przysługującej kwoty `warning`, powyżej 100%
   `error`, poniżej 80% `success` (uzupełnia D14).
 
+- **D29. Pasek wspólnych zainteresowań w 1A (2026-11-30):** liczy zainteresowania znajomych z podróży i
+  organizatora z jego profilu (`useMyProfile`); wiersz organizatora („Anna · Ty”) zostaje w Części B (B12).
+- **D30. Teksty fali 4** (PL / EN): `home.metrics.duration` „Długość” / „Duration”; `home.metrics.travellers`
+  „Podróżni” / „Travellers”; `home.metrics.dailyBudget` „Budżet dzienny” / „Daily budget”; `home.flightLegs`
+  (liczba mnoga) „1 odcinek / 2 odcinki / 5 odcinków” / „1 leg / 2 legs”; `home.flightStops` (liczba mnoga)
+  „1 przesiadka / 2 przesiadki / 5 przesiadek” / „1 stop / 2 stops”, `home.flightNonstop` „bez przesiadek” /
+  „nonstop” (razem „2 odcinki · 2 przesiadki”, suma przesiadek); `home.flightVia` „przez {{airport}}” / „via
+  {{airport}}”; `home.budgetTotal` „Budżet całej podróży” / „Total trip budget”; `home.budgetGroupDaily` „{{amount}}
+  dziennie na grupę · niewydane pieniądze przechodzą dalej” / „{{amount}} a day for the group · unspent money rolls
+  over”; `home.travellersShared` „{{interest}} · {{count}} z {{total}} podróżnych” / „{{interest}} · {{count}} of
+  {{total}} travellers”; `trips.empty.heading` „Czas zaplanować coś dobrego” / „Time to plan something good” i
+  `trips.empty.description` „Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.” / „Add your first trip and keep
+  the plan in one place.” (DESIGN §11.2); `newTrip.flights.heading` „Dodaj swoje loty” / „Add your flights”;
+  `newTrip.flights.hint` „Ustalą daty podróży i pierwszy dzień planu.” / „They set your trip dates and the first day
+  of the plan.”; `newTrip.steps.{flights,friends,budget,summary}` „Loty / Znajomi / Budżet / Podsumowanie” /
+  „Flights / Friends / Budget / Summary”; `expenses.groupBudget` „Budżet grupy” / „Group budget”; `expenses.progress`
+  „Wydano {{spent}} z {{total}} · dzień {{day}} z {{days}}” / „{{spent}} of {{total}} spent · day {{day}} of
+  {{days}}”; `expenses.nothingSpent` „Nic jeszcze nie wydano · {{amount}} dziennie na grupę” / „Nothing spent yet ·
+  {{amount}} a day for the group”; `expenses.today` „Dziś · {{date}}” / „Today · {{date}}”; `expenses.paidBy`
+  „Płatnik: {{name}}” / „Paid by {{name}}”; `plan.result.basis` „Na podstawie zainteresowań podróżnych” / „From the
+  travellers' interests”; `plan.result.dayPill` „Dzień {{n}} · {{date}}” / „Day {{n}} · {{date}}”;
+  `plan.result.aiCount` (liczba mnoga) „1 propozycja / 2 propozycje / 5 propozycji AI do przejrzenia” / „1 AI
+  suggestion / 2 AI suggestions to review”; `discover.cardLabel` „Propozycja AI {{n}} z {{total}}: {{name}}” / „AI
+  suggestion {{n}} of {{total}}: {{name}}”.
+
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
   ekran ustawia u siebie, więc krok 8 nie rusza 7 wywołań.
@@ -141,6 +166,27 @@ Status: czeka na akceptację
   między wierszami, bez kresek, wybrany = `primarySoft` z tym samym zaokrągleniem; podpisy wierszy = `caption` +
   `textSecondary`. Pierścień „next” = 3 dp `primarySoft` (też w Dark). Kolor „+N” nie ma źródła → `textSecondary`
   jak inicjały.
+
+- **O9. Zasady fali 4** (z D5 / D13 / D26 / R3, inwentaryzacja explorera 2026-11-30):
+  - 1A: hero wg Main.dc.html (390×268, tytuł i daty na zdjęciu w `neutral[0]` na `headerScrim`, arkusz treści
+    nachodzi na zdjęcie z promieniem 24), ikona menu = pozioma elipsa, jeden wiersz trasy na kierunek (odcinki
+    złączone, „przez DOH”, `LayoverLabel`), minuty z zerem („17h 00m”), karty metryk na `elevation.level0`; wykres
+    wydatków zostaje pod kartą budżetu (R3).
+  - 2A: przycisk X zamiast strzałki (LeaveGuard bez zmian), Wylot/Przylot w dwóch kolumnach, wiersz importu biletu
+    wg makiety (aktywny, D12), nazwy kroków pod paskiem (D30).
+  - 3A: pasek postępu = pozostała część w `pine` (makieta), kolor stanu (D14/D28) na kwocie; ikony kategorii
+    (transport = Car wg makiety), daty dni krótkie („pt., 16 lip”), FAB nad pigułką (`usePillClearance` + 16, jak
+    makieta 112 + 16).
+  - 4A: wszystkie pozycje planu to wariant `ai` (DESIGN §12: AI nigdy nie wygląda na potwierdzone); chipy
+    „Jedzenie · 2 z 2” pominięte (brak zainteresowań przy pozycji → Część B); `AvatarGroup` pod kartą zostaje (R3);
+    `PlanDayPicker` należy do kroku 17; po kroku 17 krok 17b [backend] usuwa martwe `src/lib/avatar-color.ts`.
+  - 4B: lista do 10 kart zostaje (R3, pager to B5); karta miejsca dostaje oznaczenie AI (§12: odznaka + ramka AI);
+    podpis zdjęcia zostaje z autorami Google (wymóg Google); `AuthFormScreen` (23a) bez zmian w tej fali.
+  - `aiCard.padding` 16 (token wygrywa z 14 w PlanAI.dc.html); czas „reduced” = `motion.duration.instant` 100
+    (DESIGN: ≤ 120); `src/__tests__/app/tabs.test.tsx` należy do kroku 17 (16 i 18 zgłaszają, nie edytują).
+  - Krok 4.T (tokeny): `iconography.size.xxs` 14 (ikony 14 px w Main / PlanAI / Discover.dc.html),
+    `screenMetrics.tripOverview.heroAspectRatio` 390∶268 (Main.dc.html:17) i `sheetOverlap` 24 (istniejący `components.tripHero` 16∶9 bez zmian), `components.expenseRow.minHeight` 64
+    (ExpensesList.dc.html:36), `components.photoCounter.height` 26 (Discover.dc.html).
 
 ## Podejście
 1. **Najpierw dokumenty, potem audyt tokenów bez kodu, stop.** Rule każe zaproponować brakujący token do `tokens.ts`
@@ -309,6 +355,8 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [x] 8. [frontend] Nawigacja: `PillNav` w wyglądzie `BottomTabPillBar` (64 wys., 16 odstępu, `surfaceElevated`,
   border 1, elevation 2), `features/nav/{usePillClearance,tabs}.ts` (O1), `(tabs)/_layout.tsx`, nagłówki Stack w
   `src/app/_layout.tsx` (O5).
+- [x] 4.N. [frontend] i18n fali 4: klucze D30 w `pl` i `en` + test obecności kluczy.
+- [x] 4.T. [frontend] Tokeny fali 4 (O9) w `src/theme/tokens.ts` + testy; orchestrator dopisuje Appendix A.
 - [ ] 9a. [frontend] 1A, powłoka:
   - `CurrentTrip` z kartami metryk, Lotami (numery, czasy), Podróżnymi (awatary, zainteresowania, pasek wspólnych)
     i Budżetem (dziennie, suma);
@@ -330,6 +378,7 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [ ] 17. [frontend] 4A Plan AI: `PlanScreen` (nagłówek „Plan”), `PlanResult` (istniejąca oś czasu z `main`
   przechodzi na `TimelineRow` z kroku 7; dni jako zakładki, wiersze AI jako propozycje AI), `TripPlanSide`,
   `EmptyScreen`.
+- [ ] 17b. [backend] Usunięcie martwego `src/lib/avatar-color.ts` (+ test) po kroku 17.
 - [ ] 18. [frontend] 4B Odkrywaj: `src/features/discover/**`, `src/app/discover.tsx`.
 - [ ] 19. [frontend] 5A Profil: `ProfileScreen` (sekcja zainteresowań), `TravelStatsCard`, `PastTrips` (daty, liczba
   dni), `ProBadge` w zieleni marki (D8).
@@ -366,7 +415,7 @@ Każdą falę z krokami frontend otwiera **N.0 i18n** (D9). Po każdej fali jest
 | 1 | 2.0 → 2 (sam w fali, ok. 150 plików importów) | 1 |
 | 2 | 2.N i18n → **3, 4a, 4b, 5, 8** → 2.T tokeny (D20) | 2 |
 | 3 | 3.N i18n + 3.T tokeny → **6, 7, 9b, 10, 11** | 3, 4a, 4b, 5 |
-| 4 | 4.N i18n → **9a, 12, 16, 17, 18** | 6, 7, 11 |
+| 4 | 4.N i18n + 4.T tokeny → **9a, 12, 16, 17, 18** → 17b | 6, 7, 11 |
 | 5 | 5.N i18n → **13, 14, 15, 19, 20** | 12, 6 |
 | 6 | 6.N i18n → **21, 23a, 23b, 23c, 23d** | 8, 9a, 17 |
 | 6b | **23e** | 3, 4b, 5, 12 |
@@ -523,6 +572,11 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   · Koniec fali 3: suite 257/5327 ✓, typecheck ✓, lint ✓ · cve-auditor CLEAN (tylko narzędzia Expo CLI) · tester
     (emulator, Kacper zalogował się sam): zrzuty Light/Dark bez błędów; braki w 1A (karty metryk, linie budżetu,
     zainteresowania) to krok 9a w fali 4 · stop na review Kacpra (D4).
+- Fala 3 zaakceptowana, start fali 4 („Ok, rusz falę 4”, 2026-11-30).
+- Fala 4 (2026-11-30): inwentaryzacja (explorer Haiku) → D29, D30, O9.
+  · Krok 4.T: tokeny O9, Appendix A.8 · red ✓ → green · verifier PASS · `0925cda`.
+  · Krok 4.N: klucze D30 + zmiana 3 tekstów (`trips.empty.*`, `newTrip.flights.heading`) z aktualizacją asercji w
+    7 testach ekranów (tylko teksty) · red ✓ (27) → green · suite 5355 ✓, typecheck ✓, lint ✓ · verifier PASS.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,

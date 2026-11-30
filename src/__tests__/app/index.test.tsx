@@ -54,8 +54,8 @@ describe('Trips screen — empty state', () => {
   it('shows the Polish title, empty-state copy and create button', async () => {
     await renderTrips();
     expect(screen.getByRole('header', { name: 'Twoje podróże' })).toBeTruthy();
-    expect(screen.getByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
-    expect(screen.getByText('Zaplanuj pierwszą i zaproś znajomych.')).toBeTruthy();
+    expect(screen.getByText('Czas zaplanować coś dobrego')).toBeTruthy();
+    expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeTruthy();
   });
 
@@ -63,8 +63,8 @@ describe('Trips screen — empty state', () => {
     await i18n.changeLanguage('en');
     await renderTrips();
     expect(screen.getByRole('header', { name: 'Your trips' })).toBeTruthy();
-    expect(screen.getByText("You don't have any trips yet.")).toBeTruthy();
-    expect(screen.getByText('Plan your first one and invite your friends.')).toBeTruthy();
+    expect(screen.getByText("Time to plan something good")).toBeTruthy();
+    expect(screen.getByText('Add your first trip and keep the plan in one place.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create trip' })).toBeTruthy();
   });
 

@@ -155,7 +155,7 @@ describe('Wizard header', () => {
 describe('Flights step look', () => {
   it('has a headingLG heading and headingSM direction title, and segment cards on the card spec', async () => {
     await open('flights');
-    expect(screen.getByRole('header', { name: 'Kiedy i dokąd lecisz?' })).toHaveStyle({ ...styles.headingLG, color: lightTheme.text.primary });
+    expect(screen.getByRole('header', { name: 'Dodaj swoje loty' })).toHaveStyle({ ...styles.headingLG, color: lightTheme.text.primary });
     expect(screen.getByRole('header', { name: 'Lot tam' })).toHaveStyle({ ...styles.headingSM, color: lightTheme.text.primary });
 
     const card = screen.getByTestId('Lot tam-Odcinek 1');
@@ -171,7 +171,7 @@ describe('Flights step look', () => {
   it('draws the heading and cards in the dark theme', async () => {
     mockScheme = 'dark';
     await open('flights');
-    expect(screen.getByRole('header', { name: 'Kiedy i dokąd lecisz?' })).toHaveStyle({ color: darkTheme.text.primary });
+    expect(screen.getByRole('header', { name: 'Dodaj swoje loty' })).toHaveStyle({ color: darkTheme.text.primary });
     expect(screen.getByTestId('Lot tam-Odcinek 1')).toHaveStyle({ backgroundColor: alpineDarkTheme.surface });
   });
 

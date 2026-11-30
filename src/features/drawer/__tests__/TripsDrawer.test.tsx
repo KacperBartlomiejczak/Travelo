@@ -410,19 +410,19 @@ describe("TripsDrawer — thumbnail on the open trip's row (trips-drawer D8)", (
 describe('TripsDrawer — no trips (trips-drawer D5)', () => {
   it('says there are no trips yet above "Nowa podróż", never an empty panel', async () => {
     await setup({ list: async () => [], currentId: null }).rendered;
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.queryByText('Nadchodzące')).toBeNull();
     expect(screen.queryByText('Minione')).toBeNull();
     expect(screen.getByRole('button', { name: 'Nowa podróż' })).toBeTruthy();
-    expect(textsInOrder()).toEqual(['Twoje podróże', 'Nie masz jeszcze żadnej podróży.', 'Zaplanuj pierwszą i zaproś znajomych.', 'Nowa podróż']);
-    expect(screen.getByText('Nie masz jeszcze żadnej podróży.')).toHaveStyle({ ...styles.bodyMedium, color: lightTheme.textPrimary });
-    expect(screen.getByText('Zaplanuj pierwszą i zaproś znajomych.')).toHaveStyle({ ...styles.body, color: lightTheme.textSecondary });
+    expect(textsInOrder()).toEqual(['Twoje podróże', 'Czas zaplanować coś dobrego', 'Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.', 'Nowa podróż']);
+    expect(screen.getByText('Czas zaplanować coś dobrego')).toHaveStyle({ ...styles.bodyMedium, color: lightTheme.textPrimary });
+    expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toHaveStyle({ ...styles.body, color: lightTheme.textSecondary });
   });
 
   it('says the same offline with an empty copy of the list, with the banner', async () => {
     setNetwork({ isConnected: false, isInternetReachable: false });
     await setup({ list: async () => [], currentId: null }).rendered;
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.getByText('Jesteś offline. Zmiany zapiszą się po połączeniu.')).toBeTruthy();
   });
 });

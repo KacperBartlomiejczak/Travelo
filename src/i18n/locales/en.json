@@ -5,8 +5,8 @@
   "trips": {
     "title": "Your trips",
     "empty": {
-      "heading": "You don't have any trips yet.",
-      "description": "Plan your first one and invite your friends.",
+      "heading": "Time to plan something good",
+      "description": "Add your first trip and keep the plan in one place.",
       "discover": "Discover places"
     },
     "create": "Create trip",
@@ -47,7 +47,7 @@
     },
     "flights": {
       "direction": "Flight direction",
-      "heading": "Where and when are you flying?",
+      "heading": "Add your flights",
       "ticket": "Import ticket",
       "outbound": "Outbound",
       "return": "Return",
@@ -99,7 +99,8 @@
         "add": "Add to flights",
         "scanAgain": "Scan again",
         "scanned": "We added the flight from the boarding pass. Fill in the times."
-      }
+      },
+      "hint": "They set your trip dates and the first day of the plan."
     },
     "fixErrors": "Fix the highlighted fields",
     "friends": {
@@ -160,6 +161,12 @@
       "name": "Trip name",
       "soloTotal": "{{total}} for the trip",
       "personDaily": "{{name}}: {{amount}} per day"
+    },
+    "steps": {
+      "flights": "Flights",
+      "friends": "Friends",
+      "budget": "Budget",
+      "summary": "Summary"
     }
   },
   "duration": {
@@ -227,7 +234,13 @@
         "morning": "Morning",
         "afternoon": "Afternoon",
         "evening": "Evening"
-      }
+      },
+      "basis": "From the travellers' interests",
+      "dayPill": "Day {{n}} · {{date}}",
+      "aiCount_one": "{{count}} AI suggestion to review",
+      "aiCount_few": "{{count}} AI suggestions to review",
+      "aiCount_many": "{{count}} AI suggestions to review",
+      "aiCount_other": "{{count}} AI suggestions to review"
     },
     "side": {
       "loading": "Loading the plan",
@@ -354,7 +367,25 @@
     "organizerUnknown": "Organizer",
     "changeBudget": "Change budget",
     "saveBudget": "Save",
-    "saveBudgetError": "Couldn't save this. Try again."
+    "saveBudgetError": "Couldn't save this. Try again.",
+    "metrics": {
+      "duration": "Duration",
+      "travellers": "Travellers",
+      "dailyBudget": "Daily budget"
+    },
+    "flightLegs_one": "{{count}} leg",
+    "flightLegs_few": "{{count}} legs",
+    "flightLegs_many": "{{count}} legs",
+    "flightLegs_other": "{{count}} legs",
+    "flightStops_one": "{{count}} stop",
+    "flightStops_few": "{{count}} stops",
+    "flightStops_many": "{{count}} stops",
+    "flightStops_other": "{{count}} stops",
+    "flightNonstop": "nonstop",
+    "flightVia": "via {{airport}}",
+    "budgetTotal": "Total trip budget",
+    "budgetGroupDaily": "{{amount}} a day for the group · unspent money rolls over",
+    "travellersShared": "{{interest}} · {{count}} of {{total}} travellers"
   },
   "tripMenu": {
     "open": "Trip options",
@@ -625,7 +656,12 @@
       "deleteBody": "It will disappear from the list and the budget.",
       "deleteConfirm": "Delete",
       "deleteCancel": "Cancel"
-    }
+    },
+    "groupBudget": "Group budget",
+    "progress": "{{spent}} of {{total}} spent · day {{day}} of {{days}}",
+    "nothingSpent": "Nothing spent yet · {{amount}} a day for the group",
+    "today": "Today · {{date}}",
+    "paidBy": "Paid by {{name}}"
   },
   "confirm": {
     "expenseSaved": "Expense saved",
@@ -655,7 +691,8 @@
     "ratingLabelCount_many": "Rated {{rating}} out of 5, {{n}} reviews",
     "ratingLabelCount_other": "Rated {{rating}} out of 5, {{n}} reviews",
     "photoCreditLabel": "Open photo author page, {{names}}",
-    "back": "Back"
+    "back": "Back",
+    "cardLabel": "AI suggestion {{n}} of {{total}}: {{name}}"
   },
   "a11y": {
     "addExpense": "Add expense",

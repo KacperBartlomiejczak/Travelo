@@ -105,7 +105,7 @@ afterEach(() => {
 describe('Flights step', () => {
   it('shows the heading, the enabled ticket button and the outbound first (D2, D24)', async () => {
     await openFlights();
-    expect(screen.getByRole('header', { name: 'Kiedy i dokąd lecisz?' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Dodaj swoje loty' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Wczytaj bilet' })).toBeEnabled();
     expect(screen.getByLabelText('Kierunek lotu').props.accessibilityRole).toBe('radiogroup');
     expect(screen.getByRole('radio', { name: 'Lot tam' })).toBeChecked();

@@ -186,7 +186,7 @@ describe('Home screen above the floating pill (pill-nav-and-dialog step 5)', () 
       if (state === 'error') await showError();
       else {
         await renderHome();
-        await screen.findByText('Nie masz jeszcze żadnej podróży.');
+        await screen.findByText('Czas zaplanować coś dobrego');
       }
     }
 

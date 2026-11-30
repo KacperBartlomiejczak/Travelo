@@ -5,8 +5,8 @@
   "trips": {
     "title": "Twoje podróże",
     "empty": {
-      "heading": "Nie masz jeszcze żadnej podróży.",
-      "description": "Zaplanuj pierwszą i zaproś znajomych.",
+      "heading": "Czas zaplanować coś dobrego",
+      "description": "Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.",
       "discover": "Odkryj miejsca"
     },
     "create": "Utwórz podróż",
@@ -47,7 +47,7 @@
     },
     "flights": {
       "direction": "Kierunek lotu",
-      "heading": "Kiedy i dokąd lecisz?",
+      "heading": "Dodaj swoje loty",
       "ticket": "Wczytaj bilet",
       "outbound": "Lot tam",
       "return": "Powrót",
@@ -99,7 +99,8 @@
         "add": "Dodaj do lotów",
         "scanAgain": "Skanuj ponownie",
         "scanned": "Dodaliśmy lot z karty pokładowej. Uzupełnij godziny."
-      }
+      },
+      "hint": "Ustalą daty podróży i pierwszy dzień planu."
     },
     "fixErrors": "Popraw zaznaczone pola",
     "friends": {
@@ -160,6 +161,12 @@
       "name": "Nazwa podróży",
       "soloTotal": "{{total}} na podróż",
       "personDaily": "{{name}}: {{amount}} dziennie"
+    },
+    "steps": {
+      "flights": "Loty",
+      "friends": "Znajomi",
+      "budget": "Budżet",
+      "summary": "Podsumowanie"
     }
   },
   "duration": {
@@ -227,7 +234,13 @@
         "morning": "Rano",
         "afternoon": "Popołudnie",
         "evening": "Wieczór"
-      }
+      },
+      "basis": "Na podstawie zainteresowań podróżnych",
+      "dayPill": "Dzień {{n}} · {{date}}",
+      "aiCount_one": "{{count}} propozycja AI do przejrzenia",
+      "aiCount_few": "{{count}} propozycje AI do przejrzenia",
+      "aiCount_many": "{{count}} propozycji AI do przejrzenia",
+      "aiCount_other": "{{count}} propozycji AI do przejrzenia"
     },
     "side": {
       "loading": "Wczytuję plan",
@@ -354,7 +367,25 @@
     "organizerUnknown": "Organizator",
     "changeBudget": "Zmień budżet",
     "saveBudget": "Zapisz",
-    "saveBudgetError": "Nie udało się zapisać. Spróbuj ponownie."
+    "saveBudgetError": "Nie udało się zapisać. Spróbuj ponownie.",
+    "metrics": {
+      "duration": "Długość",
+      "travellers": "Podróżni",
+      "dailyBudget": "Budżet dzienny"
+    },
+    "flightLegs_one": "{{count}} odcinek",
+    "flightLegs_few": "{{count}} odcinki",
+    "flightLegs_many": "{{count}} odcinków",
+    "flightLegs_other": "{{count}} odcinka",
+    "flightStops_one": "{{count}} przesiadka",
+    "flightStops_few": "{{count}} przesiadki",
+    "flightStops_many": "{{count}} przesiadek",
+    "flightStops_other": "{{count}} przesiadki",
+    "flightNonstop": "bez przesiadek",
+    "flightVia": "przez {{airport}}",
+    "budgetTotal": "Budżet całej podróży",
+    "budgetGroupDaily": "{{amount}} dziennie na grupę · niewydane pieniądze przechodzą dalej",
+    "travellersShared": "{{interest}} · {{count}} z {{total}} podróżnych"
   },
   "tripMenu": {
     "open": "Opcje podróży",
@@ -625,7 +656,12 @@
       "deleteBody": "Zniknie z listy i z budżetu.",
       "deleteConfirm": "Usuń",
       "deleteCancel": "Anuluj"
-    }
+    },
+    "groupBudget": "Budżet grupy",
+    "progress": "Wydano {{spent}} z {{total}} · dzień {{day}} z {{days}}",
+    "nothingSpent": "Nic jeszcze nie wydano · {{amount}} dziennie na grupę",
+    "today": "Dziś · {{date}}",
+    "paidBy": "Płatnik: {{name}}"
   },
   "confirm": {
     "expenseSaved": "Wydatek zapisany",
@@ -655,7 +691,8 @@
     "ratingLabelCount_many": "Ocena {{rating}} na 5, {{n}} opinii",
     "ratingLabelCount_other": "Ocena {{rating}} na 5, {{n}} opinii",
     "photoCreditLabel": "Otwórz stronę autora zdjęcia, {{names}}",
-    "back": "Wróć"
+    "back": "Wróć",
+    "cardLabel": "Propozycja AI {{n}} z {{total}}: {{name}}"
   },
   "a11y": {
     "addExpense": "Dodaj wydatek",

@@ -191,7 +191,7 @@ describe('Home screen — current trip (D4)', () => {
     await renderHome();
     expect(await screen.findByRole('header', { name: 'Warsaw → Bangkok' })).toBeTruthy();
     expect(within(screen.getByTestId('trip-hero')).getByText('3 lis – 15 lis 2026 · 13 dni')).toBeTruthy();
-    expect(screen.queryByText('Nie masz jeszcze żadnej podróży.')).toBeNull();
+    expect(screen.queryByText('Czas zaplanować coś dobrego')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Odkryj miejsca' })).toBeNull();
   });
 
@@ -788,7 +788,7 @@ describe('Home screen — offline (D6, D11)', () => {
   it('shows the banner on the empty screen too', async () => {
     setNetwork({ isConnected: false, isInternetReachable: false });
     await renderHome();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.getByText('Jesteś offline. Zmiany zapiszą się po połączeniu.')).toBeTruthy();
   });
 
@@ -829,7 +829,7 @@ describe('Home screen — menu button (trips-drawer P5)', () => {
     if (state === 'error') return failToLoad();
     mockCurrent = state === 'loading' ? () => new Promise(() => {}) : () => Promise.resolve(state === 'trip' ? overview() : null);
     const rendered = await renderHome();
-    if (state === 'empty') await screen.findByText('Nie masz jeszcze żadnej podróży.');
+    if (state === 'empty') await screen.findByText('Czas zaplanować coś dobrego');
     if (state === 'trip') await screen.findByTestId('home-screen');
     return { rendered };
   }
@@ -907,7 +907,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
     } else {
       mockCurrent = state === 'loading' ? () => new Promise(() => {}) : () => Promise.resolve(null);
       await renderHome();
-      if (state === 'empty') await screen.findByText('Nie masz jeszcze żadnej podróży.');
+      if (state === 'empty') await screen.findByText('Czas zaplanować coś dobrego');
     }
     expect(screen.queryByRole('button', { name: OPEN })).toBeNull();
   });
@@ -1076,7 +1076,7 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     await openConfirmation();
     deletingLeaves(null);
     await confirm();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.queryByTestId('home-screen')).toBeNull();
     expect(await screen.findByText(SNACKBAR)).toBeTruthy();
   });
@@ -1108,7 +1108,7 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     deletingLeaves(null);
     await confirm();
     expect(await screen.findByText(SNACKBAR)).toBeTruthy();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     await hideSnackbar();
   });
 
@@ -1145,7 +1145,7 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     await openConfirmation('Kraków → Rome');
     deletingLeaves(null);
     await confirm();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeTruthy();
     // Clear of the whole pinned block: the create and Discover buttons (both default height), each with a spacing[3] gap.
     const emptyBottom = StyleSheet.flatten(screen.getByTestId('snackbar-container').props.style).bottom;
@@ -1166,7 +1166,7 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     await openConfirmation('Kraków → Rome');
     deletingLeaves(null);
     await confirm();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(await screen.findByTestId('snackbar')).toHaveStyle({ backgroundColor: alpineLightTheme.snackbarBackground });
     expect(screen.getByText(SNACKBAR)).toHaveStyle({ color: alpineTokens.neutral[0] });
   });
@@ -1282,7 +1282,7 @@ describe('Home screen — photo strip (trip-photos P1, A3, D23)', () => {
 
   it('is not there on the empty state', async () => {
     await renderHome();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.queryByTestId('photo-strip')).toBeNull();
     expect(screen.queryByTestId('home-photos')).toBeNull();
   });
@@ -1572,8 +1572,8 @@ describe('Home screen — linked member, read-only (friend-invite A2, A3, D4, D1
 describe('Home screen — no trips (trips-drawer D5)', () => {
   it('shows the empty state with the menu and "Utwórz podróż", never a blank screen', async () => {
     await renderHome();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
-    expect(screen.getByText('Zaplanuj pierwszą i zaproś znajomych.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
+    expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeTruthy();
     expect(screen.getByRole('button', { name: MENU })).toBeTruthy();
   });
@@ -1593,7 +1593,7 @@ describe('Home screen — no trips (trips-drawer D5)', () => {
     mockCurrent = () => Promise.resolve(null);
     await act(async () => foreground('active'));
 
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.queryByTestId('home-screen')).toBeNull();
     expect(screen.getByRole('button', { name: MENU })).toBeTruthy();
   });
