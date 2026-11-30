@@ -126,3 +126,33 @@ describe('i18n alpine-redesign copy (D19)', () => {
     expect(pl.airportField.noResultsHint).toBe('Wpisz miasto albo kod, np. CGK.');
   });
 });
+
+describe('i18n alpine-redesign wave-3 copy (D27)', () => {
+  const copy: [string, string, string][] = [
+    ['profile.friendCodeReady', 'Ready · friends who enter it get read-only access.', 'Gotowy · znajomi, którzy go wpiszą, dostaną dostęp tylko do odczytu.'],
+    ['ai.suggestion', 'AI suggestion', 'Propozycja AI'],
+    ['timeline.next', 'Next', 'Następny'],
+    ['plan.match', '{{interest}} · {{count}} of {{total}}', '{{interest}} · {{count}} z {{total}}'],
+    ['tripPhotos.galleryHint', 'Choose from your gallery', 'Wybierz z galerii'],
+    ['tripMenu.editDetailsCaption', 'Rename the trip or pick a new cover', 'Zmień nazwę albo wybierz nową okładkę'],
+    ['tripMenu.budgetCaptionShared', 'Now {{amount}} per day per person', 'Teraz {{amount}} dziennie na osobę'],
+    ['tripMenu.budgetCaptionSeparate', 'A separate amount for each person', 'Osobna kwota dla każdego'],
+    [
+      'tripMenu.deleteCaption',
+      "Removes flights, people, budget, plan, expenses and photos. You'll confirm first.",
+      'Usuwa loty, osoby, budżet, plan, wydatki i zdjęcia. Najpierw potwierdzisz.',
+    ],
+  ];
+
+  it.each(copy)('has %s in both locales', (key, enCopy, plCopy) => {
+    expect(loadI18nFor('en-US', 'en').t(key, { skipInterpolation: true })).toBe(enCopy);
+    expect(loadI18nFor('pl-PL', 'pl').t(key, { skipInterpolation: true })).toBe(plCopy);
+  });
+
+  it('pluralizes drawer.people with the organizer included', () => {
+    const enT = loadI18nFor('en-US', 'en').t;
+    const plT = loadI18nFor('pl-PL', 'pl').t;
+    expect([1, 2, 5].map((count) => enT('drawer.people', { count }))).toEqual(['1 person', '2 people', '5 people']);
+    expect([1, 2, 5].map((count) => plT('drawer.people', { count }))).toEqual(['1 osoba', '2 osoby', '5 osób']);
+  });
+});

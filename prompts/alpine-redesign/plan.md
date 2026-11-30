@@ -88,6 +88,25 @@ Status: czeka na akceptację
   `usePressScale`, `TextButton`, `ButtonSpinner`, `SkeletonBlock`, `PrimaryButton` + `ConfirmDialog` na nowe tokeny;
   testy `WelcomeScreen` i `home-clearance` na wartości Alpine.
 
+- **D24. Rozmiary awatarów (2026-11-30):** `sm` 24 (stos), `md` 40 (domyślny), `lg` 64 (profil, ustawienia), `xl` 96
+  (edycja profilu); `xs` znika, `AvatarGroup` rysuje 24. `lg`/`xl` dochodzą w kroku 3.T. Inicjały `textSecondary` na
+  `surfaceTertiary` (alpine.css `.av`).
+- **D25. `FriendCodeBox` udostępnia jak dziś** (`Share.share`): wygląd z makiety, ikona udostępniania, bez
+  `expo-clipboard` i bez komunikatu „Kod skopiowany”.
+- **D26. Krok 7 tylko z obecnych danych:** `TimelineRow` w wariantach confirmed / next / ai z podpisem pory dnia;
+  `AISuggestionCard` = odznaka „Propozycja AI”, powód z AI, „Otwórz w Mapach Google”. Godziny, przejazdy (transit) i
+  przyciski Dodaj / Dostosuj / Odrzuć to Część B.
+- **D27. Teksty fali 3** (PL / EN): `profile.friendCodeReady` „Gotowy · znajomi, którzy go wpiszą, dostaną dostęp
+  tylko do odczytu.” / „Ready · friends who enter it get read-only access.”; `ai.suggestion` „Propozycja AI” / „AI
+  suggestion”; `timeline.next` „Następny” / „Next”; `plan.match` „{{interest}} · {{count}} z {{total}}” /
+  „{{interest}} · {{count}} of {{total}}”; `tripPhotos.galleryHint` „Wybierz z galerii” / „Choose from your gallery”
+  (bez aparatu); `drawer.people` (liczba z organizatorem, liczba mnoga) „1 osoba / 2 osoby / 5 osób” / „1 person /
+  2 people”; `tripMenu.editDetailsCaption` „Zmień nazwę albo wybierz nową okładkę” / „Rename the trip or pick a new
+  cover”; `tripMenu.budgetCaptionShared` „Teraz {{amount}} dziennie na osobę” / „Now {{amount}} per day per
+  person”; `tripMenu.budgetCaptionSeparate` „Osobna kwota dla każdego” / „A separate amount for each person”;
+  `tripMenu.deleteCaption` „Usuwa loty, osoby, budżet, plan, wydatki i zdjęcia. Najpierw potwierdzisz.” / „Removes
+  flights, people, budget, plan, expenses and photos. You'll confirm first.”.
+
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
   ekran ustawia u siebie, więc krok 8 nie rusza 7 wywołań.
@@ -109,6 +128,15 @@ Status: czeka na akceptację
   dostaje przycisk X (`common.close`) i cień wg makiety; snackbar 3000 ms; skeleton shimmer 1400; tab bar: etykiety
   zawsze widoczne, aktywna zakładka `primarySoft` + `primary`, ikony Luggage / Receipt / Route / CircleUserRound,
   odstęp 16; chip: kolor kategorii tylko gdy wybrany, filtr wybrany = `primarySoft` + 1 `pine`.
+
+- **O8. Tokeny fali 3 z plików makiety** (explorer, 2026-11-30), krok 3.T: `avatar.lg` 64 / `xl` 96 (D24);
+  `typography.component.aiBadgeLabel` Inter 600 12/16 (alpine.css `.ai-badge`); `timeline.aiNodeBorder` 2
+  (Components.dc.html:100, pierścień z gradientu, wypełnienie `surface`); `photoDropzone` {borderWidth 1.5, dashed,
+  kolor `iconMuted`, radius 16, minHeight 64, padding 12/14, gap 12} (Main.dc.html:47); `iconCircle` {size 40,
+  radius full, icon 20; tła `surfaceSecondary` / `errorContainer` / `primarySoft`} (alpine.css `.ico`). Wiersz listy
+  w szufladzie bez pionowego paddingu (alpine.css `.row`: min 56, padding 0 16), podpisy wierszy = `caption` +
+  `textSecondary`. Pierścień „next” = 3 dp `primarySoft` (też w Dark). Kolor „+N” nie ma źródła → `textSecondary`
+  jak inicjały.
 
 ## Podejście
 1. **Najpierw dokumenty, potem audyt tokenów bez kodu, stop.** Rule każe zaproponować brakujący token do `tokens.ts`
@@ -267,6 +295,8 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   `StepIndicator` (styl „trasy” z 2A), `Stepper`, `CoverPicker`, `CoverImage`, `Checkbox` (nowy w `main`).
 - [x] 5. [frontend] Powierzchnie: `Card` (outlined/grouped), `BottomSheet` (scrim, radius 24), `ConfirmDialog`,
   `Snackbar`, `OfflineBanner`, `SkeletonBlock`, `SyncIndicator`.
+- [x] 3.N. [frontend] i18n fali 3: klucze D27 w `pl` i `en` + test obecności kluczy.
+- [x] 3.T. [frontend] Tokeny fali 3 (O8) w `src/theme/tokens.ts` + testy; orchestrator dopisuje je do Appendix A.
 - [ ] 6. [frontend] Ludzie: przeróbka istniejących `Avatar` i `AvatarGroup` (= `AvatarStack` z handoffu, API bez
   zmian) oraz nowy `FriendCodeBox` (z `features/profile/FriendCode.tsx`, stary plik usunięty, jeden import w
   `ProfileScreen`).
@@ -331,7 +361,7 @@ Każdą falę z krokami frontend otwiera **N.0 i18n** (D9). Po każdej fali jest
 | 0 | 0 → 1 (stop: decyzja o tokenach) | — |
 | 1 | 2.0 → 2 (sam w fali, ok. 150 plików importów) | 1 |
 | 2 | 2.N i18n → **3, 4a, 4b, 5, 8** → 2.T tokeny (D20) | 2 |
-| 3 | 3.N i18n → **6, 7, 9b, 10, 11** | 3, 4a, 4b, 5 |
+| 3 | 3.N i18n + 3.T tokeny → **6, 7, 9b, 10, 11** | 3, 4a, 4b, 5 |
 | 4 | 4.N i18n → **9a, 12, 16, 17, 18** | 6, 7, 11 |
 | 5 | 5.N i18n → **13, 14, 15, 19, 20** | 12, 6 |
 | 6 | 6.N i18n → **21, 23a, 23b, 23c, 23d** | 8, 9a, 17 |
@@ -462,6 +492,15 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   typecheck ✓, lint ✓.
 - Audyt CVE (pełny, przed zrzutami): CLEAN dla aplikacji i Edge Functions; zgłoszenia tylko w narzędziach
   deweloperskich (`node-forge`, `minimatch`, `glob` przez Expo CLI / jest) — do podbicia razem z łatką Expo.
+- Zrzuty fali 2: tester nie odesłał raportu (zawieszony na procesie Metro w tle). 2026-11-30 Kacper w nowej sesji:
+  „kontynuować robienie motywu” → fala 3 rusza bez zrzutów fali 2. Od teraz `frontend` i `backend` działają na
+  Opus 5.5, effort low (definicje agentów + `docs/agents/subagents.md`), a cała praca zostaje w jednej sesji.
+
+- Fala 3 (2026-11-30): inwentaryzacja (explorer Haiku, dwa przebiegi) → D24–D27, O8.
+  · Krok 3.T: tokeny O8 + `avatar.lg`/`xl`, Appendix A.7 w DESIGN.md i design-context · red ✓ → green · verifier
+    PASS (wartości sprawdzone z alpine.css / *.dc.html) · `9af368f`.
+  · Krok 3.N: klucze D27 + liczba mnoga `drawer.people` (EN ma też `_few`/`_many` dla testu parytetu) · red ✓ (10
+    testów) → green · suite 5279 ✓, typecheck ✓, lint ✓ · verifier PASS.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,

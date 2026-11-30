@@ -28,7 +28,11 @@
     "upcoming": "Upcoming",
     "past": "Past",
     "newTrip": "New trip",
-    "trip": "{{name}}, {{dates}}"
+    "trip": "{{name}}, {{dates}}",
+    "people_one": "{{count}} person",
+    "people_few": "{{count}} people",
+    "people_many": "{{count}} people",
+    "people_other": "{{count}} people"
   },
   "newTrip": {
     "title": "New trip",
@@ -246,10 +250,12 @@
       "offline": "Generating a plan requires an internet connection.",
       "retry": "Try again",
       "cancel": "Cancel"
-    }
+    },
+    "match": "{{interest}} · {{count}} of {{total}}"
   },
   "ai": {
-    "thinking": "Thinking…"
+    "thinking": "Thinking…",
+    "suggestion": "AI suggestion"
   },
   "airportField": {
     "placeholder": "Airport or city",
@@ -356,7 +362,11 @@
     "editDetails": "Name and photo",
     "changeBudget": "Change budget",
     "delete": "Delete trip",
-    "offlineHint": "You need internet to rename or delete the trip."
+    "offlineHint": "You need internet to rename or delete the trip.",
+    "editDetailsCaption": "Rename the trip or pick a new cover",
+    "budgetCaptionShared": "Now {{amount}} per day per person",
+    "budgetCaptionSeparate": "A separate amount for each person",
+    "deleteCaption": "Removes flights, people, budget, plan, expenses and photos. You'll confirm first."
   },
   "tripDetails": {
     "title": "Name and photo",
@@ -387,7 +397,8 @@
     "retry": "Try again",
     "loadError": "Couldn't load the photos.",
     "offlineHint": "You need internet to add or delete photos.",
-    "pickError": "Couldn't open the gallery."
+    "pickError": "Couldn't open the gallery.",
+    "galleryHint": "Choose from your gallery"
   },
   "photoViewer": {
     "close": "Close",
@@ -491,7 +502,8 @@
     "shareCode": "Share friend code",
     "shareMessage": "Add me to your trip in Travelo. My friend code: {{code}}",
     "pro": "PRO",
-    "proLabel": "PRO account"
+    "proLabel": "PRO account",
+    "friendCodeReady": "Ready · friends who enter it get read-only access."
   },
   "avatar": {
     "add": "Add profile photo",
@@ -943,5 +955,8 @@
     "title": "Welcome to Travelo PRO",
     "body": "Thanks for supporting Travelo. Your subscription is now active.",
     "done": "Great!"
+  },
+  "timeline": {
+    "next": "Next"
   }
 }
