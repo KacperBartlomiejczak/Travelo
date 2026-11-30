@@ -8,8 +8,8 @@ import { usePhotoUploads, useTripPhotos, type PhotoUpload } from '@/hooks/useTri
 import { compareTakenAt } from '@/lib/trip-photos';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { ShownTripPhoto } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { pickTripPhotos } from './pick-trip-photos';
 import { AddPhotoTile, PhotoSkeleton, PhotoTile, type StripItem } from './PhotoTile';
@@ -85,7 +85,9 @@ export function PhotoStrip({ tripId, sidePadding, onOpenPhoto, readOnly = false 
     }
   }
 
-  const addTile = readOnly ? null : <AddPhotoTile onPress={() => void pick()} disabled={offline} />;
+  const empty = items.length === 0 && !loading && !loadFailed;
+  // With no photos yet the add tile is the wide dropzone with its own title and hint (Main.dc.html); otherwise an 80dp tile (R3).
+  const addTile = readOnly ? null : <AddPhotoTile onPress={() => void pick()} disabled={offline} wide={empty} />;
   const loadError = (
     <View style={{ flexShrink: 1, alignItems: 'flex-start', gap: spacing[1] }}>
       <StatusLine tone="error">{t('tripPhotos.loadError')}</StatusLine>
@@ -126,9 +128,9 @@ export function PhotoStrip({ tripId, sidePadding, onOpenPhoto, readOnly = false 
           <PhotoSkeleton label={title} />
         ) : loadFailed ? (
           loadError
-        ) : (
-          <Text style={[typography.styles.bodySM, { color: theme.text.secondary, flex: 1 }]}>{t('tripPhotos.emptyHint')}</Text>
-        )}
+        ) : readOnly ? (
+          <Text style={[typography.scale.body, { color: theme.textSecondary, flex: 1 }]}>{t('tripPhotos.emptyHint')}</Text>
+        ) : null}
       </View>
     );
 
@@ -178,12 +180,12 @@ function StatusLine({ tone = 'neutral', live = false, children }: StatusLineProp
           aria-hidden
           size={tokens.iconography.size.xs}
           strokeWidth={tokens.iconography.strokeWidth}
-          color={theme.semantic.error.foreground}
+          color={tokens.semantic.error[theme.mode]}
         />
       )}
       <Text
         accessibilityLiveRegion={live ? 'polite' : undefined}
-        style={[tokens.typography.styles.bodySM, { color: error ? theme.semantic.error.foreground : theme.text.secondary, flexShrink: 1 }]}
+        style={[tokens.typography.scale.body, { color: error ? tokens.semantic.error[theme.mode] : theme.textSecondary, flexShrink: 1 }]}
       >
         {children}
       </Text>

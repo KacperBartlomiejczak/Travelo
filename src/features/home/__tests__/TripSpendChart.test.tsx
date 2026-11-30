@@ -5,7 +5,9 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import type { DailySpend } from '@/schemas';
-import { colors, tokens } from '@/theme/sunline/tokens';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { semantic, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 import { TripSpendChart } from '../TripSpendChart';
 
@@ -79,7 +81,7 @@ describe('TripSpendChart', () => {
   it('over budget: says by how much, in the over colour, and the left bar is empty', async () => {
     await renderChart({ style: 'bar', spentMinor: 12000, leftMinor: -2000 });
     const text = screen.getByText(`Wydałem ${money(12000)} · ${i18n.t('budget.over', { amount: money(2000) })}`);
-    expect(text.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: colors.light.budget.over.foreground })]));
+    expect(text.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: semantic.error.light })]));
     expect(values('bar-chart')).toEqual([120, 0]);
   });
 
@@ -105,9 +107,9 @@ describe('TripSpendChart', () => {
     expect(card().outlineWidth).toBeUndefined();
     await fireEvent(screen.getByTestId('trip-spend-chart'), 'focus');
     expect(card()).toMatchObject({
-      outlineWidth: tokens.components.focusRing.width,
-      outlineOffset: tokens.components.focusRing.offset,
-      outlineColor: colors.light.border.focus,
+      outlineWidth: tokens.focusRing.width,
+      outlineOffset: tokens.focusRing.offset,
+      outlineColor: semantic.info.light,
     });
     await fireEvent(screen.getByTestId('trip-spend-chart'), 'blur');
     expect(card().outlineWidth).toBeUndefined();
@@ -154,7 +156,7 @@ describe('TripSpendChart', () => {
     const amount = drawing.getByText(money(2000), hidden);
     expect(amount.props.numberOfLines).toBe(1);
     expect(amount.props.adjustsFontSizeToFit).toBe(true);
-    expect(amount.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: colors.light.budget.over.foreground })]));
+    expect(amount.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ color: semantic.error.light })]));
     expect(drawing.getByText(i18n.t('home.chartOverCentre'), hidden)).toBeTruthy();
   });
 
@@ -177,12 +179,52 @@ describe('TripSpendChart', () => {
     const p = screen.getByTestId('bar-chart', hidden).props;
     expect(values('bar-chart')).toEqual([150000, 10350000]);
     expect(p.maxValue).toBe(10500000);
-    expect(p.data[1].frontColor).toBe(colors.light.border.default);
+    expect(p.data[1].frontColor).toBe(lightTheme.border);
   });
 
   it('bar over budget: the axis reaches the spent bar', async () => {
     await renderChart({ style: 'bar', spentMinor: 12000, leftMinor: -2000 });
     expect(screen.getByTestId('bar-chart', hidden).props.maxValue).toBe(120);
+  });
+
+  it('Alpine colours: line in primary, summary in Alpine body', async () => {
+    await renderChart();
+    expect(screen.getByTestId('line-chart', hidden).props).toMatchObject({ color: lightTheme.primary, dataPointsColor: lightTheme.primary });
+    expect(screen.getByText(`Wydałem ${money(4000)} · Zostało ${money(6000)} z ${money(10000)}`)).toHaveStyle({
+      ...tokens.typography.scale.body,
+      color: lightTheme.textPrimary,
+    });
+  });
+
+  it('bar under budget: the spent bar in success (D14)', async () => {
+    await renderChart({ style: 'bar' });
+    expect(screen.getByTestId('bar-chart', hidden).props.data[0].frontColor).toBe(semantic.success.light);
+  });
+
+  it.each([
+    ['nothing spent with a zero allowance', 0, 0, semantic.success.light],
+    ['79% of the allowance', 7900, 2100, semantic.success.light],
+    ['80% of the allowance', 8000, 2000, semantic.warning.light],
+    ['100% of the allowance', 10000, 0, semantic.warning.light],
+    ['over the allowance', 10100, -100, semantic.error.light],
+  ] as const)('D28 budget state: %s colours the spent bar', async (_, spentMinor, leftMinor, colour) => {
+    await renderChart({ style: 'bar', spentMinor, leftMinor });
+    expect(screen.getByTestId('bar-chart', hidden).props.data[0].frontColor).toBe(colour);
+  });
+
+  it('donut over budget: the spent segment in error on the surface (D14)', async () => {
+    await renderChart({ style: 'donut', spentMinor: 12000, leftMinor: -2000 });
+    expect(screen.getByTestId('pie-chart', hidden).props.data[0].color).toBe(semantic.error.light);
+    expect(screen.getByTestId('pie-chart', hidden).props.innerCircleColor).toBe(lightTheme.surface);
+  });
+
+  it('dark theme: the same roles from the dark palette', async () => {
+    await render(<TripSpendChart style="bar" days={days} spentMinor={4000} leftMinor={6000} currency="PLN" onPress={jest.fn()} />, { wrapper: DarkThemeScope });
+    await fireEvent(screen.getByTestId('trip-spend-chart-frame'), 'layout', { nativeEvent: { layout: { width: 300, height: 0 } } });
+    const p = screen.getByTestId('bar-chart', hidden).props;
+    expect(p.data[0].frontColor).toBe(semantic.success.dark);
+    expect(p.data[1].frontColor).toBe(darkTheme.border);
+    expect(p.xAxisLabelTextStyle).toMatchObject({ ...tokens.typography.scale.caption, color: darkTheme.textSecondary });
   });
 
   it('line before the trip starts: no chart, a hint and the summary', async () => {
