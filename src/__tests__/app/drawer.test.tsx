@@ -9,8 +9,8 @@ import RootLayout from '@/app/_layout';
 import i18n from '@/i18n';
 import type { CurrentTrip, TripListItem } from '@/schemas';
 import { drawerStatus } from '@/test/drawer-status';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { tokens } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -132,15 +132,20 @@ describe('Side panel on the home screen (trips-drawer D2, D4)', () => {
     await waitFor(() => expect(drawerStatus(rendered)).toBe('closed'));
   });
 
-  it('closes from the scrim, labelled "Zamknij", black at 48 % like behind a bottom sheet (A6)', async () => {
+  it('closes from the scrim, labelled "Zamknij", in the Alpine sheet scrim colour', async () => {
     const { rendered } = await openPanel();
-    const scrim = screen.getByRole('button', { name: 'Zamknij' });
-    // The drawer library animates the overlay's opacity itself, so the 0.48 sits in the colour's alpha channel (#RRGGBBAA).
-    const scrimColor = StyleSheet.flatten(coloured(scrim)?.props.style).backgroundColor as string;
-    expect(scrimColor.slice(0, 7)).toBe(tokens.primitives.pure.black);
-    expect(parseInt(scrimColor.slice(7), 16) / 255).toBeCloseTo(tokens.components.bottomSheet.backdropOpacity, 2);
-    await fireEvent.press(scrim);
+    const drawer = screen.getByTestId('trips-drawer');
+    // The panel's own close button has the same label; the scrim is the one outside the panel.
+    const scrim = screen.getAllByRole('button', { name: 'Zamknij' }).find((node) => within(drawer).queryAllByRole('button').indexOf(node) === -1) ?? null;
+    expect(StyleSheet.flatten(coloured(scrim)?.props.style).backgroundColor).toBe(tokens.colors.light.sheetScrim);
+    await fireEvent.press(scrim!);
     expect(drawerStatus(rendered)).toBe('closed');
+  });
+
+  it('closes from the close button in the panel header', async () => {
+    const { rendered } = await openPanel();
+    await fireEvent.press(within(screen.getByTestId('trips-drawer')).getByRole('button', { name: 'Zamknij' }));
+    await waitFor(() => expect(drawerStatus(rendered)).toBe('closed'));
   });
 
   it('is hidden from screen readers while closed, and reachable once open', async () => {
@@ -163,7 +168,7 @@ describe('Side panel look (trips-drawer P1, A7)', () => {
     await openPanel();
     expect(panel()).toHaveStyle({
       width: 272,
-      backgroundColor: lightTheme.surface.elevated,
+      backgroundColor: lightTheme.surfaceElevated,
       borderTopRightRadius: tokens.radii.xl,
       borderBottomRightRadius: tokens.radii.xl,
     });
@@ -178,8 +183,8 @@ describe('Side panel look (trips-drawer P1, A7)', () => {
   it('follows the system theme, while the trip view behind it stays dark', async () => {
     mockScheme = 'dark';
     await openPanel();
-    expect(panel()).toHaveStyle({ backgroundColor: darkTheme.surface.elevated });
-    expect(within(screen.getByTestId('trips-drawer')).getByRole('header', { name: 'Twoje podróże' })).toHaveStyle({ color: darkTheme.text.primary });
+    expect(panel()).toHaveStyle({ backgroundColor: darkTheme.surfaceElevated });
+    expect(within(screen.getByTestId('trips-drawer')).getByRole('header', { name: 'Twoje podróże' })).toHaveStyle({ color: darkTheme.textPrimary });
   });
 
   it('hands the status bar back to the system theme while the panel is open over the photo', async () => {

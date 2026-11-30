@@ -503,7 +503,7 @@ export const components = {
     splitHeaderHeight: 44,
     laneMarkerHeight: 3,
   },
-  drawer: { maxWidth: 360, thumbnailSize: 56 }, // trips-drawer P1; thumbnail 48→56 by D13 (DESIGN §6.2)
+  drawer: { maxWidth: 360, thumbnailSize: 56, textGap: 2, checkInset: 6 }, // trips-drawer P1; thumbnail 48→56 by D13 (DESIGN §6.2); textGap, checkInset from Drawer.dc.html
   coverPicker: { tileWidth: 112 }, // trip-covers P1
   emptyState: { illustrationSize: 96 }, // sunline-redesign D22: empty-state illustration
   offlineBanner: { minHeight: 44, horizontalPadding: 16, verticalPadding: 10 }, // offline-banner, kept from Sunline

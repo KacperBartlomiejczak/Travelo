@@ -4,15 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { Platform, useWindowDimensions, View } from 'react-native';
 
 import { TripsDrawer } from '@/features/drawer/TripsDrawer';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 // trips-drawer P1: the panel takes 85 % of the screen, up to `components.drawer.maxWidth`.
 const PANEL_SHARE = 0.85;
-
-// The scrim behind the panel is the bottom sheet's: black at `backdropOpacity` (A6). The drawer library animates the overlay's own
-// opacity, so the 0.48 goes into the colour's alpha channel (#RRGGBBAA).
-const SCRIM = tokens.primitives.pure.black + Math.round(tokens.components.bottomSheet.backdropOpacity * 255).toString(16).padStart(2, '0');
 
 // The home screen sits in a drawer: a side panel slides in from the left with all trips (trips-drawer).
 // The wizard stays in the root stack above the drawer and shows no panel. The four other pill screens sit in the drawer
@@ -34,12 +30,13 @@ export default function DrawerLayout() {
         swipeEnabled: Platform.OS !== 'web' && onHome,
         drawerStyle: {
           width: Math.min(width * PANEL_SHARE, tokens.components.drawer.maxWidth),
-          backgroundColor: theme.surface.elevated,
+          backgroundColor: theme.surfaceElevated,
           borderTopRightRadius: tokens.radii.xl,
           borderBottomRightRadius: tokens.radii.xl,
           overflow: 'hidden',
         },
-        overlayColor: SCRIM,
+        // Alpine sheet scrim; the library animates the overlay's opacity on top of the colour's own alpha.
+        overlayColor: theme.sheetScrim,
         overlayAccessibilityLabel: t('common.close'),
       }}
     >

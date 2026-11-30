@@ -191,6 +191,7 @@ describe('app mapping tokens and exclusions', () => {
   it('keeps the app-specific tokens', () => {
     expect(tokens.partnerBrand.google.background).toBeDefined();
     expect(tokens.components.drawer.thumbnailSize).toBe(56);
+    expect([tokens.components.drawer.textGap, tokens.components.drawer.checkInset]).toEqual([2, 6]);
     expect(tokens.components.tabBar.pillHeight).toBe(64);
     expect(tokens.components.tabBar.inset).toBe(16);
     expect(tokens.screenMetrics.splash.animationWidth).toBeDefined();
