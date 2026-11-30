@@ -269,6 +269,7 @@ export const typography = {
     friendCode: {
       fontFamily: family.inter700,
       fontSize: 20,
+      lineHeight: 26,
       fontWeight: '700',
       letterSpacing: 2,
       fontVariant: tabularNums,

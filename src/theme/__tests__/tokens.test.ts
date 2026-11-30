@@ -206,6 +206,7 @@ describe('app mapping tokens and exclusions', () => {
   });
 
   it('has the step 2.T tokens (D20-D22)', () => {
+    expect(tokens.typography.component.friendCode).toMatchObject({ fontSize: 20, lineHeight: 26, fontWeight: '700' });
     expect(tokens.typography.component.tabLabel).toMatchObject({ fontSize: 11, lineHeight: 15, fontWeight: '600' });
     expect(tokens.typography.scale.buttonSmall).toMatchObject({ fontSize: 14, lineHeight: 20, fontWeight: '700' });
     expect(tokens.components.tabBar).toMatchObject({ iconAreaWidth: 56, iconAreaHeight: 30, labelGap: 2 });

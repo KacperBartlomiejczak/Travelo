@@ -23,7 +23,7 @@ import { useTheme } from '@/theme/legacy/useTheme';
 import { tokens } from '@/theme/sunline/tokens';
 import { useTheme as useSunlineTheme } from '@/theme/sunline/useTheme';
 
-import { FriendCode } from './FriendCode';
+import { FriendCodeBox } from '@/components/FriendCodeBox';
 import { PastTrips } from './PastTrips';
 import { ProBadge } from './ProBadge';
 import { TravelStatsCard } from './TravelStatsCard';
@@ -124,7 +124,7 @@ export function ProfileScreen() {
               </View>
             </View>
           )}
-          {profile && <FriendCode code={profile.friendCode} />}
+          {profile && <FriendCodeBox code={profile.friendCode} />}
           {addError && (
             <Text accessibilityRole="alert" style={[typography.bodyS, { color: colors.status.error }]}>
               {t(`avatar.${addError}`)}
