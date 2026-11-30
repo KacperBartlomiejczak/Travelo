@@ -1484,3 +1484,12 @@ in addition to it. Each one takes its value from the prose of this file or from 
 | `typography.component.friendCode.lineHeight` | 26 (Inter 700 20/26) | `Profile.dc.html` (step 6) |
 | `components.drawer.textGap` / `checkInset` | 2 (name / meta gap) / 6 (right margin of the selected check) | `Drawer.dc.html` (step 10) |
 | `components.tripMenu` | rows min height 64, gap 14; header cover 48 | `TripMenu.dc.html` (step 11) |
+
+## A.8 Tokens added for wave 4 (O9)
+
+| Token | Value | Source |
+|---|---|---|
+| `iconography.size.xxs` | 14 (meta and chip icons) | `Main.dc.html` |
+| `screenMetrics.tripOverview.heroAspectRatio` / `sheetOverlap` | 390∶268 / 24 (content sheet overlaps the hero) | `Main.dc.html` |
+| `components.expenseRow.minHeight` | 64 | `ExpensesList.dc.html` |
+| `components.photoCounter.height` | 26 (photo counter pill) | `Discover.dc.html` |

@@ -235,9 +235,17 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.components.tripMenu).toEqual({ rowMinHeight: 64, rowGap: 14, coverSize: 48 }); // TripMenu.dc.html
   });
 
-  it('iconography uses a 2 stroke and 16/20/24/28 sizes', () => {
+  it('has the step 4.T tokens (Main/ExpensesList/Discover.dc.html)', () => {
+    expect(tokens.iconography.size.xxs).toBe(14);
+    expect(tokens.screenMetrics.tripOverview).toEqual({ photoStripHeight: 80, heroAspectRatio: 390 / 268, sheetOverlap: 24 });
+    expect(tokens.components.tripHero).toEqual({ aspectRatio: 16 / 9, minHeight: 176, radius: tokens.radii.lg, contentInset: 16, statusPillHeight: 28 });
+    expect(tokens.components.expenseRow).toEqual({ minHeight: 64 });
+    expect(tokens.components.photoCounter).toEqual({ height: 26 });
+  });
+
+  it('iconography uses a 2 stroke and 14/16/20/24/28 sizes', () => {
     expect(tokens.iconography.strokeWidth).toBe(2);
-    expect(tokens.iconography.size).toEqual({ xs: 16, sm: 20, md: 24, lg: 28 });
+    expect(tokens.iconography.size).toEqual({ xxs: 14, xs: 16, sm: 20, md: 24, lg: 28 });
     expect(tokens.focusRing).toEqual({ width: 2, offset: 2, color: 'info' });
   });
 });

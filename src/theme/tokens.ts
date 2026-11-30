@@ -363,7 +363,7 @@ export const elevation = {
 export const iconography = {
   library: 'lucide-react-native',
   strokeWidth: 2,
-  size: { xs: 16, sm: 20, md: 24, lg: 28 },
+  size: { xxs: 14, xs: 16, sm: 20, md: 24, lg: 28 }, // xxs: Main.dc.html:34 meta icons (svg width="14")
   touchTarget: 48,
 } as const;
 
@@ -508,10 +508,13 @@ export const components = {
   coverPicker: { tileWidth: 112 }, // trip-covers P1
   emptyState: { illustrationSize: 96 }, // sunline-redesign D22: empty-state illustration
   offlineBanner: { minHeight: 44, horizontalPadding: 16, verticalPadding: 10 }, // offline-banner, kept from Sunline
+  expenseRow: { minHeight: 64 }, // ExpensesList.dc.html:36
+  photoCounter: { height: 26 }, // Discover.dc.html:43 "1/3" counter pill
 } as const;
 
 export const screenMetrics = {
-  tripOverview: { photoStripHeight: 80 }, // trip-photos photo strip
+  // photoStripHeight: trip-photos photo strip; hero 390x268 (Main.dc.html:17), content sheet top 244 = 24 overlap (Main.dc.html:30)
+  tripOverview: { photoStripHeight: 80, heroAspectRatio: 390 / 268, sheetOverlap: 24 },
   splash: { animationWidth: 280 }, // splash-animation A8: Lottie render width in dp; native splash imageWidth derives from it
 } as const;
 
