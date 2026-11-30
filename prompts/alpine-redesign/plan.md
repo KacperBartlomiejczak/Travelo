@@ -304,7 +304,7 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [x] 6. [frontend] Ludzie: przeróbka istniejących `Avatar` i `AvatarGroup` (= `AvatarStack` z handoffu, API bez
   zmian) oraz nowy `FriendCodeBox` (z `features/profile/FriendCode.tsx`, stary plik usunięty, jeden import w
   `ProfileScreen`).
-- [ ] 7. [frontend] AI i oś czasu: nowe `AIBadge`, `AISuggestionCard`, `TimelineRow` (confirmed / next / ai / transit),
+- [x] 7. [frontend] AI i oś czasu: nowe `AIBadge`, `AISuggestionCard`, `TimelineRow` (confirmed / next / ai / transit),
   przerobiony `LayoverLabel`, test kontraktu AI. `PlanResult` nie jest ruszany, `TimelineRow` wpina krok 17.
 - [x] 8. [frontend] Nawigacja: `PillNav` w wyglądzie `BottomTabPillBar` (64 wys., 16 odstępu, `surfaceElevated`,
   border 1, elevation 2), `features/nav/{usePillClearance,tabs}.ts` (O1), `(tabs)/_layout.tsx`, nagłówki Stack w
@@ -517,6 +517,9 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     → verifier FAIL (brak kreski pod nagłówkiem, wiersze 56/12 zamiast 64/14, okładka 56 zamiast 48 — błąd w moim
     briefie) → token `components.tripMenu` → FAIL (kreska 32 pod nagłówkiem przez `gap` arkusza) → PASS.
     `home.test`: asercje arkusza budżetu na Alpine, nagłówek menu = nazwa podróży.
+  · Krok 7: zawieszony przebieg Jest (przyczyna: `home.test` zostawia otwarty uchwyt, R8, nie nowe komponenty) →
+    poprawki: pierścień „next” na zewnątrz kropki 12 (18 razem), iskierka z gradientem jak w Components.dc.html →
+    verifier PASS (każdy plik osobno). Uwaga na później: strona „ludzka” testu `ai-contract` sprawdza tylko testID.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
