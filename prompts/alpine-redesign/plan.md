@@ -520,6 +520,9 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   · Krok 7: zawieszony przebieg Jest (przyczyna: `home.test` zostawia otwarty uchwyt, R8, nie nowe komponenty) →
     poprawki: pierścień „next” na zewnątrz kropki 12 (18 razem), iskierka z gradientem jak w Components.dc.html →
     verifier PASS (każdy plik osobno). Uwaga na później: strona „ludzka” testu `ai-contract` sprawdza tylko testID.
+  · Koniec fali 3: suite 257/5327 ✓, typecheck ✓, lint ✓ · cve-auditor CLEAN (tylko narzędzia Expo CLI) · tester
+    (emulator, Kacper zalogował się sam): zrzuty Light/Dark bez błędów; braki w 1A (karty metryk, linie budżetu,
+    zainteresowania) to krok 9a w fali 4 · stop na review Kacpra (D4).
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
