@@ -460,6 +460,7 @@ export const components = {
     gap: 12,
   },
   iconCircle: { size: 40, iconSize: 20, radius: radii.pill }, // O8 alpine.css .ico; background role chosen by the component
+  tripMenu: { rowMinHeight: 64, rowGap: 14, coverSize: 48 }, // TripMenu.dc.html: header cover, list rows
   rosterCard: { minHeight: 72, padding: 12, radius: radii.md },
   friendCodeBox: { padding: 16, radius: radii.md },
   listRow: { minHeight: 56, horizontalPadding: 16, gap: 12 },

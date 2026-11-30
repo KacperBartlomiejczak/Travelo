@@ -10,8 +10,8 @@ import { TextField } from '@/components/TextField';
 import { useUpdateTripDetails } from '@/hooks/useTrips';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { TRIP_NAME_MAX_LENGTH, TripDetailsInputSchema, type CoverChoice, type TripSummary } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 type Props = { trip: TripSummary; onClose: () => void };
 
@@ -62,15 +62,15 @@ export function TripDetailsSheet({ trip, onClose }: Props) {
             testID="trip-details-error-icon"
             size={tokens.iconography.size.xs}
             strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.semantic.error.foreground}
+            color={semantic.error[theme.mode]}
             aria-hidden
           />
-          <Text accessibilityLiveRegion="polite" style={[tokens.typography.styles.bodySM, { color: theme.semantic.error.foreground, flexShrink: 1 }]}>
+          <Text accessibilityLiveRegion="polite" style={[tokens.typography.scale.caption, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
             {t('tripDetails.saveError')}
           </Text>
         </View>
       )}
-      {offline && <Text style={[tokens.typography.styles.bodySM, { color: theme.text.secondary }]}>{t('tripMenu.offlineHint')}</Text>}
+      {offline && <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('tripMenu.offlineHint')}</Text>}
       <PrimaryButton label={t('tripDetails.save')} onPress={save} loading={update.isPending} disabled={offline} />
     </BottomSheet>
   );

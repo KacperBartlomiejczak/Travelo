@@ -1538,3 +1538,4 @@ in addition to it. Each one takes its value from the prose of this file or from 
 | `components.iconCircle` | 40 circle, 20 icon; background `surfaceSecondary`, `errorContainer` (delete) or `primarySoft` | `alpine.css` `.ico` (O8) |
 | `typography.component.friendCode.lineHeight` | 26 (Inter 700 20/26) | `Profile.dc.html` (step 6) |
 | `components.drawer.textGap` / `checkInset` | 2 (name / meta gap) / 6 (right margin of the selected check) | `Drawer.dc.html` (step 10) |
+| `components.tripMenu` | rows min height 64, gap 14; header cover 48 | `TripMenu.dc.html` (step 11) |

@@ -17,8 +17,7 @@ import { formatMoney } from '@/lib/money';
 import { AppProviders } from '@/providers/AppProviders';
 import type { TripMember, TripSummary } from '@/schemas';
 import { drawsCircleAlert } from '@/test/alert-icon';
-import { lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 
 import { BudgetSheet } from '../BudgetSheet';
 
@@ -98,10 +97,10 @@ describe('BudgetSheet (trips-supabase D5, sunline-redesign D28)', () => {
     await fireEvent.press(save());
 
     const message = await screen.findByText(ERROR);
-    expect(message).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+    expect(message).toHaveStyle({ ...tokens.typography.scale.caption, color: semantic.error.light });
     expect(message.props.accessibilityLiveRegion).toBe('polite');
     const icon = screen.getByTestId('budget-error-icon', { includeHiddenElements: true });
-    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: semantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
     expect(drawsCircleAlert(icon)).toBe(true);
     expect(screen.queryByTestId('budget-error-icon')).toBeNull(); // hidden from the accessibility tree
     expect(announce).toHaveBeenCalledWith(ERROR);

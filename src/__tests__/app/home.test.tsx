@@ -615,8 +615,8 @@ describe('Home screen — changing the budget (trips-supabase D5, D10–D13)', (
     await openSheet();
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();
     expect(screen.getByText('Bez lotów: noclegi, jedzenie, atrakcje, transport na miejscu. Czego nie wydasz danego dnia, przechodzi na następny.')).toHaveStyle({
-      ...tokens.typography.styles.bodyMD,
-      color: sunlineLightTheme.text.secondary,
+      ...alpineTokens.typography.scale.body,
+      color: alpineLightTheme.textSecondary,
     });
     expect(screen.getByLabelText('Kwota dziennie na osobę').props.value).toBe('3000');
     expect(within(screen.getByTestId('amount-field-box')).getByText('THB')).toBeTruthy();
@@ -688,8 +688,8 @@ describe('Home screen — changing the budget (trips-supabase D5, D10–D13)', (
     await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '2500');
     await fireEvent.press(screen.getByRole('button', { name: 'Zapisz' }));
     expect(await screen.findByText('Nie udało się zapisać. Spróbuj ponownie.')).toHaveStyle({
-      ...tokens.typography.styles.bodySM,
-      color: sunlineLightTheme.semantic.error.foreground,
+      ...alpineTokens.typography.scale.caption,
+      color: alpineTokens.semantic.error.light,
     });
     expect(announce).toHaveBeenCalledWith('Nie udało się zapisać. Spróbuj ponownie.');
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();
@@ -914,7 +914,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
 
   it('opens a sheet with name and photo, budget and delete, and nothing about trip photos (D6)', async () => {
     await openMenu();
-    expect(screen.getByRole('header', { name: 'Podróż' })).toBeTruthy();
+    expect(sheet().getByRole('header', { name: 'Warsaw → Bangkok' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Nazwa i zdjęcie' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Zmień budżet' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Usuń podróż' })).toBeTruthy();
@@ -924,13 +924,13 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
   it('closes from the backdrop', async () => {
     await openMenu();
     await fireEvent.press(within(screen.getByTestId('bottom-sheet-modal')).getByRole('button', { name: 'Zamknij' }));
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
   });
 
   it('"Zmień budżet" closes the menu and opens the budget sheet (A6)', async () => {
     await openMenu();
     await fireEvent.press(sheet().getByRole('button', { name: 'Zmień budżet' }));
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();
     expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
   });
@@ -940,7 +940,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
     await renderHome();
     await fireEvent.press(within(await screen.findByTestId('home-budget')).getByRole('button', { name: 'Zmień budżet' }));
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
   });
 
   // Step 7 replaced the interim "Usuń podróż closes the menu (its sheet comes in a later step)" (step 5, kept by step 6):
@@ -948,7 +948,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
   it('online: "Usuń podróż" closes the menu and opens the confirmation (D7)', async () => {
     await openMenu();
     await fireEvent.press(sheet().getByRole('button', { name: 'Usuń podróż' }));
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
     expect(screen.getByRole('header', { name: 'Usunąć podróż „Warsaw → Bangkok”?' })).toBeTruthy();
     expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
   });
@@ -956,7 +956,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
   it('online: "Nazwa i zdjęcie" closes the menu and opens the details sheet with the current name (step 6)', async () => {
     await openMenu();
     await fireEvent.press(sheet().getByRole('button', { name: 'Nazwa i zdjęcie' }));
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
     expect(screen.getByRole('header', { name: 'Nazwa i zdjęcie' })).toBeTruthy();
     expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
     expect(screen.getByLabelText('Nazwa podróży').props.value).toBe('Warsaw → Bangkok');
@@ -1004,7 +1004,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
     await renderHome();
     await screen.findByTestId('home-screen');
     await fireEvent.press(screen.getByRole('button', { name: 'Trip options' }));
-    expect(screen.getByRole('header', { name: 'Trip' })).toBeTruthy();
+    expect(sheet().getByRole('header', { name: 'Warsaw → Bangkok' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Name and photo' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Delete trip' })).toBeTruthy();
   });

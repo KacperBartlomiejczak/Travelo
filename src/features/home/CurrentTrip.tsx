@@ -115,6 +115,8 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
       </ScrollView>
       {sheet === 'menu' && (
         <TripMenuSheet
+          trip={trip}
+          members={members}
           offline={offline}
           onEditDetails={() => setSheet('details')}
           onChangeBudget={() => setSheet('budget')}

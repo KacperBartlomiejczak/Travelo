@@ -12,6 +12,9 @@ import { useTheme } from '@/theme/useTheme';
 type Props = {
   visible: boolean;
   title: string;
+  /** Optional caption under the title and an element before it (TripMenu.dc.html: cover · name/dates · X). */
+  subtitle?: string;
+  leading?: ReactNode;
   onClose: () => void;
   dismissible?: boolean;
   onDismissed?: () => void; // the Modal is gone, so the caller may present another one (iOS cannot present during a dismissal)
@@ -29,7 +32,7 @@ const pulled = (gesture: PanResponderGestureState) => (gesture.dy > 0 && gesture
 // out over `motion.sheet.close`; with reduce motion it fades over at most `motion.reducedMaxDuration`, without vertical travel. The sheet follows a finger dragged down from its
 // header (trip-edit-menu D18) and springs back when released before SWIPE_TO_CLOSE. With `dismissible={false}` (a delete
 // is in flight) none of the three closes it: the backdrop and back button do nothing and a swipe always springs back.
-export function BottomSheet({ visible, title, onClose, dismissible = true, onDismissed, children }: Props) {
+export function BottomSheet({ visible, title, subtitle, leading, onClose, dismissible = true, onDismissed, children }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -142,10 +145,14 @@ export function BottomSheet({ visible, title, onClose, dismissible = true, onDis
                 backgroundColor: tokens.neutral[400],
               }}
             />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] }}>
-              <Text accessibilityRole="header" style={[tokens.typography.scale.h4, { color: theme.textPrimary, flex: 1 }]}>
-                {title}
-              </Text>
+            <View testID="bottom-sheet-title-row" style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] }}>
+              {leading}
+              <View style={{ flex: 1, gap: tokens.spacing[1] / 2 }}>
+                <Text accessibilityRole="header" style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>
+                  {title}
+                </Text>
+                {subtitle !== undefined && <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{subtitle}</Text>}
+              </View>
               {dismissible && <IconButton icon={X} label={t('common.close')} onPress={dismiss} />}
             </View>
           </View>

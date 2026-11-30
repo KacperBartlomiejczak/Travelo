@@ -232,6 +232,7 @@ describe('app mapping tokens and exclusions', () => {
     });
     expect(tokens.colors.light.iconMuted).toBeDefined();
     expect(tokens.components.iconCircle).toEqual({ size: 40, iconSize: 20, radius: tokens.radii.pill });
+    expect(tokens.components.tripMenu).toEqual({ rowMinHeight: 64, rowGap: 14, coverSize: 48 }); // TripMenu.dc.html
   });
 
   it('iconography uses a 2 stroke and 16/20/24/28 sizes', () => {

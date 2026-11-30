@@ -107,6 +107,9 @@ Status: czeka na akceptację
   `tripMenu.deleteCaption` „Usuwa loty, osoby, budżet, plan, wydatki i zdjęcia. Najpierw potwierdzisz.” / „Removes
   flights, people, budget, plan, expenses and photos. You'll confirm first.”.
 
+- **D28. Próg „blisko” na wykresie wydatków (2026-11-30):** od 80% przysługującej kwoty `warning`, powyżej 100%
+  `error`, poniżej 80% `success` (uzupełnia D14).
+
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
   ekran ustawia u siebie, więc krok 8 nie rusza 7 wywołań.
@@ -133,8 +136,9 @@ Status: czeka na akceptację
   `typography.component.aiBadgeLabel` Inter 600 12/16 (alpine.css `.ai-badge`); `timeline.aiNodeBorder` 2
   (Components.dc.html:100, pierścień z gradientu, wypełnienie `surface`); `photoDropzone` {borderWidth 1.5, dashed,
   kolor `iconMuted`, radius 16, minHeight 64, padding 12/14, gap 12} (Main.dc.html:47); `iconCircle` {size 40,
-  radius full, icon 20; tła `surfaceSecondary` / `errorContainer` / `primarySoft`} (alpine.css `.ico`). Wiersz listy
-  w szufladzie bez pionowego paddingu (alpine.css `.row`: min 56, padding 0 16), podpisy wierszy = `caption` +
+  radius full, icon 20; tła `surfaceSecondary` / `errorContainer` / `primarySoft`} (alpine.css `.ico`). Wiersz w
+  szufladzie wg `Drawer.dc.html` (D5 wygrywa z `.row`; poprawka po verifierze kroku 10): padding 8, radius 16, odstęp 4
+  między wierszami, bez kresek, wybrany = `primarySoft` z tym samym zaokrągleniem; podpisy wierszy = `caption` +
   `textSecondary`. Pierścień „next” = 3 dp `primarySoft` (też w Dark). Kolor „+N” nie ma źródła → `textSecondary`
   jak inicjały.
 
@@ -297,7 +301,7 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   `Snackbar`, `OfflineBanner`, `SkeletonBlock`, `SyncIndicator`.
 - [x] 3.N. [frontend] i18n fali 3: klucze D27 w `pl` i `en` + test obecności kluczy.
 - [x] 3.T. [frontend] Tokeny fali 3 (O8) w `src/theme/tokens.ts` + testy; orchestrator dopisuje je do Appendix A.
-- [ ] 6. [frontend] Ludzie: przeróbka istniejących `Avatar` i `AvatarGroup` (= `AvatarStack` z handoffu, API bez
+- [x] 6. [frontend] Ludzie: przeróbka istniejących `Avatar` i `AvatarGroup` (= `AvatarStack` z handoffu, API bez
   zmian) oraz nowy `FriendCodeBox` (z `features/profile/FriendCode.tsx`, stary plik usunięty, jeden import w
   `ProfileScreen`).
 - [ ] 7. [frontend] AI i oś czasu: nowe `AIBadge`, `AISuggestionCard`, `TimelineRow` (confirmed / next / ai / transit),
@@ -311,9 +315,9 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   - `HomeSkeleton`, `HeroMenuButton`, `TripMenuButton`;
   - `TripHero` 16:7 z `headerScrim`, `TripHeroSkeleton`, `TripsEmptyIllustration`;
   - `(tabs)/index.tsx`.
-- [ ] 9b. [frontend] 1A, dodatki: `PhotoStrip` / `PhotoTile` (dropzone z przerywaną ramką), `TripSpendChart`.
-- [ ] 10. [frontend] 1B Szuflada: `TripsDrawer` (liczba osób, przycisk zamknięcia), `(drawer)/_layout.tsx`.
-- [ ] 11. [frontend] 1C Menu podróży: `TripMenuSheet` (nagłówek z okładką, podpisy wierszy), `BudgetSheet`,
+- [x] 9b. [frontend] 1A, dodatki: `PhotoStrip` / `PhotoTile` (dropzone z przerywaną ramką), `TripSpendChart`.
+- [x] 10. [frontend] 1B Szuflada: `TripsDrawer` (liczba osób, przycisk zamknięcia), `(drawer)/_layout.tsx`.
+- [x] 11. [frontend] 1C Menu podróży: `TripMenuSheet` (nagłówek z okładką, podpisy wierszy), `BudgetSheet`,
   `TripDetailsSheet`, `DeleteTripSheet`.
 - [ ] 12. [frontend] 2A Kreator, Loty, razem ze wspólną powłoką: `WizardScreen`, `SegmentCard`, `steps.ts` (D10),
   `trips/new/{_layout,index}.tsx`, podział `look.test` (O6). Import biletu działa już naprawdę (w makiecie
@@ -501,6 +505,18 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     PASS (wartości sprawdzone z alpine.css / *.dc.html) · `9af368f`.
   · Krok 3.N: klucze D27 + liczba mnoga `drawer.people` (EN ma też `_few`/`_many` dla testu parytetu) · red ✓ (10
     testów) → green · suite 5279 ✓, typecheck ✓, lint ✓ · verifier PASS.
+  · Krok 6: verifier FAIL (`FriendCodeBox`: linia stanu obok przycisku, przycisk bez tła `surface`, odstępy, brak
+    `lineHeight` 26) → poprawka (+ `typography.component.friendCode.lineHeight` 26 z makiety) → PASS · `541217b`.
+    Odstęp 2 między etykietą a kodem jako literał z komentarzem (skala `spacing` zaczyna się od 4).
+  · Krok 10: verifier FAIL (wiersze wg `.row` zamiast `Drawer.dc.html` — błąd w O8, O8 poprawione) → poprawka + tokeny
+    `drawer.textGap` 2 / `checkInset` 6 (Drawer.dc.html, Appendix A.7) → PASS · `752c734`.
+  · Krok 9b: verifier FAIL (podpis dropzone `caption`, brak strzałki, scrim arkusza na zdjęciach, tło wyłączonego
+    kółka) + D28 → poprawka (scrim `imageScrims.aiPhoto`, wciśnięcie 4% `textPrimary`, wydane 0 = `success`) →
+    PASS · nowy opcjonalny prop `AddPhotoTile wide`; `PhotoSkeleton` = `SkeletonBlock`.
+  · Krok 11: odstępstwa od 1C (osobny tytuł, brak strzałek) → `BottomSheet` dostaje opcjonalne `leading` / `subtitle`
+    → verifier FAIL (brak kreski pod nagłówkiem, wiersze 56/12 zamiast 64/14, okładka 56 zamiast 48 — błąd w moim
+    briefie) → token `components.tripMenu` → FAIL (kreska 32 pod nagłówkiem przez `gap` arkusza) → PASS.
+    `home.test`: asercje arkusza budżetu na Alpine, nagłówek menu = nazwa podróży.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
@@ -518,3 +534,6 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
 - **R6. Nowe zależności:** `@expo-google-fonts/manrope`, `@expo-google-fonts/inter` (krok 2, po 2.0).
 - **R7. Duża gałąź:** ok. 35 commitów, a w trakcie wygląd jest mieszany. Gałąź nie wchodzi do `main` przed krokiem
   27. Największe ryzyko to krok 2 (ok. 150 plików w jednym diffie), który musi przejść w całości przed falą 2.
+- **R8. `home.test.tsx` nie kończy procesu Jest** (zgłoszone w kroku 7, 2026-11-30): wszystkie 123 testy przechodzą
+  w ok. 41 s, ale uruchomiony sam plik zostawia otwarty uchwyt i Jest nie wychodzi. Pełny zestaw kończy się normalnie.
+  Nie wiadomo, czy to istniało przed gałęzią — do zbadania osobno.

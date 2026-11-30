@@ -76,6 +76,22 @@ describe('BottomSheet (DESIGN §8.10)', () => {
     });
   });
 
+  it('can show a leading element and a subtitle in the title row, next to the close button', async () => {
+    const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <BottomSheet visible title="Warsaw → Bangkok" subtitle="3–15 lis · 13 dni" leading={<View testID="lead" />} onClose={jest.fn()}>
+          <Text>content</Text>
+        </BottomSheet>
+      </SafeAreaProvider>,
+    );
+    const row = screen.getByTestId('bottom-sheet-title-row');
+    expect(within(row).getByTestId('lead')).toBeTruthy();
+    expect(within(row).getByRole('header', { name: 'Warsaw → Bangkok' })).toBeTruthy();
+    expect(within(row).getByText('3–15 lis · 13 dni')).toHaveStyle({ ...tokens.typography.scale.caption, color: lightTheme.textSecondary });
+    expect(within(row).getByRole('button', { name: 'Zamknij' })).toBeTruthy();
+  });
+
   it('uses the dark theme in dark mode', async () => {
     await render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }}>

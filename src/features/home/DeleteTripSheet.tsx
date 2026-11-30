@@ -7,8 +7,8 @@ import { TextButton } from '@/components/TextButton';
 import { useDeleteTrip } from '@/hooks/useTrips';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { TripSummary } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 type Props = { trip: TripSummary; onClose: () => void; onDeleted: () => void };
 
@@ -32,7 +32,7 @@ export function DeleteTripSheet({ trip, onClose, onDeleted }: Props) {
 
   return (
     <BottomSheet visible title={t('deleteTrip.title', { name: trip.name })} onClose={onClose} dismissible={!pending}>
-      <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('deleteTrip.body')}</Text>
+      <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('deleteTrip.body')}</Text>
       {remove.isError && (
         // Announced by the call in `confirm`; a live region as well would read it twice.
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1] }}>
@@ -40,15 +40,15 @@ export function DeleteTripSheet({ trip, onClose, onDeleted }: Props) {
             testID="delete-trip-error-icon"
             size={tokens.iconography.size.xs}
             strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.semantic.error.foreground}
+            color={semantic.error[theme.mode]}
             aria-hidden
           />
-          <Text style={[tokens.typography.styles.bodySM, { color: theme.semantic.error.foreground, flexShrink: 1 }]}>
+          <Text style={[tokens.typography.scale.caption, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
             {t('deleteTrip.error')}
           </Text>
         </View>
       )}
-      {offline && <Text style={[tokens.typography.styles.bodySM, { color: theme.text.secondary }]}>{t('tripMenu.offlineHint')}</Text>}
+      {offline && <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('tripMenu.offlineHint')}</Text>}
       {/* TextButton has no loading state, so while deleting both buttons are disabled (greyed, not pressable). */}
       <View testID="delete-trip-actions" style={{ gap: tokens.spacing[4] }}>
         <TextButton variant="destructive" label={t('deleteTrip.confirm')} onPress={confirm} disabled={offline || pending} />
