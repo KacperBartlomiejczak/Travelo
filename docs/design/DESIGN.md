@@ -1471,3 +1471,13 @@ in addition to it. Each one takes its value from the prose of this file or from 
 | `motion.spinnerRotation` | 1000 ms per turn (button spinners; `AIButton` keeps `aiPulse`) | D21 |
 | `components.skeleton.reducedHighlightOpacity` | 0.5: static two-tone skeleton under reduced motion | §8.15 (D22) |
 | `PrimaryButton size="dialog"` | 48 dp (`components.dialog.actionHeight`), used by `ConfirmDialog` | §8.14 wins in dialogs (D23) |
+
+## A.7 Tokens added for wave 3 (D24, O8)
+
+| Token | Value | Source |
+|---|---|---|
+| `components.avatar.lg` / `xl` | 64 (profile, settings) / 96 (edit profile); `xs` is gone, the stack uses `sm` 24 | `Profile.dc.html`, `EditProfile.dc.html` (D24) |
+| `typography.component.aiBadgeLabel` | Inter 600, 12/16 | `alpine.css` `.ai-badge` (O8) |
+| `components.timeline.aiNodeBorder` | 2: hollow AI node, `aiGradients.signature` ring on `surface` fill | `Components.dc.html` (O8) |
+| `components.photoDropzone` | border 1.5 dashed `iconMuted`, radius 16, min height 64, padding 12/14, gap 12 | `Main.dc.html` (O8) |
+| `components.iconCircle` | 40 circle, 20 icon; background `surfaceSecondary`, `errorContainer` (delete) or `primarySoft` | `alpine.css` `.ico` (O8) |

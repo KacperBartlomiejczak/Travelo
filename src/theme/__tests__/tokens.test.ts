@@ -214,6 +214,24 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.components.skeleton.reducedHighlightOpacity).toBe(0.5);
   });
 
+  it('has the step 3.T tokens (O8, D24)', () => {
+    expect(tokens.components.avatar).toMatchObject({ sm: 24, md: 40, lg: 64, xl: 96 });
+    expect(tokens.typography.component.aiBadgeLabel).toMatchObject({ fontSize: 12, lineHeight: 16, fontWeight: '600' });
+    expect(tokens.components.timeline.aiNodeBorder).toBe(2);
+    expect(tokens.components.photoDropzone).toEqual({
+      borderWidth: 1.5,
+      borderStyle: 'dashed',
+      borderColor: 'iconMuted',
+      radius: 16,
+      minHeight: 64,
+      verticalPadding: 12,
+      horizontalPadding: 14,
+      gap: 12,
+    });
+    expect(tokens.colors.light.iconMuted).toBeDefined();
+    expect(tokens.components.iconCircle).toEqual({ size: 40, iconSize: 20, radius: tokens.radii.pill });
+  });
+
   it('iconography uses a 2 stroke and 16/20/24/28 sizes', () => {
     expect(tokens.iconography.strokeWidth).toBe(2);
     expect(tokens.iconography.size).toEqual({ xs: 16, sm: 20, md: 24, lg: 28 });

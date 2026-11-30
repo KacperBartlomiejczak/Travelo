@@ -274,6 +274,7 @@ export const typography = {
       fontVariant: tabularNums,
     }, // §8.12
     tabLabel: { fontFamily: family.inter600, fontSize: 11, lineHeight: 15, fontWeight: '600', letterSpacing: 0.1 }, // D20
+    aiBadgeLabel: { fontFamily: family.inter600, fontSize: 12, lineHeight: 16, fontWeight: '600' }, // O8: alpine.css .ai-badge
     aiButtonLabel: { fontFamily: family.manrope700, fontSize: 15, lineHeight: 20, fontWeight: '700', letterSpacing: 0 }, // §2.6
   },
 } as const;
@@ -445,7 +446,19 @@ export const components = {
   aiBadge: { height: 28, horizontalPadding: 10, gap: 6, borderWidth: 1 },
   emptyCanvas: { aspectRatio: 4 / 5, minHeight: 280 },
   thumbnail: { minSize: 56 },
-  avatar: { sm: 24, md: 40, stackOverlap: 6, stackMaxVisible: 4, borderWidth: 2 }, // D15: neutral surfaceTertiary + initials
+  avatar: { sm: 24, md: 40, lg: 64, xl: 96, stackOverlap: 6, stackMaxVisible: 4, borderWidth: 2 }, // D15: neutral surfaceTertiary + initials
+  // O8 (Main.dc.html): borderColor is a colour role name, resolved by the component.
+  photoDropzone: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: 'iconMuted',
+    radius: radii.md,
+    minHeight: 64,
+    verticalPadding: 12,
+    horizontalPadding: 14,
+    gap: 12,
+  },
+  iconCircle: { size: 40, iconSize: 20, radius: radii.pill }, // O8 alpine.css .ico; background role chosen by the component
   rosterCard: { minHeight: 72, padding: 12, radius: radii.md },
   friendCodeBox: { padding: 16, radius: radii.md },
   listRow: { minHeight: 56, horizontalPadding: 16, gap: 12 },
@@ -476,6 +489,7 @@ export const components = {
     currentNodeSize: 12,
     currentNodeRing: 3,
     aiNodeSize: 10,
+    aiNodeBorder: 2, // O8: hollow AI node, gradient ring on surface fill (Components.dc.html)
     transitIconSize: 16,
     transitPillHeight: 28,
     transitPillIconSize: 14,
