@@ -3,8 +3,8 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import { TextButton } from '@/components/TextButton';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 type Props = { busy: boolean; offline: boolean; saving: boolean; onChange: () => void; onRemove: () => void; onClose: () => void };
 
@@ -18,7 +18,7 @@ export function AvatarSheet({ busy, offline, saving, onChange, onRemove, onClose
     <BottomSheet visible title={t('avatar.sheetTitle')} onClose={onClose} dismissible={!busy}>
       {saving && (
         <View testID="avatar-busy" accessible accessibilityLabel={t('avatar.working')} accessibilityState={{ busy: true }} style={{ alignItems: 'center' }}>
-          <ActivityIndicator color={theme.icon.secondary} />
+          <ActivityIndicator color={theme.iconMuted} />
         </View>
       )}
       <View style={{ gap: tokens.spacing[4] }}>

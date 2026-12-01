@@ -10,13 +10,13 @@ import { HeroIconButton } from '@/components/HeroIconButton';
 import { usePickAvatar } from '@/hooks/usePickAvatar';
 import { useChangeAvatar, useMyProfile, useRemoveAvatar } from '@/hooks/useProfile';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { neutral, scrimInk, semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { AvatarSheet } from './AvatarSheet';
 
 const { spacing, layout, typography, iconography } = tokens;
-const gutter = (width: number) => (width < layout.compactBreakpoint ? layout.screenGutterCompact : layout.screenGutter);
+const gutter = (width: number) => (width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter);
 // Above the picture, so the buttons stay drawn over it and are reached first by screen readers (as PhotoViewer).
 const ABOVE_CONTENT = 1;
 
@@ -117,18 +117,18 @@ export function AvatarViewer({ fallbackUri, fallbackAvatarId, onClose }: Props) 
     });
 
   return (
-    <View testID="avatar-viewer" style={{ flex: 1, backgroundColor: theme.background.canvas }}>
+    <View testID="avatar-viewer" style={{ flex: 1, backgroundColor: theme.background }}>
       <StatusBar style="light" />
       {showError ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingHorizontal: spacing[5] }}>
-          <CircleAlert aria-hidden size={iconography.size.xl} strokeWidth={iconography.strokeWidth} color={theme.semantic.error.foreground} />
-          <Text style={[typography.styles.bodyMD, { color: theme.text.primary, textAlign: 'center' }]}>{t('photoViewer.loadError')}</Text>
+          <CircleAlert aria-hidden size={iconography.size.lg} strokeWidth={iconography.strokeWidth} color={semantic.error[theme.mode]} />
+          <Text style={[typography.scale.body, { color: theme.textPrimary, textAlign: 'center' }]}>{t('photoViewer.loadError')}</Text>
         </View>
       ) : (
         <>
           {!loaded && (
             <View testID="avatar-viewer-loading" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
-              <ActivityIndicator color={theme.hero.text} />
+              <ActivityIndicator color={neutral[0]} />
             </View>
           )}
           {url && (
@@ -176,10 +176,9 @@ export function AvatarViewer({ fallbackUri, fallbackAvatarId, onClose }: Props) 
 
 // A line of text over the photo on the round buttons' backing, so it reads over any photo (as the photo viewer's hints).
 function Hint({ children }: { children: string }) {
-  const { hero } = useTheme();
   return (
-    <View style={{ backgroundColor: hero.controlBackground, borderRadius: tokens.radii.pill, paddingHorizontal: spacing[3], paddingVertical: spacing[1] }}>
-      <Text style={[typography.styles.bodySM, { color: hero.text, textAlign: 'center' }]}>{children}</Text>
+    <View style={{ backgroundColor: scrimInk, borderRadius: tokens.radii.pill, paddingHorizontal: spacing[3], paddingVertical: spacing[1] }}>
+      <Text style={[typography.scale.caption, { color: neutral[0], textAlign: 'center' }]}>{children}</Text>
     </View>
   );
 }
