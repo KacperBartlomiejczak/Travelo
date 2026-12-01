@@ -18,6 +18,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import { useTranslation } from 'react-i18next';
 import {
   AppState,
+  Pressable,
   ScrollView,
   Text,
   useWindowDimensions,
@@ -54,6 +55,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { BudgetSheet } from './BudgetSheet';
 import { DeleteTripSheet } from './DeleteTripSheet';
+import { FlightLegsSheet } from './FlightLegsSheet';
 import { HeroMenuButton } from './HeroMenuButton';
 import {
   directionRoute,
@@ -99,7 +101,7 @@ const initialOf = (name: string) => {
 };
 
 type Props = { overview: TripOverview; budgetSyncStatus: SyncStatus; onOpenMenu: () => void; onDeleted: () => void };
-type Sheet = 'menu' | 'details' | 'budget' | 'delete';
+type Sheet = 'menu' | 'details' | 'budget' | 'delete' | 'flight-outbound' | 'flight-return';
 
 // 1A Trip overview (Main.dc.html, D29, O9, R3): full-bleed hero, overlapping content sheet with metric cards,
 // photo strip, merged flight routes, travellers with interests & shared bar, and budget with spend chart.
@@ -136,6 +138,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
   const offline = useIsOffline();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const closeSheet = () => setSheet(null);
+  const { t } = useTranslation();
   const days = tripDayCount(trip.startDate, trip.endDate);
 
   return (
@@ -189,7 +192,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
               alignSelf: 'center',
             }}
           >
-            <FlightsCard segments={segments} />
+            <FlightsCard segments={segments} onOpenLegs={(direction) => setSheet(`flight-${direction}`)} />
             <TravellersCard
               trip={trip}
               members={members}
@@ -223,6 +226,20 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
       {sheet === 'details' && <TripDetailsSheet trip={trip} onClose={closeSheet} />}
       {sheet === 'budget' && <BudgetSheet trip={trip} members={members} onClose={closeSheet} />}
       {sheet === 'delete' && <DeleteTripSheet trip={trip} onClose={closeSheet} onDeleted={onDeleted} />}
+      {sheet === 'flight-outbound' && (
+        <FlightLegsSheet
+          label={t('newTrip.flights.outbound')}
+          segments={segments.filter((segment) => segment.direction === 'outbound')}
+          onClose={closeSheet}
+        />
+      )}
+      {sheet === 'flight-return' && (
+        <FlightLegsSheet
+          label={t('newTrip.flights.return')}
+          segments={segments.filter((segment) => segment.direction === 'return')}
+          onClose={closeSheet}
+        />
+      )}
       {offline && (
         <View
           testID="home-action"
@@ -292,7 +309,13 @@ function MetricsRow({
   );
 }
 
-function FlightsCard({ segments }: { segments: FlightSegment[] }) {
+function FlightsCard({
+  segments,
+  onOpenLegs,
+}: {
+  segments: FlightSegment[];
+  onOpenLegs: (direction: 'outbound' | 'return') => void;
+}) {
   const { t } = useTranslation();
   const theme = useTheme();
   const outboundSegments = segments.filter((segment) => segment.direction === 'outbound');
@@ -320,10 +343,10 @@ function FlightsCard({ segments }: { segments: FlightSegment[] }) {
         )}
       </View>
       {outbound && (
-        <DirectionRow testID="home-route-outbound" label={t('newTrip.flights.outbound')} route={outbound} segments={outboundSegments} />
+        <DirectionRow testID="home-route-outbound" label={t('newTrip.flights.outbound')} route={outbound} segments={outboundSegments} onOpenLegs={() => onOpenLegs('outbound')} />
       )}
       {outbound && back && <Divider />}
-      {back && <DirectionRow testID="home-route-return" label={t('newTrip.flights.return')} route={back} segments={returnSegments} />}
+      {back && <DirectionRow testID="home-route-return" label={t('newTrip.flights.return')} route={back} segments={returnSegments} onOpenLegs={() => onOpenLegs('return')} />}
     </Card>
   );
 }
@@ -333,11 +356,13 @@ function DirectionRow({
   label,
   route,
   segments,
+  onOpenLegs,
 }: {
   testID: string;
   label: string;
   route: DirectionRoute;
   segments: FlightSegment[];
+  onOpenLegs: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -345,8 +370,8 @@ function DirectionRow({
   const duration = formatFlightDuration(route.minutes, t);
   const detail = route.via.length > 0 ? `${duration} · ${t('home.flightVia', { airport: route.via.join(', ') })}` : duration;
 
-  return (
-    <View testID={testID} style={{ gap: spacing[2] }}>
+  const body = (
+    <>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing[2] }}>
         <Text style={[typography.scale.label, { color: theme.textSecondary, flexShrink: 1 }]}>
           {`${label} · ${formatShortDay(route.departLocal, i18n.language)}`}
@@ -410,7 +435,31 @@ function DirectionRow({
         const layover = savedLayoverMinutes(previous, next);
         return layover !== null ? <LayoverLabel key={next.id} minutes={layover} airportIata={previous.toIata} /> : null;
       })}
-    </View>
+    </>
+  );
+
+  // Only a direction with a layover opens the legs sheet; a nonstop row already shows its one leg (Kacper's decision).
+  if (sorted.length < 2) {
+    return (
+      <View testID={testID} style={{ gap: spacing[2] }}>
+        {body}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityHint={t('home.flightLegsHint')}
+      onPress={onOpenLegs}
+      style={({ pressed }) => ({
+        gap: spacing[2],
+        borderRadius: components.card.radius,
+        backgroundColor: pressed ? theme.surfaceSecondary : undefined,
+      })}
+    >
+      {body}
+    </Pressable>
   );
 }
 
