@@ -358,6 +358,8 @@
     }
   },
   "home": {
+    "flightLegsHint": "Show every leg",
+    "flightLegLabel": "{{from}} {{depart}} to {{to}} {{arrive}}",
     "showBudget": "Show budget",
     "noExpenses": "You have no expenses yet",
     "ownBudget": "Your budget: {{amount}} for the trip",
