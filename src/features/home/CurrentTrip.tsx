@@ -197,6 +197,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
               myId={myId}
               organizerUsername={organizerUsername}
               organizerInterests={myProfile?.interests ?? []}
+              myProfile={myProfile}
             />
             <BudgetCard
               trip={trip}
@@ -371,13 +372,14 @@ function DirectionRow({
                 borderColor: theme.border,
               }}
             />
-            <Plane
-              testID="home-route-plane"
-              size={iconography.size.xs}
-              strokeWidth={iconography.strokeWidth}
-              color={theme.primary}
-              style={{ transform: [{ rotate: '45deg' }] }}
-            />
+            {/* D48: react-native-svg copies a style transform onto its inner <G>, which rotates about the viewBox origin (top-left) and
+                pushes the glyph out of its viewBox; a fixed, non-shrinking View rotates about its centre instead. */}
+            <View
+              testID="home-route-plane-box"
+              style={{ width: iconography.size.xs, height: iconography.size.xs, flexShrink: 0, transform: [{ rotate: '45deg' }] }}
+            >
+              <Plane testID="home-route-plane" size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={theme.primary} />
+            </View>
             <View
               style={{
                 flex: 1,
@@ -417,6 +419,9 @@ type TravellerRowItem = {
   testID?: string;
   name: string;
   initial: string;
+  photoUri?: string;
+  /** "· Ty" after the organizer's own nick, as a muted caption (mockup 1A). */
+  youLabel?: string;
   interests: readonly InterestTag[];
 };
 
@@ -427,6 +432,7 @@ function TravellersCard({
   myId,
   organizerUsername,
   organizerInterests,
+  myProfile,
 }: {
   trip: TripOverview['trip'];
   members: TripOverview['members'];
@@ -434,21 +440,37 @@ function TravellersCard({
   myId: string | undefined;
   organizerUsername?: string;
   organizerInterests: readonly InterestTag[];
+  myProfile?: { username: string; avatarUrl?: string };
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
 
-  // D29: for the owner, the organizer row ("Anna · You") is Part B (B12); list friends only,
-  // while counting the organizer's own profile interests in the shared-interests bar.
+  // D49: for the owner, their own row ("Anna · You", profile photo and interests) comes first, then the friends; until the
+  // profile is read (or offline without a copy) only the friends show. D29: the organizer counts in the shared-interests bar.
   // For a linked friend (read-only), keep the organizer, "You", then the rest.
   const rows: TravellerRowItem[] = owner
-    ? members.map((member) => ({
-        key: member.id,
-        testID: `home-traveller-${member.id}`,
-        name: member.displayName,
-        initial: initialOf(member.displayName),
-        interests: member.interests,
-      }))
+    ? [
+        ...(myProfile
+          ? [
+              {
+                key: 'me',
+                testID: 'home-traveller-me',
+                name: myProfile.username,
+                youLabel: `· ${t('newTrip.summary.you')}`,
+                initial: initialOf(myProfile.username),
+                photoUri: myProfile.avatarUrl,
+                interests: organizerInterests,
+              },
+            ]
+          : []),
+        ...members.map((member) => ({
+          key: member.id,
+          testID: `home-traveller-${member.id}`,
+          name: member.displayName,
+          initial: initialOf(member.displayName),
+          interests: member.interests,
+        })),
+      ]
     : (() => {
         const organizerLabel = organizerUsername ? t('home.organizer', { name: organizerUsername }) : t('home.organizerUnknown');
         const youLabel = t('newTrip.summary.you');
@@ -487,10 +509,17 @@ function TravellersCard({
           <Fragment key={row.key}>
             {index > 0 && <Divider />}
             <View testID={row.testID} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3] }}>
-              <Avatar name={row.name} initial={row.initial} size="md" />
+              <Avatar name={row.name} initial={row.initial} photoUri={row.photoUri} size="md" />
               <View style={{ flex: 1, gap: spacing[1] }}>
                 <Text testID="home-traveller-name" style={[typography.component.friendName, { color: theme.textPrimary }]}>
-                  {row.name}
+                  {row.youLabel ? (
+                    <>
+                      {`${row.name} `}
+                      <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{row.youLabel}</Text>
+                    </>
+                  ) : (
+                    row.name
+                  )}
                 </Text>
                 {groups.length > 0 && (
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] }}>

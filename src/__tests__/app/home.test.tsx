@@ -131,6 +131,11 @@ function overview(patch: Partial<TripOverview['trip']> = {}): TripOverview {
   };
 }
 
+/** A traveller name as read aloud: the nick plus any nested caption ("kacper · Ty"). */
+function nameText(node: { props: { children?: unknown } }): string {
+  return [node.props.children].flat().map((child) => (typeof child === 'string' ? child : nameText(child as { props: { children?: unknown } }))).join('');
+}
+
 function renderHome() {
   return renderRouter({ _layout: RootLayout, '(drawer)/_layout': DrawerLayout, '(drawer)/(tabs)/_layout': TabsLayout, '(drawer)/(tabs)/index': HomeScreen, 'trips/new/index': () => null });
 }
@@ -302,17 +307,30 @@ describe('Home screen — current trip (D4)', () => {
     expect(contrast(theme.primary, theme.surface)).toBeGreaterThanOrEqual(3);
     expect(plane.props.width).toBe(alpineTokens.iconography.size.xs);
     // lucide Plane's nose points up-right; +45deg turns it to point right, toward the destination.
-    expect(StyleSheet.flatten(plane.props.style).transform).toEqual([{ rotate: '45deg' }]);
+    // D48: the rotation lives on a fixed box that cannot shrink; react-native-svg turns a style transform on the svg into
+    // a rotation about its top-left corner, which pushed most of the plane out of its own viewBox.
+    const box = route.getByTestId('home-route-plane-box', { includeHiddenElements: true });
+    const size = alpineTokens.iconography.size.xs;
+    expect(StyleSheet.flatten(box.props.style)).toMatchObject({ width: size, height: size, flexShrink: 0, transform: [{ rotate: '45deg' }] });
+    expect(StyleSheet.flatten(plane.props.style)?.transform).toBeUndefined();
   });
 
-  // The organizer's own row ("Anna · Ty") is Part B (D29); the friends have avatars, names and interest chips.
-  it('lists the friends with avatars and names, no organizer row (D29)', async () => {
+  // D49: the organizer's own row ("kacper · Ty") comes first, with their avatar and profile interests, then the friends.
+  it.each(['light', 'dark'] as const)('lists the organizer first, then the friends with avatars and names (D49), in %s', async (scheme) => {
+    mockScheme = scheme;
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     const people = within(await screen.findByTestId('home-travellers'));
     expect(people.getByRole('header', { name: 'Podróżni · 3 osoby' })).toBeTruthy();
-    expect(people.queryByText('Ty')).toBeNull();
-    expect(people.getByText('Kasia')).toHaveStyle({ ...alpineTokens.typography.component.friendName, color: alpineLightTheme.textPrimary });
+    const me = within(await people.findByTestId('home-traveller-me'));
+    // Mockup 1A: the nick in the name style, "· Ty" as a smaller muted caption nested in it, read as one line.
+    const theme = scheme === 'light' ? alpineLightTheme : alpineDarkTheme;
+    expect(me.getByText('kacper · Ty')).toHaveStyle({ ...alpineTokens.typography.component.friendName, color: theme.textPrimary });
+    expect(me.getByText('· Ty')).toHaveStyle({ ...scale.caption, color: theme.textSecondary });
+    expect(me.getByRole('image', { name: 'kacper' })).toBeTruthy();
+    expect(me.getByText('Kultura')).toBeTruthy();
+    expect(people.getAllByTestId('home-traveller-name').map(nameText)).toEqual(['kacper · Ty', 'Kasia', 'Ola']);
+    expect(people.getByText('Kasia')).toHaveStyle({ ...alpineTokens.typography.component.friendName, color: theme.textPrimary });
     expect(people.getByText('Ola')).toBeTruthy();
     expect(people.getByRole('image', { name: 'Kasia' })).toHaveStyle({ width: alpineTokens.components.avatar.md });
   });
@@ -1629,7 +1647,7 @@ describe('Home screen — linked member, read-only (friend-invite A2, A3, D4, D1
   }
 
   /** The traveller names, top to bottom. */
-  const travellers = () => within(screen.getByTestId('home-travellers')).getAllByTestId('home-traveller-name').map((node) => node.props.children as string);
+  const travellers = () => within(screen.getByTestId('home-travellers')).getAllByTestId('home-traveller-name').map(nameText);
 
   it('shows no ⋮ button, no budget "Zmień" and no add tile, but keeps ☰, the hero, the numbers and the photos', async () => {
     mockCurrent = () => Promise.resolve(shared());
@@ -1761,14 +1779,15 @@ describe('Home screen — linked member, read-only (friend-invite A2, A3, D4, D1
     expect(screen.queryByRole('button', { name: 'Dodaj zdjęcia' })).toBeNull();
   });
 
-  it('the owner keeps all three: ⋮, "Zmień" and the add tile, and sees the friends (own row is Part B, D29)', async () => {
+  it('the owner keeps all three: ⋮, "Zmień" and the add tile, and sees their own row then the friends (D49)', async () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     await screen.findByTestId('home-screen');
     expect(screen.getByRole('button', { name: 'Opcje podróży' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Zmień budżet' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Dodaj zdjęcia' })).toBeTruthy();
-    expect(travellers()).toEqual(['Kasia', 'Ola']);
+    await within(screen.getByTestId('home-travellers')).findByTestId('home-traveller-me');
+    expect(travellers()).toEqual(['kacper · Ty', 'Kasia', 'Ola']);
   });
 });
 
