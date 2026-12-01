@@ -39,8 +39,8 @@ Bez zmian. Używamy istniejącego `FlightSegment` (`src/schemas/flight.ts`): `fl
 
 ## Kroki
 - [x] 1. [frontend] `FlightLegsSheet` — skill: test-driven-development, frontend-ui-engineering — najpierw testy: `FlightLegsSheet.test.tsx` (lista wyżej) — weryfikacja: verifier PASS, pełny suite + typecheck + lint zielone
-- [ ] 2. [frontend] Klikalny wiersz kierunku z przesiadką w `CurrentTrip.tsx` otwiera `FlightLegsSheet` — skill: test-driven-development, frontend-ui-engineering — najpierw testy: rozszerzenie `home.test.tsx` — weryfikacja: verifier PASS, pełny suite + typecheck + lint zielone
-- [ ] 3. [docs] Aktualizacja `docs/architecture/` (frontend.md, trip-home.md, decisions.md) — orkiestrator — weryfikacja: verifier końcowy całej gałęzi (z CodeRabbit), cve-auditor, potem tester na telefonie: klik w lot z przesiadką → arkusz z odcinkami; lot bez przesiadek nieklikalny; tryb ciemny; offline
+- [x] 2. [frontend] Klikalny wiersz kierunku z przesiadką w `CurrentTrip.tsx` otwiera `FlightLegsSheet` — skill: test-driven-development, frontend-ui-engineering — najpierw testy: rozszerzenie `home.test.tsx` — weryfikacja: verifier PASS, pełny suite + typecheck + lint zielone
+- [x] 3. [docs] Aktualizacja `docs/architecture/` (frontend.md, trip-home.md, decisions.md) — orkiestrator — weryfikacja: verifier końcowy całej gałęzi (z CodeRabbit), cve-auditor, potem tester na telefonie: klik w lot z przesiadką → arkusz z odcinkami; lot bez przesiadek nieklikalny; tryb ciemny; offline
 
 Fale (task-planner):
 - Fala 1: krok 1 — właściciel wszystkich nowych kluczy i18n (`en.json`, `pl.json`).
@@ -49,6 +49,9 @@ Fale (task-planner):
 
 ## Dziennik postępu
 - Krok 1: testy napisane (red ✓ — „Cannot find module '../FlightLegsSheet'”) · nowy `src/features/home/FlightLegsSheet.tsx` (odcinki w kolejności `order`, czasy lokalne lotnisk przez `isoToLocal`, `+N`, czas odcinka, `LayoverLabel` przez `savedLayoverMinutes`), 4 testy w `FlightLegsSheet.test.tsx`, klucze i18n `home.flightLegsHint`, `home.flightLegLabel` (en + pl) · green ✓ · typecheck ✓ lint ✓; pełny suite: 2 błędy w `layout.test.tsx` z bazy (naprawione na `feature/alpine-redesign` w 26473c6, rebase przed końcowym runem) · verifier PASS · użyty skill: test-driven-development, frontend-ui-engineering · odstępstwa: brak
+
+- Krok 2: testy napisane (red ✓ — wiersz Outbound nie miał roli `button`) · `CurrentTrip.tsx`: `Sheet` + `'flight-outbound' | 'flight-return'`, `DirectionRow` z ≥ 2 odcinkami to `Pressable` (rola button, hint `home.flightLegsHint`, tło po naciśnięciu `theme.surfaceSecondary` jak w `TripMenuSheet`), lot bez przesiadek to zwykły `View`; 2 testy w `home.test.tsx` · green ✓ · pełny suite 5568 ✓ typecheck ✓ lint ✓ · verifier PASS · użyty skill: test-driven-development, frontend-ui-engineering · odstępstwa: 3 linie poza wskazanymi miejscami (import `Pressable`, import `FlightLegsSheet`, `t` w `CurrentTrip`)
+- Krok 3: docs — `frontend.md` (wiersz `/` i „Key screens”), `flows/features/trip-home.md`, `decisions.md` (wpis 2026-12-01) · bez red/green (tylko docs)
 
 ## Ryzyka i otwarte pytania
 - Konflikt merge z główną sesją w `CurrentTrip.tsx` (D48/D49) — zmiana ograniczona do karty lotów; gałąź rebase'owana na `feature/alpine-redesign` przed commitem kroku 2.
