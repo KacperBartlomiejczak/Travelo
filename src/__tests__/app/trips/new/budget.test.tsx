@@ -204,10 +204,11 @@ describe('Budget step', () => {
     expect(screen.getByRole('radio', { name: 'PLN' })).toBeChecked();
   });
 
-  it('shows the total per person and for the group over the trip days (13)', async () => {
+  it('shows only the group total over the trip days in Razem, no per-person line (13, D39)', async () => {
     await openBudget(2);
     await fireEvent.changeText(screen.getByLabelText(SHARED), '3000');
-    expect(screen.getByText(`${money(39000)} na osobę na podróż`)).toBeTruthy();
+    expect(screen.queryByText(/na osobę na podróż/)).toBeNull(); // D39
+    expect(screen.getByTestId('budget-summary-breakdown')).toHaveTextContent(`${money(3000)} × 3 × 13 dni`);
     expect(screen.getByTestId('budget-summary-total')).toHaveTextContent(`${money(117000)}`);
     expect(screen.queryByText(/Razem dla/)).toBeNull(); // D38
   });
@@ -237,7 +238,8 @@ describe('Budget step', () => {
     await openBudget(0);
     await fireEvent.changeText(screen.getByLabelText('Kwota dziennie'), '3000');
     expect(screen.queryByText(/Razem dla/)).toBeNull();
-    expect(screen.getByText(`${money(39000)} na podróż`)).toBeTruthy();
+    expect(screen.queryByText(`${money(39000)} na podróż`)).toBeNull(); // D38: one total in the card
+    expect(screen.getByTestId('budget-summary-total')).toHaveTextContent(`${money(39000)}`);
   });
 
   it('flags an amount that is not a number while typing (§10.5)', async () => {

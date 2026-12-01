@@ -112,7 +112,8 @@ describe('Budget step look', () => {
     await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '3000');
     // D38: the big total in the summary card replaces the "Razem dla N osób" line.
     expect(screen.queryByText(/^Razem dla/)).toBeNull();
-    expect(screen.getByText(/na osobę na podróż$/)).toHaveStyle({ ...scale.body, color: theme.textSecondary });
+    expect(screen.getByText('na podróż')).toHaveStyle({ ...scale.body, color: theme.textSecondary });
+    expect(screen.queryByText(/na osobę na podróż/)).toBeNull(); // D39
   });
 
   it.each(themes)('offers the currencies as a radiogroup of 36 dp pill chips with a 48 dp hit area in %s mode (D35)', async (scheme, theme) => {
@@ -167,6 +168,6 @@ describe('Budget step look', () => {
     await open('budget');
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toHaveStyle({ color: darkTheme.textPrimary });
     await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '3000');
-    expect(screen.getByText(/na osobę na podróż$/)).toHaveStyle({ color: darkTheme.textSecondary });
+    expect(screen.getByText('na podróż')).toHaveStyle({ color: darkTheme.textSecondary });
   });
 });

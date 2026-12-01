@@ -156,17 +156,12 @@ export default function BudgetStep() {
               {t('newTrip.budget.breakdown', { amount: money(input.organizerDailyMinor), travellers, days: t('newTrip.summary.days', { count: days }) })}
             </Text>
           )}
-          {individual ? (
+          {individual &&
             [t('newTrip.budget.you'), ...friendNames].map((name, i) => (
               <Text key={i} style={[scale.body, { color: theme.textSecondary }]}>
                 {t('newTrip.budget.personTotal', { name, total: money(dailyMinor[i] * days) })}
               </Text>
-            ))
-          ) : (
-            <Text style={[scale.body, { color: theme.textSecondary }]}>
-              {t(solo ? 'newTrip.summary.soloTotal' : 'newTrip.budget.tripTotal', { total: money(input.organizerDailyMinor * days) })}
-            </Text>
-          )}
+            ))}
         </View>
       )}
     </WizardScreen>
