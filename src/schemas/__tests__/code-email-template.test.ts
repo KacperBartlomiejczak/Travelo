@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { palette } from '@/theme/legacy/tokens';
+import { brand, colors, neutral, semantic } from '@/theme/tokens';
 
 // The sign-in code e-mail (prompts/auth-onboarding/plan.md, step 11, D25): one English template for both the
-// "magic link" and "confirmation" mails, code only, no link, and only colours from the design tokens.
+// "magic link" and "confirmation" mails, code only, no link, and only colours from the Alpine design tokens (D11).
 
 const root = join(__dirname, '../../..');
 const template = readFileSync(join(root, 'supabase/templates/magic_link.html'), 'utf8');
@@ -45,7 +45,7 @@ describe('code e-mail template', () => {
 
   it('uses only colours that are design tokens', () => {
     const tokenColours = new Set(
-      flattenStrings(palette)
+      flattenStrings([colors, semantic, brand, neutral])
         .filter((value) => /^#[0-9a-f]{3,8}$/i.test(value))
         .map((value) => value.toLowerCase()),
     );
