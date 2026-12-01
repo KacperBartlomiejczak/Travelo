@@ -139,6 +139,25 @@ Status: czeka na akceptację
   nagłówki, opisy i chipy do lewej (oraz od góry) i przenosimy ekran na tokeny Alpine.
 - **D32. Pasek statusu Androida (2026-12-01):** poprawka białych ikon w status barze w jasnym motywie (`Theme: System`
   oraz po przewinięciu 1A poniżej `TripHero`) przed startem Fali 5.
+- **D33. Token `5.T` (2026-12-01):** dodajemy `components.pastTripCard: { width: 156, height: 196, radius: radii.lg }`
+  do `src/theme/tokens.ts` oraz Appendix A.9 w DESIGN.md i design-context (źródło: `Profile.dc.html:68`).
+- **D34. 5A Profil — „Zobacz wszystkie” i km wokół Ziemi (2026-12-01):** „Zobacz wszystkie” przy minionych podróżach
+  otwiera szufladę podróży (`openDrawer()`); `TravelStatsCard` pokazuje podpis „Przelecone km · ok. {{times}}× wokół
+  Ziemi” / „Km flown · about {{times}}× around the Earth” (liczone z `km / 40075`).
+- **D35. 2B Budżet — waluta jako chipy (2026-12-01):** wybór waluty przechodzi z `SegmentedControl` na chipy `Chip`
+  (jak w `NewTrip2.dc.html:48` i makiecie 2B).
+- **D36. Teksty fali 5 (krok `5.N`, 2026-12-01):** `newTrip.budget.forTrip` („na podróż” / „for the trip”),
+  `newTrip.budget.travellers_{one,few,many,other}` („{{count}} podróżny / podróżnych” / „{{count}} traveller /
+  travellers”), `newTrip.budget.breakdown` („{{amount}} × {{travellers}} × {{days}}”), `newTrip.summary.routeReturn`
+  („{{from}} → {{to}} · w obie strony” / „{{from}} → {{to}} · return”), `profile.interestsTitle` („Twoje
+  zainteresowania” / „Your interests”), `profile.editInterests` („Edytuj” / „Edit”), `profile.pastSeeAll` („Zobacz
+  wszystkie” / „See all”), `profile.pastTripMeta` („{{date}} · {{days}}”), `profile.stats.kmEarth` („Przelecone km ·
+  ok. {{times}}× wokół Ziemi” / „Km flown · about {{times}}× around the Earth”).
+
+- **D37. 2B Budżet — `Chip` z trybem pojedynczego wyboru (2026-12-01):** zamiast lokalnego `CurrencyChip` wspólny
+  `Chip` dostaje tryb `radio` (rola `radio`, ten sam wygląd, fokus, animacja i reduce motion); waluta go używa.
+- **D38. 2B Budżet — jedna suma (2026-12-01):** usuwamy wiersz „Razem dla N osób: …” z karty podsumowania; zostaje
+  duża kwota „na podróż” i rozpisanie, jak w makiecie (asercja w teście aktualizowana).
 
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
@@ -380,18 +399,18 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   `trips/new/{_layout,index}.tsx`, podział `look.test` (O6). Import biletu działa już naprawdę (w makiecie
   „Coming soon”): przycisk wg makiety, ale aktywny; podpięcie `TicketImportSheet` / `BoardingPassScanner` /
   `ConfirmDialog` w `index.tsx` zostaje bez zmian.
-- [ ] 13. [frontend] Kreator, Znajomi (D3): `friends.tsx`, `FriendCard`.
-- [ ] 14. [frontend] 2B Kreator, Budżet (rozpisanie „100 PLN × 2 × 27 dni”).
-- [ ] 15. [frontend] 2C Kreator, Podsumowanie.
+- [x] 13. [frontend] Kreator, Znajomi (D3): `friends.tsx`, `FriendCard`.
+- [x] 14. [frontend] 2B Kreator, Budżet (rozpisanie „100 PLN × 2 × 27 dni”).
+- [x] 15. [frontend] 2C Kreator, Podsumowanie.
 - [x] 16. [frontend] 3A Wydatki, pusty i lista: `src/features/expenses/**`, `(tabs)/expenses.tsx`.
 - [x] 17. [frontend] 4A Plan AI: `PlanScreen` (nagłówek „Plan”), `PlanResult` (istniejąca oś czasu z `main`
   przechodzi na `TimelineRow` z kroku 7; dni jako zakładki, wiersze AI jako propozycje AI), `TripPlanSide`,
   `EmptyScreen`.
 - [x] 17b. [backend] Usunięcie martwego `src/lib/avatar-color.ts` (+ test) po kroku 17.
 - [x] 18. [frontend] 4B Odkrywaj: `src/features/discover/**`, `src/app/discover.tsx`.
-- [ ] 19. [frontend] 5A Profil: `ProfileScreen` (sekcja zainteresowań), `TravelStatsCard`, `PastTrips` (daty, liczba
+- [x] 19. [frontend] 5A Profil: `ProfileScreen` (sekcja zainteresowań), `TravelStatsCard`, `PastTrips` (daty, liczba
   dni), `ProBadge` w zieleni marki (D8).
-- [ ] 20. [frontend] 5B Edycja profilu (tylko istniejące pola: nick i zainteresowania).
+- [x] 20. [frontend] 5B Edycja profilu (tylko istniejące pola: nick i zainteresowania).
 - [ ] 21. [frontend] 5C Ustawienia: baner Go PRO w zieleni marki (D8), motyw i język jako przełączniki w wierszu (z
   opcją „Systemowy”), opis przy usuwaniu konta, `DeleteAccountDialog`.
 - [ ] 23a. [frontend] Bez makiety, logowanie: `WelcomeScreen`, `SignInSheet`, `EmailScreen`, `CodeScreen`,
@@ -609,6 +628,30 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     wyrównanie `PlanWizard` do lewej i migracja na Alpine) i D32 (poprawka status bara).
   · Poprawka D31 (`3443702`) i D32 (`a70ba44`): oba verifier PASS · pełny suite 261/5439 ✓, typecheck ✓, lint ✓ ·
     inwentaryzacja fali 5 gotowa (`wave5-explorer`), czeka na 3 decyzje Kacpra przed startem fali 5.
+- Fala 5 (2026-12-01): decyzje D33–D36. Agenci poprzedniej sesji przerwani limitem; stan w drzewie roboczym (bez
+  commitów): 5.N i 5.T zielone; 13 i 20 testy zielone, bez verifiera; 14 i 15 testy red (14 testów), bez kodu; 19 nie
+  ruszony. Kontynuacja w nowej sesji: verifier 5.N+5.T, agenci frontend 13, 14, 15, 19, 20.
+  · Krok 5.N: klucze D36 · i18n 638 testów ✓, typecheck ✓ · verifier PASS · `df17ad3`.
+  · Krok 5.T: `components.pastTripCard` + Appendix A.9 · verifier PASS · `bc2af3f`.
+  · Krok 20: 5B Edycja profilu (`EditProfileScreen`, 15 testów) · typecheck ✓, lint ✓ · verifier PASS · `a749c9c`.
+    Uwagi: nagłówek zainteresowań h4 (makieta ~h3), brak „@” i znaczka poprawności w `TextField` (pytanie do Kacpra).
+  · Krok 13: Kreator, Znajomi (`friends.tsx`, `FriendCard`) · 41 testów ✓, typecheck ✓, lint ✓ · verifier PASS.
+    Pytanie do Kacpra: `FriendCard` w obramowanej `Card` z h4 vs loty bez karty (bodyMedium).
+  · Krok 15: 2C Podsumowanie (`summary.tsx`, trasa D36, ikony sekcji, awatary, `numericLarge`) · red ✓ (7) → green ·
+    verifier FAIL (usunięta asercja `marginTop` przy „Lot tam”) → poprawka → verifier PASS. `initialOf` ×3 → krok 24.
+  · Krok 14: verifier FAIL (lokalny `CurrencyChip` wbrew D35, brak testu rozpisania, podwójna suma) → decyzje D37,
+    D38; testy rozpisania dodane (6) → `Chip` z `role="radio"`, bez wiersza „Razem dla” · 91 testów ✓, typecheck ✓,
+    lint ✓ · verifier PASS. Uwaga do review: ikona portfela i „N podróżnych” w osobnym wierszu nad sumą (makieta:
+    ikona obok sumy, bez etykiety).
+  · Krok 19: 5A Profil (`ProfileScreen` z sekcją zainteresowań, `InterestTags`, `TravelStatsCard` z km wokół Ziemi,
+    `PastTrips` 156×196 z „Zobacz wszystkie” → szuflada, `ProBadge` zielony, eksport `GROUP_CATEGORY`) · dwie rundy
+    dokończenia migracji na Alpine · 768 testów ✓, typecheck ✓, lint ✓ · verifier PASS · `9bda202`. Uwagi: zdjęcie
+    96→64 dp; brak @handle, chipa roli i ikony edycji (brak danych); pusta lista zainteresowań pokazuje sam nagłówek.
+    Stary motyw zostaje w `SettingsScreen`, `DeleteAccountDialog`, `AvatarSheet`, `AvatarViewer`, `ProWelcomeScreen`
+    (kroki 21, 23c, 23e).
+  · Koniec fali 5 (2026-12-01): pełny suite 261/5490 ✓, typecheck ✓, lint ✓ · czeka na review Kacpra (D4) i decyzję
+    o przebiegu cve-auditor + tester. Otwarte pytania: „@” i znaczek w `TextField` (5B), karta `FriendCard` vs loty bez
+    karty (13), układ ikony portfela i „N podróżnych” (2B), forma „2 podróżnych”.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
