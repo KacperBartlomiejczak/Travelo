@@ -479,12 +479,19 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [x] 23f. [frontend] Splash i ikony w Alpine (D50, D56–D58): natywny splash w `app.json`, `AnimatedSplash`, animacja
   `assets/animations/splash.json`, PNG splasha i ikon (iOS `expo.icon`, Android adaptacyjne, `icon.png`, favicon) z
   `design/logo/kit/` przekolorowane na Alpine, testy `app-config`, `splash-animation`, `AnimatedSplash`.
-- [ ] 24. [frontend] Sprzątanie:
+- [x] 24. [frontend] Sprzątanie:
   - usunięcie `src/theme/sunline/` i `src/theme/legacy/` (z testami);
   - usunięcie fontów Fraunces i DM Sans;
   - test „brak hexów” obejmuje cały `src/`;
   - usunięcie nieużywanych kluczy i18n.
-- [ ] 24b. [backend] Mail z kodem logowania w kolorach Alpine (D11): szablon w `supabase/` i
+  Podział (task-planner, 2026-12-01). Fala 24-1: **24.1** wspólna ramka karty AI (`AICardFrame`) w
+  `AISuggestionCard`, `PlaceCard`, `SettingsScreen`; **24.2a** [backend] `initialOf` w `src/lib/initial-of.ts`;
+  **24.3a/b** kontrast stałego `brand.pine` w Dark (komponenty / ekrany, precedens D42: `theme.primary`, próg 3:1);
+  **24.4** token `button.borderWidth` dla `BrandButton`; **24.5** usunięcie nieużywanych kluczy i18n (ręczna lista +
+  test nieobecności, bo klucze dynamiczne); **24b** razem w tej fali. Fala 24-2: **24.2b** podpięcie `initialOf` w
+  `summary.tsx`, `CurrentTrip.tsx`, `PlanResult.tsx`. Fala 24-3: **24.6** usunięcie `sunline/`, `legacy/`, fontów
+  Fraunces i DM Sans, ostatnie testy na Alpine, test „brak hexów” na cały `src/` (po 24b).
+- [x] 24b. [backend] Mail z kodem logowania w kolorach Alpine (D11): szablon w `supabase/` i
   `code-email-template.test.ts`.
 - [ ] 25. [cve-auditor] Pełny audyt (opus 5.5, low). EXISTS albo UNKNOWN oznacza pytanie do Kacpra.
 - [ ] 26. [tester] Scenariusze ręczne (niżej) na emulatorze, w Light i Dark.
@@ -798,6 +805,17 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   (render przez `render_png.py`, headless Chrome, bez nowych zależności); szablon Expo usunięty · red ✓ (14) → green ·
   verifier PASS · `d9c26d9` · pełny suite 266/5589 ✓, typecheck ✓, lint ✓. Widoczne dopiero w nowym dev buildzie;
   ikona iOS niesprawdzona w Icon Composer. Docs splasha (`startup-and-splash.md`, `overview.md`) → krok 27.
+- Fala 7 (2026-12-01, kroki 24 i 24b):
+  · 24.1 (`e76865f`, `AICardFrame`), 24.2a (`93f5e71`, `initialOf`), 24.2b (`41b2103`, podpięcie `initialOf`),
+    24.3a/b (`3b4d0f3`, `fea8ce3`, kontrast Dark `brand.pine` → `theme.primary` ≥ 3:1, `accentContrast.test.tsx`),
+    24.4 (`f79c14e`, `button.borderWidth` dla `BrandButton` — do Appendix A w kroku 27), 24.5 (`c9e4d94`, usunięcie
+    nieużywanych kluczy i18n + test nieobecności), 24b (`f324b01`, mail z kodem logowania w kolorach Alpine D11) ·
+    wszystkie verifier PASS.
+  · 24.6 (`04167bc`, swarm): usunięte `src/theme/sunline/` i `src/theme/legacy/` (11 plików), usunięte
+    `@expo-google-fonts/fraunces` i `@expo-google-fonts/dm-sans` z `package.json`, `pnpm-lock.yaml` i `_layout.tsx`,
+    usunięty mostek `DarkThemeScope` z `useTheme.ts`, `no-hex.test.ts` na cały `src/` (poza `src/theme/tokens.ts`),
+    cofnięty nieaktualny diff w `budget.test.tsx` · verifier PASS · pełny suite 265/5495 ✓, typecheck ✓, lint
+    (`--no-cache`) ✓. Start Fali 8 (krok 25 `cve-auditor`).
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
