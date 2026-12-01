@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, isHiddenFromAccessibility, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { processColor, StyleSheet } from 'react-native';
 
 import { LOCAL_PROFILE_ID } from '@/data/profile-repository';
 import { useCurrentTrip } from '@/hooks/useTrips';
@@ -17,6 +17,8 @@ jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 47, left: 0, right: 0, bottom: 34 }),
 }));
+let mockScheme: 'light' | 'dark' = 'light';
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
 jest.mock('@/data/app-trip-plan', () => ({
@@ -217,5 +219,30 @@ describe('PlanScreen hides header during PlanWizard and PlanGenerating (D31)', (
     await fireEvent.press(screen.getByRole('button', { name: 'Anuluj' }));
     expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
     expect(screen.getByLabelText('Widok ekranu Plan')).toBeTruthy();
+  });
+});
+
+describe('PlanScreen fade under the switch (D55)', () => {
+  const fade = () => screen.queryByTestId('plan-header-fade', { includeHiddenElements: true });
+  it.each(['light', 'dark'] as const)('overlays a non-interactive, a11y-hidden background fade in both modes (%s)', async (scheme) => {
+    mockScheme = scheme;
+    await open();
+    for (const mode of ['Plan', 'Odkryj']) {
+      await fireEvent.press(radio(mode));
+      const el = fade()!;
+      expect(el).toBeTruthy();
+      expect(el.props.colors[0]).toBe(processColor(colors[scheme].background));
+      expect(el.props.colors[1]).toBe(processColor(`${colors[scheme].background}00`));
+      expect(el.props.pointerEvents).toBe('none');
+      expect(isHiddenFromAccessibility(el)).toBe(true);
+      expect(style(el)).toMatchObject({ position: 'absolute', top: 0, height: tokens.spacing[4] });
+    }
+    mockScheme = 'light';
+  });
+
+  it('is absent while the header is hidden (D31)', async () => {
+    await open();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż plan z AI' }));
+    expect(fade()).toBeNull();
   });
 });

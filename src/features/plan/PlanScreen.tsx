@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, useWindowDimensions, View } from 'react-native';
@@ -59,6 +60,7 @@ export function PlanScreen() {
           </View>
         </View>
       )}
+      <View style={{ flex: 1 }}>
       {mode === 'plan' ? (
         <View
           testID="plan-content"
@@ -84,6 +86,19 @@ export function PlanScreen() {
       ) : (
         <DiscoverScreen bottomInset={clearance} destination={trips.data?.overview.trip.destination} />
       )}
+      {showHeader && (
+        // D55: content scrolling up fades out under the switch instead of a hard edge; height matches the content's top padding.
+        <LinearGradient
+          testID="plan-header-fade"
+          // shortcut: appending "00" works only for 6-digit hex background tokens (guarded in tokens.test.ts); use a real alpha helper if tokens change format.
+          colors={[theme.background, `${theme.background}00`]}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: spacing[4] }}
+        />
+      )}
+      </View>
     </View>
   );
 }

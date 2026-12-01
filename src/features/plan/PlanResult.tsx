@@ -73,7 +73,12 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
           .delay(Math.min(i, maxStaggeredCards - 1) * cardStagger);
 
   return (
-    <ScrollView contentContainerStyle={{ gap: spacing[4] }}>
+    // D55: the scroll reaches up into PlanScreen's top padding so the header fade covers it; content padding keeps the first item in place.
+    <ScrollView
+      testID="plan-result-scroll"
+      style={{ marginTop: -spacing[4] }}
+      contentContainerStyle={{ gap: spacing[4], paddingTop: spacing[4] }}
+    >
       <View style={{ gap: spacing[1] }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing[2] }}>
           <AIBadge label={t('plan.result.ai')} />

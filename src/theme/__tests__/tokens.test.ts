@@ -253,3 +253,10 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.focusRing).toEqual({ width: 2, offset: 2, color: 'info' });
   });
 });
+
+describe('background token format (D55)', () => {
+  // PlanScreen builds the fade's transparent end by appending "00", which needs a 6-digit hex.
+  it.each(['light', 'dark'] as const)('%s background is a 6-digit hex', (scheme) => {
+    expect(colors[scheme].background).toMatch(/^#[0-9A-Fa-f]{6}$/);
+  });
+});

@@ -300,3 +300,12 @@ describe('PlanResult', () => {
     expect(screen.getByRole('button', { name: 'Generate again' })).toBeOnTheScreen();
   });
 });
+
+describe('PlanResult scroll under the Plan tab fade (D55)', () => {
+  it('extends its scroll area up into the parent top padding and keeps the first item in place with content padding', async () => {
+    await setup();
+    const scroll = screen.getByTestId('plan-result-scroll');
+    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ marginTop: -tokens.spacing[4] });
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({ paddingTop: tokens.spacing[4] });
+  });
+});
