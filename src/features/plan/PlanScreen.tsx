@@ -16,8 +16,8 @@ const { layout, spacing, typography } = tokens;
 
 type Mode = 'plan' | 'discover';
 
-// The Plan tab (plan-discover-switch D1-D6, 4A): an h1 "Plan" over a "Plan" / "Odkryj" switch; Discover renders inside the tab. The mode is
-// local and always starts on "Plan" (Z2).
+// The Plan tab (plan-discover-switch D1-D6, 4A; alpine-redesign D31): an h1 "Plan" over a "Plan" / "Odkryj" switch;
+// Discover renders inside the tab. Both header and switch hide during PlanWizard and PlanGenerating.
 export function PlanScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -25,6 +25,7 @@ export function PlanScreen() {
   const clearance = usePillClearance();
   const { width } = useWindowDimensions();
   const [mode, setMode] = useState<Mode>('plan');
+  const [hideHeader, setHideHeader] = useState(false);
   const trips = useCurrentTrip();
   const gutter = width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter;
   const column = { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' } as const;
@@ -36,33 +37,48 @@ export function PlanScreen() {
   if (hadTrip !== show) setHadTrip(show);
   if (!show) return <EmptyScreen title={t('nav.plan')} message={t('nav.comingSoon')} />;
 
+  const showHeader = !(mode === 'plan' && hideHeader);
+
   return (
     <View testID="plan-screen" style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top + spacing[4] }}>
-      <View style={{ paddingHorizontal: gutter }}>
-        <View style={[column, { gap: spacing[2] }]}>
-          <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary }]}>
-            {t('nav.plan')}
-          </Text>
-          <SegmentedControl
-            label={t('nav.planView')}
-            options={[
-              { value: 'plan', label: t('nav.plan') },
-              { value: 'discover', label: t('nav.discover') },
-            ]}
-            value={mode}
-            onChange={setMode}
-          />
+      {showHeader && (
+        <View style={{ paddingHorizontal: gutter }}>
+          <View style={[column, { gap: spacing[2] }]}>
+            <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary }]}>
+              {t('nav.plan')}
+            </Text>
+            <SegmentedControl
+              label={t('nav.planView')}
+              options={[
+                { value: 'plan', label: t('nav.plan') },
+                { value: 'discover', label: t('nav.discover') },
+              ]}
+              value={mode}
+              onChange={setMode}
+            />
+          </View>
         </View>
-      </View>
+      )}
       {mode === 'plan' ? (
-        <View testID="plan-content" style={{ flex: 1, paddingTop: spacing[4], paddingBottom: clearance + layout.scrollBottomExtra, paddingHorizontal: gutter }}>
+        <View
+          testID="plan-content"
+          style={{
+            flex: 1,
+            paddingTop: showHeader ? spacing[4] : 0,
+            paddingBottom: clearance + layout.scrollBottomExtra,
+            paddingHorizontal: gutter,
+          }}
+        >
           <View style={[column, { flex: 1 }]}>
-            {trips.data && <TripPlanSide
+            {trips.data && (
+              <TripPlanSide
                 key={trips.data.overview.trip.id}
                 trip={trips.data.overview.trip}
                 members={trips.data.overview.members}
                 organizerUsername={trips.data.overview.organizerUsername}
-              />}
+                onHideHeaderChange={setHideHeader}
+              />
+            )}
           </View>
         </View>
       ) : (

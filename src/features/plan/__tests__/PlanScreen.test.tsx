@@ -188,3 +188,16 @@ describe('PlanScreen while the current trip reloads (D8)', () => {
     expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
   });
 });
+
+describe('PlanScreen hides header during PlanWizard and PlanGenerating (D31)', () => {
+  it('hides the "Plan" heading and "Plan | Discover" switch while PlanWizard is open and restores them on Cancel', async () => {
+    await open();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż plan z AI' }));
+    expect(screen.getByTestId('plan-wizard')).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+    expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+    expect(screen.getByLabelText('Widok ekranu Plan')).toBeTruthy();
+  });
+});

@@ -1,5 +1,6 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { StyleSheet, View } from 'react-native';
 
 import { fetchAppPlaceDetails, fetchAppTripPlan, generateAppTripPlan } from '@/data/app-trip-plan';
 import { LOCAL_PROFILE_ID } from '@/data/profile-repository';
@@ -11,7 +12,6 @@ import type { GenerateTripPlanRequest, PlaceDetails, TripPlan } from '@/schemas'
 import { setAppProfileRepository, repositoryWithProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
 import { colors, tokens } from '@/theme/tokens';
-import { StyleSheet } from 'react-native';
 
 import { PlanScreen } from '../PlanScreen';
 
@@ -74,7 +74,7 @@ const mockTrip = (ownerId: string, id = TRIP_ID, destination = 'LIS') =>
 async function open(ownerId: string = LOCAL_PROFILE_ID, destination = 'LIS') {
   mockTrip(ownerId, TRIP_ID, destination);
   setAppProfileRepository(await repositoryWithProfile());
-  await renderRouter({ _layout: Layout, plan: PlanScreen }, { initialUrl: '/plan' });
+  await renderRouter({ _layout: Layout, plan: PlanScreen, profile: () => <View testID="other-route" /> }, { initialUrl: '/plan' });
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -171,21 +171,89 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(screen.getByText('Na podstawie zainteresowań podróżnych')).toBeTruthy();
   });
 
-  it('a generation in flight survives leaving the Plan side: remount shows generating, no generate button, then the plan', async () => {
+  it('a generation in flight survives leaving the Plan side: remount shows generating, hides header, no generate button, then the plan', async () => {
     let resolve: (v: unknown) => void = () => {};
     jest.mocked(generateAppTripPlan).mockReturnValue(new Promise((r) => (resolve = r)) as never);
     await ownerReady();
     await fireEvent.press(button('Ułóż plan z AI'));
     await fireEvent.press(button('stub-submit'));
     await screen.findByText('Układam plan podróży…');
-    await fireEvent.press(screen.getByText('Odkryj'));
+    expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+    expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
+    await act(async () => router.replace('/profile'));
     await waitFor(() => expect(screen.queryByTestId('plan-side')).toBeNull());
-    await fireEvent.press(screen.getByRole('radio', { name: 'Plan' }));
+    await act(async () => router.replace('/plan'));
     expect(await screen.findByText('Układam plan podróży…')).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+    expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ułóż plan z AI' })).toBeNull();
     expect(generateAppTripPlan).toHaveBeenCalledTimes(1);
     await act(async () => resolve({ plan, places: [place], remainingToday: 2 }));
     expect(await screen.findByText('Alfama')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+    expect(screen.getByLabelText('Widok ekranu Plan')).toBeTruthy();
+  });
+
+  describe('header and Plan/Discover switch visibility during PlanWizard & PlanGenerating (D31)', () => {
+    const expectHeaderHidden = () => {
+      expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+      expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
+    };
+    const expectHeaderVisible = () => {
+      expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+      expect(screen.getByLabelText('Widok ekranu Plan')).toBeTruthy();
+    };
+
+    it('hides the Plan heading and switch in PlanWizard and restores them on Cancel', async () => {
+      await ownerReady();
+      expectHeaderVisible();
+      await fireEvent.press(button('Ułóż plan z AI'));
+      expect(screen.getByText('wizard LIS')).toBeTruthy();
+      expectHeaderHidden();
+      await fireEvent.press(button('stub-cancel'));
+      expect(screen.getByText('Nie masz jeszcze planu podróży')).toBeTruthy();
+      expectHeaderVisible();
+    });
+
+    it('keeps the Plan heading and switch hidden through PlanWizard -> PlanGenerating and restores them on completion', async () => {
+      let resolve: (v: unknown) => void = () => {};
+      jest.mocked(generateAppTripPlan).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+      await ownerReady();
+      await fireEvent.press(button('Ułóż plan z AI'));
+      expectHeaderHidden();
+      await fireEvent.press(button('stub-submit'));
+      expect(await screen.findByText('Układam plan podróży…')).toBeTruthy();
+      expectHeaderHidden();
+      await act(async () => resolve({ plan, places: [place], remainingToday: 2 }));
+      expect(await screen.findByText('Alfama')).toBeTruthy();
+      expectHeaderVisible();
+    });
+
+    it('restores the Plan heading and switch when generation fails and hides them again on retry', async () => {
+      jest.mocked(generateAppTripPlan).mockRejectedValueOnce(new TripPlanCallError('failed', 'x'));
+      await ownerReady();
+      await fireEvent.press(button('Ułóż plan z AI'));
+      await fireEvent.press(button('stub-submit'));
+      expect(await screen.findByText('Nie udało się ułożyć planu')).toBeTruthy();
+      expectHeaderVisible();
+      jest.mocked(generateAppTripPlan).mockReturnValue(new Promise(() => {}) as never);
+      await fireEvent.press(button('Spróbuj ponownie'));
+      expect(await screen.findByText('Układam plan podróży…')).toBeTruthy();
+      expectHeaderHidden();
+    });
+
+    it('restores the Plan heading and switch when switching trips while PlanWizard is open', async () => {
+      await ownerReady();
+      await fireEvent.press(button('Ułóż plan z AI'));
+      expectHeaderHidden();
+      mockTrip(LOCAL_PROFILE_ID, '00000000-0000-4000-8000-0000000000a2');
+      await act(async () => {
+        await i18n.changeLanguage('en');
+      });
+      expect(await screen.findByText('No trip plan yet')).toBeTruthy();
+      expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+      expect(screen.getByLabelText('Plan screen view')).toBeTruthy();
+    });
   });
 
   it('linked friend without a plan: read-only message, no button', async () => {

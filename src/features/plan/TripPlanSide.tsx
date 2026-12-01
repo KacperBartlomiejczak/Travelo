@@ -1,6 +1,6 @@
 import { useIsFocused } from 'expo-router';
 import { CircleAlert } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -33,9 +33,11 @@ type Props = {
   members: Pick<TripMember, 'id' | 'userId' | 'displayName'>[];
   /** The organizer's nick when the viewer is a linked member (friend-invite D4). */
   organizerUsername?: string;
+  /** True while PlanWizard or PlanGenerating is shown, so PlanScreen hides its header and Plan/Discover switch (D31). */
+  onHideHeaderChange?: (hidden: boolean) => void;
 };
 
-export function TripPlanSide({ trip, members, organizerUsername }: Props) {
+export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderChange }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const focused = useIsFocused();
@@ -51,6 +53,12 @@ export function TripPlanSide({ trip, members, organizerUsername }: Props) {
   const [lastRequest, setLastRequest] = useState<GenerateTripPlanRequest | null>(null);
   const destination = findAirport(trip.destination);
   const canGenerate = owner && !offline && !!destination;
+  const hideHeader = generate.isPending || (wizard && !!destination);
+
+  useEffect(() => {
+    onHideHeaderChange?.(hideHeader);
+    return () => onHideHeaderChange?.(false);
+  }, [hideHeader, onHideHeaderChange]);
 
   const message = (text: string) => <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{text}</Text>;
   const failure = (text: string, retry: () => void, retryLabel = t('plan.side.retry')) => (
