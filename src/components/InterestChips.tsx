@@ -16,7 +16,7 @@ type Props = {
 const { chip } = components;
 
 // D6 / D18: our interest groups wear the Alpine interest colours; the labels stay ours.
-const GROUP_CATEGORY: Record<InterestGroup, InterestCategory> = {
+export const GROUP_CATEGORY: Record<InterestGroup, InterestCategory> = {
   food: 'food',
   culture: 'culture',
   nature: 'nature',

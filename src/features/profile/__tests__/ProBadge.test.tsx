@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react-native';
-import { processColor, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import i18n from '@/i18n';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { radii, tokens } from '@/theme/sunline/tokens';
+import { darkTheme as alpineDark, lightTheme as alpineLight } from '@/theme/theme';
+import { radii, tokens } from '@/theme/tokens';
 
 import { ProBadge } from '../ProBadge';
 
@@ -23,12 +23,6 @@ function findNode(node: JsonNode | string | null, type: string): JsonNode | null
     if (found) return found;
   }
   return null;
-}
-
-// The native gradient prop is [offset, colour, offset, colour].
-function gradientColours(): number[] {
-  const gradient = findNode(screen.toJSON() as JsonNode | null, 'RNSVGLinearGradient');
-  return ((gradient?.props.gradient as number[] | undefined) ?? []).filter((_, i) => i % 2 === 1);
 }
 
 const channel = (hex: string, start: number) => {
@@ -61,15 +55,14 @@ describe('ProBadge (profile-upgrade D4, D7, D14)', () => {
   });
 
   it.each([
-    ['light', lightTheme],
-    ['dark', darkTheme],
-  ] as const)('draws a brand.primary to accent.sun gradient with brand.onBrand text and a pill radius, %s', async (scheme, theme) => {
+    ['light', alpineLight],
+    ['dark', alpineDark],
+  ] as const)('is a solid brand-green pill, not a gradient (D8), %s', async (scheme, theme) => {
     mockScheme = scheme;
     await render(<ProBadge />);
-    const rgb = (value: unknown) => Number(value) & 0xffffff;
-    expect(gradientColours().map(rgb)).toEqual([rgb(processColor(theme.brand.primary)), rgb(processColor(theme.accent.sun))]);
-    expect(screen.getByText('PRO')).toHaveStyle({ color: theme.brand.onBrand });
-    expect(screen.getByTestId('pro-badge')).toHaveStyle({ borderRadius: radii.pill });
+    expect(findNode(screen.toJSON() as JsonNode | null, 'RNSVGLinearGradient')).toBeNull();
+    expect(screen.getByTestId('pro-badge')).toHaveStyle({ backgroundColor: theme.primary, borderRadius: radii.pill });
+    expect(screen.getByText('PRO')).toHaveStyle({ color: theme.onPrimary });
   });
 
   it('pads the PRO text, not the root, so the absolute gradient covers the whole pill', async () => {
@@ -84,11 +77,10 @@ describe('ProBadge (profile-upgrade D4, D7, D14)', () => {
   });
 
   it.each([
-    ['light', lightTheme],
-    ['dark', darkTheme],
-  ] as const)('keeps text contrast >= 4.5 on both gradient ends, %s', (_scheme, theme) => {
-    expect(contrast(theme.brand.onBrand, theme.brand.primary)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(theme.brand.onBrand, theme.accent.sun)).toBeGreaterThanOrEqual(4.5);
+    ['light', alpineLight],
+    ['dark', alpineDark],
+  ] as const)('keeps text contrast >= 4.5 on the green, %s', (_scheme, theme) => {
+    expect(contrast(theme.onPrimary, theme.primary)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('renders nothing when the account is not PRO', async () => {
