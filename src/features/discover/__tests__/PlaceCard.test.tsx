@@ -1,9 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking, StyleSheet } from 'react-native';
+import { Linking, processColor, StyleSheet } from 'react-native';
 
 import i18n from '@/i18n';
-import { tokens } from '@/theme/sunline/tokens';
 import type { PlaceRecommendation } from '@/schemas';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { aiGradients, imageScrims, neutral, scrimInk, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 import { PlaceCard, PlaceCardSkeleton } from '../PlaceCard';
 
@@ -27,7 +29,7 @@ const place = (photos: PlaceRecommendation['photos'] = []): PlaceRecommendation 
 });
 
 async function show(photos: PlaceRecommendation['photos'] = []) {
-  await render(<PlaceCard place={place(photos)} />);
+  await render(<PlaceCard place={place(photos)} index={0} total={1} />);
   // The pages are as wide as the photo area, which is known after layout.
   if (photos.length > 0) await fireEvent(screen.getByTestId('place-card-photo-frame'), 'layout', { nativeEvent: { layout: { width: 360, height: 270 } } });
 }
@@ -55,23 +57,30 @@ describe('PlaceCard photos', () => {
   });
 
   it('reserves the photo area before the first layout, so the text does not jump', async () => {
-    await render(<PlaceCard place={place([photo(1)])} />);
-    expect(screen.getByTestId('place-card-photos')).toBeTruthy();
+    await render(<PlaceCard place={place([photo(1)])} index={0} total={1} />);
+    expect(StyleSheet.flatten(screen.getByTestId('place-card-photo-frame').props.style).aspectRatio).toBe(tokens.components.aiCard.imageAspectRatio);
     expect(screen.queryByTestId('place-card-pager')).toBeNull();
   });
 
-  // Jest computes no layout, so the flush layout is pinned by its style contract (device bug: stretch + negative side margins +
-  // aspectRatio made the photo run past the card's right border). The frame is placed by insets over the padding, not by margins.
-  it('lays the photo frame over the card padding with insets, and reserves the 4:3 height with a spacer', async () => {
-    await render(<PlaceCard place={place([photo(1)])} />);
-    const { padding } = tokens.components.card;
-    const area = StyleSheet.flatten(screen.getByTestId('place-card-photos').props.style);
-    expect(area).toMatchObject({ marginTop: -padding, paddingBottom: (2 * padding) / tokens.components.card.photoAspectRatio });
-    expect(area.marginHorizontal).toBeUndefined();
-    expect(area.aspectRatio).toBeUndefined();
+  it('shows the photo inside the card padding at 4:3 with the AI image radius and the AI photo scrim', async () => {
+    await show([photo(1)]);
+    const { aiCard } = tokens.components;
     const frame = StyleSheet.flatten(screen.getByTestId('place-card-photo-frame').props.style);
-    expect(frame).toMatchObject({ position: 'absolute', top: 0, bottom: 0, left: -padding, right: -padding, overflow: 'hidden' });
-    expect(StyleSheet.flatten(screen.getByTestId('place-card-photo-spacer').props.style).aspectRatio).toBe(tokens.components.card.photoAspectRatio);
+    expect(frame).toMatchObject({ aspectRatio: aiCard.imageAspectRatio, borderRadius: aiCard.imageRadius, overflow: 'hidden' });
+    expect(frame.position).toBeUndefined();
+    const scrim = screen.getByTestId('place-card-photo-scrim');
+    expect(scrim.props.locations).toEqual(imageScrims.aiPhoto.locations);
+    expect(scrim.props.colors).toEqual(imageScrims.aiPhoto.colors.map(processColor));
+  });
+
+  it('draws the counter pill on scrim ink with white tabular-nums text', async () => {
+    await show([photo(1), photo(2)]);
+    const pill = StyleSheet.flatten(screen.getByTestId('place-card-photo-counter').props.style);
+    expect(pill).toMatchObject({ height: tokens.components.photoCounter.height, backgroundColor: scrimInk });
+    expect(StyleSheet.flatten(screen.getByText('1/2').props.style)).toMatchObject({
+      color: neutral[0],
+      fontVariant: ['tabular-nums'],
+    });
   });
 
   it('follows the page in the indicator and clamps an offset past the end', async () => {
@@ -110,28 +119,94 @@ describe('PlaceCard photos', () => {
   });
 });
 
+describe('PlaceCard as an AI card', () => {
+  it('has the signature gradient border, the AI badge and the position label', async () => {
+    await render(<PlaceCard place={place()} index={1} total={3} />);
+    expect(screen.getByTestId('ai-card-border')).toBeTruthy();
+    expect(screen.getByText('Propozycja AI')).toBeTruthy();
+    expect(screen.getByLabelText('Propozycja AI 2 z 3: Muzeum Narodowe')).toBeTruthy();
+    await act(() => i18n.changeLanguage('en'));
+    expect(screen.getByText('AI suggestion')).toBeTruthy();
+  });
+
+  it('keeps the Google Maps link', async () => {
+    await render(<PlaceCard place={place()} index={0} total={1} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Otwórz w Mapach Google, Muzeum Narodowe' }));
+    expect(Linking.openURL).toHaveBeenCalledWith('https://maps.google.com/?cid=1');
+  });
+
+  it('uses dark theme tokens inside DarkThemeScope', async () => {
+    await render(<PlaceCard place={{ ...place([photo(1)]), rating: 4.6, ratingCount: 12 }} index={0} total={1} />, {
+      wrapper: DarkThemeScope,
+    });
+    const surface = screen.getByTestId('ai-card-surface');
+    expect(surface.props.locations).toEqual(aiGradients.surface.dark.locations);
+    expect(surface.props.colors).toEqual(aiGradients.surface.dark.colors.map(processColor));
+    expect(StyleSheet.flatten(screen.getByTestId('place-card-photo-frame').props.style).backgroundColor).toBe(darkTheme.surfaceTertiary);
+    expect(StyleSheet.flatten(screen.getByText('Muzeum Narodowe').props.style).color).toBe(darkTheme.textPrimary);
+    expect(StyleSheet.flatten(screen.getByText('4,6').props.style)).toMatchObject({
+      ...tokens.typography.scale.bodyMedium,
+      color: darkTheme.textPrimary,
+      fontVariant: ['tabular-nums'],
+    });
+    expect(StyleSheet.flatten(screen.getByText('(12)').props.style)).toMatchObject({
+      ...tokens.typography.scale.caption,
+      color: darkTheme.textSecondary,
+      fontVariant: ['tabular-nums'],
+    });
+    expect(StyleSheet.flatten(screen.getByText('al. 3 Maja 1, Kraków').props.style).color).toBe(darkTheme.textSecondary);
+    const starGroup = screen.getByTestId('place-card-rating-star', { includeHiddenElements: true }).children[0];
+    expect(starGroup).toMatchObject({
+      props: {
+        stroke: { payload: processColor(darkTheme.icon), type: 0 },
+        fill: { payload: processColor(darkTheme.icon), type: 0 },
+      },
+    });
+  });
+});
+
 describe('PlaceCard rating', () => {
-  const rated = (extra: Partial<PlaceRecommendation>) => render(<PlaceCard place={{ ...place(), ...extra }} />);
+  const rated = (extra: Partial<PlaceRecommendation>) => render(<PlaceCard place={{ ...place(), ...extra }} index={0} total={1} />);
   // The row is "type", "·" and the rating part, as separate texts so the rating part can carry its own label.
   const ratingPart = (name: string | RegExp) => screen.getByLabelText(name);
+
+  it('puts the rating before the type and styles the rating value in bodyMedium textPrimary with tabular-nums', async () => {
+    await rated({ rating: 4.6, ratingCount: 3 });
+    const texts = screen.getAllByText(/./, { includeHiddenElements: true }).map((node) => node.props.children);
+    expect(texts.indexOf('4,6')).toBeLessThan(texts.indexOf('Muzeum'));
+    expect(texts.indexOf('(3)')).toBeLessThan(texts.indexOf('Muzeum'));
+    expect(StyleSheet.flatten(screen.getByText('4,6').props.style)).toMatchObject({
+      ...tokens.typography.scale.bodyMedium,
+      color: lightTheme.textPrimary,
+      fontVariant: ['tabular-nums'],
+    });
+    expect(StyleSheet.flatten(screen.getByText('(3)').props.style)).toMatchObject({
+      ...tokens.typography.scale.caption,
+      color: lightTheme.textSecondary,
+      fontVariant: ['tabular-nums'],
+    });
+  });
 
   it('shows type, separator and rating with count in Polish', async () => {
     await rated({ rating: 4.6, ratingCount: 12345 });
     expect(screen.getByText('Muzeum')).toBeTruthy();
     expect(screen.getByText('·', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByText(/^4,6 \(12\s345\)$/)).toBeTruthy();
+    expect(screen.getByText('4,6')).toBeTruthy();
+    expect(screen.getByText(/^\(12\s345\)$/)).toBeTruthy();
     expect(screen.getByTestId('place-card-rating-star', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('formats the numbers by the language in English', async () => {
     await i18n.changeLanguage('en');
     await rated({ rating: 4.6, ratingCount: 1234 });
-    expect(screen.getByText('4.6 (1,234)')).toBeTruthy();
+    expect(screen.getByText('4.6')).toBeTruthy();
+    expect(screen.getByText('(1,234)')).toBeTruthy();
   });
 
   it('always shows one fraction digit', async () => {
     await rated({ rating: 4, ratingCount: 2 });
-    expect(screen.getByText('4,0 (2)')).toBeTruthy();
+    expect(screen.getByText('4,0')).toBeTruthy();
+    expect(screen.getByText('(2)')).toBeTruthy();
   });
 
   it('shows the rating alone without a count', async () => {
@@ -150,7 +225,8 @@ describe('PlaceCard rating', () => {
   it('shows only the rating without a type, and no separator', async () => {
     await rated({ typeLabel: undefined, rating: 4.6, ratingCount: 3 });
     expect(screen.queryByText('·', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByText('4,6 (3)')).toBeTruthy();
+    expect(screen.getByText('4,6')).toBeTruthy();
+    expect(screen.getByText('(3)')).toBeTruthy();
   });
 
   it('shows no row at all without a type and a rating', async () => {
@@ -235,24 +311,22 @@ describe('PlaceCard author caption', () => {
 });
 
 describe('PlaceCardSkeleton', () => {
-  const { card } = tokens.components;
-  const { styles } = tokens.typography;
+  const { aiCard } = tokens.components;
+  const { scale } = tokens.typography;
   const heightOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID, { hidden: true }).props.style).height;
 
   it('has the geometry of a PlaceCard with a photo', async () => {
     await render(<PlaceCardSkeleton />);
     expect(screen.getByTestId('place-card-skeleton')).toBeTruthy();
-    expect(StyleSheet.flatten(screen.getByTestId('place-card-skeleton-spacer').props.style).aspectRatio).toBe(card.photoAspectRatio);
     const frame = StyleSheet.flatten(screen.getByTestId('place-card-skeleton-frame').props.style);
-    expect(frame.left).toBe(-card.padding);
-    expect(frame.right).toBe(-card.padding);
-    await fireEvent(screen.getByTestId('place-card-skeleton-frame'), 'layout', { nativeEvent: { layout: { width: 360, height: 270 } } });
-    expect(heightOf('place-card-skeleton-photo')).toBe(270);
-    expect(heightOf('place-card-skeleton-title')).toBe(styles.labelLG.lineHeight);
-    expect(heightOf('place-card-skeleton-type')).toBe(styles.caption.lineHeight);
-    expect(heightOf('place-card-skeleton-address')).toBe(styles.bodySM.lineHeight);
-    expect(heightOf('place-card-skeleton-reason-1')).toBe(styles.bodyMD.lineHeight);
-    expect(heightOf('place-card-skeleton-reason-2')).toBe(styles.bodyMD.lineHeight);
+    expect(frame).toMatchObject({ aspectRatio: aiCard.imageAspectRatio, borderRadius: aiCard.imageRadius, overflow: 'hidden' });
+    await fireEvent(screen.getByTestId('place-card-skeleton-frame'), 'layout', { nativeEvent: { layout: { width: 320, height: 240 } } });
+    expect(heightOf('place-card-skeleton-photo')).toBe(240);
+    expect(heightOf('place-card-skeleton-title')).toBe(scale.h4.lineHeight);
+    expect(heightOf('place-card-skeleton-type')).toBe(scale.caption.lineHeight);
+    expect(heightOf('place-card-skeleton-address')).toBe(scale.caption.lineHeight);
+    expect(heightOf('place-card-skeleton-reason-1')).toBe(scale.body.lineHeight);
+    expect(heightOf('place-card-skeleton-reason-2')).toBe(scale.body.lineHeight);
     expect(heightOf('place-card-skeleton-button')).toBe(tokens.components.button.height);
   });
 });
