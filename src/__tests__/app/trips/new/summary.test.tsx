@@ -19,7 +19,7 @@ import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/money';
-import { tokens } from '@/theme/sunline/tokens';
+import { tokens } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -161,6 +161,7 @@ describe('Summary step', () => {
     expect(screen.getByRole('progressbar', { name: 'Krok 4 z 4' })).toBeTruthy();
     const trip = section('trip');
     expect(trip.getByText('Bangkok')).toBeTruthy();
+    expect(trip.getByText('WAW → BKK · w obie strony')).toBeTruthy();
     expect(trip.getByText('3 lis – 15 lis 2026 · 13 dni')).toBeTruthy();
     expect(trip.getByText('WAW 2 lis, 22:00 → DXB 3 lis, 6:30')).toBeTruthy();
     expect(trip.getByText('9 godz. przesiadki w DXB')).toBeTruthy();
@@ -168,10 +169,13 @@ describe('Summary step', () => {
     expect(trip.getByText('BKK 15 lis, 9:00 → WAW 15 lis, 17:00')).toBeTruthy();
   });
 
-  it('lists the travellers with their interests', async () => {
+  it('lists the travellers with their avatars and interests', async () => {
     await openSummary();
     const people = section('travellers');
     expect(people.getByText('Podróżni · 3 osoby')).toBeTruthy();
+    expect(people.getByRole('image', { name: 'Ty' })).toBeTruthy();
+    expect(people.getByRole('image', { name: 'Kasia' })).toBeTruthy();
+    expect(people.getByRole('image', { name: 'Ola' })).toBeTruthy();
     expect(people.getByText('Ty')).toBeTruthy();
     expect(people.getByText('Kasia — Plaże, Imprezy i nocne życie')).toBeTruthy();
     expect(people.getByText('Ola — bez zainteresowań')).toBeTruthy();
@@ -209,6 +213,7 @@ describe('Summary step', () => {
     await i18n.changeLanguage('en');
     await openSummary();
     expect(screen.getByRole('header', { name: 'Check your trip' })).toBeTruthy();
+    expect(section('trip').getByText('WAW → BKK · return')).toBeTruthy();
     expect(section('trip').getByText('Nov 3 – Nov 15, 2026 · 13 days')).toBeTruthy();
     expect(section('travellers').getByText('Travellers · 3 people')).toBeTruthy();
     expect(section('budget').getByText(`Total ${formatMoney({ amountMinor: 11700000, currency: 'THB' }, 'en')} for the trip`)).toBeTruthy();
@@ -365,7 +370,7 @@ describe('Summary step', () => {
       expect(app.getPathname()).toBe('/');
       await waitFor(() => expect(app.getSearchParams()).toEqual({}));
       // Gone after its time (cleared by the screen, then faded out), and not shown again by a later render.
-      const snackbarAutoDismiss = tokens.components.snackbar.durationShort;
+      const snackbarAutoDismiss = tokens.components.snackbar.duration;
       const fade = tokens.motion.duration.standard;
       await act(async () => {
         await jest.advanceTimersByTimeAsync(snackbarAutoDismiss);

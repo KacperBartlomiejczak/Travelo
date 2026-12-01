@@ -1,9 +1,10 @@
 import { Redirect, useRouter } from 'expo-router';
-import { Plus } from 'lucide-react-native';
+import { Plane, Plus, Users, Wallet, type LucideIcon } from 'lucide-react-native';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Text, View } from 'react-native';
 
+import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { CoverPicker } from '@/components/CoverPicker';
 import { LayoverLabel } from '@/components/LayoverLabel';
@@ -22,11 +23,20 @@ import { formatMoney } from '@/lib/money';
 import { tripDayCount } from '@/lib/trip-days';
 import { deriveTripDates } from '@/lib/trip-dates';
 import { CreateTripInputSchema, TRIP_NAME_MAX_LENGTH, TripDetailsInputSchema } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 // Not shown anywhere; only lets the redirect guard ignore the name.
 const GUARD_NAME = 'Trip';
+
+const { scale } = tokens.typography;
+const tabular = { fontVariant: ['tabular-nums' as const] };
+
+// First code point of the trimmed name, uppercased to one code point; '?' when empty (same as CurrentTrip).
+const initialOf = (name: string) => {
+  const first = Array.from(name.trim())[0];
+  return first ? Array.from(first.toLocaleUpperCase())[0]! : '?';
+};
 
 // Step 4 — check everything, then save (D6, D38).
 export default function SummaryStep() {
@@ -74,7 +84,8 @@ function Summary() {
   const total = money(dailyMinor.reduce((sum, amount) => sum + amount, 0) * days);
   const details = TripDetailsInputSchema.safeParse(input.details);
   const nameError = submitted && !details.success ? details.error.issues[0].message : undefined;
-  const text = (style: 'primary' | 'secondary') => [tokens.typography.styles.bodyMD, { color: theme.text[style] }];
+  const text = (style: 'primary' | 'secondary') => [scale.body, { color: style === 'primary' ? theme.textPrimary : theme.textSecondary }];
+  const directionLabel = [scale.label, { color: theme.textSecondary, marginTop: tokens.spacing[2] }];
 
   const goTo = (step: WizardStep) => router.dismissTo(stepRoute(step));
 
@@ -110,7 +121,7 @@ function Summary() {
       return (
         <Fragment key={segment.key}>
           {previous && layover !== null && <LayoverLabel minutes={layover} airportIata={previous.toIata} />}
-          <Text style={text('primary')}>
+          <Text style={[text('primary'), tabular]}>
             {t('newTrip.summary.segment', {
               from: segment.fromIata,
               departAt: formatLocalShort(segment.departAt, locale),
@@ -134,12 +145,12 @@ function Summary() {
         error: createTrip.isError ? saveErrorText(createTrip.error) : undefined,
       }}
     >
-      <Text accessibilityRole="header" style={[tokens.typography.styles.headingLG, { color: theme.text.primary }]}>
+      <Text accessibilityRole="header" style={[scale.h2, { color: theme.textPrimary }]}>
         {t('newTrip.summary.heading')}
       </Text>
 
       <Card testID="summary-details">
-        <Text accessibilityRole="header" style={[tokens.typography.styles.labelLG, { color: theme.text.primary }]}>
+        <Text accessibilityRole="header" style={[scale.h4, { color: theme.textPrimary }]}>
           {t('newTrip.summary.detailsTitle')}
         </Text>
         <TextField
@@ -152,43 +163,43 @@ function Summary() {
         <CoverPicker value={draft.coverImageUri} onChange={(coverImageUri) => setDraft((current) => ({ ...current, coverImageUri }))} />
       </Card>
 
-      <SummaryCard testID="summary-trip" title={destinationName(destination)} heading onChange={() => goTo('flights')}>
-        <Text style={text('secondary')}>
+      <SummaryCard testID="summary-trip" title={destinationName(destination)} icon={Plane} heading onChange={() => goTo('flights')}>
+        <Text style={[scale.bodyMedium, { color: theme.textPrimary }]}>
+          {t('newTrip.summary.routeReturn', { from: draft.outbound[0].fromIata, to: destination })}
+        </Text>
+        <Text style={[text('secondary'), tabular]}>
           {t('newTrip.summary.dateLine', {
             range: formatDateRange(startDate, endDate, locale),
             days: t('newTrip.summary.days', { count: days }),
           })}
         </Text>
         {/* Extra space above each direction so outbound and return read as separate groups. */}
-        <Text style={[tokens.typography.styles.labelMD, { color: theme.text.primary, marginTop: tokens.spacing[2] }]}>
-          {t('newTrip.flights.outbound')}
-        </Text>
+        <Text style={directionLabel}>{t('newTrip.flights.outbound')}</Text>
         {segmentLines(draft.outbound)}
-        <Text style={[tokens.typography.styles.labelMD, { color: theme.text.primary, marginTop: tokens.spacing[2] }]}>
-          {t('newTrip.flights.return')}
-        </Text>
+        <Text style={directionLabel}>{t('newTrip.flights.return')}</Text>
         {segmentLines(draft.return)}
       </SummaryCard>
 
       <SummaryCard
         testID="summary-travellers"
         title={t('newTrip.summary.travellers', { count: travellers })}
+        icon={Users}
         onChange={() => goTo(draft.companionCount > 0 ? 'friends' : 'flights')}
       >
-        <Text style={text('primary')}>{t('newTrip.summary.you')}</Text>
+        <Person name={t('newTrip.summary.you')}>{t('newTrip.summary.you')}</Person>
         {draft.friends.map((friend, index) => (
-          <Text key={index} style={text('primary')}>
+          <Person key={index} name={friend.displayName.trim()}>
             {friend.interests.length > 0
               ? t('newTrip.summary.friendInterests', {
                   name: friend.displayName.trim(),
                   interests: friend.interests.map((interest) => t(`interests.${interest}`)).join(', '),
                 })
               : t('newTrip.summary.friendNoInterests', { name: friend.displayName.trim() })}
-          </Text>
+          </Person>
         ))}
       </SummaryCard>
 
-      <SummaryCard testID="summary-budget" title={t('newTrip.summary.budgetTitle')} onChange={() => goTo('budget')}>
+      <SummaryCard testID="summary-budget" title={t('newTrip.summary.budgetTitle')} icon={Wallet} onChange={() => goTo('budget')}>
         {individualBudget ? (
           dailyMinor.map((amount, i) => (
             <Text key={i} style={text('primary')}>
@@ -197,24 +208,37 @@ function Summary() {
           ))
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: tokens.spacing[2] }}>
-            <Text style={[tokens.typography.styles.moneyLG, { color: theme.text.primary }]}>{money(budget.organizerDailyMinor)}</Text>
+            <Text style={[scale.numericLarge, { color: theme.textPrimary }]}>{money(budget.organizerDailyMinor)}</Text>
             <Text style={text('secondary')}>{t(travellers > 1 ? 'newTrip.summary.perPerson' : 'newTrip.summary.perDay')}</Text>
           </View>
         )}
-        <Text style={text('secondary')}>{t(travellers > 1 ? 'newTrip.summary.totals' : 'newTrip.summary.soloTotal', { total })}</Text>
+        <Text style={[text('secondary'), tabular]}>{t(travellers > 1 ? 'newTrip.summary.totals' : 'newTrip.summary.soloTotal', { total })}</Text>
       </SummaryCard>
     </WizardScreen>
   );
 }
 
+// One traveller row: avatar with the initial, then the name (and interests) as body text (mockup 2C).
+function Person({ name, children }: { name: string; children: ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] }}>
+      <Avatar name={name} initial={initialOf(name)} size="md" />
+      <Text style={[scale.body, { color: theme.textPrimary, flexShrink: 1 }]}>{children}</Text>
+    </View>
+  );
+}
+
 function SummaryCard({
   title,
+  icon: Icon,
   heading = false,
   onChange,
   testID,
   children,
 }: {
   title: string;
+  icon: LucideIcon;
   heading?: boolean;
   onChange: () => void;
   testID: string;
@@ -225,10 +249,14 @@ function SummaryCard({
   return (
     <Card testID={testID}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.spacing[2] }}>
-        <Text
-          accessibilityRole="header"
-          style={[heading ? tokens.typography.styles.headingSM : tokens.typography.styles.labelLG, { color: theme.text.primary, flexShrink: 1 }]}
-        >
+        <Icon
+          testID="section-icon"
+          size={tokens.iconography.size.sm}
+          strokeWidth={tokens.iconography.strokeWidth}
+          color={theme.icon}
+          aria-hidden
+        />
+        <Text accessibilityRole="header" style={[heading ? scale.h3 : scale.h4, { color: theme.textPrimary, flex: 1 }]}>
           {title}
         </Text>
         <TextButton
