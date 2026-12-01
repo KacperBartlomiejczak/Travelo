@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MapPin, Star } from 'lucide-react-native';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FlatList,
@@ -16,17 +16,17 @@ import {
 } from 'react-native';
 
 import { AIBadge } from '@/components/AIBadge';
+import { AICardFrame } from '@/components/AICardFrame';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { TextButton } from '@/components/TextButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PlacePhoto, PlaceRecommendation } from '@/schemas';
-import { aiGradients, imageScrims, neutral, scrimInk, tokens } from '@/theme/tokens';
+import { imageScrims, neutral, scrimInk, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 const { spacing, layout } = tokens;
 const { scale } = tokens.typography;
 const { aiCard, photoCounter } = tokens.components;
-const signature = aiGradients.signature;
 const scrim = imageScrims.aiPhoto;
 // Above the photo and its scrim, so the counter and the credit are drawn over it.
 const ABOVE_PHOTO = 1;
@@ -40,7 +40,7 @@ export function PlaceCard({ place, index, total }: { place: PlaceRecommendation;
   const { t } = useTranslation();
   const theme = useTheme();
   return (
-    <AICardFrame testID="place-card" label={t('discover.cardLabel', { n: index + 1, total, name: place.name })}>
+    <AICardFrame testID="place-card" accessibilityLabel={t('discover.cardLabel', { n: index + 1, total, name: place.name })}>
       {place.photos.length > 0 && <Carousel photos={place.photos} placeName={place.name} />}
       <AIBadge />
       <View style={{ gap: spacing[1] }}>
@@ -63,34 +63,6 @@ export function PlaceCard({ place, index, total }: { place: PlaceRecommendation;
         onPress={() => void Linking.openURL(place.googleMapsUri).catch(() => {})}
       />
     </AICardFrame>
-  );
-}
-
-// The AI card shell, drawn the same way as AISuggestionCard: the signature gradient behind a 1 dp inset, then the AI surface.
-function AICardFrame({ children, testID, label }: { children: ReactNode; testID: string; label?: string }) {
-  const theme = useTheme();
-  const surface = aiGradients.surface[theme.mode];
-  return (
-    <View testID={testID} accessibilityLabel={label} style={{ borderRadius: aiCard.radius, padding: aiCard.borderWidth }}>
-      <LinearGradient
-        testID="ai-card-border"
-        colors={[...signature.colors]}
-        locations={[...signature.locations]}
-        start={signature.start}
-        end={signature.end}
-        style={[StyleSheet.absoluteFill, { borderRadius: aiCard.radius }]}
-      />
-      <LinearGradient
-        testID="ai-card-surface"
-        colors={[...surface.colors]}
-        locations={[...surface.locations]}
-        start={surface.start}
-        end={surface.end}
-        style={{ borderRadius: aiCard.radius - aiCard.borderWidth, padding: aiCard.padding - aiCard.borderWidth, gap: spacing[2] }}
-      >
-        {children}
-      </LinearGradient>
-    </View>
   );
 }
 

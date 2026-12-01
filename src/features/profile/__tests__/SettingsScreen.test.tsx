@@ -184,9 +184,12 @@ describe('Settings PRO banner (settings-redesign step 6)', () => {
 
   it('is at least 56 high, with the AI card radius (D43)', async () => {
     await renderSettings();
-    const style = StyleSheet.flatten((await screen.findByRole('button', { name: LABEL.pl })).props.style);
+    const banner = await screen.findByRole('button', { name: LABEL.pl });
+    const style = StyleSheet.flatten(banner.props.style);
     expect(style.minHeight).toBeGreaterThanOrEqual(56);
-    expect(style).toMatchObject({ borderRadius: tokens.components.aiCard.radius, padding: tokens.components.aiCard.borderWidth });
+    expect(style).toMatchObject({ borderRadius: tokens.components.aiCard.radius });
+    const frameStyle = StyleSheet.flatten(within(banner).getByTestId('settings-pro-frame').props.style);
+    expect(frameStyle).toMatchObject({ borderRadius: tokens.components.aiCard.radius, padding: tokens.components.aiCard.borderWidth });
   });
 
   it('opens the paywall on tap, with no navigation and no snackbar for CANCELLED', async () => {

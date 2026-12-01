@@ -1,12 +1,12 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { ExternalLink, MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { aiGradients, tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { AIBadge } from './AIBadge';
+import { AICardFrame } from './AICardFrame';
 
 type Props = {
   title: string;
@@ -19,36 +19,13 @@ type Props = {
   onOpenMaps?: () => void;
 };
 
-const { aiCard } = tokens.components;
-const signature = aiGradients.signature;
-
 // AI suggestion card (DESIGN §8.9, Components "AISuggestionCard"): AI surface, 1 dp signature border, badge and reason
 // always shown. Only the Maps action today (D26; Add/Adjust/Dismiss wait for Part B).
 export function AISuggestionCard({ title, reason, address, matches = [], onOpenMaps }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const surface = aiGradients.surface[theme.mode];
   return (
-    <View style={{ borderRadius: aiCard.radius, padding: aiCard.borderWidth }}>
-      <LinearGradient
-        testID="ai-card-border"
-        colors={[...signature.colors]}
-        locations={[...signature.locations]}
-        start={signature.start}
-        end={signature.end}
-        style={[StyleSheet.absoluteFill, { borderRadius: aiCard.radius }]}
-      />
-      <LinearGradient
-        colors={[...surface.colors]}
-        locations={[...surface.locations]}
-        start={surface.start}
-        end={surface.end}
-        style={{
-          borderRadius: aiCard.radius - aiCard.borderWidth,
-          padding: aiCard.padding - aiCard.borderWidth,
-          gap: tokens.spacing[2],
-        }}
-      >
+    <AICardFrame>
         <AIBadge />
         <Text accessibilityRole="header" style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>
           {title}
@@ -92,8 +69,7 @@ export function AISuggestionCard({ title, reason, address, matches = [], onOpenM
           <Text style={[tokens.typography.scale.buttonSmall, { color: theme.primary, flexShrink: 1 }]}>{t('plan.result.openMaps')}</Text>
         </Pressable>
         ) : null}
-      </LinearGradient>
-    </View>
+    </AICardFrame>
   );
 }
 

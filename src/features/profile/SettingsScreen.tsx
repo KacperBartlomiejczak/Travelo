@@ -1,7 +1,6 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowRight, ChartLine, ChevronRight, Crown, FileText, Info, Languages, LogOut, Map as MapIcon, Palette, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AICardFrame } from '@/components/AICardFrame';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -25,7 +25,7 @@ import { useTripRepository } from '@/providers/AppProviders';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro, useIsProIdentityConfirmed } from '@/providers/Purchases';
 import type { ShownProfile } from '@/schemas';
-import { aiGradients, tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 const { typography, spacing, layout, iconography, components, radii, motion } = tokens;
@@ -92,14 +92,10 @@ function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disa
 }
 
 // The Go PRO banner drawn like the mockup's ai-card (D43, an exception to D8 for this banner only): the signature gradient
-// behind a 1 dp inset, then the AI surface. shortcut: a third copy of the AI card frame (AISuggestionCard, PlaceCard's
-// AICardFrame); extract a shared frame when those files are next touched.
+// behind a 1 dp inset, then the AI surface.
 function ProBanner({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const { aiCard } = components;
-  const surface = aiGradients.surface[theme.mode];
-  const signature = aiGradients.signature;
   return (
     <Pressable
       accessibilityRole="button"
@@ -109,27 +105,11 @@ function ProBanner({ onPress, disabled }: { onPress: () => void; disabled: boole
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: components.listRow.minHeight,
-        borderRadius: aiCard.radius,
-        padding: aiCard.borderWidth,
+        borderRadius: components.aiCard.radius,
         opacity: pressed ? motion.pressedOpacityAI : 1,
       })}
     >
-      <LinearGradient
-        testID="ai-card-border"
-        colors={[...signature.colors]}
-        locations={[...signature.locations]}
-        start={signature.start}
-        end={signature.end}
-        style={[StyleSheet.absoluteFill, { borderRadius: aiCard.radius }]}
-      />
-      <LinearGradient
-        testID="ai-card-surface"
-        colors={[...surface.colors]}
-        locations={[...surface.locations]}
-        start={surface.start}
-        end={surface.end}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], borderRadius: aiCard.radius - aiCard.borderWidth, padding: aiCard.padding - aiCard.borderWidth }}
-      >
+      <AICardFrame testID="settings-pro-frame" contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
         <View
           testID="settings-pro-art"
           aria-hidden
@@ -142,7 +122,7 @@ function ProBanner({ onPress, disabled }: { onPress: () => void; disabled: boole
           <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{t('settings.pro.subtitle')}</Text>
         </View>
         <ChevronRight aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.iconMuted} />
-      </LinearGradient>
+      </AICardFrame>
     </Pressable>
   );
 }
