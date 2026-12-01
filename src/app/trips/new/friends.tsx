@@ -8,8 +8,8 @@ import { FriendCard } from '@/features/trip-create/FriendCard';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useGoToNextStep, WizardScreen } from '@/features/trip-create/WizardScreen';
 import { DISPLAY_NAME_MAX_LENGTH, FriendsStepInputSchema } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 // Step 2 — who flies along and what they enjoy (D7, D11, D32). A friend with an account is linked by the friend code (friend-invite).
 export default function FriendsStep() {
@@ -41,11 +41,11 @@ export default function FriendsStep() {
 
   return (
     <WizardScreen step="friends" scrollRef={scrollRef} action={{ label: t('newTrip.next'), onPress: next }}>
-      <View style={{ gap: tokens.spacing[2] }}>
-        <Text accessibilityRole="header" style={[tokens.typography.styles.headingLG, { color: theme.text.primary }]}>
+      <View style={{ gap: tokens.spacing[1] }}>
+        <Text accessibilityRole="header" style={[tokens.typography.scale.h2, { color: theme.textPrimary }]}>
           {t('newTrip.friends.heading')}
         </Text>
-        <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('newTrip.friends.hint')}</Text>
+        <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('newTrip.friends.hint')}</Text>
       </View>
       {draft.friends.map((friend, index) => {
         const nameError = errors[`friends.${index}.displayName`];

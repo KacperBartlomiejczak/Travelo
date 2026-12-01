@@ -18,10 +18,8 @@ import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import i18n from '@/i18n';
 import { inDays } from '@/test/fixtures';
 import { repositoryWithProfile, setAppProfileRepository } from '@/test/fake-profile-repository';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { darkTheme as alpineDarkTheme, lightTheme as alpineLightTheme } from '@/theme/theme';
-import { tokens as alpine } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { interestColors, tokens } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -37,10 +35,9 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
 }));
 
-const { styles } = tokens.typography;
+const { scale } = tokens.typography;
 
-// The new look of the wizard (sunline-redesign step 9): canvas, gutters, headings, cards, header. Behavior is in the other tests.
-// Split from look.test.tsx per step (alpine-redesign O6); assertions unchanged.
+// The Alpine look of the friends step (alpine-redesign step 13, D3). Behavior is in friends.test.tsx.
 type Step = 'friends' | 'budget' | 'summary';
 
 // Stand-in for step 1: a complete flights draft with two friends and 3000 per person, then a jump to `step`.
@@ -101,35 +98,75 @@ beforeEach(async () => {
 });
 
 describe('Friends step look', () => {
-  it('has a headingLG heading, a bodyMD secondary hint, and cards with labelLG title and labelMD group label', async () => {
+  it('shows step 2 of 4 with all four step names under the route track (D3, D10)', async () => {
     await open('friends');
-    expect(screen.getByRole('header', { name: 'Kto leci z Tobą?' })).toHaveStyle({ ...styles.headingLG, color: lightTheme.text.primary });
-    expect(screen.getByText('Zaznacz, co lubią — plan dnia to uwzględni.')).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.secondary });
-
-    const card = screen.getByTestId('friend-1');
-    expect(card).toHaveStyle({
-      backgroundColor: alpineLightTheme.surface,
-      borderRadius: alpine.components.card.radius,
-      borderColor: alpineLightTheme.border,
-    });
-    expect(within(card).getByText('Znajomy 1')).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
-    expect(within(card).getByText('Co lubi?')).toHaveStyle({ ...styles.labelMD, color: lightTheme.text.primary });
+    const bar = screen.getByRole('progressbar');
+    expect(bar.props.accessibilityLabel).toBe('Krok 2 z 4');
+    for (const name of ['Loty', 'Znajomi', 'Budżet', 'Podsumowanie']) {
+      expect(within(bar).getByText(name, { includeHiddenElements: true })).toBeTruthy();
+    }
   });
 
-  it('draws the hint in text.secondary and the card in the dark theme', async () => {
-    mockScheme = 'dark';
-    await open('friends');
-    expect(screen.getByText('Zaznacz, co lubią — plan dnia to uwzględni.')).toHaveStyle({ color: darkTheme.text.secondary });
-    expect(screen.getByTestId('friend-1')).toHaveStyle({ backgroundColor: alpineDarkTheme.surface });
-  });
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)(
+    'uses Alpine h2 heading, body hint, outlined cards, h4 title, label interests heading and D6 chips in %s mode',
+    async (scheme, theme) => {
+      mockScheme = scheme;
+      await open('friends');
+      expect(screen.getByTestId('wizard-screen')).toHaveStyle({ backgroundColor: theme.background });
+      expect(screen.getByRole('header', { name: 'Kto leci z Tobą?' })).toHaveStyle({ ...scale.h2, color: theme.textPrimary });
+      expect(screen.getByText('Zaznacz, co lubią — plan dnia to uwzględni.')).toHaveStyle({ ...scale.body, color: theme.textSecondary });
 
-  it('shows the code check as a bodySM text.secondary line while the code is being checked', async () => {
+      const card = screen.getByTestId('friend-1');
+      expect(card).toHaveStyle({
+        backgroundColor: theme.surface,
+        borderRadius: tokens.components.card.radius,
+        borderColor: theme.border,
+        borderWidth: tokens.components.card.borderWidth,
+      });
+      expect(within(card).getByText('Znajomy 1')).toHaveStyle({ ...scale.h4, color: theme.textPrimary });
+      expect(within(card).getByText('Co lubi?')).toHaveStyle({ ...scale.label, color: theme.textSecondary });
+
+      // D6: beaches belongs to the nature group -> Alpine nature interest palette.
+      const beachChip = within(card).getByRole('checkbox', { name: 'Plaże' });
+      expect(beachChip).toBeChecked();
+      expect(beachChip).toHaveStyle({
+        backgroundColor: interestColors.nature[scheme].background,
+        borderColor: interestColors.nature[scheme].border,
+      });
+    },
+  );
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('shows the code check as a caption textSecondary line with a textSecondary spinner in %s mode', async (scheme, theme) => {
+    mockScheme = scheme;
     const base = await repositoryWithProfile(createInMemoryProfileRepository({}));
     setAppProfileRepository({ ...base, findByFriendCode: () => new Promise(() => {}) });
     await open('friends');
     await fireEvent.changeText(within(screen.getByTestId('friend-1')).getByLabelText(/Kod znajomego/), '5ZMRX8');
     const row = await within(screen.getByTestId('friend-1')).findByTestId('friend-code-checking');
-    expect(within(row).getByText('Sprawdzam kod…', { includeHiddenElements: true })).toHaveStyle({ ...styles.bodySM, color: lightTheme.text.secondary });
+    expect(within(row).getByText('Sprawdzam kod…', { includeHiddenElements: true })).toHaveStyle({
+      ...scale.caption,
+      color: theme.textSecondary,
+    });
+    const spinners = row.queryAll((node) => node.type === 'ActivityIndicator');
+    expect(spinners).toHaveLength(1);
+    expect(spinners[0].props.color).toBe(theme.textSecondary);
+  });
+
+  it('keeps friend card inputs and chips at >= 48 dp touch targets', async () => {
+    await open('friends');
+    const card = within(screen.getByTestId('friend-1'));
+    expect(card.getByLabelText('Kod znajomego')).toHaveStyle({ minHeight: tokens.components.input.height });
+    expect(card.getByLabelText('Imię')).toHaveStyle({ minHeight: tokens.components.input.height });
+    expect(tokens.components.input.height).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
+    const chip = card.getByRole('checkbox', { name: 'Plaże' });
+    const hitSlop = chip.props.hitSlop as { top: number; bottom: number };
+    expect(tokens.components.chip.visualHeight + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
   });
 });
 
