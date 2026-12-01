@@ -194,6 +194,7 @@ describe('app mapping tokens and exclusions', () => {
     expect([tokens.components.drawer.textGap, tokens.components.drawer.checkInset]).toEqual([2, 6]);
     expect(tokens.components.tabBar.pillHeight).toBe(64);
     expect(tokens.components.tabBar.inset).toBe(16);
+    expect(tokens.components.button.borderWidth).toBe(1); // brand (partner) buttons outline
     expect(tokens.screenMetrics.splash.animationWidth).toBeDefined();
     expect(tokens.screenMetrics.tripOverview.photoStripHeight).toBeDefined();
   });

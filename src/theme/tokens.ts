@@ -406,6 +406,7 @@ export const components = {
     trailingIconSize: 16,
     spinnerSize: 16,
     pressedOverlayOpacity: 0.04,
+    borderWidth: 1, // brand (partner) buttons: Google / Discord outline
   },
   aiButton: {
     height: 52,

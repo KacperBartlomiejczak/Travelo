@@ -19,7 +19,7 @@ type Props = {
   loading?: boolean;
 };
 
-const { button, input } = tokens.components;
+const { button } = tokens.components;
 const { focusRing } = tokens;
 
 // The shared base of the Google and Discord sign-in buttons (auth-onboarding D10, D13). Same size, radius, focus ring and
@@ -50,8 +50,7 @@ export function BrandButton({ brand, label, onPress, Logo, colors, disabled = fa
           paddingVertical: tokens.spacing[3],
           gap: button.iconGap,
           borderRadius: button.radius,
-          // shortcut: Alpine has no button border token; the outlined-control border (1 dp, as Sunline's) stands in until one exists.
-          borderWidth: input.borderWidth,
+          borderWidth: button.borderWidth,
           borderColor: colors.border ?? colors.background,
           backgroundColor: pressed ? colors.pressed : colors.background,
         },

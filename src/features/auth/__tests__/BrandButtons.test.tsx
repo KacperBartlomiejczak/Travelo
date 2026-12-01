@@ -7,7 +7,7 @@ import { DarkThemeScope } from '@/theme/useTheme';
 import { DiscordButton } from '../DiscordButton';
 import { GoogleButton } from '../GoogleButton';
 
-const { button, input } = tokens.components;
+const { button } = tokens.components;
 const { focusRing } = tokens;
 
 afterEach(() => jest.restoreAllMocks());
@@ -30,7 +30,7 @@ describe.each([
     expect(brandButton).toHaveStyle({
       backgroundColor: colors.background,
       borderColor: border,
-      borderWidth: input.borderWidth,
+      borderWidth: button.borderWidth,
       minHeight: button.primaryHeight,
       borderRadius: button.radius,
       paddingHorizontal: button.horizontalPadding,
