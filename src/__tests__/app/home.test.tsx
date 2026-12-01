@@ -265,6 +265,30 @@ describe('Home screen — current trip (D4)', () => {
     expect(outbound.getByText('20 godz. 45 min · przez DXB')).toHaveStyle({ ...scale.caption, color: alpineLightTheme.textSecondary });
   });
 
+  it('opens the flight legs sheet when the outbound row with a layover is tapped, and closes it', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    const row = await screen.findByTestId('home-route-outbound');
+    expect(row).toHaveProp('accessibilityRole', 'button');
+    expect(row).toHaveProp('accessibilityHint', 'Pokaż wszystkie odcinki');
+    await fireEvent.press(row);
+    const sheet = within(screen.getByTestId('bottom-sheet-modal'));
+    expect(sheet.getByTestId('flight-leg-0')).toBeTruthy();
+    expect(sheet.getByTestId('flight-leg-1')).toBeTruthy();
+    expect(within(sheet.getByTestId('flight-leg-1')).getByText('BKK')).toBeTruthy();
+    await fireEvent.press(sheet.getByRole('button', { name: 'Zamknij' }));
+    expect(screen.queryByTestId('flight-leg-0')).toBeNull();
+  });
+
+  it('keeps a nonstop return row plain: no button role, pressing opens no sheet', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    const row = await screen.findByTestId('home-route-return');
+    expect(row).not.toHaveProp('accessibilityRole', 'button');
+    await fireEvent.press(row);
+    expect(screen.queryByTestId('flight-leg-0')).toBeNull();
+  });
+
   it.each([
     ['light', alpineLightTheme],
     ['dark', alpineDarkTheme],

@@ -358,6 +358,8 @@
     }
   },
   "home": {
+    "flightLegsHint": "Pokaż wszystkie odcinki",
+    "flightLegLabel": "{{from}} {{depart}} do {{to}} {{arrive}}",
     "showBudget": "Pokaż budżet",
     "noExpenses": "Nie masz jeszcze wydatków",
     "ownBudget": "Twój budżet: {{amount}} na wyjazd",
