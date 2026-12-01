@@ -12,6 +12,7 @@ import { ArrowLeft } from "lucide-react-native";
 import { router, Stack } from "expo-router";
 import { HeaderBackButton } from "expo-router/react-navigation";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -86,6 +87,7 @@ export default function RootLayout() {
 function Gate() {
   const [splashDone, setSplashDone] = useState(false);
   const { view, retry } = useGateView();
+  const theme = useTheme();
 
   useEffect(() => {
     SplashScreen.hideAsync();
@@ -93,6 +95,8 @@ function Gate() {
 
   return (
     <>
+      {/* Explicit style from resolved theme.mode so Android never leaves white-on-white icons under System theme (D32). */}
+      <StatusBar style={theme.mode === "dark" ? "light" : "dark"} />
       <GateContent view={view} retry={retry} />
       {splashDone ? null : <AnimatedSplash ready={view !== "loading"} onDone={() => setSplashDone(true)} />}
     </>

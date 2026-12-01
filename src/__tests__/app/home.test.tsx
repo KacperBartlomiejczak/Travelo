@@ -435,14 +435,74 @@ describe('Home screen — current trip (D4)', () => {
     expect(screen.queryByTestId('home-action')).toBeNull();
   });
 
-  it('uses a light status bar over the hero, and hands it back when another screen opens on top', async () => {
+  it('uses explicit dark status bar on the empty home screen in Light mode (D32)', async () => {
+    mockCurrent = () => Promise.resolve(null);
+    await renderHome();
+    await screen.findByTestId('trips-screen');
+    expect(mockStatusBarStyle).toBe('dark');
+  });
+
+  it('uses a light status bar over the hero, and switches to explicit theme style when another screen opens on top (D32)', async () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     await screen.findByTestId('home-screen');
     expect(mockStatusBarStyle).toBe('light');
-    // The home screen stays mounted under the wizard; its status bar must not stay light there.
+    // The home screen stays mounted under the wizard; its status bar must explicitly match Light mode.
     await act(async () => router.push('/trips/new'));
-    expect(mockStatusBarStyle).toBe('auto');
+    expect(mockStatusBarStyle).toBe('dark');
+  });
+
+  it('switches the status bar from light to dark in Light mode when scrolled past TripHero and back when returning to top (D32)', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await screen.findByTestId('home-screen');
+    expect(mockStatusBarStyle).toBe('light');
+
+    const scroll = screen.getByTestId('home-scroll');
+    // Still over the dark hero photo.
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 80 } } });
+    expect(mockStatusBarStyle).toBe('light');
+
+    // Scrolled past TripHero so the overlapping light sheet sits under the status bar.
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 600 } } });
+    expect(mockStatusBarStyle).toBe('dark');
+
+    // Scrolled back over the dark hero photo.
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+    expect(mockStatusBarStyle).toBe('light');
+  });
+
+  it('keeps the status bar light in Dark mode even when scrolled past TripHero (D32)', async () => {
+    mockScheme = 'dark';
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await screen.findByTestId('home-screen');
+    expect(mockStatusBarStyle).toBe('light');
+
+    await fireEvent.scroll(screen.getByTestId('home-scroll'), { nativeEvent: { contentOffset: { x: 0, y: 600 } } });
+    expect(mockStatusBarStyle).toBe('light');
+  });
+
+  it('switches the status bar to dark in Light mode when switching away from Home to another tab (D32)', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderRouter({
+      _layout: RootLayout,
+      '(drawer)/_layout': DrawerLayout,
+      '(drawer)/(tabs)/_layout': TabsLayout,
+      '(drawer)/(tabs)/index': HomeScreen,
+      '(drawer)/(tabs)/expenses': () => null,
+      '(drawer)/(tabs)/plan': () => null,
+      '(drawer)/(tabs)/profile': () => null,
+      'trips/new/index': () => null,
+    });
+    await screen.findByTestId('home-screen');
+    expect(mockStatusBarStyle).toBe('light');
+
+    await act(async () => router.navigate('/expenses'));
+    await waitFor(() => expect(mockStatusBarStyle).toBe('dark'));
+
+    await act(async () => router.navigate('/'));
+    await waitFor(() => expect(mockStatusBarStyle).toBe('light'));
   });
 
   it('measures a layover from the stored instants, also in the hour repeated when clocks go back', async () => {

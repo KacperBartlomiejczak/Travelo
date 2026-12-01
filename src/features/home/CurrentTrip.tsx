@@ -16,7 +16,16 @@ import {
 } from 'lucide-react-native';
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import {
+  AppState,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
@@ -97,6 +106,7 @@ type Sheet = 'menu' | 'details' | 'budget' | 'delete';
 // A friend linked by code sees the same trip read-only: no trip menu, no budget "Change", no add-photo tile.
 export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted }: Props) {
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const clearance = usePillClearance();
   const router = useRouter();
   const { width } = useWindowDimensions();
@@ -108,9 +118,21 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
   // A linked friend on a trip without photos gets no strip and no space for it; the owner keeps the add dropzone.
   const photoCount = useTripPhotos(trip.id).data?.length;
   const noPhotosToShow = !owner && photoCount === 0;
-  // Only the focused screen keeps the status bar light over the hero; over the open drawer it follows the theme.
+  // Only the focused screen keeps the status bar light while over the dark hero; once scrolled past the hero,
+  // over the open drawer, or when focus leaves, use the explicit resolved theme bar style (D32).
   const focused = useIsFocused();
   const panelOpen = useDrawerStatus() === 'open';
+  const heroHeight = width / screenMetrics.tripOverview.heroAspectRatio;
+  const heroScrollThreshold = Math.max(0, heroHeight - screenMetrics.tripOverview.sheetOverlap - insets.top);
+  const [pastHero, setPastHero] = useState(false);
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const next = event.nativeEvent.contentOffset.y >= heroScrollThreshold;
+      setPastHero((prev) => (prev === next ? prev : next));
+    },
+    [heroScrollThreshold],
+  );
+  const themeBarStyle = theme.mode === 'dark' ? 'light' : 'dark';
   const offline = useIsOffline();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const closeSheet = () => setSheet(null);
@@ -118,13 +140,15 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
 
   return (
     <View testID="home-screen" style={{ flex: 1, backgroundColor: theme.background }}>
-      <StatusBar style={focused && !panelOpen ? 'light' : 'auto'} />
+      <StatusBar style={focused && !panelOpen && !pastHero ? 'light' : themeBarStyle} />
       {/* First, so screen readers reach navigation before the trip (DESIGN §13); drawn above the hero. */}
       <HeroMenuButton onPress={onOpenMenu} />
       {owner && <TripMenuButton onPress={() => setSheet('menu')} />}
       {/* O1: online cards clear the floating pill plus 24 dp; offline the banner below clears the pill. */}
       <ScrollView
         testID="home-scroll"
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: offline ? spacing[6] : clearance + layout.scrollBottomExtra }}
       >
         <TripHero trip={trip} />

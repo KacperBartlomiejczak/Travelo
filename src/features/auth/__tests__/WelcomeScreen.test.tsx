@@ -185,13 +185,13 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     expect(await screen.findByTestId('bottom-sheet')).toBeTruthy();
   });
 
-  it('the e-mail option leaves for the e-mail screen and the status bar follows that screen', async () => {
+  it('the e-mail option leaves for the e-mail screen and the status bar follows that screen explicitly (D32)', async () => {
     const { getPathname } = await setup();
     await fireEvent.press(signInButton());
     await fireEvent.press(await screen.findByRole('button', { name: 'Kontynuuj z e-mailem' }));
 
     await waitFor(() => expect(getPathname()).toBe('/email'));
-    await waitFor(() => expect(mockStatusBarStyle).toBe('auto'));
+    await waitFor(() => expect(mockStatusBarStyle).toBe('dark'));
     expect(screen.queryByTestId('bottom-sheet')).toBeNull();
   });
 

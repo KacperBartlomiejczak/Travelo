@@ -187,11 +187,11 @@ describe('Side panel look (trips-drawer P1, A7)', () => {
     expect(within(screen.getByTestId('trips-drawer')).getByRole('header', { name: 'Twoje podróże' })).toHaveStyle({ color: darkTheme.textPrimary });
   });
 
-  it('hands the status bar back to the system theme while the panel is open over the photo', async () => {
+  it('hands the status bar back to explicit theme style while the panel is open over the photo (D32)', async () => {
     await renderApp();
     await screen.findByRole('header', { name: 'Rzym' });
     expect(mockStatusBarStyle).toBe('light');
     await fireEvent.press(screen.getByRole('button', { name: 'Otwórz listę podróży' }));
-    expect(mockStatusBarStyle).toBe('auto');
+    expect(mockStatusBarStyle).toBe('dark');
   });
 });

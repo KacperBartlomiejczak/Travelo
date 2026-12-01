@@ -14,6 +14,7 @@ import { useIsOffline } from '@/providers/BudgetSync';
 import { useSession } from '@/providers/Session';
 import { tokens } from '@/theme/sunline/tokens';
 import { DarkThemeScope, useTheme } from '@/theme/sunline/useTheme';
+import { useTheme as useAppTheme } from '@/theme/useTheme';
 
 import { SignInSheet } from './SignInSheet';
 
@@ -71,14 +72,15 @@ function useEntrance(): Animated.Value[] {
  * sheet; offline the button is disabled under the offline banner. The screen never navigates after a sign-in: the gate does.
  */
 export function WelcomeScreen() {
+  const appTheme = useAppTheme();
   return (
     <DarkThemeScope>
-      <Welcome />
+      <Welcome unfocusedStatusBarStyle={appTheme.mode === 'dark' ? 'light' : 'dark'} />
     </DarkThemeScope>
   );
 }
 
-function Welcome() {
+function Welcome({ unfocusedStatusBarStyle }: { unfocusedStatusBarStyle: 'light' | 'dark' }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -99,7 +101,7 @@ function Welcome() {
 
   return (
     <View testID="welcome-screen" style={[styles.screen, { backgroundColor: theme.background.canvas }]}>
-      <StatusBar style={focused ? 'light' : 'auto'} />
+      <StatusBar style={focused ? 'light' : unfocusedStatusBarStyle} />
       <View testID="welcome-photo" aria-hidden style={StyleSheet.absoluteFill}>
         {/* On the dark canvas while it loads, so the light placeholder surface does not flash behind the fade. */}
         <CoverImage

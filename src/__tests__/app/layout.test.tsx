@@ -8,6 +8,7 @@ import DrawerLayout from '@/app/(drawer)/_layout';
 import RootLayout from '@/app/_layout';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { setThemePreference } from '@/theme/themePreference';
 import { tokens } from '@/theme/sunline/tokens';
 import { drawerStatus } from '@/test/drawer-status';
 import { useFakeAppSession } from '@/test/fake-session-source';
@@ -25,6 +26,15 @@ const mockedUseFonts = jest.mocked(useFonts);
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
 
+let mockStatusBarStyle: string | undefined;
+jest.mock('expo-status-bar', () => ({
+  ...jest.requireActual('expo-status-bar'),
+  StatusBar: ({ style }: { style?: string }) => {
+    mockStatusBarStyle = style;
+    return null;
+  },
+}));
+
 function renderApp() {
   return renderRouter({
     _layout: RootLayout,
@@ -37,6 +47,8 @@ function renderApp() {
 
 beforeEach(() => {
   mockScheme = 'light';
+  mockStatusBarStyle = undefined;
+  setThemePreference('system');
 });
 
 afterEach(() => jest.clearAllMocks());
@@ -163,4 +175,21 @@ describe('RootLayout', () => {
     // Example trips are gone (trips-supabase D8); under Jest the app repository is in memory (jest.setup.ts).
     expect(await screen.findByText('current: none')).toBeTruthy();
   });
+
+  // D32: explicit root StatusBar style derived from resolved theme.mode (never missing or 'auto').
+  it.each([
+    ['system', 'light', 'dark'],
+    ['system', 'dark', 'light'],
+    ['light', 'dark', 'dark'],
+    ['dark', 'light', 'light'],
+  ] as const)(
+    'sets explicit root StatusBar style under preference=%s and scheme=%s -> %s (D32)',
+    async (preference, scheme, expectedStyle) => {
+      mockedUseFonts.mockReturnValue([true, null]);
+      mockScheme = scheme;
+      setThemePreference(preference);
+      await renderApp();
+      expect(mockStatusBarStyle).toBe(expectedStyle);
+    },
+  );
 });
