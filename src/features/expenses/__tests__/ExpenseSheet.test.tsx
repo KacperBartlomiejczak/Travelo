@@ -10,7 +10,7 @@ import { todayIn } from '@/lib/time';
 import { AppProviders } from '@/providers/AppProviders';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { TripOverview } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
+import { tokens } from '@/theme/tokens';
 
 import { ExpensesScreen } from '../ExpensesScreen';
 
@@ -187,7 +187,7 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
     expect(screen.getByText('Wydatek zapisany. Czeka na wysłanie.')).toBeOnTheScreen();
     const row = await screen.findByTestId('expense-day-2026-11-01');
     expect(within(row).getByText('Kolacja')).toBeOnTheScreen();
-    expect(within(row).getByText('Ty')).toBeOnTheScreen();
+    expect(within(row).getByText('Jedzenie · Płatnik: Ty')).toBeOnTheScreen();
     expect(screen.getByText(`Zostało ${money(300000 - 4550)}`)).toBeOnTheScreen();
   });
 
@@ -206,7 +206,7 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
     await fill({ amount: '20', category: 'Nocleg', name: 'Hostel' });
     await fireEvent.press(saveButton());
     const row = await screen.findByTestId('expense-day-2026-11-01');
-    expect(within(row).getByText('Piotr')).toBeOnTheScreen();
+    expect(within(row).getByText('Nocleg · Płatnik: Piotr')).toBeOnTheScreen();
   });
 
   it('a linked friend has a fixed "Ty" and the expense is on their own row (D15)', async () => {
@@ -218,7 +218,7 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
     await fill({ amount: '30', category: 'Atrakcje', name: 'Bilety' });
     await fireEvent.press(saveButton());
     const row = await screen.findByTestId('expense-day-2026-11-01');
-    expect(within(row).getByText('Ola')).toBeOnTheScreen();
+    expect(within(row).getByText('Atrakcje · Płatnik: Ola')).toBeOnTheScreen();
   });
 
   it('a solo trip hides "Kto" and still saves as the organizer (memberId null)', async () => {

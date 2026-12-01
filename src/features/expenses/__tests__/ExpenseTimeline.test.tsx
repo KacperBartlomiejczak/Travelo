@@ -4,6 +4,7 @@ import i18n from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import { useRequestBudgetSync } from '@/providers/BudgetSync';
 import type { LocalExpense, PersonBudget } from '@/schemas';
+import { tokens } from '@/theme/tokens';
 
 import { ExpenseTimeline } from '../ExpenseTimeline';
 
@@ -41,7 +42,7 @@ const ownerCan = () => true;
 const friendCan = (e: { memberId: string | null }) => e.memberId === OLA;
 
 function setup(expenses: LocalExpense[], canEdit: (e: { memberId: string | null }) => boolean = ownerCan, edit: typeof onEditExpense | null = onEditExpense) {
-  return render(<ExpenseTimeline expenses={expenses} people={people} currency="PLN" canEdit={canEdit} onEditExpense={edit ?? undefined} />);
+  return render(<ExpenseTimeline expenses={expenses} people={people} today="2026-11-05" currency="PLN" canEdit={canEdit} onEditExpense={edit ?? undefined} />);
 }
 
 beforeEach(async () => {
@@ -70,7 +71,7 @@ describe('ExpenseTimeline (expenses step 9, D12)', () => {
     await setup([e]);
     const row = screen.getByTestId(`expense-row-${e.id}`);
     expect(within(row).getByText('Taxi')).toBeOnTheScreen();
-    expect(within(row).getByText('Ola')).toBeOnTheScreen();
+    expect(within(row).getByText('Transport · Płatnik: Ola')).toBeOnTheScreen();
     expect(within(row).getByText(money(4550))).toBeOnTheScreen();
     expect(row).toHaveAccessibilityValue({ text: `Transport, Ola, ${money(4550)}` });
     expect(row.props.accessibilityLabel).toBe('Taxi');
@@ -79,7 +80,7 @@ describe('ExpenseTimeline (expenses step 9, D12)', () => {
   it('names the organizer with the same name as the chart', async () => {
     const e = expense({ memberId: null });
     await setup([e]);
-    expect(within(screen.getByTestId(`expense-row-${e.id}`)).getByText('Ty')).toBeOnTheScreen();
+    expect(within(screen.getByTestId(`expense-row-${e.id}`)).getByText('Jedzenie · Płatnik: Ty')).toBeOnTheScreen();
   });
 
   it('keeps newest created first within a day and leaves out deleted rows', async () => {
@@ -140,6 +141,25 @@ describe('ExpenseTimeline (expenses step 9, D12)', () => {
     await setup([e]);
     const row = screen.getByTestId(`expense-row-${e.id}`);
     expect(within(row).getByText('Tajemniczy')).toBeOnTheScreen();
+    expect(within(row).getByText('Jedzenie')).toBeOnTheScreen();
     expect(row).toHaveAccessibilityValue({ text: `Jedzenie, ${money(5000)}` });
+  });
+  describe('Alpine 3A (step 16, O9, D14)', () => {
+    it('heads today with "Dziś" and other days with a short date', async () => {
+      await setup([expense({ spentOn: '2026-11-05' }), expense({ spentOn: '2026-11-04' })]);
+      expect(within(screen.getByTestId('expense-day-2026-11-05')).getByRole('header')).toHaveTextContent('Dziś · czw., 5 lis');
+      expect(within(screen.getByTestId('expense-day-2026-11-04')).getByRole('header')).toHaveTextContent('śr., 4 lis');
+    });
+
+    it('rows are 64 high with a 40 dp category circle in the interest colours', async () => {
+      const e = expense({ category: 'transport' });
+      await setup([e]);
+      expect(screen.getByTestId(`expense-row-${e.id}`)).toHaveStyle({ minHeight: tokens.components.expenseRow.minHeight });
+      expect(screen.getByTestId(`expense-icon-${e.id}`, { includeHiddenElements: true })).toHaveStyle({
+        width: tokens.components.iconCircle.size,
+        height: tokens.components.iconCircle.size,
+        backgroundColor: tokens.interestColors.chill.light.background,
+      });
+    });
   });
 });

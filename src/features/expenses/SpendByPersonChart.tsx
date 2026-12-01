@@ -5,8 +5,8 @@ import { Pressable, Text, View } from 'react-native';
 import { Card } from '@/components/Card';
 import { formatMoney } from '@/lib/money';
 import type { PersonBudget } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { CATEGORY_META } from './category-meta';
 import { PersonCategoriesSheet } from './PersonCategoriesSheet';
@@ -27,7 +27,7 @@ export function SpendByPersonChart({ people, currency }: Props) {
 
   return (
     <Card testID="spend-by-person">
-      <Text accessibilityRole="header" style={[typography.styles.headingSM, { color: theme.text.primary }]}>
+      <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary }]}>
         {t('expenses.who')}
       </Text>
       {people.map((person) => {
@@ -48,12 +48,12 @@ export function SpendByPersonChart({ people, currency }: Props) {
               minHeight: tokens.layout.touchTarget,
               justifyContent: 'center',
               gap: spacing[2],
-              backgroundColor: pressed ? theme.background.sunken : undefined,
+              backgroundColor: pressed ? theme.surfaceSecondary : undefined,
             })}
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing[2] }}>
-              <Text style={[typography.styles.labelLG, { color: theme.text.primary, flexShrink: 1 }]}>{person.displayName}</Text>
-              <Text style={[typography.styles.bodyMD, { color: theme.text.secondary, flexShrink: 1, textAlign: 'right' }]}>{spentText}</Text>
+              <Text style={[typography.scale.bodyMedium, { color: theme.textPrimary, flexShrink: 1 }]}>{person.displayName}</Text>
+              <Text style={[typography.scale.body, { color: theme.textSecondary, flexShrink: 1, textAlign: 'right' }]}>{spentText}</Text>
             </View>
             {/* The bar is decoration for the numbers around it: the row's label and value already carry them. */}
             <View
@@ -62,7 +62,7 @@ export function SpendByPersonChart({ people, currency }: Props) {
               style={{
                 height: tokens.components.progress.trackHeight,
                 borderRadius: tokens.components.progress.radius,
-                backgroundColor: theme.background.sunken,
+                backgroundColor: theme.surfaceSecondary,
                 overflow: 'hidden',
               }}
             >
@@ -72,13 +72,13 @@ export function SpendByPersonChart({ people, currency }: Props) {
                     <View
                       key={key}
                       testID={`spend-segment-${id}-${key}`}
-                      style={{ flex: person.byCategory[key], backgroundColor: theme.expenseCategory[key] }}
+                      style={{ flex: person.byCategory[key], backgroundColor: tokens.interestColors[tokens.expenseCategoryInterest[key]][theme.mode].foreground }}
                     />
                   ) : null,
                 )}
               </View>
             </View>
-            <Text style={[typography.styles.bodySM, { color: person.leftMinor < 0 ? theme.budget.over.foreground : theme.text.secondary }]}>{leftText}</Text>
+            <Text style={[typography.scale.caption, { color: person.leftMinor < 0 ? tokens.semantic.error[theme.mode] : theme.textSecondary }]}>{leftText}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[3], rowGap: spacing[1] }}>
               {CATEGORY_META.map(({ key, icon: Icon }) =>
                 person.byCategory[key] > 0 ? (
@@ -88,10 +88,10 @@ export function SpendByPersonChart({ people, currency }: Props) {
                       aria-hidden
                       size={tokens.iconography.size.sm}
                       strokeWidth={tokens.iconography.strokeWidth}
-                      color={theme.expenseCategory[key]}
+                      color={tokens.interestColors[tokens.expenseCategoryInterest[key]][theme.mode].foreground}
                     />
-                    <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]}>{t(`expenses.category.${key}`)}</Text>
-                    <Text style={[typography.styles.bodySM, { color: theme.text.primary }]}>{money(person.byCategory[key])}</Text>
+                    <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{t(`expenses.category.${key}`)}</Text>
+                    <Text style={[typography.scale.caption, { color: theme.textPrimary }]}>{money(person.byCategory[key])}</Text>
                   </View>
                 ) : null,
               )}

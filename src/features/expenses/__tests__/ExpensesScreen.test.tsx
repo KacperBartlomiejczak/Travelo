@@ -9,7 +9,7 @@ import { formatMoney } from '@/lib/money';
 import { todayIn } from '@/lib/time';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { LocalExpense, TripOverview } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
+import { tokens } from '@/theme/tokens';
 
 import { ExpensesScreen } from '../ExpensesScreen';
 
@@ -249,7 +249,7 @@ describe('ExpensesScreen floating add button (expenses step 10, D14)', () => {
     expect(screen.getByTestId('fab-slot')).toHaveStyle({
       position: 'absolute',
       right: tokens.spacing[5],
-      bottom: metrics.insets.bottom + tokens.components.fab.bottomClearance,
+      bottom: metrics.insets.bottom + tokens.components.tabBar.inset + tokens.components.tabBar.pillHeight + tokens.spacing[4],
     });
   });
 
@@ -282,6 +282,11 @@ describe('ExpensesScreen floating add button (expenses step 10, D14)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Kolacja' }));
     expect(screen.getByRole('header', { name: 'Edytuj wydatek' })).toBeOnTheScreen();
     now.mockRestore();
+  });
+
+  it('captions the trip day during the trip (step 16)', async () => {
+    await setup({ today: '2026-11-05', expenses: { data: [expense(null, 10000)] } });
+    expect(screen.getByText(`Wydano ${money(10000)} z ${money(300000)} · dzień 3 z 10`)).toBeOnTheScreen();
   });
 
   it('a row opens the edit sheet', async () => {

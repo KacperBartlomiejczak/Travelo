@@ -1,6 +1,6 @@
 import { useNavigation, useRouter } from 'expo-router';
 import type { DrawerNavigationProp } from 'expo-router/drawer';
-import { CircleX, Menu, Plus } from 'lucide-react-native';
+import { CircleX, Menu, Plus, Receipt } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -21,10 +21,11 @@ import { useCurrentTrip } from '@/hooks/useTrips';
 import { findAirport } from '@/lib/airport-search';
 import { computeExpenseBudget } from '@/lib/expense-budget';
 import { todayIn } from '@/lib/time';
+import { tripDayCount } from '@/lib/trip-days';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { LocalExpense, TripOverview } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { BudgetHero } from './BudgetHero';
 import { ExpenseSheet } from './ExpenseSheet';
@@ -47,7 +48,7 @@ export function ExpensesScreen() {
   const { width } = useWindowDimensions();
   const trips = useCurrentTrip();
   const offline = useIsOffline();
-  const side = width < layout.compactBreakpoint ? layout.screenGutterCompact : layout.screenGutter;
+  const side = width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter;
   const openMenu = () => navigation.openDrawer();
 
   useEffect(() => {
@@ -68,8 +69,8 @@ export function ExpensesScreen() {
   } else {
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[2] }}>
-        <Text style={[typography.styles.headingLG, { color: theme.text.primary, textAlign: 'center' }]}>{t('trips.empty.heading')}</Text>
-        <Text style={[typography.styles.bodyMD, { color: theme.text.secondary, textAlign: 'center' }]}>{t('trips.empty.description')}</Text>
+        <Text style={[typography.scale.h3, { color: theme.textPrimary, textAlign: 'center' }]}>{t('trips.empty.heading')}</Text>
+        <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('trips.empty.description')}</Text>
         <View style={{ marginTop: spacing[4], alignSelf: 'stretch' }}>
           <PrimaryButton label={t('trips.create')} icon={Plus} onPress={() => router.push('/trips/new')} />
         </View>
@@ -82,7 +83,7 @@ export function ExpensesScreen() {
       testID="expenses-screen"
       style={{
         flex: 1,
-        backgroundColor: theme.background.canvas,
+        backgroundColor: theme.background,
         paddingTop: insets.top + spacing[4],
         paddingHorizontal: side,
       }}
@@ -129,7 +130,10 @@ function TripExpenses({ overview, onOpenMenu, offline }: TripProps) {
   const ownMemberId = owner ? null : (members.find((member) => member.userId === myId)?.id ?? undefined);
   const list = expenses.data;
   // Above the pill; offline, above the banner slot (measured, so a wrapped banner is cleared too; its top padding is the gap).
-  const fabLift = offline && bannerHeight !== null ? bannerHeight : insets.bottom + fab.bottomClearance + (offline ? offlineBanner.minHeight + spacing[3] : 0);
+  const fabLift = offline && bannerHeight !== null ? bannerHeight : clearance + spacing[4] + (offline ? offlineBanner.minHeight + spacing[3] : 0);
+  const days = tripDayCount(trip.startDate, trip.endDate);
+  // Before the trip the caption says day 1, after it the last day.
+  const day = Math.min(days, Math.max(1, tripDayCount(trip.startDate, today)));
 
   const budget = useMemo(
     () =>
@@ -158,7 +162,7 @@ function TripExpenses({ overview, onOpenMenu, offline }: TripProps) {
       <ScrollView
         testID="expenses-scroll"
         style={{ flex: 1 }}
-        contentContainerStyle={{ gap: spacing[4], paddingTop: spacing[3], paddingBottom: (offline ? 0 : fabLift) + fab.size + spacing[4] }}
+        contentContainerStyle={{ gap: spacing[5], paddingTop: spacing[3], paddingBottom: (offline ? 0 : fabLift) + fab.size + spacing[4] }}
       >
         {expenses.isError ? (
           <ErrorView message={t('expenses.loadError')} onRetry={() => expenses.refetch()} />
@@ -168,21 +172,46 @@ function TripExpenses({ overview, onOpenMenu, offline }: TripProps) {
           </View>
         ) : (
           <>
-            <BudgetHero testID="budget-hero" group={budget.group} me={me} solo={members.length === 0} currency={trip.baseCurrency} />
+            <BudgetHero testID="budget-hero" group={budget.group} me={me} solo={members.length === 0} currency={trip.baseCurrency} day={day} days={days} />
             {list && list.length > 0 && <SpendByPersonChart people={budget.people} currency={trip.baseCurrency} />}
             {list && list.length === 0 ? (
-              <View testID="expenses-empty" style={{ alignItems: 'center', gap: spacing[2], paddingVertical: spacing[6] }}>
-                <Text accessibilityRole="header" style={[typography.styles.headingMD, { color: theme.text.primary, textAlign: 'center' }]}>
+              <View
+                testID="expenses-empty"
+                style={{
+                  alignItems: 'center',
+                  gap: spacing[2],
+                  padding: spacing[6],
+                  borderRadius: tokens.components.card.radius,
+                  borderWidth: tokens.components.card.borderWidth,
+                  borderColor: theme.border,
+                  backgroundColor: theme.surface,
+                }}
+              >
+                {/* 56 like the FAB: ExpensesEmpty.dc.html has no own token for this circle. */}
+                <View
+                  style={{
+                    width: fab.size,
+                    height: fab.size,
+                    borderRadius: tokens.radii.pill,
+                    backgroundColor: theme.primarySoft,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginBottom: spacing[2],
+                  }}
+                >
+                  <Receipt aria-hidden size={tokens.iconography.size.lg} strokeWidth={tokens.iconography.strokeWidth} color={theme.primary} />
+                </View>
+                <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary, textAlign: 'center' }]}>
                   {t('empty.expenses.title')}
                 </Text>
-                <Text style={[typography.styles.bodyMD, { color: theme.text.secondary, textAlign: 'center' }]}>{t('empty.expenses.body')}</Text>
+                <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('empty.expenses.body')}</Text>
                 <View style={{ marginTop: spacing[3], alignSelf: 'stretch' }}>
                   <PrimaryButton label={t('empty.expenses.action')} icon={Plus} onPress={() => openSheet(null)} />
                 </View>
               </View>
             ) : null}
             {list && list.length > 0 && (
-              <ExpenseTimeline expenses={list} people={budget.people} currency={trip.baseCurrency} canEdit={canEdit} onEditExpense={openSheet} />
+              <ExpenseTimeline expenses={list} people={budget.people} currency={trip.baseCurrency} today={today} canEdit={canEdit} onEditExpense={openSheet} />
             )}
           </>
         )}
@@ -199,7 +228,7 @@ function TripExpenses({ overview, onOpenMenu, offline }: TripProps) {
         </View>
       )}
       {sheet && <ExpenseSheet overview={overview} expense={sheet.expense} today={today} onClose={closeSheet} onSaved={setSnackbar} />}
-      <Snackbar message={snackbar} onHide={() => setSnackbar(null)} bottomOffset={fab.bottomClearance + fab.size + spacing[2] - spacing[4]} />
+      <Snackbar message={snackbar} onHide={() => setSnackbar(null)} bottomOffset={clearance - insets.bottom + fab.size + spacing[2]} />
     </>
   );
 }
@@ -209,8 +238,8 @@ function ErrorView({ message, onRetry }: { message: string; onRetry: () => void 
   const theme = useTheme();
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingVertical: spacing[6] }}>
-      <CircleX size={tokens.iconography.size.xl} strokeWidth={tokens.iconography.strokeWidth} color={theme.semantic.error.foreground} aria-hidden />
-      <Text style={[typography.styles.bodyMD, { color: theme.text.primary, textAlign: 'center' }]}>{message}</Text>
+      <CircleX size={tokens.iconography.size.lg} strokeWidth={tokens.iconography.strokeWidth} color={tokens.semantic.error[theme.mode]} aria-hidden />
+      <Text style={[typography.scale.body, { color: theme.textPrimary, textAlign: 'center' }]}>{message}</Text>
       <TextButton variant="secondary" label={t('trips.retry')} onPress={onRetry} />
     </View>
   );
@@ -220,11 +249,11 @@ function ErrorView({ message, onRetry }: { message: string; onRetry: () => void 
 function ExpensesSkeleton({ hero = false }: { hero?: boolean }) {
   return (
     <>
-      {!hero && <SkeletonBlock width="60%" height={typography.styles.headingLG.lineHeight} />}
+      {!hero && <SkeletonBlock width="60%" height={typography.scale.h3.lineHeight} />}
       <Card>
         <SkeletonBlock width="100%" height={tokens.components.segmentedControl.height} />
-        <SkeletonBlock width="55%" height={typography.styles.moneyXL.lineHeight} />
-        <SkeletonBlock width="40%" height={typography.styles.bodyMD.lineHeight} />
+        <SkeletonBlock width="55%" height={typography.scale.numericDisplay.lineHeight} />
+        <SkeletonBlock width="40%" height={typography.scale.body.lineHeight} />
       </Card>
     </>
   );

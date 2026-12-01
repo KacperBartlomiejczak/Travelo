@@ -1,15 +1,14 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Card } from '@/components/Card';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { groupExpensesByDay } from '@/lib/expense-budget';
 import { formatMoney } from '@/lib/money';
 import { useRequestBudgetSync } from '@/providers/BudgetSync';
 import type { LocalExpense, PersonBudget } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { CATEGORY_META } from './category-meta';
 
@@ -18,53 +17,74 @@ type Props = {
   /** Same list the chart uses: it names the organizer ("Ty") and the friends. */
   people: PersonBudget[];
   currency: string;
+  /** Today at the destination (YYYY-MM-DD): that day is headed "Dziś". */
+  today: string;
   canEdit: (expense: { memberId: string | null }) => boolean;
   /** Without it the rows are plain (the sheet is wired in step 10). */
   onEditExpense?: (expense: LocalExpense) => void;
 };
 
-const { spacing, typography } = tokens;
+const { spacing, typography, interestColors, expenseCategoryInterest } = tokens;
+const { iconCircle, expenseRow } = tokens.components;
+const tabular = { fontVariant: ['tabular-nums' as const] };
 
 // Expenses by day, newest first (expenses D12): a card per day with the date and the day total, then one row per expense.
 // A row opens its edit only when the user may edit it (D15); a failed one can be retried from the row without opening it.
-export function ExpenseTimeline({ expenses, people, currency, canEdit, onEditExpense }: Props) {
+export function ExpenseTimeline({ expenses, people, currency, today, canEdit, onEditExpense }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const requestSync = useRequestBudgetSync();
   const days = useMemo(() => groupExpensesByDay(expenses), [expenses]);
   const money = (amountMinor: number) => formatMoney({ amountMinor, currency }, i18n.language);
-  const dayLabel = (spentOn: string) =>
-    new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(`${spentOn}T00:00:00Z`));
+  const dayLabel = (spentOn: string) => {
+    const date = new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${spentOn}T00:00:00Z`));
+    return spentOn === today ? t('expenses.today', { date }) : date;
+  };
 
   return (
     <>
       {days.map((day) => (
-        <Card key={day.spentOn} testID={`expense-day-${day.spentOn}`}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: spacing[2] }}>
-            <Text accessibilityRole="header" style={[typography.styles.headingSM, { color: theme.text.primary, flexShrink: 1 }]}>
+        <View key={day.spentOn} testID={`expense-day-${day.spentOn}`}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: spacing[2], marginBottom: spacing[1] }}>
+            <Text accessibilityRole="header" style={[typography.scale.label, { color: theme.textSecondary, flexShrink: 1 }]}>
               {dayLabel(day.spentOn)}
             </Text>
-            <Text testID="expense-day-total" style={[typography.styles.moneyMD, { color: theme.text.secondary }]}>
+            <Text testID="expense-day-total" style={[typography.scale.label, tabular, { color: theme.textSecondary }]}>
               {money(day.totalMinor)}
             </Text>
           </View>
-          {day.expenses.map((expense) => {
+          {day.expenses.map((expense, index) => {
             const meta = CATEGORY_META.find(({ key }) => key === expense.category) ?? CATEGORY_META[CATEGORY_META.length - 1];
             const Icon = meta.icon;
             const category = t(`expenses.category.${meta.key}`);
             const person = people.find((p) => p.memberId === expense.memberId)?.displayName;
             const amount = money(expense.amount.amountMinor);
+            const palette = interestColors[expenseCategoryInterest[meta.key]][theme.mode];
             const content = (
               <>
-                <Icon aria-hidden size={tokens.iconography.size.md} strokeWidth={tokens.iconography.strokeWidth} color={theme.expenseCategory[meta.key]} />
-                <View style={{ flex: 1 }}>
-                  <Text style={[typography.styles.labelLG, { color: theme.text.primary }]}>{expense.name}</Text>
-                  {person !== undefined && <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]}>{person}</Text>}
+                <View
+                  testID={`expense-icon-${expense.id}`}
+                  style={{
+                    width: iconCircle.size,
+                    height: iconCircle.size,
+                    borderRadius: iconCircle.radius,
+                    backgroundColor: palette.background,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <Icon aria-hidden size={iconCircle.iconSize} strokeWidth={tokens.iconography.strokeWidth} color={palette.foreground} />
                 </View>
-                <Text style={[typography.styles.moneyMD, { color: theme.text.primary }]}>{amount}</Text>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[typography.scale.bodyMedium, { color: theme.textPrimary }]}>{expense.name}</Text>
+                  <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>
+                    {person === undefined ? category : `${category} · ${t('expenses.paidBy', { name: person })}`}
+                  </Text>
+                </View>
+                <Text style={[typography.scale.bodyMedium, tabular, { color: theme.textPrimary }]}>{amount}</Text>
               </>
             );
-            const rowStyle = { minHeight: tokens.layout.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing[3] } as const;
+            const rowStyle = { minHeight: expenseRow.minHeight, flexDirection: 'row', alignItems: 'center', gap: spacing[3] } as const;
             const a11y = {
               testID: `expense-row-${expense.id}`,
               accessibilityLabel: expense.name,
@@ -72,12 +92,13 @@ export function ExpenseTimeline({ expenses, people, currency, canEdit, onEditExp
             };
             return (
               <View key={expense.id} testID={`expense-item-${expense.id}`}>
+                {index > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: theme.divider, marginLeft: iconCircle.size + spacing[3] }} />}
                 {onEditExpense && canEdit(expense) ? (
                   <Pressable
                     {...a11y}
                     accessibilityRole="button"
                     onPress={() => onEditExpense(expense)}
-                    style={({ pressed }) => [rowStyle, { backgroundColor: pressed ? theme.background.sunken : undefined }]}
+                    style={({ pressed }) => [rowStyle, { backgroundColor: pressed ? theme.surfaceSecondary : undefined }]}
                   >
                     {content}
                   </Pressable>
@@ -90,7 +111,7 @@ export function ExpenseTimeline({ expenses, people, currency, canEdit, onEditExp
               </View>
             );
           })}
-        </Card>
+        </View>
       ))}
     </>
   );
