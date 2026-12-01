@@ -10,8 +10,8 @@ import { setAppProfileRepository } from '@/test/fake-profile-repository';
 import { useFakeAppSession } from '@/test/fake-session-source';
 import { setNetwork } from '@/test/mock-network';
 import { PAYWALL_RESULT, purchasesUiMock } from '@/test/mock-purchases';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { aiGradients, semantic, tokens } from '@/theme/tokens';
 
 import { SettingsScreen } from '../SettingsScreen';
 
@@ -47,22 +47,6 @@ async function renderSettings({ photo = false, email = EMAIL, patch = {} }: Opti
 }
 
 const hidden = { includeHiddenElements: true };
-
-type JsonNode = { type: string; props: Record<string, unknown>; children: (JsonNode | string)[] | null };
-
-function findNode(node: JsonNode | string | null, type: string): JsonNode | null {
-  if (!node || typeof node === 'string') return null;
-  if (node.type === type) return node;
-  for (const child of node.children ?? []) {
-    const found = findNode(child, type);
-    if (found) return found;
-  }
-  return null;
-}
-
-function gradientStops(): number[] {
-  return (findNode(screen.toJSON() as JsonNode | null, 'RNSVGLinearGradient')?.props.gradient as number[] | undefined) ?? [];
-}
 
 beforeEach(async () => {
   session = useFakeAppSession();
@@ -102,14 +86,14 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     await renderSettings({ photo: true });
     const image = await screen.findByTestId('settings-avatar-image', hidden);
     expect([image.props.source].flat()[0]).toMatchObject({ uri: expect.stringContaining('https://avatars.invalid/') });
-    expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: tokens.components.avatar.xl, height: tokens.components.avatar.xl });
+    expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: tokens.components.avatar.lg, height: tokens.components.avatar.lg });
   });
 
   it('shows the initial of the nick when there is no photo', async () => {
     await renderSettings();
     await screen.findByText('kacper');
     const initial = screen.getByTestId('settings-avatar-initial', hidden);
-    expect(StyleSheet.flatten(initial.props.style)).toMatchObject({ backgroundColor: lightTheme.background.sunken });
+    expect(StyleSheet.flatten(initial.props.style)).toMatchObject({ backgroundColor: lightTheme.surfaceSecondary });
     expect(screen.getByText('K', hidden)).toBeTruthy();
   });
 
@@ -124,7 +108,7 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     await renderSettings({ photo: true });
     const image = await screen.findByTestId('settings-avatar-image', hidden);
     const skeleton = screen.getByTestId('settings-avatar-photo-skeleton', hidden);
-    expect(StyleSheet.flatten(skeleton.props.style)).toMatchObject({ width: tokens.components.avatar.xl, height: tokens.components.avatar.xl });
+    expect(StyleSheet.flatten(skeleton.props.style)).toMatchObject({ width: tokens.components.avatar.lg, height: tokens.components.avatar.lg });
     await fireEvent(image, 'load', { nativeEvent: { source: { width: 1, height: 1 } } });
     expect(screen.queryByTestId('settings-avatar-photo-skeleton', hidden)).toBeNull();
     expect(screen.getByTestId('settings-avatar-image', hidden)).toBeTruthy();
@@ -168,10 +152,10 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     mockScheme = scheme;
     await renderSettings();
     const nick = await screen.findByText('kacper');
-    expect(StyleSheet.flatten(nick.props.style)).toMatchObject({ color: theme.text.primary, ...tokens.typography.styles.headingLG });
+    expect(StyleSheet.flatten(nick.props.style)).toMatchObject({ color: theme.textPrimary, ...tokens.typography.scale.h3 });
     const email = await screen.findByText(EMAIL);
-    expect(StyleSheet.flatten(email.props.style)).toMatchObject({ color: theme.text.secondary, ...tokens.typography.styles.bodySM });
-    expect(StyleSheet.flatten(screen.getByTestId('settings-avatar-initial', hidden).props.style)).toMatchObject({ backgroundColor: theme.background.sunken });
+    expect(StyleSheet.flatten(email.props.style)).toMatchObject({ color: theme.textSecondary, ...tokens.typography.scale.body });
+    expect(StyleSheet.flatten(screen.getByTestId('settings-avatar-initial', hidden).props.style)).toMatchObject({ backgroundColor: theme.surfaceSecondary });
   });
 });
 
@@ -198,12 +182,11 @@ describe('Settings PRO banner (settings-redesign step 6)', () => {
     expect(await screen.findByRole('button', { name: LABEL[lang] })).toBeTruthy();
   });
 
-  it('is at least 56 high, with the card radius, surface and border', async () => {
+  it('is at least 56 high, with the AI card radius (D43)', async () => {
     await renderSettings();
     const style = StyleSheet.flatten((await screen.findByRole('button', { name: LABEL.pl })).props.style);
-    expect(style.minHeight).toBe(tokens.components.input.amountHeight);
     expect(style.minHeight).toBeGreaterThanOrEqual(56);
-    expect(style).toMatchObject({ borderRadius: tokens.components.card.radius, backgroundColor: lightTheme.surface.primary, borderColor: lightTheme.border.subtle, borderWidth: 1 });
+    expect(style).toMatchObject({ borderRadius: tokens.components.aiCard.radius, padding: tokens.components.aiCard.borderWidth });
   });
 
   it('opens the paywall on tap, with no navigation and no snackbar for CANCELLED', async () => {
@@ -309,19 +292,16 @@ describe('Settings PRO banner (settings-redesign step 6)', () => {
     expect(screen.queryByText('Połącz się z internetem, żeby przejść na PRO.')).toBeNull();
   });
 
-  it.each([
-    ['light', lightTheme],
-    ['dark', darkTheme],
-  ] as const)('paints the gradient brand.primary to accent.sun in %s mode, with the left part transparent', async (scheme, theme) => {
-    mockScheme = scheme;
+  it.each(['light', 'dark'] as const)('is drawn like the mockup ai-card in %s mode: 1 dp signature border, AI surface (D43)', async (mode) => {
+    mockScheme = mode;
     await renderSettings();
-    await screen.findByRole('button', { name: LABEL.pl });
-    // The native gradient prop is [offset, colour, offset, colour, ...]; compare colour channels, not alpha.
-    const stops = gradientStops();
-    const rgb = (value: unknown) => Number(value) & 0xffffff;
-    expect(stops.filter((_, i) => i % 2 === 0)).toEqual([0, 0.4, 1]);
-    expect(stops.filter((_, i) => i % 2 === 1).map(rgb)).toEqual([theme.brand.primary, theme.brand.primary, theme.accent.sun].map((c) => rgb(processColor(c))));
-    expect(Number(stops[1]) >>> 24).toBe(0);
+    const banner = await screen.findByRole('button', { name: LABEL.pl });
+    const border = within(banner).getByTestId('ai-card-border', hidden);
+    expect(border.props.colors).toEqual(aiGradients.signature.colors.map((c) => processColor(c)));
+    expect(border.props.locations).toEqual(aiGradients.signature.locations);
+    const surface = within(banner).getByTestId('ai-card-surface', hidden);
+    expect(surface.props.colors).toEqual(aiGradients.surface[mode].colors.map((c) => processColor(c)));
+    expect(surface.props.locations).toEqual(aiGradients.surface[mode].locations);
   });
 
   it('hides the gradient and the illustration from screen readers', async () => {
@@ -408,5 +388,79 @@ describe('Settings chart style row (trip-spend-chart step 4)', () => {
     await fireEvent.press(row);
     await fireEvent.press(await screen.findByRole('radio', { name: picked }));
     expect(await screen.findByRole('button', { name: `${label}, ${picked}` })).toBeTruthy();
+  });
+});
+
+describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('shows the section labels as headers in %s mode', async (mode, theme) => {
+    mockScheme = mode;
+    await renderSettings();
+    for (const name of ['Preferencje', 'Prawne i informacje o aplikacji']) {
+      const header = await screen.findByRole('header', { name });
+      expect(StyleSheet.flatten(header.props.style)).toMatchObject({ color: theme.textSecondary, ...tokens.typography.scale.label });
+    }
+  });
+
+  it('labels the sections in English', async () => {
+    await i18n.changeLanguage('en');
+    await renderSettings();
+    expect(await screen.findByRole('header', { name: 'Preferences' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Legal & app info' })).toBeTruthy();
+  });
+
+  it('shows theme and language as in-row switches with System first, and no sheet (D44)', async () => {
+    await renderSettings();
+    const theme = await screen.findByLabelText('Motyw');
+    expect(within(theme).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual(['Systemowy', 'Jasny', 'Ciemny']);
+    expect(theme.props.accessibilityRole).toBe('radiogroup');
+    const language = screen.getByLabelText('Język');
+    expect(language.props.accessibilityRole).toBe('radiogroup');
+    expect(within(language).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual(['Systemowy', 'Polski', 'Angielski']);
+    expect(screen.queryByRole('button', { name: /^Motyw/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Język/ })).toBeNull();
+  });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('shows "Mapy offline" greyed, disabled and not pressable, with "Wkrótce" in %s mode (D45)', async (mode, theme) => {
+    mockScheme = mode;
+    await renderSettings();
+    const row = await screen.findByLabelText('Mapy offline i zapisane podróże, Wkrótce');
+    expect(row.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(row.props.onPress).toBeUndefined();
+    expect(screen.queryByRole('button', { name: /Mapy offline/ })).toBeNull();
+    expect(StyleSheet.flatten(screen.getByText('Mapy offline i zapisane podróże').props.style).color).toBe(theme.textTertiary);
+    expect(StyleSheet.flatten(screen.getByText('Wkrótce').props.style).color).toBe(theme.textTertiary);
+  });
+
+  it('shows "Mapy offline" in English', async () => {
+    await i18n.changeLanguage('en');
+    await renderSettings();
+    expect(await screen.findByLabelText('Offline maps & cached trips, Coming soon')).toBeTruthy();
+  });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('signs out with a secondary button and keeps "Usuń konto" red with its caption in %s mode (D46)', async (mode, theme) => {
+    mockScheme = mode;
+    await renderSettings();
+    await screen.findByText('kacper');
+    const signOut = screen.getByRole('button', { name: 'Wyloguj się' });
+    expect(StyleSheet.flatten(signOut.props.style).backgroundColor).toBe(theme.surfaceSecondary);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Usuń konto' })).toBeEnabled());
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Usuń konto' }).props.style).backgroundColor).toBe(semantic.error[mode]);
+    const caption = screen.getByText('Usuwa konto i podróże, które organizujesz. Najpierw potwierdzisz.');
+    expect(StyleSheet.flatten(caption.props.style)).toMatchObject({ color: theme.textSecondary, ...tokens.typography.scale.caption });
+  });
+
+  it('uses the Alpine canvas in dark mode', async () => {
+    mockScheme = 'dark';
+    await renderSettings();
+    expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: darkTheme.background });
   });
 });

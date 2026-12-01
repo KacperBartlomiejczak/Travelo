@@ -14,9 +14,7 @@ import i18n from '@/i18n';
 import { useFakeAppSession } from '@/test/fake-session-source';
 import { setNetwork } from '@/test/mock-network';
 import { tokens as alpineTokens } from '@/theme/tokens';
-import { tokens } from '@/theme/sunline/tokens';
 import { darkTheme as alpineDark, lightTheme as alpineLight } from '@/theme/theme';
-import { darkTheme as sunlineDark, lightTheme as sunlineLight } from '@/theme/sunline/theme';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -192,16 +190,16 @@ describe('Settings — screen (profile-screen A4)', () => {
   });
 
   it('has a 20dp side gutter at the compact breakpoint and wider, and 16dp below it (design-context §4.2)', async () => {
-    mockWindowWidth = tokens.layout.compactBreakpoint;
+    mockWindowWidth = alpineTokens.layout.compactBreakpoint;
     await openSettings();
     const gutter = () => StyleSheet.flatten(screen.getByTestId('settings-scroll').props.contentContainerStyle).paddingHorizontal;
-    expect(gutter()).toBe(tokens.spacing[5]);
-    expect(tokens.spacing[5]).toBe(20);
+    expect(gutter()).toBe(alpineTokens.spacing[5]);
+    expect(alpineTokens.spacing[5]).toBe(20);
     await screen.unmount();
-    mockWindowWidth = tokens.layout.compactBreakpoint - 1;
+    mockWindowWidth = alpineTokens.layout.compactBreakpoint - 1;
     await openSettings();
-    expect(gutter()).toBe(tokens.spacing[4]);
-    expect(tokens.spacing[4]).toBe(16);
+    expect(gutter()).toBe(alpineTokens.spacing[4]);
+    expect(alpineTokens.spacing[4]).toBe(16);
   });
 
   it('puts the button in the bottom part of the screen, at least 44dp tall', async () => {
@@ -224,13 +222,13 @@ describe('Settings — screen (profile-screen A4)', () => {
 
   it('uses the light background token in light mode', async () => {
     await openSettings();
-    expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: sunlineLight.background.canvas });
+    expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: alpineLight.background });
   });
 
   it('uses the dark background token in dark mode', async () => {
     mockScheme = 'dark';
     await openSettings();
-    expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: sunlineDark.background.canvas });
+    expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: alpineDark.background });
   });
 
   it('has no offline banner and no offline message while online', async () => {

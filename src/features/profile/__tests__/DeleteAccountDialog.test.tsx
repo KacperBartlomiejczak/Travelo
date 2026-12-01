@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { ServerUnreachableError } from '@/data/errors';
 import { createInMemoryProfileRepository, UsernameMismatchError, type ProfileRepository } from '@/data/profile-repository';
@@ -6,6 +7,7 @@ import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { repositoryWithProfile, setAppProfileRepository } from '@/test/fake-profile-repository';
 import { useFakeAppSession, type FakeSession } from '@/test/fake-session-source';
+import { semantic, typography } from '@/theme/tokens';
 
 import { DeleteAccountDialog } from '../DeleteAccountDialog';
 
@@ -14,6 +16,9 @@ const BODY =
   'Trwale usuniemy Twoje konto, profil i zdjęcie oraz wszystkie podróże, które organizujesz, z planami, wydatkami i zdjęciami. Znikną też u połączonych znajomych. W cudzych podróżach zostaną Twój nick i Twoje wydatki. Tego nie da się cofnąć.';
 const FAILED = 'Nie udało się dokończyć usuwania konta. Część zdjęć mogła już zniknąć. Spróbuj ponownie.';
 const MISMATCH = 'Twój nick się zmienił. Wpisz aktualny nick.';
+
+let mockScheme: 'light' | 'dark' = 'light';
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
 
 let fake: FakeSession;
 let base: ProfileRepository;
@@ -36,6 +41,7 @@ const type = (text: string) => fireEvent.changeText(field(), text);
 
 beforeEach(async () => {
   await i18n.changeLanguage('pl');
+  mockScheme = 'light';
   onClose.mockClear();
   fake = useFakeAppSession();
   base = await repositoryWithProfile(createInMemoryProfileRepository());
@@ -206,5 +212,17 @@ describe('DeleteAccountDialog — failures (A5, D16)', () => {
     await fireEvent.press(confirmButton());
     expect(await screen.findByText(FAILED)).toBeTruthy();
     expect(screen.queryByText(MISMATCH)).toBeNull();
+  });
+});
+
+describe('DeleteAccountDialog — Alpine (alpine-redesign step 21)', () => {
+  it.each(['light', 'dark'] as const)('draws the failure text in the Alpine error colour in %s mode', async (mode) => {
+    mockScheme = mode;
+    deleteAccount.mockRejectedValueOnce(new Error('http 500'));
+    await open();
+    await type('kacper');
+    await fireEvent.press(confirmButton());
+    const text = await screen.findByText(FAILED);
+    expect(StyleSheet.flatten(text.props.style)).toMatchObject({ color: semantic.error[mode], ...typography.scale.body });
   });
 });
