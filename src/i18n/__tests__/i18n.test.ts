@@ -217,3 +217,42 @@ describe('i18n alpine-redesign wave-4 copy (D30)', () => {
     expect([1, 2, 5, 22, 12].map((count) => plT(key, { count }))).toEqual(plCopy);
   });
 });
+
+describe('i18n alpine-redesign wave-5 copy (D36)', () => {
+  const copy: [string, string, string][] = [
+    ['newTrip.budget.forTrip', 'for the trip', 'na podróż'],
+    ['newTrip.budget.breakdown', '{{amount}} × {{travellers}} × {{days}}', '{{amount}} × {{travellers}} × {{days}}'],
+    ['newTrip.summary.routeReturn', '{{from}} → {{to}} · return', '{{from}} → {{to}} · w obie strony'],
+    ['profile.interestsTitle', 'Your interests', 'Twoje zainteresowania'],
+    ['profile.editInterests', 'Edit', 'Edytuj'],
+    ['profile.pastSeeAll', 'See all', 'Zobacz wszystkie'],
+    ['profile.pastTripMeta', '{{date}} · {{days}}', '{{date}} · {{days}}'],
+    [
+      'profile.stats.kmEarth',
+      'Km flown · about {{times}}× around the Earth',
+      'Przelecone km · ok. {{times}}× wokół Ziemi',
+    ],
+  ];
+
+  it.each(copy)('has %s in both locales', (key, enCopy, plCopy) => {
+    expect(loadI18nFor('en-US', 'en').t(key, { skipInterpolation: true })).toBe(enCopy);
+    expect(loadI18nFor('pl-PL', 'pl').t(key, { skipInterpolation: true })).toBe(plCopy);
+  });
+
+  it('pluralizes newTrip.budget.travellers', () => {
+    const enT = loadI18nFor('en-US', 'en').t;
+    const plT = loadI18nFor('pl-PL', 'pl').t;
+    expect([1, 2, 5].map((count) => enT('newTrip.budget.travellers', { count }))).toEqual([
+      '1 traveller',
+      '2 travellers',
+      '5 travellers',
+    ]);
+    expect([1, 2, 5, 22, 12].map((count) => plT('newTrip.budget.travellers', { count }))).toEqual([
+      '1 podróżny',
+      '2 podróżnych',
+      '5 podróżnych',
+      '22 podróżnych',
+      '12 podróżnych',
+    ]);
+  });
+});

@@ -131,7 +131,13 @@
       "currency": "Currency",
       "personTotal": "{{name}}: {{total}} for the trip",
       "tripTotal": "{{total}} per person for the trip",
-      "groupTotal": "Total for {{count}} people: {{total}}"
+      "groupTotal": "Total for {{count}} people: {{total}}",
+      "forTrip": "for the trip",
+      "travellers_one": "{{count}} traveller",
+      "travellers_few": "{{count}} travellers",
+      "travellers_many": "{{count}} travellers",
+      "travellers_other": "{{count}} travellers",
+      "breakdown": "{{amount}} × {{travellers}} × {{days}}"
     },
     "summary": {
       "heading": "Check your trip",
@@ -160,7 +166,8 @@
       "detailsTitle": "Name and photo",
       "name": "Trip name",
       "soloTotal": "{{total}} for the trip",
-      "personDaily": "{{name}}: {{amount}} per day"
+      "personDaily": "{{name}}: {{amount}} per day",
+      "routeReturn": "{{from}} → {{to}} · return"
     },
     "steps": {
       "flights": "Flights",
@@ -515,7 +522,8 @@
       "countries": "Countries",
       "days": "Days travelled",
       "flights": "Flights",
-      "km": "Km flown"
+      "km": "Km flown",
+      "kmEarth": "Km flown · about {{times}}× around the Earth"
     },
     "pastTitle": "Past trips",
     "pastLoading": "Loading past trips",
@@ -534,7 +542,11 @@
     "shareMessage": "Add me to your trip in Travelo. My friend code: {{code}}",
     "pro": "PRO",
     "proLabel": "PRO account",
-    "friendCodeReady": "Ready · friends who enter it get read-only access."
+    "friendCodeReady": "Ready · friends who enter it get read-only access.",
+    "interestsTitle": "Your interests",
+    "editInterests": "Edit",
+    "pastSeeAll": "See all",
+    "pastTripMeta": "{{date}} · {{days}}"
   },
   "avatar": {
     "add": "Add profile photo",

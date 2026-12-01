@@ -131,7 +131,13 @@
       "currency": "Waluta",
       "personTotal": "{{name}}: {{total}} na podróż",
       "tripTotal": "{{total}} na osobę na podróż",
-      "groupTotal": "Razem dla {{count}} osób: {{total}}"
+      "groupTotal": "Razem dla {{count}} osób: {{total}}",
+      "forTrip": "na podróż",
+      "travellers_one": "{{count}} podróżny",
+      "travellers_few": "{{count}} podróżnych",
+      "travellers_many": "{{count}} podróżnych",
+      "travellers_other": "{{count}} podróżnych",
+      "breakdown": "{{amount}} × {{travellers}} × {{days}}"
     },
     "summary": {
       "heading": "Sprawdź podróż",
@@ -160,7 +166,8 @@
       "detailsTitle": "Nazwa i zdjęcie",
       "name": "Nazwa podróży",
       "soloTotal": "{{total}} na podróż",
-      "personDaily": "{{name}}: {{amount}} dziennie"
+      "personDaily": "{{name}}: {{amount}} dziennie",
+      "routeReturn": "{{from}} → {{to}} · w obie strony"
     },
     "steps": {
       "flights": "Loty",
@@ -515,7 +522,8 @@
       "countries": "Kraje",
       "days": "Dni w podróży",
       "flights": "Loty",
-      "km": "Przelecone km"
+      "km": "Przelecone km",
+      "kmEarth": "Przelecone km · ok. {{times}}× wokół Ziemi"
     },
     "pastTitle": "Minione podróże",
     "pastLoading": "Wczytywanie minionych podróży",
@@ -534,7 +542,11 @@
     "shareMessage": "Dodaj mnie do podróży w Travelo. Mój kod znajomego: {{code}}",
     "pro": "PRO",
     "proLabel": "Konto PRO",
-    "friendCodeReady": "Gotowy · znajomi, którzy go wpiszą, dostaną dostęp tylko do odczytu."
+    "friendCodeReady": "Gotowy · znajomi, którzy go wpiszą, dostaną dostęp tylko do odczytu.",
+    "interestsTitle": "Twoje zainteresowania",
+    "editInterests": "Edytuj",
+    "pastSeeAll": "Zobacz wszystkie",
+    "pastTripMeta": "{{date}} · {{days}}"
   },
   "avatar": {
     "add": "Dodaj zdjęcie profilowe",
