@@ -755,6 +755,10 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     trybach; w trybie Plan `PlanResult` sięga pod gradient ujemnym marginesem (`-spacing[4]`), stany bez przewijania
     zostają na miejscu · verifier PASS. Do sprawdzenia na urządzeniu (tester): lista planu z błędem regeneracji nad
     nią i długa lista przewinięta pod przełącznik w obu trybach.
+  · Scalenie `claude/flight-layover-details-6eca04` („Tak, scal”, 2026-12-01): arkusz `FlightLegsSheet` z odcinkami,
+    otwierany z wiersza lotu z przesiadką · scalenie bez konfliktów · pełny suite 266/5574 ✓, typecheck ✓, lint ✓.
+    Uwaga Kacpra po scaleniu: brak wskazówki, że kartę da się kliknąć; ma być klikalna cała karta „Loty” i pokazywać
+    wylot i powrót razem → poprawka w sesji `flight-layovers`.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
