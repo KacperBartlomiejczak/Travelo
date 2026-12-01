@@ -1,13 +1,17 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 
 import { PlanGenerating } from '@/features/plan/PlanGenerating';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
-import { tokens } from '@/theme/sunline/tokens';
+import { tokens } from '@/theme/tokens';
 
+// The Reanimated test mock turns every animation into a plain number; this wrapper records how the sweep was built.
+const mockWithTiming = jest.fn((toValue: number, _config?: { duration?: number; easing?: unknown }) => toValue);
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: number, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
   FadeIn: { duration: (ms: number) => ({ durationV: ms }) },
 }));
 jest.mock('@/hooks/useReduceMotion');
@@ -17,6 +21,7 @@ beforeEach(async () => {
   jest.useFakeTimers();
   await i18n.changeLanguage('pl');
   mockReduceMotion.mockReturnValue(false);
+  mockWithTiming.mockClear();
 });
 afterEach(() => {
   jest.restoreAllMocks();
@@ -60,12 +65,25 @@ describe('PlanGenerating', () => {
   });
 
   it('fills the bar with the brand colour, moving or static', async () => {
-    const brand = tokens.colors.light.brand.primary;
+    const brand = tokens.colors.light.primary;
     const view = await render(<PlanGenerating />);
     expect(screen.getByTestId('plan-generating-segment')).toHaveStyle({ backgroundColor: brand });
     mockReduceMotion.mockReturnValue(true);
     await view.rerender(<PlanGenerating />);
     expect(screen.getByTestId('plan-generating-static')).toHaveStyle({ backgroundColor: brand });
+  });
+
+  it('sweeps the segment across the measured track in one skeleton shimmer, linearly; no sweep under reduced motion', async () => {
+    const layout = { nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 8 } } };
+    const view = await render(<PlanGenerating />);
+    await fireEvent(screen.getByRole('progressbar'), 'layout', layout);
+    expect(mockWithTiming).toHaveBeenCalledWith(300, { duration: tokens.motion.skeletonShimmer, easing: Easing.linear });
+
+    mockWithTiming.mockClear();
+    mockReduceMotion.mockReturnValue(true);
+    await view.rerender(<PlanGenerating />);
+    await fireEvent(screen.getByRole('progressbar'), 'layout', { nativeEvent: { layout: { ...layout.nativeEvent.layout, width: 320 } } });
+    expect(mockWithTiming).not.toHaveBeenCalled();
   });
 
   it('clears its timer on unmount', async () => {
@@ -78,7 +96,7 @@ describe('PlanGenerating', () => {
     expect(clear).toHaveBeenCalledWith(id);
   });
 
-  it('crossfades the message over 180 ms, instantly under reduced motion', async () => {
+  it('crossfades the message over 220 ms, instantly under reduced motion', async () => {
     const view = await render(<PlanGenerating />);
     const { standard } = tokens.motion.duration;
     expect(screen.getByTestId('plan-generating-message').props.entering.durationV).toBe(standard);

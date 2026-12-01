@@ -4,8 +4,8 @@ import { AccessibilityInfo, StyleSheet, Text, useWindowDimensions, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TextButton } from '@/components/TextButton';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 type Props = {
   message: string;
@@ -34,22 +34,22 @@ export function FullScreenError({ message, retryLabel, onRetry, testID }: Props)
       style={[
         styles.screen,
         {
-          backgroundColor: theme.background.canvas,
+          backgroundColor: theme.background,
           paddingTop: insets.top + spacing[4],
           paddingBottom: insets.bottom + spacing[4],
-          paddingHorizontal: isCompact ? spacing[4] : spacing[5],
+          paddingHorizontal: isCompact ? tokens.layout.compactGutter : tokens.layout.screenGutter,
         },
       ]}
     >
       <View style={[styles.content, { maxWidth: tokens.layout.maxContentWidth, gap: spacing[3] }]}>
         <CircleAlert
           testID="full-screen-error-icon"
-          size={tokens.iconography.size.xl}
+          size={tokens.iconography.size.lg}
           strokeWidth={tokens.iconography.strokeWidth}
-          color={theme.semantic.error.foreground}
+          color={semantic.error[theme.mode]}
           aria-hidden
         />
-        <Text style={[typography.styles.bodyMD, styles.message, { color: theme.text.primary }]}>
+        <Text style={[typography.scale.body, styles.message, { color: theme.textPrimary }]}>
           {message}
         </Text>
         <TextButton variant="secondary" label={retryLabel} onPress={onRetry} />
