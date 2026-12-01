@@ -134,6 +134,11 @@ Status: czeka na akceptację
   `plan.result.aiCount` (liczba mnoga) „1 propozycja / 2 propozycje / 5 propozycji AI do przejrzenia” / „1 AI
   suggestion / 2 AI suggestions to review”; `discover.cardLabel` „Propozycja AI {{n}} z {{total}}: {{name}}” / „AI
   suggestion {{n}} of {{total}}: {{name}}”.
+- **D31. Kreator planu AI (`PlanWizard` / `PlanGenerating`, 2026-12-01):** podczas tworzenia planu (`PlanWizard`) i
+  generowania (`PlanGenerating`) ukrywamy nagłówek „Plan” oraz przełącznik „Plan | Odkryj”. W `PlanWizard` wyrównujemy
+  nagłówki, opisy i chipy do lewej (oraz od góry) i przenosimy ekran na tokeny Alpine.
+- **D32. Pasek statusu Androida (2026-12-01):** poprawka białych ikon w status barze w jasnym motywie (`Theme: System`
+  oraz po przewinięciu 1A poniżej `TripHero`) przed startem Fali 5.
 
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
@@ -598,7 +603,12 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     (315 testów) + `home.test.tsx` (132 testy, R8) · verifier PASS · `cf73ada`.
   · Krok 17b (2026-12-01, swarm): usunięcie martwego `src/lib/avatar-color.ts` + testu (0 wywołań w `src/`) ·
     verifier PASS · `879dd40`.
-  · Koniec fali 4 (2026-12-01): pełny suite 261/5424 ✓, typecheck ✓, lint ✓ · stop na review Kacpra (D4).
+  · Koniec fali 4 (2026-12-01): pełny suite 261/5424 ✓, typecheck ✓, lint ✓ · tester (Gemini 4 Hydrogen, emulator
+    Android 17, Light i Dark): PASS 5/5 (1A, 2A, 3A, 4A, 4B) + 1 uwaga minor (biały status bar w Light/System oraz po
+    przewinięciu 1A poniżej hero) · review Kacpra: D31 (ukrycie nagłówka/przełącznika w `PlanWizard`/`PlanGenerating` +
+    wyrównanie `PlanWizard` do lewej i migracja na Alpine) i D32 (poprawka status bara).
+  · Poprawka D31 (`3443702`) i D32 (`a70ba44`): oba verifier PASS · pełny suite 261/5439 ✓, typecheck ✓, lint ✓ ·
+    inwentaryzacja fali 5 gotowa (`wave5-explorer`), czeka na 3 decyzje Kacpra przed startem fali 5.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
