@@ -158,6 +158,15 @@ Status: czeka na akceptację
   `Chip` dostaje tryb `radio` (rola `radio`, ten sam wygląd, fokus, animacja i reduce motion); waluta go używa.
 - **D38. 2B Budżet — jedna suma (2026-12-01):** usuwamy wiersz „Razem dla N osób: …” z karty podsumowania; zostaje
   duża kwota „na podróż” i rozpisanie, jak w makiecie (asercja w teście aktualizowana).
+- **D39. 2B Budżet — bez wiersza na osobę w trybie Razem (2026-12-01, po testerze):** usuwamy „{{total}} na osobę
+  na podróż” (`newTrip.budget.tripTotal`) z karty w trybie Razem; kwoty na osobę zostają tylko w trybie Osobno.
+- **D40. Znajomi — komunikat długości kodu (2026-12-01):** „Kod ma 6 znaków” znika od razu po wpisaniu 6 znaków
+  (bez czekania na blur), a pusty, opcjonalny kod nie daje żadnego błędu.
+- **D41. 1A — tytuł hero nie wchodzi pod przyciski (2026-12-01):** tytuł w `TripHero` nie może być zasłonięty przez
+  okrągłe przyciski menu; poprawka w tej gałęzi. Podróż testowa „Warsaw → Bangkok” zostaje jako dane testowe.
+- **D42. 1A — widoczny samolot na trasie lotu (2026-12-01, zgłoszenie Kacpra ze zrzutem w Dark):** ikona samolotu
+  między lotniskami w kartach tras jest prawie niewidoczna (mała, ciemnozielona `brand.pine` na ciemnym tle) →
+  poprawka w tej gałęzi.
 
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
@@ -652,6 +661,33 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   · Koniec fali 5 (2026-12-01): pełny suite 261/5490 ✓, typecheck ✓, lint ✓ · czeka na review Kacpra (D4) i decyzję
     o przebiegu cve-auditor + tester. Otwarte pytania: „@” i znaczek w `TextField` (5B), karta `FriendCard` vs loty bez
     karty (13), układ ikony portfela i „N podróżnych” (2B), forma „2 podróżnych”.
+  · cve-auditor (opus, low, 2026-12-01): 25 ostrzeżeń, wszystkie w narzędziach deweloperskich (cross-spawn 7.0.6,
+    node-forge 1.4.0, glob, minimatch) → NOT AFFECTED; Edge Functions czyste. Overrides pnpm → decyzja Kacpra.
+  · tester (emulator Android 17, Light i Dark, EN i PL): 2C PASS, 5B PASS; 13 FAIL (komunikat „kod ma 6 znaków”
+    zostaje do blur i pokazuje się dla pustego opcjonalnego kodu; spinnera sprawdzania nie zaobserwowano), 2B FAIL
+    (w trybie Razem dodatkowy wiersz „300 THB na osobę na podróż”), 5A niepełny (konto bez PRO i bez minionych
+    podróży). Poza falą: w 1A okrągły przycisk menu zasłania początek tytułu hero. Drobne: błędy „Podaj imię/kwotę”
+    widoczne od wejścia na krok; kod znajomego wklejany ze schowka. Pytanie o zakres dat podróży (przylot → wylot vs
+    wylot → powrót). Skutek uboczny: tester przypadkiem utworzył podróż „Warsaw → Bangkok” na koncie testowym.
+  · Poprawka D40: logika `friendCodeStatus` poprawna (test regresji); przyczyna przypuszczalnie w klawiaturze Androida
+    (komponowanie słowa do blur) → `keyboardType="visible-password"` · verifier PASS · `7d1033e`. Wymaga
+    potwierdzenia na emulatorze.
+  · Poprawka D39: jedna suma w karcie (bez wiersza na osobę w trybie Razem i bez powtórzenia `soloTotal` u solo, zgodnie
+    z D38) · verifier PASS · `f6caad0`. `newTrip.budget.tripTotal` nieużywany → krok 24.
+  · Poprawka D41: pierwsza wersja (`overflow: hidden`) obcinała tytuł od góry przy ~1,4× → zatrzymana; druga: liczba
+    linii tytułu (1–2) liczona z wysokości hero, insetów, rzędu przycisków i `fontScale`, daty w 1 linii · testy przy
+    1 / 1,3 / 2 · verifier PASS. Znany skrajny przypadek: 320–360 dp, 2×, duży inset → tytuł może dotknąć przycisków
+    (decyzja projektowa: wyższe hero albo chowanie dat).
+  · Pełny suite po poprawkach: 261/5495 ✓, typecheck ✓, lint ✓ · cve-auditor bez zmian (25 dev-only).
+  · Retest D39–D41 (tester, Dark): D39 PASS (solo, Razem, Osobno), D40 PASS (komunikat znika przy 6. znaku bez blur,
+    pusty kod bez błędu, wielkie litery; spinnera nie widać — lookup za szybki), D41 PASS (też przy czcionce 1,5).
+    Light niedokończony: emulator zniknął w trakcie. Na emulatorze zostały font_scale 1,5 i motyw Light (do
+    przywrócenia). Pytania: liczba dni w rozpisaniu („× 2 dni”) vs nagłówek („3 dni”); etykieta „Dzienna kwota na
+    osobę” w trybie Razem.
+  · Poprawka D42: samolot na trasie używał stałego `brand.pine` (kontrast 2,53:1 na ciemnej karcie) → `theme.primary`
+    (8,13:1); rozmiar xs i obrót 45° zgodne z makietą · test kontrastu Light/Dark · verifier PASS. Ten sam stały
+    `brand.pine` w `TimelineRow`, `StepIndicator`, `Chip` (ramka), `Field`/`AirportField` (fokus, kursor),
+    `DateTimeField`, `BudgetHero`, `PlanDayPicker`, `PlanWizard` → przegląd kontrastu w Dark w kroku 24.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
