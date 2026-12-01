@@ -762,6 +762,16 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   · Scalenie iteracji 2 (`5271b6e`, `ba141c4`, `5da4097`; „Tak, scal”): cała karta „Loty” klikalna z chevronem,
     zawsze, arkusz z wylotem i powrotem · verifier + CodeRabbit (0 uwag) w sesji · po scaleniu pełny suite 266/5575 ✓,
     typecheck ✓, lint ✓. Nietestowane na urządzeniu.
+  · cve-auditor (2026-12-01, przed testerem): bez zmian (25 dev-only), zależności nie zmienione.
+  · tester (emulator Android 17, Expo Go, Light i Dark): 1A PASS (samolot, „<nick> · Ty”, karta Loty z chevronem →
+    arkusz z wylotem i powrotem, tytuł hero), Plan/Odkryj: nagłówek PASS, zanikanie PASS w Odkryj (krótkie, ok.
+    20–30 px), lista planu nietestowalna (brak planu); Ustawienia 5C PASS poza banerem PRO: tap → toast „Error
+    presenting paywall: document is not available… requires a browser environment” (RevenueCat w Expo Go działa w
+    trybie przeglądarkowym — przypuszczalnie ograniczenie Expo Go, do sprawdzenia w dev buildzie); media: podgląd
+    awatara i podpowiedzi offline PASS, przeglądarka zdjęć nietestowalna (brak zdjęć); prawne PASS; zaległe Light D39
+    i D40 PASS. Logowanie i onboarding pominięte (wymagają wylogowania). Uwagi drobne: biały zegar status bara na
+    jasnym zdjęciu 1A; po przewinięciu tytuł hero pod okrągłymi przyciskami; Discover sam startuje wyszukiwanie AI
+    (zużywa limit?).
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
