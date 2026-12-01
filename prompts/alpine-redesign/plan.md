@@ -759,6 +759,9 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     otwierany z wiersza lotu z przesiadką · scalenie bez konfliktów · pełny suite 266/5574 ✓, typecheck ✓, lint ✓.
     Uwaga Kacpra po scaleniu: brak wskazówki, że kartę da się kliknąć; ma być klikalna cała karta „Loty” i pokazywać
     wylot i powrót razem → poprawka w sesji `flight-layovers`.
+  · Scalenie iteracji 2 (`5271b6e`, `ba141c4`, `5da4097`; „Tak, scal”): cała karta „Loty” klikalna z chevronem,
+    zawsze, arkusz z wylotem i powrotem · verifier + CodeRabbit (0 uwag) w sesji · po scaleniu pełny suite 266/5575 ✓,
+    typecheck ✓, lint ✓. Nietestowane na urządzeniu.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
