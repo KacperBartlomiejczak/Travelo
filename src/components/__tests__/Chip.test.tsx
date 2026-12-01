@@ -29,6 +29,23 @@ describe('Chip', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  it('is a radio in single-choice mode, with the same check mark when selected (D37)', async () => {
+    const onToggle = jest.fn();
+    await render(
+      <>
+        <Chip label="THB" selected onToggle={onToggle} role="radio" />
+        <Chip label="PLN" selected={false} onToggle={onToggle} role="radio" />
+      </>,
+    );
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.getByRole('radio', { name: 'THB' })).toBeChecked();
+    const other = screen.getByRole('radio', { name: 'PLN' });
+    expect(other).not.toBeChecked();
+    expect(screen.getAllByTestId('chip-check', { includeHiddenElements: true })).toHaveLength(1);
+    await fireEvent.press(other);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
   describe.each(modes)('%s mode', (_name, theme, wrapper) => {
     it('unselected: surfaceSecondary, transparent border, textSecondary label, 36 dp, fully rounded', async () => {
       await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />, { wrapper });

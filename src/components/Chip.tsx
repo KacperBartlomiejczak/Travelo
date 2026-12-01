@@ -14,6 +14,8 @@ type Props = {
   /** Interest colour of a selected chip (DESIGN §2.8); without it a selected chip is the pine filter / pill look. */
   category?: InterestCategory;
   size?: 'md' | 'sm';
+  /** `radio` for a single-choice group (D37), e.g. the budget currency; the parent supplies the radiogroup. */
+  role?: 'checkbox' | 'radio';
 };
 
 const { chip } = components;
@@ -21,7 +23,7 @@ const { chip } = components;
 // Selectable chip (DESIGN §8.6, alpine.css .chip / .chip.on / .chip-sm). Selected adds a check mark, so the state is not
 // shown by colour alone. The width is the same selected and unselected: an unselected chip keeps the room of the check
 // mark (icon + gap) in its padding, split evenly, so toggling never reflows the chips around it.
-export function Chip({ label, selected, onToggle, disabled = false, category, size = 'md' }: Props) {
+export function Chip({ label, selected, onToggle, disabled = false, category, size = 'md', role = 'checkbox' }: Props) {
   const theme = useTheme();
   const reduceMotion = useReduceMotion() === true;
   const [focused, setFocused] = useState(false);
@@ -40,7 +42,7 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
 
   return (
     <Pressable
-      accessibilityRole="checkbox"
+      accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled }}
       aria-checked={selected}

@@ -23,7 +23,7 @@ const BCN = { iata: 'BCN', tz: 'Europe/Madrid' };
 const NRT = { iata: 'NRT', tz: 'Asia/Tokyo' };
 
 // Stand-in for steps 1–2: WAW → destination on 3 Nov, back on 15 Nov (13 days), with `companions` friends (Kasia, Ola).
-function filledSteps(companions: number, first: Destination) {
+function filledSteps(companions: number, first: Destination, returnDay = '2026-11-15') {
   return function FilledFlights() {
     const { setDraft } = useTripDraft();
     const navigate = useRouter();
@@ -34,7 +34,7 @@ function filledSteps(companions: number, first: Destination) {
             ...draft,
             friends: [{ ...emptyFriend(), displayName: 'Kasia' }, { ...emptyFriend(), displayName: 'Ola' }].slice(0, companions),
             outbound: [{ ...emptySegment(), fromIata: 'WAW', departTz: 'Europe/Warsaw', toIata: destination.iata, arriveTz: destination.tz, departAt: '2026-11-02T22:00', arriveAt: '2026-11-03T14:00' }],
-            return: [{ ...emptySegment(), fromIata: destination.iata, departTz: destination.tz, toIata: 'WAW', arriveTz: 'Europe/Warsaw', departAt: '2026-11-15T09:00', arriveAt: '2026-11-15T17:00' }],
+            return: [{ ...emptySegment(), fromIata: destination.iata, departTz: destination.tz, toIata: 'WAW', arriveTz: 'Europe/Warsaw', departAt: `${returnDay}T18:00`, arriveAt: `${returnDay}T23:00` }],
           },
           companions,
         ),
@@ -54,7 +54,7 @@ function filledSteps(companions: number, first: Destination) {
   };
 }
 
-async function openBudget(companions = 2, destination: Destination = BKK) {
+async function openBudget(companions = 2, destination: Destination = BKK, returnDay?: string) {
   const rendered = await renderRouter(
     {
       _layout: RootLayout,
@@ -62,7 +62,7 @@ async function openBudget(companions = 2, destination: Destination = BKK) {
       '(drawer)/(tabs)/_layout': TabsLayout,
       '(drawer)/(tabs)/index': HomeScreen,
       'trips/new/_layout': NewTripLayout,
-      'trips/new/index': filledSteps(companions, destination),
+      'trips/new/index': filledSteps(companions, destination, returnDay),
       'trips/new/budget': BudgetStep,
       'trips/new/summary': SummaryStandIn,
     },
@@ -176,7 +176,8 @@ describe('Budget step', () => {
     await fireEvent.changeText(screen.getByLabelText('Kasia'), '100');
     await fireEvent.press(screen.getByRole('radio', { name: 'Razem' }));
     expect(screen.getByLabelText(SHARED).props.value).toBe('300');
-    expect(screen.getByText(`Razem dla 3 osób: ${money(11700)}`)).toBeTruthy();
+    expect(screen.getByTestId('budget-summary-total')).toHaveTextContent(`${money(11700)}`);
+    expect(screen.queryByText(/Razem dla/)).toBeNull(); // D38
   });
 
   it('preselects the destination currency and offers PLN, EUR, USD (D8, D34)', async () => {
@@ -207,7 +208,8 @@ describe('Budget step', () => {
     await openBudget(2);
     await fireEvent.changeText(screen.getByLabelText(SHARED), '3000');
     expect(screen.getByText(`${money(39000)} na osobę na podróż`)).toBeTruthy();
-    expect(screen.getByText(`Razem dla 3 osób: ${money(117000)}`)).toBeTruthy();
+    expect(screen.getByTestId('budget-summary-total')).toHaveTextContent(`${money(117000)}`);
+    expect(screen.queryByText(/Razem dla/)).toBeNull(); // D38
   });
 
   it('shows each person their own total for the trip in Osobno', async () => {
@@ -219,14 +221,16 @@ describe('Budget step', () => {
     expect(screen.getByText(`Ty: ${money(39000)} na podróż`)).toBeTruthy();
     expect(screen.getByText(`Kasia: ${money(26000)} na podróż`)).toBeTruthy();
     expect(screen.getByText(`Ola: ${money(13000)} na podróż`)).toBeTruthy();
-    expect(screen.getByText(`Razem dla 3 osób: ${money(78000)}`)).toBeTruthy();
+    expect(screen.getByTestId('budget-summary-total')).toHaveTextContent(`${money(78000)}`);
+    expect(screen.queryByText(/Razem dla/)).toBeNull(); // D38
   });
 
   it('follows the chosen currency', async () => {
     await openBudget(2);
     await fireEvent.changeText(screen.getByLabelText(SHARED), '3000');
     await fireEvent.press(screen.getByRole('radio', { name: 'EUR' }));
-    expect(screen.getByText(`Razem dla 3 osób: ${money(117000, 'EUR')}`)).toBeTruthy();
+    expect(screen.getByTestId('budget-summary-total')).toHaveTextContent(`${money(117000, 'EUR')}`);
+    expect(screen.queryByText(/Razem dla/)).toBeNull(); // D38
   });
 
   it('shows no group total when travelling alone, only the total for the trip', async () => {
@@ -327,5 +331,36 @@ describe('Budget step', () => {
     await fireEvent(screen.getByTestId('budget-field-2'), 'layout', { nativeEvent: { layout: { x: 0, y: 700, width: 335, height: 80 } } });
     await fireEvent.press(screen.getByText('Dalej'));
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 700 - 16, animated: true });
+  });
+});
+
+// D36: the summary card explains the total as "daily amount × travellers × days" in Razem only.
+describe('Budget breakdown line', () => {
+  it.each([
+    ['2026-11-03', '1 dzień'],
+    ['2026-11-05', '3 dni'],
+    ['2026-11-15', '13 dni'],
+  ])('reads "amount × travellers × days" in Polish when back on %s', async (returnDay, days) => {
+    await openBudget(2, BKK, returnDay);
+    await fireEvent.changeText(screen.getByLabelText(SHARED), '100');
+    expect(screen.getByTestId('budget-summary-breakdown')).toHaveTextContent(`${money(100)} × 3 × ${days}`);
+  });
+
+  it.each([
+    ['2026-11-03', '1 day'],
+    ['2026-11-15', '13 days'],
+  ])('reads it in English when back on %s', async (returnDay, days) => {
+    await openBudget(2, BKK, returnDay);
+    await act(() => i18n.changeLanguage('en'));
+    await fireEvent.changeText(screen.getByLabelText('Daily amount per person'), '100');
+    expect(screen.getByTestId('budget-summary-breakdown')).toHaveTextContent(`${formatMoney({ amountMinor: 10000, currency: 'THB' }, 'en')} × 3 × ${days}`);
+  });
+
+  it('hides the breakdown in Osobno', async () => {
+    await openBudget();
+    await fireEvent.changeText(screen.getByLabelText(SHARED), '100');
+    expect(screen.getByTestId('budget-summary-breakdown')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Osobno' }));
+    expect(screen.queryByTestId('budget-summary-breakdown')).toBeNull();
   });
 });

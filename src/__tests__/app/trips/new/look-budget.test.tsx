@@ -1,6 +1,6 @@
 import { useFonts } from 'expo-font';
 import { useRouter } from 'expo-router';
-import { fireEvent, renderRouter, screen } from 'expo-router/testing-library';
+import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 import { Pressable, Text } from 'react-native';
 
 import TabsLayout from '@/app/(drawer)/(tabs)/_layout';
@@ -16,8 +16,8 @@ import { emptyFriend, emptySegment, withCompanionCount } from '@/features/trip-c
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import i18n from '@/i18n';
 import { inDays } from '@/test/fixtures';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { brand, tokens } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -33,10 +33,11 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
 }));
 
-const { styles } = tokens.typography;
+const { scale } = tokens.typography;
+const { chip, iconCircle, card } = tokens.components;
 
-// The new look of the wizard (sunline-redesign step 9): canvas, gutters, headings, cards, header. Behavior is in the other tests.
-// Split from look.test.tsx per step (alpine-redesign O6); assertions unchanged.
+// The Alpine look of the budget step (alpine-redesign step 14, mockup 2B NewTrip2.dc.html). Behavior is in budget.test.tsx.
+// Split from look.test.tsx per step (alpine-redesign O6).
 type Step = 'friends' | 'budget' | 'summary';
 
 // Stand-in for step 1: a complete flights draft with two friends and 3000 per person, then a jump to `step`.
@@ -89,31 +90,83 @@ async function open(step: 'flights' | Step) {
   return { container };
 }
 
-
 beforeEach(async () => {
   mockScheme = 'light';
   mockWidth = 390;
   await i18n.changeLanguage('pl');
 });
 
+const themes = [
+  ['light', lightTheme],
+  ['dark', darkTheme],
+] as const;
+
 describe('Budget step look', () => {
-  it('has a headingLG heading, a bodyMD secondary hint, a labelMD currency label and bodyMD totals', async () => {
+  it.each(themes)('has an h2 heading, a body secondary hint, a label currency title and body totals in %s mode', async (scheme, theme) => {
+    mockScheme = scheme;
     await open('budget');
-    expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toHaveStyle({ ...styles.headingLG, color: lightTheme.text.primary });
-    expect(screen.getByText(/^Bez lotów/)).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.secondary });
-    // The label above the segmented control (the control itself is a radiogroup with the same name).
-    expect(screen.getByText('Waluta')).toHaveStyle({ ...styles.labelMD, color: lightTheme.text.primary });
+    expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toHaveStyle({ ...scale.h2, color: theme.textPrimary });
+    expect(screen.getByText(/^Bez lotów/)).toHaveStyle({ ...scale.body, color: theme.textSecondary });
+    // The label above the currency chips (the chips themselves are a radiogroup with the same name).
+    expect(screen.getByText('Waluta')).toHaveStyle({ ...scale.label, color: theme.textSecondary });
     await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '3000');
-    expect(screen.getByText(/^Razem dla 3 osób/)).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.primary });
-    expect(screen.getByText(/na osobę na podróż$/)).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.secondary });
+    // D38: the big total in the summary card replaces the "Razem dla N osób" line.
+    expect(screen.queryByText(/^Razem dla/)).toBeNull();
+    expect(screen.getByText(/na osobę na podróż$/)).toHaveStyle({ ...scale.body, color: theme.textSecondary });
   });
 
-  it('draws the texts in the dark theme', async () => {
+  it.each(themes)('offers the currencies as a radiogroup of 36 dp pill chips with a 48 dp hit area in %s mode (D35)', async (scheme, theme) => {
+    mockScheme = scheme;
+    await open('budget');
+    // A plain View group is not an accessibility element, so RNTL getByRole skips it (same query as SegmentedControl.test).
+    const group = screen.getAllByLabelText('Waluta').find((node) => node.props.accessibilityRole === 'radiogroup');
+    if (!group) throw new Error('no Waluta radiogroup');
+    const selected = within(group).getByRole('radio', { name: 'THB' });
+    const other = within(group).getByRole('radio', { name: 'PLN' });
+    expect(selected).toBeChecked();
+    expect(selected).toHaveStyle({
+      minHeight: chip.visualHeight,
+      borderRadius: chip.radius,
+      borderWidth: chip.borderWidth,
+      backgroundColor: theme.primarySoft,
+      borderColor: brand.pine,
+    });
+    expect(other).toHaveStyle({ backgroundColor: theme.surfaceSecondary, borderColor: 'transparent' });
+    const slop = (chip.hitHeight - chip.visualHeight) / 2;
+    expect(selected.props.hitSlop).toMatchObject({ top: slop, bottom: slop });
+    expect(chip.visualHeight + 2 * slop).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
+    // The state is not shown by colour alone: the selected chip has a check mark.
+    expect(within(selected).getByTestId('chip-check', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(other).queryByTestId('chip-check', { includeHiddenElements: true })).toBeNull();
+    expect(within(selected).getByText('THB')).toHaveStyle({ ...scale.label, color: theme.primary });
+    expect(within(other).getByText('PLN')).toHaveStyle({ ...scale.label, color: theme.textSecondary });
+  });
+
+  it.each(themes)('sums the trip up in a grouped card with a wallet icon circle in %s mode', async (scheme, theme) => {
+    mockScheme = scheme;
+    await open('budget');
+    const summary = screen.getByTestId('budget-summary');
+    expect(summary).toHaveStyle({ backgroundColor: theme.surfaceSecondary, borderRadius: card.radius, padding: card.padding });
+    expect(within(summary).getByTestId('budget-summary-icon')).toHaveStyle({
+      width: iconCircle.size,
+      height: iconCircle.size,
+      borderRadius: iconCircle.radius,
+      backgroundColor: theme.primarySoft,
+    });
+    expect(within(summary).getByTestId('budget-summary-total')).toHaveStyle({ ...scale.numericLarge, color: theme.textPrimary });
+    expect(within(summary).getByText('na podróż')).toHaveStyle({ ...scale.body, color: theme.textSecondary });
+    expect(within(summary).getByTestId('budget-summary-breakdown')).toHaveStyle({
+      ...scale.caption,
+      color: theme.textSecondary,
+      fontVariant: ['tabular-nums'],
+    });
+  });
+
+  it('draws the summary card and the texts in the dark theme', async () => {
     mockScheme = 'dark';
     await open('budget');
-    expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toHaveStyle({ color: darkTheme.text.primary });
+    expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toHaveStyle({ color: darkTheme.textPrimary });
     await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '3000');
-    expect(screen.getByText(/na osobę na podróż$/)).toHaveStyle({ color: darkTheme.text.secondary });
+    expect(screen.getByText(/na osobę na podróż$/)).toHaveStyle({ color: darkTheme.textSecondary });
   });
 });
-
