@@ -18,8 +18,7 @@ import NewTripLayout from '@/app/trips/new/_layout';
 import { WizardScreen } from '@/features/trip-create/WizardScreen';
 import i18n from '@/i18n';
 import { drawsCircleAlert } from '@/test/alert-icon';
-import { lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 
 // Keyboard events have no native side in Jest: the test captures the listeners and fires them itself.
 let keyboardListeners: Record<string, ((event: KeyboardEvent) => void)[]> = {};
@@ -227,14 +226,26 @@ describe('WizardScreen action error (sunline-redesign D28, D31)', () => {
     expect(screen.queryByTestId('wizard-action-error')).toBeNull();
   });
 
-  it('shows the message as a polite live region in bodySM error.foreground, with a CircleAlert icon', async () => {
+  it('shows the message as a polite live region in body error colour, with a CircleAlert icon', async () => {
     await openStep(true, MESSAGE);
     const text = screen.getByText(MESSAGE);
-    expect(text).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+    expect(text).toHaveStyle({ ...tokens.typography.scale.body, color: semantic.error.light });
     expect(text.props.accessibilityLiveRegion).toBe('polite');
     const icon = screen.getByTestId('wizard-action-error-icon', { includeHiddenElements: true });
-    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: semantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
     expect(drawsCircleAlert(icon)).toBe(true);
     expect(screen.queryByTestId('wizard-action-error-icon')).toBeNull(); // hidden from the accessibility tree
+  });
+});
+
+// alpine-redesign 2A: the step indicator names the steps under the track.
+describe('WizardScreen step indicator', () => {
+  it('names the steps of the wizard, without friends when travelling alone', async () => {
+    await openStep();
+    const bar = within(screen.getByRole('progressbar'));
+    expect(screen.getByRole('progressbar').props.accessibilityLabel).toBe('Krok 1 z 3');
+    expect(bar.getByText('Loty', { includeHiddenElements: true })).toBeTruthy();
+    expect(bar.getByText('Podsumowanie', { includeHiddenElements: true })).toBeTruthy();
+    expect(bar.queryByText('Znajomi', { includeHiddenElements: true })).toBeNull();
   });
 });

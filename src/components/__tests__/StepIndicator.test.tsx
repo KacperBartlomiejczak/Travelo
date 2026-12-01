@@ -99,3 +99,24 @@ describe('StepIndicator', () => {
     expect(screen.getByRole('progressbar', { name: 'Step 3 of 3' })).toBeTruthy();
   });
 });
+
+// NewTrip1.dc.html: step names under the track, the current one in textPrimary 600, the rest in textSecondary.
+describe('StepIndicator step labels', () => {
+  const labels = ['Loty', 'Budżet', 'Podsumowanie'];
+
+  it('draws no labels row without labels (other callers unchanged)', async () => {
+    await render(<StepIndicator current={1} total={3} />);
+    expect(screen.queryByTestId('step-indicator-labels', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it.each(modes)('names each step in caption under the track, hidden from screen readers, in %s mode', async (_mode, theme, wrapper) => {
+    await render(<StepIndicator current={2} total={3} labels={labels} />, { wrapper });
+    const hidden = { includeHiddenElements: true };
+    const row = screen.getByTestId('step-indicator-labels', hidden);
+    expect(isHiddenFromAccessibility(row)).toBe(true);
+    expect(flat(row)).toMatchObject({ flexDirection: 'row', justifyContent: 'space-between' });
+    expect(screen.getByText('Budżet', hidden)).toHaveStyle({ fontSize: typography.scale.caption.fontSize, fontWeight: '600', color: theme.textPrimary });
+    expect(screen.getByText('Loty', hidden)).toHaveStyle({ ...typography.scale.caption, color: theme.textSecondary });
+    expect(screen.getByText('Podsumowanie', hidden)).toHaveStyle({ color: theme.textSecondary });
+  });
+});

@@ -9,7 +9,8 @@ const { timeline } = components;
 
 // "Krok 2 z 4" + the route-style progress of the new-trip mockups (NewTrip1.dc.html): one node per step joined by dashed
 // lines; finished steps and passed lines are pine, the current one is larger with a soft ring, later ones are outlined.
-export function StepIndicator({ current, total }: { current: number; total: number }) {
+// Optional `labels` name the steps under the track (one per step), as in the mockup.
+export function StepIndicator({ current, total, labels }: { current: number; total: number; labels?: string[] }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const label = t('newTrip.step', { current, total });
@@ -73,6 +74,23 @@ export function StepIndicator({ current, total }: { current: number; total: numb
           );
         })}
       </View>
+      {labels && (
+        <View testID="step-indicator-labels" aria-hidden style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          {labels.map((name, index) => (
+            <Text
+              key={name}
+              style={[
+                typography.scale.caption,
+                index + 1 === current
+                  ? { fontFamily: typography.family.inter600, fontWeight: '600', color: theme.textPrimary }
+                  : { color: theme.textSecondary },
+              ]}
+            >
+              {name}
+            </Text>
+          ))}
+        </View>
+      )}
     </View>
   );
 }

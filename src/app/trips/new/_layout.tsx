@@ -1,12 +1,14 @@
 import { router, Stack } from 'expo-router';
-import { HeaderBackButton, usePreventRemove } from 'expo-router/react-navigation';
+import { usePreventRemove } from 'expo-router/react-navigation';
+import { X } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { IconButton } from '@/components/IconButton';
 import { TripDraftProvider, useTripDraft } from '@/features/trip-create/TripDraftContext';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 // Asks before leaving the wizard with entered data (D19). Rendered in the layout, so it guards the
 // whole wizard route in the root stack, not a single step. The blocked navigation is kept until the
@@ -51,25 +53,19 @@ export default function NewTripLayout() {
         screenOptions={{
           title: t('newTrip.title'),
           headerBackTitle: t('newTrip.back'),
-          headerStyle: { backgroundColor: theme.background.canvas },
-          headerTintColor: theme.text.primary,
-          headerTitleStyle: tokens.typography.styles.headingSM,
+          headerTitleAlign: 'center',
+          headerStyle: { backgroundColor: theme.background },
+          headerTintColor: theme.textPrimary,
+          headerTitleStyle: tokens.typography.scale.h4,
           headerShadowVisible: false,
         }}
       >
         <Stack.Screen
           name="index"
           options={{
-            // First screen of a nested stack has no native back button; this one leaves the wizard,
-            // labelled with the trips list title (trips-empty-state plan, D7).
-            headerLeft: ({ tintColor }) => (
-              <HeaderBackButton
-                label={t('trips.title')}
-                accessibilityLabel={t('trips.title')}
-                tintColor={tintColor}
-                onPress={() => router.back()}
-              />
-            ),
+            // First screen of a nested stack has no native back button; an X closes the wizard (mockup 2A).
+            // Leaving still goes through LeaveGuard.
+            headerLeft: () => <IconButton icon={X} label={t('common.close')} onPress={() => router.back()} />,
           }}
         />
       </Stack>
