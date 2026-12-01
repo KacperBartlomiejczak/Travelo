@@ -182,6 +182,10 @@ Status: czeka na akceptację
     `PlanDayPicker` należy do kroku 17; po kroku 17 krok 17b [backend] usuwa martwe `src/lib/avatar-color.ts`.
   - 4B: lista do 10 kart zostaje (R3, pager to B5); karta miejsca dostaje oznaczenie AI (§12: odznaka + ramka AI);
     podpis zdjęcia zostaje z autorami Google (wymóg Google); `AuthFormScreen` (23a) bez zmian w tej fali.
+  - 4A (po pytaniu kroku 17): `TimelineRow.title` i `AISuggestionCard.onOpenMaps` opcjonalne, `AISuggestionCard`
+    bez tekstu przy pustym powodzie i z opcjonalnym adresem (pinezka 14, jak 4A) — krok 17 przejmuje te pliki w fali
+    4; etykiety pór dnia jako wiersze nad pierwszą pozycją pory; linia „podróżni” zastąpiona `plan.result.basis`;
+    `plan.result.aiHint` zostaje pod odznaką AI (R3).
   - `aiCard.padding` 16 (token wygrywa z 14 w PlanAI.dc.html); czas „reduced” = `motion.duration.instant` 100
     (DESIGN: ≤ 120); `src/__tests__/app/tabs.test.tsx` należy do kroku 17 (16 i 18 zgłaszają, nie edytują).
   - Krok 4.T (tokeny): `iconography.size.xxs` 14 (ikony 14 px w Main / PlanAI / Discover.dc.html),
@@ -357,7 +361,7 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   `src/app/_layout.tsx` (O5).
 - [x] 4.N. [frontend] i18n fali 4: klucze D30 w `pl` i `en` + test obecności kluczy.
 - [x] 4.T. [frontend] Tokeny fali 4 (O9) w `src/theme/tokens.ts` + testy; orchestrator dopisuje Appendix A.
-- [ ] 9a. [frontend] 1A, powłoka:
+- [x] 9a. [frontend] 1A, powłoka:
   - `CurrentTrip` z kartami metryk, Lotami (numery, czasy), Podróżnymi (awatary, zainteresowania, pasek wspólnych)
     i Budżetem (dziennie, suma);
   - `HomeSkeleton`, `HeroMenuButton`, `TripMenuButton`;
@@ -367,19 +371,19 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [x] 10. [frontend] 1B Szuflada: `TripsDrawer` (liczba osób, przycisk zamknięcia), `(drawer)/_layout.tsx`.
 - [x] 11. [frontend] 1C Menu podróży: `TripMenuSheet` (nagłówek z okładką, podpisy wierszy), `BudgetSheet`,
   `TripDetailsSheet`, `DeleteTripSheet`.
-- [ ] 12. [frontend] 2A Kreator, Loty, razem ze wspólną powłoką: `WizardScreen`, `SegmentCard`, `steps.ts` (D10),
+- [x] 12. [frontend] 2A Kreator, Loty, razem ze wspólną powłoką: `WizardScreen`, `SegmentCard`, `steps.ts` (D10),
   `trips/new/{_layout,index}.tsx`, podział `look.test` (O6). Import biletu działa już naprawdę (w makiecie
   „Coming soon”): przycisk wg makiety, ale aktywny; podpięcie `TicketImportSheet` / `BoardingPassScanner` /
   `ConfirmDialog` w `index.tsx` zostaje bez zmian.
 - [ ] 13. [frontend] Kreator, Znajomi (D3): `friends.tsx`, `FriendCard`.
 - [ ] 14. [frontend] 2B Kreator, Budżet (rozpisanie „100 PLN × 2 × 27 dni”).
 - [ ] 15. [frontend] 2C Kreator, Podsumowanie.
-- [ ] 16. [frontend] 3A Wydatki, pusty i lista: `src/features/expenses/**`, `(tabs)/expenses.tsx`.
-- [ ] 17. [frontend] 4A Plan AI: `PlanScreen` (nagłówek „Plan”), `PlanResult` (istniejąca oś czasu z `main`
+- [x] 16. [frontend] 3A Wydatki, pusty i lista: `src/features/expenses/**`, `(tabs)/expenses.tsx`.
+- [x] 17. [frontend] 4A Plan AI: `PlanScreen` (nagłówek „Plan”), `PlanResult` (istniejąca oś czasu z `main`
   przechodzi na `TimelineRow` z kroku 7; dni jako zakładki, wiersze AI jako propozycje AI), `TripPlanSide`,
   `EmptyScreen`.
-- [ ] 17b. [backend] Usunięcie martwego `src/lib/avatar-color.ts` (+ test) po kroku 17.
-- [ ] 18. [frontend] 4B Odkrywaj: `src/features/discover/**`, `src/app/discover.tsx`.
+- [x] 17b. [backend] Usunięcie martwego `src/lib/avatar-color.ts` (+ test) po kroku 17.
+- [x] 18. [frontend] 4B Odkrywaj: `src/features/discover/**`, `src/app/discover.tsx`.
 - [ ] 19. [frontend] 5A Profil: `ProfileScreen` (sekcja zainteresowań), `TravelStatsCard`, `PastTrips` (daty, liczba
   dni), `ProBadge` w zieleni marki (D8).
 - [ ] 20. [frontend] 5B Edycja profilu (tylko istniejące pola: nick i zainteresowania).
@@ -576,7 +580,25 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
 - Fala 4 (2026-11-30): inwentaryzacja (explorer Haiku) → D29, D30, O9.
   · Krok 4.T: tokeny O9, Appendix A.8 · red ✓ → green · verifier PASS · `0925cda`.
   · Krok 4.N: klucze D30 + zmiana 3 tekstów (`trips.empty.*`, `newTrip.flights.heading`) z aktualizacją asercji w
-    7 testach ekranów (tylko teksty) · red ✓ (27) → green · suite 5355 ✓, typecheck ✓, lint ✓ · verifier PASS.
+    7 testach ekranów (tylko teksty) · red ✓ (27) → green · suite 5355 ✓, typecheck ✓, lint ✓ · verifier PASS · `fa25299`.
+  · Krok 12 (2026-12-01, swarm): 2A Kreator Loty + podział `look.test` (O6) · 13/13 suite'ów (423 testy), lint ✓,
+    typecheck ✓ · verifier PASS · `2d00a8c`.
+  · Krok 16 (2026-12-01, swarm): 3A Wydatki (`BudgetHero`, `ExpenseTimeline`, `ExpensesScreen`, `category-meta`) ·
+    6/6 suite'ów (91 testów), lint ✓, typecheck ✓ · verifier PASS · `eed7948`.
+  · Krok 17 (2026-12-01, swarm): 4A Plan AI (`PlanScreen`, `PlanResult`, `PlanDayPicker`, `TripPlanSide`, `EmptyScreen`,
+    opcjonalne `TimelineRow.title` / `AISuggestionCard.onOpenMaps`) · verifier FAIL (`PlanSide.test` stary tekst,
+    usunięty test zawijania linku Map Google i brak `flexShrink: 1`, `ExternalLink` zamiast `MapPin`, `minHeight` +
+    `tabular-nums` w `PlanDayPicker`, `scrollBottomExtra`) → poprawki (red ✓ → green) → verifier PASS · `b764ef5`.
+  · Krok 18 (2026-12-01, swarm): 4B Odkrywaj (`DiscoverScreen`, `PlaceCard`) · verifier FAIL (`PrimaryButton` zamiast
+    `AIButton`, brak ikony `Info` 14 px i `tabular-nums`, import Sunline w teście, styl oceny i `tabular-nums` na
+    liczniku zdjęć, brak testu `DarkThemeScope` i asercji scrimu) → poprawki (red ✓ → green) → verifier PASS · `2aeae74`.
+  · Krok 9a (2026-12-01, swarm): 1A powłoka (`CurrentTrip`, `TripHero` 390:268 z `headerScrim`, nachodzący arkusz,
+    3 karty metryk, trasy lotów, pasek wspólnych zainteresowań D29, budżet + `TripSpendChart`, `HomeSkeleton`,
+    `HeroMenuButton`, `TripMenuButton`, `TripsEmptyIllustration`, `(tabs)/index.tsx`) · red ✓ → green · 9/9 suite'ów
+    (315 testów) + `home.test.tsx` (132 testy, R8) · verifier PASS · `cf73ada`.
+  · Krok 17b (2026-12-01, swarm): usunięcie martwego `src/lib/avatar-color.ts` + testu (0 wywołań w `src/`) ·
+    verifier PASS · `879dd40`.
+  · Koniec fali 4 (2026-12-01): pełny suite 261/5424 ✓, typecheck ✓, lint ✓ · stop na review Kacpra (D4).
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
