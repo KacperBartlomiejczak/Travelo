@@ -464,7 +464,7 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [x] 23b. [frontend] Bez makiety, onboarding: `ProfileSetupScreen`, `AvatarPicker`, `onboarding.tsx`.
 - [x] 23c. [frontend] Bez makiety, media: `PhotoViewer`, `DeletePhotoSheet`, `AvatarViewer`, `AvatarSheet`,
   `avatar.tsx`, `trips/[tripId]/photos.tsx` (import `DarkThemeScope` z legacy na alpejski, O2).
-- [ ] 23e. [frontend] Bez makiety, nowe w `main`: `TicketImportSheet`, `BoardingPassScanner`, `ProWelcomeScreen`
+- [x] 23e. [frontend] Bez makiety, nowe w `main`: `TicketImportSheet`, `BoardingPassScanner`, `ProWelcomeScreen`
   (PRO w zieleni marki, D8), `src/app/pro-welcome.tsx`.
 - [x] 23d. [frontend] Bez makiety, powłoka i plan: `AppLoading`, `FullScreenError`, `AnimatedSplash`, `LegalScreen`,
   `legal/[doc].tsx`, `PlanWizard`, `PlanGenerating`.
@@ -772,6 +772,14 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     i D40 PASS. Logowanie i onboarding pominięte (wymagają wylogowania). Uwagi drobne: biały zegar status bara na
     jasnym zdjęciu 1A; po przewinięciu tytuł hero pod okrągłymi przyciskami; Discover sam startuje wyszukiwanie AI
     (zużywa limit?).
+  · Paywall w Expo Go: przyczyna potwierdzona — `react-native-purchases-ui` w Expo Go działa w Preview API mode i
+    woła webowy `@revenuecat/purchases-js`, który rzuca „document is not available”; nie błąd aplikacji ani tej gałęzi
+    · wpis w `known-limitations.md` (`6d00fa4`). Test paywalla tylko w dev buildzie.
+- Fala 6b (2026-12-01, „Fala 6b (23e)”): krok 23e — `ProWelcomeScreen` (pełna zieleń D8 zamiast gradientu, wejście
+  `motion.easing.emphasis`), `TicketImportSheet`, `BoardingPassScanner` (zostaje motyw urządzenia, bez wymuszonego
+  Dark) na Alpine · verifier PASS · `d955190` · pełny suite 266/5584 ✓, typecheck ✓, lint ✓. Pozostały stary motyw w
+  `src/`: `AnimatedSplash` + testy splash/`app-config` (23f), `usePreferences.test`, `flights.test`, `layout.test`
+  (krok 24), `code-email-template.test` (24b).
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
