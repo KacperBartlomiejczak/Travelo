@@ -9,6 +9,7 @@ import { AvatarGroup } from '@/components/AvatarGroup';
 import { TextButton } from '@/components/TextButton';
 import { TimelineRow } from '@/components/TimelineRow';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { initialOf } from '@/lib/initial-of';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
 import { PlanSlotSchema, type PlaceDetails, type PlanPersonRef, type TripPlan } from '@/schemas';
@@ -31,12 +32,6 @@ type Props = {
 const { spacing, typography, motion } = tokens;
 const { cardEnterDuration, cardStagger, maxStaggeredCards } = motion.planGenerated;
 const SLOTS = PlanSlotSchema.options;
-
-// First code point of the trimmed name, so emoji stay whole; uppercasing can expand ('ß' -> 'SS'), keep one; '?' when empty.
-const initialOf = (name: string) => {
-  const first = Array.from(name.trim())[0];
-  return first ? Array.from(first.toLocaleUpperCase())[0]! : '?';
-};
 
 const localToday = () => {
   const now = new Date();

@@ -18,6 +18,7 @@ import { WizardScreen } from '@/features/trip-create/WizardScreen';
 import { useCreateTrip } from '@/hooks/useTrips';
 import { destinationName } from '@/lib/airport-search';
 import { formatDateRange, formatLocalShort } from '@/lib/date-time';
+import { initialOf } from '@/lib/initial-of';
 import { layoverMinutes } from '@/lib/layovers';
 import { formatMoney } from '@/lib/money';
 import { tripDayCount } from '@/lib/trip-days';
@@ -31,12 +32,6 @@ const GUARD_NAME = 'Trip';
 
 const { scale } = tokens.typography;
 const tabular = { fontVariant: ['tabular-nums' as const] };
-
-// First code point of the trimmed name, uppercased to one code point; '?' when empty (same as CurrentTrip).
-const initialOf = (name: string) => {
-  const first = Array.from(name.trim())[0];
-  return first ? Array.from(first.toLocaleUpperCase())[0]! : '?';
-};
 
 // Step 4 — check everything, then save (D6, D38).
 export default function SummaryStep() {

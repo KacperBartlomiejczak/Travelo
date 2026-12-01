@@ -45,6 +45,7 @@ import { useIsTripOwner, useMyProfile, useMyProfileId } from '@/hooks/useProfile
 import { useTripPhotos } from '@/hooks/useTripPhotos';
 import { findAirport } from '@/lib/airport-search';
 import { computeExpenseBudget, dailySpend } from '@/lib/expense-budget';
+import { initialOf } from '@/lib/initial-of';
 import { savedLayoverMinutes } from '@/lib/layovers';
 import { formatMoney } from '@/lib/money';
 import { todayIn } from '@/lib/time';
@@ -93,12 +94,6 @@ const GROUP_ICON: Record<InterestGroup, LucideIcon> = {
   fun: MoonStar,
   relax: Compass,
   active: Mountain,
-};
-
-// First code point of the trimmed name, uppercased to one code point; '?' when empty.
-const initialOf = (name: string) => {
-  const first = Array.from(name.trim())[0];
-  return first ? Array.from(first.toLocaleUpperCase())[0]! : '?';
 };
 
 type Props = { overview: TripOverview; budgetSyncStatus: SyncStatus; onOpenMenu: () => void; onDeleted: () => void };
