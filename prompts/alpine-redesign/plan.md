@@ -167,6 +167,40 @@ Status: czeka na akceptację
 - **D42. 1A — widoczny samolot na trasie lotu (2026-12-01, zgłoszenie Kacpra ze zrzutem w Dark):** ikona samolotu
   między lotniskami w kartach tras jest prawie niewidoczna (mała, ciemnozielona `brand.pine` na ciemnym tle) →
   poprawka w tej gałęzi.
+- **D43. 5C — baner Go PRO z gradientem z makiety (2026-12-01):** baner w Ustawieniach rysujemy jak w `Settings.dc.html`
+  (ramka i tło gradientowe, klasa `ai-card`: `aiGradients.signature` + `aiGradients.surface[mode]`, jak
+  `AISuggestionCard`) — wyjątek od D8 tylko dla banera; `ProBadge` zostaje w pełnej zieleni.
+- **D44. 5C — język w wierszu z „Systemowy” (2026-12-01):** motyw i język jako przełączniki w wierszu, oba z opcją
+  „Systemowy” (Systemowy / Polski / English).
+- **D45. 5C — wiersz „Mapy offline” jako nieaktywny (2026-12-01):** wiersz z makiety pokazujemy wyszarzony, bez akcji,
+  z podpisem „Wkrótce” / „Coming soon”; funkcja offline to osobne zadanie.
+- **D46. 5C — wylogowanie jako pełnoszeroki przycisk secondary (2026-12-01):** czerwień zostaje tylko dla „Usuń konto”
+  z opisem pod spodem.
+- **D47. Teksty fali 6 (krok `6.N`, 2026-12-01):** `settings.section.preferences` („Preferencje” / „Preferences”),
+  `settings.section.legal` („Prawne i informacje o aplikacji” / „Legal & app info”), `settings.deleteAccountCaption`
+  („Usuwa konto i podróże, które organizujesz. Najpierw potwierdzisz.” / „Deletes your account and the trips you
+  organize. You'll confirm first.”), `settings.offlineMaps.title` („Mapy offline i zapisane podróże” / „Offline maps &
+  cached trips”), `settings.offlineMaps.soon` („Wkrótce” / „Coming soon”) — `offlineMaps`, bo `settings.offline` to
+  już tekst banera offline. Podtytuł banera PRO bez zmian
+  (`settings.pro.subtitle`), bo „pakiety offline” jeszcze nie istnieją.
+- **D48. 1A — samolot dalej nieczytelny po D42 (2026-12-01, zgłoszenie Kacpra, Light):** sam kolor nie był
+  przyczyną; ikona nadal wygląda jak zygzak → szukamy prawdziwej przyczyny (podejrzenie: ikona ściśnięta w rzędzie
+  flex między szynami, brak `flexShrink: 0`) i naprawiamy z testem.
+- **D49. 1A — organizator w karcie „Podróżni” (2026-12-01, Kacper):** wiersz organizatora („Imię · Ty”, awatar,
+  zainteresowania z profilu `useMyProfile`) jak w `1A · Trip overview · Dark.png`, razem ze znajomymi; liczba osób w
+  nagłówku obejmuje organizatora. Przenosi B12 z Części B do tej gałęzi.
+- **D50. Splash w Alpine jako osobny krok 23f (2026-12-01):** `AnimatedSplash` zostaje na Sunline w 23d; nowy krok
+  23f (przed 24) przerabia natywny splash (`app.json`, ikony), animację Lottie i `AnimatedSplash` na Alpine razem,
+  żeby kolor nie skakał przy przejściu.
+- **D51. Welcome — scrim jak w `TripHero` (2026-12-01):** zamiast jednolitego przyciemnienia i przejścia od 0,35 —
+  `LinearGradient` z `imageScrims.hero`; wejście z `motion.easing.emphasis`.
+- **D52. Języki pod nazwami natywnymi (2026-12-01):** w przełączniku języka zawsze „Polski” i „English”, niezależnie
+  od języka aplikacji.
+- **D53. Rozmiar tekstów błędów i podpowiedzi w mediach (2026-12-01):** błąd usuwania zdjęcia w `scale.body` (14),
+  podpowiedzi offline w `scale.label` (12), zamiast `caption` (11). Dotyczy też plakietki w podglądzie awatara:
+  błędy wysyłania/usuwania/galerii 14, podpowiedź offline 12 (Kacper, 2026-12-01).
+- **D54. Zakładka Plan — nagłówek zgodny z przełącznikiem (2026-12-01, zgłoszenie Kacpra):** gdy wybrane jest
+  „Odkrywaj”, nagłówek h1 pokazuje „Odkrywaj” (`nav.discover`), nie „Plan”.
 
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
@@ -420,16 +454,16 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [x] 19. [frontend] 5A Profil: `ProfileScreen` (sekcja zainteresowań), `TravelStatsCard`, `PastTrips` (daty, liczba
   dni), `ProBadge` w zieleni marki (D8).
 - [x] 20. [frontend] 5B Edycja profilu (tylko istniejące pola: nick i zainteresowania).
-- [ ] 21. [frontend] 5C Ustawienia: baner Go PRO w zieleni marki (D8), motyw i język jako przełączniki w wierszu (z
+- [x] 21. [frontend] 5C Ustawienia: baner Go PRO w zieleni marki (D8), motyw i język jako przełączniki w wierszu (z
   opcją „Systemowy”), opis przy usuwaniu konta, `DeleteAccountDialog`.
-- [ ] 23a. [frontend] Bez makiety, logowanie: `WelcomeScreen`, `SignInSheet`, `EmailScreen`, `CodeScreen`,
+- [x] 23a. [frontend] Bez makiety, logowanie: `WelcomeScreen`, `SignInSheet`, `EmailScreen`, `CodeScreen`,
   `AuthFormScreen`, przyciski partnerów, `(auth)/*`, `auth/callback.tsx`.
-- [ ] 23b. [frontend] Bez makiety, onboarding: `ProfileSetupScreen`, `AvatarPicker`, `onboarding.tsx`.
-- [ ] 23c. [frontend] Bez makiety, media: `PhotoViewer`, `DeletePhotoSheet`, `AvatarViewer`, `AvatarSheet`,
+- [x] 23b. [frontend] Bez makiety, onboarding: `ProfileSetupScreen`, `AvatarPicker`, `onboarding.tsx`.
+- [x] 23c. [frontend] Bez makiety, media: `PhotoViewer`, `DeletePhotoSheet`, `AvatarViewer`, `AvatarSheet`,
   `avatar.tsx`, `trips/[tripId]/photos.tsx` (import `DarkThemeScope` z legacy na alpejski, O2).
 - [ ] 23e. [frontend] Bez makiety, nowe w `main`: `TicketImportSheet`, `BoardingPassScanner`, `ProWelcomeScreen`
   (PRO w zieleni marki, D8), `src/app/pro-welcome.tsx`.
-- [ ] 23d. [frontend] Bez makiety, powłoka i plan: `AppLoading`, `FullScreenError`, `AnimatedSplash`, `LegalScreen`,
+- [x] 23d. [frontend] Bez makiety, powłoka i plan: `AppLoading`, `FullScreenError`, `AnimatedSplash`, `LegalScreen`,
   `legal/[doc].tsx`, `PlanWizard`, `PlanGenerating`.
 - [ ] 24. [frontend] Sprzątanie:
   - usunięcie `src/theme/sunline/` i `src/theme/legacy/` (z testami);
@@ -688,6 +722,32 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     (8,13:1); rozmiar xs i obrót 45° zgodne z makietą · test kontrastu Light/Dark · verifier PASS. Ten sam stały
     `brand.pine` w `TimelineRow`, `StepIndicator`, `Chip` (ramka), `Field`/`AirportField` (fokus, kursor),
     `DateTimeField`, `BudgetHero`, `PlanDayPicker`, `PlanWizard` → przegląd kontrastu w Dark w kroku 24.
+- Fala 6 (2026-12-01, „Tak, Fala 6”): inwentaryzacja (explorer Haiku): brak wspólnych plików między 21, 23a–d, brak
+  nowych tokenów (`partnerBrand` już w Alpine, `DarkThemeScope` w `useTheme`), `PlanWizard` już Alpine (D31).
+  Uchwyt `@handle` w 5C pomijamy (brak pola w schemacie, jak w 19/20). Decyzje D43–D47. Start: 6.N + 23a, 23b, 23c, 23d
+  (limit 5 agentów); 21 po 6.N.
+  · Krok 6.N: klucze D47 (`settings.offlineMaps.*`, bo `settings.offline` to tekst banera) · verifier PASS · `3d9e11b`.
+  · Krok 23b: `AvatarPicker` na Alpine (ikona 32→28, największa w Alpine), testy `ProfileSetupScreen` 1:1 ·
+    verifier PASS · `652fb2e`.
+  · Krok 23c: media na Alpine, `DarkThemeScope` z `useTheme` (O2), nowy test `PhotoViewer` · verifier PASS ·
+    `2e70d5f`. Poprawka D53 (błędy 14, podpowiedzi 12, także plakietka awatara z `size`) · verifier FAIL → PASS ·
+    `13c44fb`.
+  · Krok 21: 5C Ustawienia (D43 gradient PRO, D44 przełączniki z „Systemowy”, D45 nieaktywny wiersz offline, D46
+    secondary „Wyloguj”, nagłówki sekcji, `DeleteAccountDialog`) · 144 testy ✓ · verifier PASS · `5acb22b`. Poprawka
+    D52 (nazwy natywne języków) · verifier PASS · `3fc916b`. Uwaga: trzecia kopia ramki karty AI → krok 24.
+  · Krok 23d: `AppLoading`, `FullScreenError`, `LegalScreen`, `PlanGenerating` na Alpine; `AnimatedSplash` zostaje
+    (D50 → krok 23f) · verifier FAIL (brak testu czasu animacji `PlanGenerating`) → test → PASS · `d1e21a1`.
+  · Krok 23a: logowanie na Alpine, Welcome ze scrimem `imageScrims.hero` (D51) · verifier PASS · `86d1167`. Uwaga:
+    `BrandButton` pożycza `input.borderWidth` (shortcut) → krok 24.
+  · Poprawki 1A ze zgłoszeń Kacpra: D48 samolot (przyczyna: react-native-svg kopiuje transform ze `style` na
+    wewnętrzne `<G>`, które obraca się wokół lewego górnego rogu viewBox → obrót przeniesiony na `View`), D49 wiersz
+    organizatora „<nick> · Ty” w „Podróżnych” · verifier PASS · `855e187`. D54 nagłówek „Odkryj” w zakładce Plan
+    (wbrew makiecie 4B, na prośbę Kacpra) · verifier PASS · `6f164a1`.
+  · Osobna sesja `flight-layovers` (gałąź `claude/flight-layover-details-*` na bazie tej gałęzi): szczegóły lotu z
+    każdą przesiadką po kliknięciu — plan w `prompts/flight-layover-details/plan.md`.
+  · Koniec fali 6 (2026-12-01): pełny suite wykrył 2 testy w `layout.test.tsx` (tło `app-loading` nadal Sunline) →
+    poprawka 1:1 · verifier PASS. Typecheck ✓, lint ✓. Czeka na review Kacpra; zostały 23e, 23f (splash), 24, 24b,
+    25–27.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
