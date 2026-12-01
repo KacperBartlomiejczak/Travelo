@@ -7,7 +7,7 @@ import TabsLayout from '@/app/(drawer)/(tabs)/_layout';
 import DrawerLayout from '@/app/(drawer)/_layout';
 import RootLayout from '@/app/_layout';
 import { useCurrentTrip } from '@/hooks/useTrips';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
+import { darkTheme, lightTheme } from '@/theme/theme';
 import { setThemePreference } from '@/theme/themePreference';
 import { tokens } from '@/theme/sunline/tokens';
 import { drawerStatus } from '@/test/drawer-status';
@@ -104,7 +104,7 @@ describe('RootLayout', () => {
     const release = session.holdCurrent();
     allowGateToStayLoading();
     await renderApp();
-    expect(screen.getByTestId('app-loading')).toHaveStyle({ flex: 1, backgroundColor: theme.background.canvas });
+    expect(screen.getByTestId('app-loading')).toHaveStyle({ flex: 1, backgroundColor: theme.background });
     await act(async () => release());
     await screen.findByText('home screen');
   });
