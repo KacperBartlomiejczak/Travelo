@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { TripHero } from '@/components/TripHero';
+import { TripHero as BareTripHero } from '@/components/TripHero';
 import i18n from '@/i18n';
 import type { TripSummary } from '@/schemas';
 import { imageScrims, neutral, tokens } from '@/theme/tokens';
@@ -10,9 +11,10 @@ let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
 
 let mockWidth = 390;
+let mockFontScale = 1;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
-  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: mockFontScale }),
 }));
 
 // Jest turns every image into the number 1, so the Bali files are stood in by distinct objects.
@@ -20,6 +22,16 @@ jest.mock('../../../assets/covers/bali.jpg', () => ({ uri: 'bundled/bali.jpg' })
 jest.mock('../../../assets/covers/bali_thumb.jpg', () => ({ uri: 'bundled/bali_thumb.jpg' }));
 
 const { tripOverview } = tokens.screenMetrics;
+const insets = { top: 47, left: 0, right: 0, bottom: 34 };
+const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets };
+// The hero sits under the status bar like on the trip overview, so it is rendered with real safe-area insets.
+function TripHero(props: React.ComponentProps<typeof BareTripHero>) {
+  return (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <BareTripHero {...props} />
+    </SafeAreaProvider>
+  );
+}
 const hidden = { includeHiddenElements: true };
 
 const trip: TripSummary = {
@@ -40,6 +52,7 @@ const trip: TripSummary = {
 beforeEach(async () => {
   mockScheme = 'light';
   mockWidth = 390;
+  mockFontScale = 1;
   await i18n.changeLanguage('pl');
 });
 
@@ -93,5 +106,25 @@ describe('TripHero (1A, O9)', () => {
     await i18n.changeLanguage('en');
     await render(<TripHero trip={trip} />);
     expect(screen.getByText('Nov 3 – Nov 15, 2026 · 13 days')).toBeTruthy();
+  });
+
+  // D41: the round menu buttons are pinned insets.top + 8 from the top and are one icon button tall. The bottom-anchored
+  // title block must end below them (plus a gap) at any font scale, without clipping: the title drops to fewer lines
+  // (ellipsis) and the dates keep one line, so the block's scaled height always fits under the button row.
+  it.each([1, 1.3, 2])('keeps the title whole and clear of the round hero buttons at font scale %s (D41)', async (fontScale) => {
+    mockFontScale = fontScale;
+    await render(<TripHero trip={{ ...trip, name: 'Warsaw → Bangkok and a very long trip name that wraps' }} />);
+    const block = StyleSheet.flatten(screen.getByTestId('trip-hero-title-block').props.style);
+    expect(block.overflow).not.toBe('hidden');
+    const title = screen.getByRole('header');
+    const dates = screen.getByText(/2026/);
+    expect(title.props.numberOfLines).toBeGreaterThanOrEqual(1);
+    expect(dates.props.numberOfLines).toBe(1);
+    const { h1, bodyMedium } = tokens.typography.scale;
+    const blockHeight =
+      title.props.numberOfLines * h1.lineHeight * fontScale + tokens.spacing[1] + bodyMedium.lineHeight * fontScale;
+    const heroHeight = 390 / tripOverview.heroAspectRatio;
+    const buttonsBottom = insets.top + tokens.spacing[2] + tokens.components.iconButton.size;
+    expect(heroHeight - block.bottom - blockHeight).toBeGreaterThanOrEqual(buttonsBottom + tokens.spacing[2]);
   });
 });

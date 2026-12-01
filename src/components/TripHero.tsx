@@ -2,6 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Calendar } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoverImage } from '@/components/CoverImage';
 import { formatDateRange } from '@/lib/date-time';
@@ -17,9 +18,19 @@ const { tripOverview } = tokens.screenMetrics;
 export function TripHero({ trip }: { trip: TripSummary }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const gutter = width < tokens.layout.compactBreakpoint ? tokens.layout.compactGutter : tokens.layout.screenGutter;
   const days = tripDayCount(trip.startDate, trip.endDate);
+  // D41: the title block grows up from its bottom anchor; give the title only as many lines as fit between the dates and
+  // the round menu buttons (pinned insets.top + spacing[2], one icon button tall), so it is never covered and never clipped.
+  const { h1, bodyMedium } = tokens.typography.scale;
+  const bottom = tripOverview.sheetOverlap + tokens.spacing[3];
+  const buttonsClear = insets.top + tokens.spacing[2] + tokens.components.iconButton.size + tokens.spacing[2];
+  const titleSpace =
+    width / tripOverview.heroAspectRatio - bottom - buttonsClear - tokens.spacing[1] - bodyMedium.lineHeight * fontScale;
+  // shortcut: at extreme scale on a narrow phone even one line may not fit; we keep one line rather than hide the name.
+  const titleLines = Math.max(1, Math.min(2, Math.floor(titleSpace / (h1.lineHeight * fontScale))));
 
   return (
     <View testID="trip-hero" style={{ width: '100%', aspectRatio: tripOverview.heroAspectRatio, backgroundColor: theme.surfaceSecondary }}>
@@ -34,15 +45,20 @@ export function TripHero({ trip }: { trip: TripSummary }) {
         <LinearGradient testID="trip-hero-scrim" {...imageScrims.header} style={StyleSheet.absoluteFill} />
       </View>
       <View
+        testID="trip-hero-title-block"
         style={{
           position: 'absolute',
           left: gutter,
           right: gutter,
-          bottom: tripOverview.sheetOverlap + tokens.spacing[3],
+          bottom,
           gap: tokens.spacing[1],
         }}
       >
-        <Text accessibilityRole="header" style={[tokens.typography.scale.h1, { color: neutral[0] }]}>
+        <Text
+          accessibilityRole="header"
+          numberOfLines={titleLines}
+          style={[h1, { color: neutral[0] }]}
+        >
           {trip.name}
         </Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1] }}>
@@ -52,7 +68,7 @@ export function TripHero({ trip }: { trip: TripSummary }) {
             strokeWidth={tokens.iconography.strokeWidth}
             color={neutral[0]}
           />
-          <Text style={[tokens.typography.scale.bodyMedium, { color: neutral[0], fontVariant: ['tabular-nums'], flexShrink: 1 }]}>
+          <Text numberOfLines={1} style={[bodyMedium, { color: neutral[0], fontVariant: ['tabular-nums'], flexShrink: 1 }]}>
             {t('newTrip.summary.dateLine', {
               range: formatDateRange(trip.startDate, trip.endDate, i18n.language),
               days: t('newTrip.summary.days', { count: days }),
