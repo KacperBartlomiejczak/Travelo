@@ -5,9 +5,9 @@ import { ActivityIndicator, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { darkTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { darkTheme } from '@/theme/theme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import splash from '../../assets/animations/splash.json';
 
@@ -16,7 +16,7 @@ type Props = { ready: boolean; onDone: () => void };
 const width = tokens.screenMetrics.splash.animationWidth;
 const height = width * (splash.h / splash.w);
 
-// The logo animation over the app while it starts (splash-animation, A3, D2, D3): plays once on the theme's canvas, shows a spinner
+// The logo animation over the app while it starts (splash-animation, A3, D2, D3): plays once on the theme's background (D57), shows a spinner
 // under the logo if the app is still not ready when the animation ends, and fades out once both are done. The first frame
 // matches the native splash, so the lockup box is exactly centered and nothing (the spinner included) may move it.
 export function AnimatedSplash({ ready, onDone }: Props) {
@@ -34,7 +34,7 @@ export function AnimatedSplash({ ready, onDone }: Props) {
   // Reduce motion has nothing to play: the final frame counts as finished. `null` (not answered yet) waits on frame 0.
   const finished = played || reduceMotion === true;
   const leaving = finished && ready;
-  const fadeDuration = reduceMotion === true ? tokens.motion.duration.reduced : tokens.motion.duration.standard;
+  const fadeDuration = reduceMotion === true ? tokens.motion.reducedMaxDuration : tokens.motion.duration.standard;
 
   // `autoPlay` only acts when the native view mounts, and then the answer is still `null`: start by hand once it says "false".
   useEffect(() => {
@@ -43,21 +43,22 @@ export function AnimatedSplash({ ready, onDone }: Props) {
 
   useEffect(() => {
     if (!leaving) return;
-    opacity.value = withTiming(0, { duration: fadeDuration, easing: Easing.bezier(...tokens.motion.easing.exit) });
+    opacity.value = withTiming(0, { duration: fadeDuration, easing: Easing.bezier(...tokens.motion.easing.easeInOut) });
     const timer = setTimeout(() => onDoneRef.current(), fadeDuration);
     return () => clearTimeout(timer);
   }, [leaving, fadeDuration, opacity]);
 
   const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
-  // The dark logo is the reversed one (logo README §4): the ink t and wordmark turn paper, the sun turns dark coral. The matte is not a colour.
+  // D56: the animation bakes the light logo (textPrimary t and wordmark, primary sun); dark mode recolours to the dark
+  // textPrimary and primary. The matte is not a colour.
   const colorFilters = useMemo(
     () =>
       theme === darkTheme
         ? [
-            { keypath: 't', color: theme.surface.inverse },
-            { keypath: 'sun', color: theme.brand.primary },
-            { keypath: 'wordmark', color: theme.surface.inverse },
+            { keypath: 't', color: theme.textPrimary },
+            { keypath: 'sun', color: theme.primary },
+            { keypath: 'wordmark', color: theme.textPrimary },
           ]
         : [],
     [theme],
@@ -67,7 +68,7 @@ export function AnimatedSplash({ ready, onDone }: Props) {
     <Animated.View
       testID="splash-overlay"
       style={[
-        { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background.canvas },
+        { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background },
         fadeStyle,
       ]}
     >
@@ -87,7 +88,7 @@ export function AnimatedSplash({ ready, onDone }: Props) {
           <View style={{ position: 'absolute', top: '100%', left: 0, right: 0, alignItems: 'center' }}>
             <ActivityIndicator
               testID="splash-spinner"
-              color={theme.brand.primary}
+              color={theme.primary}
               accessibilityLabel={t('splash.loading')}
               accessibilityState={{ busy: true }}
             />
