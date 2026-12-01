@@ -201,6 +201,9 @@ Status: czeka na akceptację
   błędy wysyłania/usuwania/galerii 14, podpowiedź offline 12 (Kacper, 2026-12-01).
 - **D54. Zakładka Plan — nagłówek zgodny z przełącznikiem (2026-12-01, zgłoszenie Kacpra):** gdy wybrane jest
   „Odkrywaj”, nagłówek h1 pokazuje „Odkrywaj” (`nav.discover`), nie „Plan”.
+- **D55. Zakładka Plan/Odkryj — łagodne zanikanie pod przełącznikiem (2026-12-01, zgłoszenie Kacpra):** treść
+  przewijana pod przełącznikiem nie jest ucinana ostrą krawędzią; pod przełącznikiem krótki gradient z koloru tła
+  (`theme.background` → przezroczysty), nagłówek i przełącznik zostają na miejscu. Dotyczy trybu Plan i Odkryj.
 
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
@@ -748,6 +751,10 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   · Koniec fali 6 (2026-12-01): pełny suite wykrył 2 testy w `layout.test.tsx` (tło `app-loading` nadal Sunline) →
     poprawka 1:1 · verifier PASS. Typecheck ✓, lint ✓. Czeka na review Kacpra; zostały 23e, 23f (splash), 24, 24b,
     25–27.
+  · Poprawka D55 (zgłoszenie Kacpra): gradient `theme.background` → przezroczysty pod przełącznikiem Plan/Odkryj w obu
+    trybach; w trybie Plan `PlanResult` sięga pod gradient ujemnym marginesem (`-spacing[4]`), stany bez przewijania
+    zostają na miejscu · verifier PASS. Do sprawdzenia na urządzeniu (tester): lista planu z błędem regeneracji nad
+    nią i długa lista przewinięta pod przełącznik w obu trybach.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
