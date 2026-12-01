@@ -49,7 +49,7 @@ import { todayIn } from '@/lib/time';
 import { tripDayCount } from '@/lib/trip-days';
 import { useIsOffline, useRequestBudgetSync } from '@/providers/BudgetSync';
 import type { FlightSegment, InterestGroup, InterestTag, SyncStatus, TripOverview } from '@/schemas';
-import { brand, interestColors, tokens, type InterestCategory } from '@/theme/tokens';
+import { interestColors, tokens, type InterestCategory } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { BudgetSheet } from './BudgetSheet';
@@ -372,9 +372,10 @@ function DirectionRow({
               }}
             />
             <Plane
+              testID="home-route-plane"
               size={iconography.size.xs}
               strokeWidth={iconography.strokeWidth}
-              color={brand.pine}
+              color={theme.primary}
               style={{ transform: [{ rotate: '45deg' }] }}
             />
             <View

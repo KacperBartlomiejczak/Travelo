@@ -19,6 +19,16 @@ import { interestColors, neutral, tokens as alpineTokens } from '@/theme/tokens'
 const tokens = alpineTokens;
 const { scale } = alpineTokens.typography;
 
+const channel = (hex: string, start: number) => {
+  const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
+
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
 
@@ -276,6 +286,23 @@ describe('Home screen — current trip (D4)', () => {
         shadowOpacity: 0,
       });
     }
+  });
+
+  // D42: the plane between the dashed rails is theme-aware and points along the line toward the destination.
+  it.each([
+    ['light', alpineLightTheme],
+    ['dark', alpineDarkTheme],
+  ] as const)('draws the route plane in the primary colour, readable on the card, pointing right in %s (D42)', async (scheme, theme) => {
+    mockScheme = scheme;
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    const route = within(await screen.findByTestId('home-route-outbound'));
+    const plane = route.getByTestId('home-route-plane', { includeHiddenElements: true });
+    expect(plane.props.stroke ?? plane.props.color).toBe(theme.primary);
+    expect(contrast(theme.primary, theme.surface)).toBeGreaterThanOrEqual(3);
+    expect(plane.props.width).toBe(alpineTokens.iconography.size.xs);
+    // lucide Plane's nose points up-right; +45deg turns it to point right, toward the destination.
+    expect(StyleSheet.flatten(plane.props.style).transform).toEqual([{ rotate: '45deg' }]);
   });
 
   // The organizer's own row ("Anna · Ty") is Part B (D29); the friends have avatars, names and interest chips.
