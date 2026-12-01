@@ -150,6 +150,24 @@ describe('PlanScreen (plan-discover-switch D1-D6)', () => {
   });
 });
 
+describe('PlanScreen header follows the switch (D54)', () => {
+  it('titles the screen "Odkryj" in Discover and "Plan" back in Plan (pl)', async () => {
+    await open();
+    await fireEvent.press(radio('Odkryj'));
+    expect(screen.getByRole('header', { name: 'Odkryj' })).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+    await fireEvent.press(radio('Plan'));
+    expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+  });
+
+  it('titles the screen "Discover" in Discover (en)', async () => {
+    await i18n.changeLanguage('en');
+    await open();
+    await fireEvent.press(radio('Discover'));
+    expect(screen.getByRole('header', { name: 'Discover' })).toBeTruthy();
+  });
+});
+
 describe('PlanScreen trip destination in Discover', () => {
   it("prefills Discover with the current trip's destination city", async () => {
     await open({ data: tripData('WAW') });

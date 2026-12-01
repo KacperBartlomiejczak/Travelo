@@ -45,7 +45,7 @@ export function PlanScreen() {
         <View style={{ paddingHorizontal: gutter }}>
           <View style={[column, { gap: spacing[2] }]}>
             <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary }]}>
-              {t('nav.plan')}
+              {t(mode === 'discover' ? 'nav.discover' : 'nav.plan')}
             </Text>
             <SegmentedControl
               label={t('nav.planView')}
