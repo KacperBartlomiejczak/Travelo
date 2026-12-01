@@ -265,28 +265,37 @@ describe('Home screen — current trip (D4)', () => {
     expect(outbound.getByText('20 godz. 45 min · przez DXB')).toHaveStyle({ ...scale.caption, color: alpineLightTheme.textSecondary });
   });
 
-  it('opens the flight legs sheet when the outbound row with a layover is tapped, and closes it', async () => {
+  // flight-layover-details iteration 2: the whole Flights card opens one sheet with both directions.
+  it('makes the whole flights card a button with a chevron that opens outbound and return legs, and closes it', async () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
-    const row = await screen.findByTestId('home-route-outbound');
-    expect(row).toHaveProp('accessibilityRole', 'button');
-    expect(row).toHaveProp('accessibilityHint', 'Pokaż wszystkie odcinki');
-    await fireEvent.press(row);
+    const card = await screen.findByTestId('home-flights');
+    expect(card).toHaveProp('accessibilityRole', 'button');
+    expect(card).toHaveProp('accessibilityHint', 'Pokaż szczegóły lotów');
+    expect(within(card).getByTestId('home-flights-chevron', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('home-route-outbound')).not.toHaveProp('accessibilityRole', 'button');
+    expect(screen.getByTestId('home-route-return')).not.toHaveProp('accessibilityRole', 'button');
+    await fireEvent.press(card);
     const sheet = within(screen.getByTestId('bottom-sheet-modal'));
-    expect(sheet.getByTestId('flight-leg-0')).toBeTruthy();
-    expect(sheet.getByTestId('flight-leg-1')).toBeTruthy();
-    expect(within(sheet.getByTestId('flight-leg-1')).getByText('BKK')).toBeTruthy();
+    expect(sheet.getByTestId('flight-leg-outbound-0')).toBeTruthy();
+    expect(within(sheet.getByTestId('flight-leg-outbound-1')).getByText('BKK')).toBeTruthy();
+    expect(sheet.getByTestId('flight-leg-return-0')).toBeTruthy();
     await fireEvent.press(sheet.getByRole('button', { name: 'Zamknij' }));
-    expect(screen.queryByTestId('flight-leg-0')).toBeNull();
+    expect(screen.queryByTestId('flight-leg-outbound-0')).toBeNull();
   });
 
-  it('keeps a nonstop return row plain: no button role, pressing opens no sheet', async () => {
-    mockCurrent = () => Promise.resolve(overview());
+  it('opens the flights sheet also when every flight is nonstop', async () => {
+    const trip = overview();
+    trip.segments = [
+      segment('outbound', 0, ['WAW', '2026-11-02T10:00:00+01:00', 'Europe/Warsaw'], ['BKK', '2026-11-03T05:00:00+07:00', 'Asia/Bangkok']),
+      segment('return', 0, ['BKK', '2026-11-15T09:00:00+07:00', 'Asia/Bangkok'], ['WAW', '2026-11-15T17:00:00+01:00', 'Europe/Warsaw']),
+    ];
+    mockCurrent = () => Promise.resolve(trip);
     await renderHome();
-    const row = await screen.findByTestId('home-route-return');
-    expect(row).not.toHaveProp('accessibilityRole', 'button');
-    await fireEvent.press(row);
-    expect(screen.queryByTestId('flight-leg-0')).toBeNull();
+    await fireEvent.press(await screen.findByTestId('home-flights'));
+    const sheet = within(screen.getByTestId('bottom-sheet-modal'));
+    expect(sheet.getByTestId('flight-leg-outbound-0')).toBeTruthy();
+    expect(sheet.getByTestId('flight-leg-return-0')).toBeTruthy();
   });
 
   it.each([

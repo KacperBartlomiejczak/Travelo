@@ -12,31 +12,55 @@ import { useTheme } from '@/theme/useTheme';
 
 import { directionRoute, formatFlightDuration, formatShortDay } from './trip-overview';
 
-const { spacing, typography } = tokens;
+const { components, spacing, typography } = tokens;
 
-type Props = { label: string; segments: FlightSegment[]; onClose: () => void };
+type Props = { segments: FlightSegment[]; onClose: () => void };
 
-// Every leg of one flight direction with the layovers between them. Mounting opens the sheet, like TripDetailsSheet.
-export function FlightLegsSheet({ label, segments, onClose }: Props) {
-  const { t, i18n } = useTranslation();
-  const sorted = [...segments].sort((a, b) => a.order - b.order);
-  const route = directionRoute(sorted);
-  const title = route ? `${label} · ${formatShortDay(route.departLocal, i18n.language)}` : label;
+// Every leg of the trip's flights, one section per direction, with the layovers between legs. Mounting opens the sheet.
+export function FlightLegsSheet({ segments, onClose }: Props) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const sections = (['outbound', 'return'] as const)
+    .map((direction) => ({
+      direction,
+      legs: segments.filter((segment) => segment.direction === direction).sort((a, b) => a.order - b.order),
+    }))
+    .filter((section) => section.legs.length > 0);
 
   return (
-    <BottomSheet visible title={title} onClose={onClose}>
-      <ScrollView contentContainerStyle={{ gap: spacing[3] }}>
-        {sorted.map((segment, i) => {
-          const minutes = i > 0 ? savedLayoverMinutes(sorted[i - 1], segment) : null;
-          return (
-            <Fragment key={segment.id}>
-              {minutes !== null && <LayoverLabel minutes={minutes} airportIata={sorted[i - 1].toIata} />}
-              <Leg segment={segment} t={t} />
-            </Fragment>
-          );
-        })}
+    <BottomSheet visible title={t('home.flights')} onClose={onClose}>
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[3] }}>
+        {sections.map(({ direction, legs }, index) => (
+          <Fragment key={direction}>
+            {index > 0 && <View style={{ height: components.card.borderWidth, backgroundColor: theme.divider }} />}
+            <Section direction={direction} legs={legs} />
+          </Fragment>
+        ))}
       </ScrollView>
     </BottomSheet>
+  );
+}
+
+function Section({ direction, legs }: { direction: 'outbound' | 'return'; legs: FlightSegment[] }) {
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const route = directionRoute(legs);
+  const label = t(direction === 'outbound' ? 'newTrip.flights.outbound' : 'newTrip.flights.return');
+  return (
+    <>
+      <Text accessibilityRole="header" style={[typography.scale.label, { color: theme.textSecondary }]}>
+        {route ? `${label} · ${formatShortDay(route.departLocal, i18n.language)}` : label}
+      </Text>
+      {legs.map((segment, i) => {
+        const minutes = i > 0 ? savedLayoverMinutes(legs[i - 1], segment) : null;
+        return (
+          <Fragment key={segment.id}>
+            {minutes !== null && <LayoverLabel minutes={minutes} airportIata={legs[i - 1].toIata} />}
+            <Leg segment={segment} t={t} />
+          </Fragment>
+        );
+      })}
+    </>
   );
 }
 
@@ -59,7 +83,7 @@ function Leg({ segment, t }: { segment: FlightSegment; t: ReturnType<typeof useT
     .join(', ');
 
   return (
-    <View testID={`flight-leg-${segment.order}`} accessible accessibilityLabel={a11y} style={{ gap: spacing[1] }}>
+    <View testID={`flight-leg-${segment.direction}-${segment.order}`} accessible accessibilityLabel={a11y} style={{ gap: spacing[1] }}>
       {segment.flightNumber && <Text style={[typography.scale.label, { color: theme.textSecondary }]}>{segment.flightNumber}</Text>}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
         <View style={{ alignItems: 'flex-start' }}>
