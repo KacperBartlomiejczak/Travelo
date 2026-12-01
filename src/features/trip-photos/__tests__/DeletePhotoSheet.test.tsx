@@ -112,7 +112,7 @@ describe('DeletePhotoSheet (trip-photos P5, D8)', () => {
     deletePhoto.mockRejectedValueOnce(new Error('photo-not-deletable'));
     const { onClose, onDeleted } = await setup(deletePhoto);
     await fireEvent.press(confirm());
-    expect(await screen.findByText(ERROR)).toHaveStyle({ ...tokens.typography.scale.caption, color: semantic.error.light });
+    expect(await screen.findByText(ERROR)).toHaveStyle({ ...tokens.typography.scale.body, color: semantic.error.light });
     // CircleAlert at 16dp in the error colour next to the text, never colour alone (§8.0 error, D28).
     const icon = screen.getByTestId('delete-photo-error-icon', { includeHiddenElements: true });
     expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: semantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
@@ -156,7 +156,7 @@ describe('DeletePhotoSheet (trip-photos P5, D8)', () => {
     const { deletePhoto } = await setup();
     expect(screen.queryByText(OFFLINE_HINT)).toBeNull();
     await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
-    expect(screen.getByText(OFFLINE_HINT)).toHaveStyle({ ...tokens.typography.scale.caption, color: lightTheme.textSecondary });
+    expect(screen.getByText(OFFLINE_HINT)).toHaveStyle({ ...tokens.typography.scale.label, color: lightTheme.textSecondary });
     expect(confirm()).toBeDisabled();
     await fireEvent.press(confirm());
     expect(deletePhoto).not.toHaveBeenCalled();

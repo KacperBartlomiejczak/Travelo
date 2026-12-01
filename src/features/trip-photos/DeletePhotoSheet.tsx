@@ -42,12 +42,12 @@ export function DeletePhotoSheet({ photo, onClose, onDeleted }: Props) {
             color={semantic.error[theme.mode]}
             aria-hidden
           />
-          <Text style={[tokens.typography.scale.caption, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
+          <Text style={[tokens.typography.scale.body, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
             {t('deletePhoto.error')}
           </Text>
         </View>
       )}
-      {offline && <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('tripPhotos.offlineHint')}</Text>}
+      {offline && <Text style={[tokens.typography.scale.label, { color: theme.textSecondary }]}>{t('tripPhotos.offlineHint')}</Text>}
       {/* TextButton has no loading state, so while deleting both buttons are disabled (greyed, not pressable). */}
       <View testID="delete-photo-actions" style={{ gap: tokens.spacing[4] }}>
         <TextButton variant="destructive" label={t('deletePhoto.confirm')} onPress={confirm} disabled={offline || pending} />

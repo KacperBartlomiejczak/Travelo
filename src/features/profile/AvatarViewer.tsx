@@ -165,8 +165,8 @@ export function AvatarViewer({ fallbackUri, fallbackAvatarId, onClose }: Props) 
           pointerEvents="none"
           style={{ position: 'absolute', zIndex: ABOVE_CONTENT, left: side, right: side, bottom: insets.bottom + spacing[4], alignItems: 'center', gap: spacing[2] }}
         >
-          {problemText && <Hint>{problemText}</Hint>}
-          {offline && <Hint>{t('avatar.offlineHint')}</Hint>}
+          {problemText && <Hint size="body">{problemText}</Hint>}
+          {offline && <Hint size="label">{t('avatar.offlineHint')}</Hint>}
         </View>
       )}
       {sheetOpen && <AvatarSheet busy={working} offline={offline} saving={saving} onChange={change} onRemove={remove} onClose={() => setSheetOpen(false)} />}
@@ -175,10 +175,11 @@ export function AvatarViewer({ fallbackUri, fallbackAvatarId, onClose }: Props) 
 }
 
 // A line of text over the photo on the round buttons' backing, so it reads over any photo (as the photo viewer's hints).
-function Hint({ children }: { children: string }) {
+// Errors in Body, the offline status in Label (D53, Kacper).
+function Hint({ size, children }: { size: 'body' | 'label'; children: string }) {
   return (
     <View style={{ backgroundColor: scrimInk, borderRadius: tokens.radii.pill, paddingHorizontal: spacing[3], paddingVertical: spacing[1] }}>
-      <Text style={[typography.scale.caption, { color: neutral[0], textAlign: 'center' }]}>{children}</Text>
+      <Text style={[typography.scale[size], { color: neutral[0], textAlign: 'center' }]}>{children}</Text>
     </View>
   );
 }

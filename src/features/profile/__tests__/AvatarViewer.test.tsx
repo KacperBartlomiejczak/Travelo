@@ -8,6 +8,7 @@ import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { setAppProfileRepository, withMyProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
+import { neutral, scrimInk, tokens } from '@/theme/tokens';
 
 import { AvatarViewer } from '../AvatarViewer';
 
@@ -203,7 +204,7 @@ describe('AvatarViewer', () => {
       const before = sourceUri();
       await openSheet();
       await fireEvent.press(screen.getByRole('button', { name: CHANGE }));
-      expect(await screen.findByText(GALLERY_ERROR)).toBeTruthy();
+      expect(await screen.findByText(GALLERY_ERROR)).toHaveStyle(tokens.typography.scale.body);
       expect(announce).toHaveBeenCalledWith(GALLERY_ERROR);
       expect(sourceUri()).toBe(before);
     });
@@ -216,7 +217,7 @@ describe('AvatarViewer', () => {
       const before = sourceUri();
       await openSheet();
       await fireEvent.press(screen.getByRole('button', { name: CHANGE }));
-      expect(await screen.findByText(UPLOAD_ERROR)).toBeTruthy();
+    expect(await screen.findByText(UPLOAD_ERROR)).toHaveStyle({ ...tokens.typography.scale.body, color: neutral[0] }); // Kacper: errors in Body
       expect(announce).toHaveBeenCalledWith(UPLOAD_ERROR);
       expect(sourceUri()).toBe(before);
     });
@@ -237,7 +238,7 @@ describe('AvatarViewer', () => {
       const { onClose } = await renderViewer();
       await openSheet();
       await fireEvent.press(screen.getByRole('button', { name: REMOVE }));
-      expect(await screen.findByText(REMOVE_ERROR)).toBeTruthy();
+      expect(await screen.findByText(REMOVE_ERROR)).toHaveStyle(tokens.typography.scale.body);
       expect(announce).toHaveBeenCalledWith(REMOVE_ERROR);
       expect(onClose).not.toHaveBeenCalled();
       expect(image()).toBeTruthy();
@@ -249,7 +250,9 @@ describe('AvatarViewer', () => {
     setNetwork(OFFLINE);
     await renderViewer();
     expect(screen.getByRole('button', { name: OPTIONS })).toBeDisabled();
-    expect(screen.getByText(OFFLINE_HINT)).toBeTruthy();
+    // D53: status hints in Label (12) on the dark pill.
+    expect(screen.getByText(OFFLINE_HINT)).toHaveStyle({ ...tokens.typography.scale.label, color: neutral[0] });
+    expect(screen.getByText(OFFLINE_HINT).parent).toHaveStyle({ backgroundColor: scrimInk, borderRadius: tokens.radii.pill });
     expect(screen.getByRole('button', { name: CLOSE })).toBeEnabled();
   });
 

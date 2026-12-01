@@ -559,7 +559,7 @@ describe('Photo viewer — offline hint (trip-photos D33, D8)', () => {
     setNetwork(OFFLINE);
     await openViewer();
     const hint = viewer().getByText(HINT);
-    expect(hint).toHaveStyle({ ...alpineTokens.typography.scale.caption, color: neutral[0] });
+    expect(hint).toHaveStyle({ ...alpineTokens.typography.scale.label, color: neutral[0] });
     const place = StyleSheet.flatten(hint.parent!.parent!.props.style); // text, pill (D35), then the positioned slot
     expect(place.position).toBe('absolute');
     expect(place.bottom).toBeGreaterThanOrEqual(alpineTokens.spacing[4]);

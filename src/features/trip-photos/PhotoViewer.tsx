@@ -113,7 +113,7 @@ function OfflineHint() {
       style={{ position: 'absolute', zIndex: ABOVE_CONTENT, left: side, right: side, bottom: insets.bottom + spacing[4], alignItems: 'center' }}
     >
       <Pill testID="photo-viewer-offline-hint">
-        <Text style={[typography.scale.caption, { color: neutral[0], textAlign: 'center' }]}>{t('tripPhotos.offlineHint')}</Text>
+        <Text style={[typography.scale.label, { color: neutral[0], textAlign: 'center' }]}>{t('tripPhotos.offlineHint')}</Text>
       </Pill>
     </View>
   );
