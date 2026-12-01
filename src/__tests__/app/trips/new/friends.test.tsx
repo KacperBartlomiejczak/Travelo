@@ -455,6 +455,31 @@ describe('Friends step', () => {
         expect(app.getPathname()).toBe('/trips/new/budget');
       });
 
+      it('"Kod ma 6 znaków." goes away at the 6th character, without blur, and never shows for a cleared code (D40)', async () => {
+        await setUpAccounts();
+        const app = await openFriends();
+        const spies = await blockedOnSecondCard();
+        await type(2, 'AB');
+        await expectBlocked(app, spies);
+        for (const text of ['ABC', 'ABCD', 'ABCDE']) {
+          await type(2, text);
+          expect(friend(2).getByText('Kod ma 6 znaków.')).toBeTruthy();
+        }
+        await type(2, 'ABCDEF');
+        expect(friend(2).queryByText('Kod ma 6 znaków.')).toBeNull();
+        await type(2, 'A');
+        await type(2, '');
+        expect(friend(2).queryByText('Kod ma 6 znaków.')).toBeNull();
+        expect(code(2).props.accessibilityHint).toBeUndefined();
+      });
+
+      it('the code field sends every key at once: no IME composing that holds the last character until blur (D40)', async () => {
+        await setUpAccounts();
+        await openFriends();
+        // Android only commits a composing word on blur; a password-type keyboard has no composing or suggestions.
+        expect(code(1).props.keyboardType).toBe('visible-password');
+      });
+
       it('an unknown code', async () => {
         await setUpAccounts();
         const app = await openFriends();

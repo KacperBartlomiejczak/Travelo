@@ -86,6 +86,8 @@ export function FriendCard({ title, friend, onChange, nameError, codeError, take
           autoCapitalize="characters"
           autoCorrect={false}
           autoComplete="off"
+          // D40: Android IMEs hold a composing word until blur, so JS saw 5 or 1 characters; this keyboard does not compose.
+          keyboardType="visible-password"
           maxLength={FRIEND_CODE_LENGTH}
           onChangeText={(text) => onChange(withCodeText(friend, text.toUpperCase()))}
         />
