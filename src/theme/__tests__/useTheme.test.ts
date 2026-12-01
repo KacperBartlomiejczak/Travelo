@@ -4,9 +4,6 @@ import { darkTheme, lightTheme } from '../theme';
 import { colors, elevation } from '../tokens';
 import { setThemePreference } from '../themePreference';
 import { DarkThemeScope, useTheme } from '../useTheme';
-import { createElement } from 'react';
-import { DarkThemeScope as SunlineDarkThemeScope, useTheme as useSunlineTheme } from '../sunline/useTheme';
-import { darkTheme as sunlineDark, lightTheme as sunlineLight } from '../sunline/theme';
 
 let mockScheme: 'light' | 'dark' | null = null;
 
@@ -53,29 +50,19 @@ describe('useTheme (Alpine)', () => {
   });
 
   it.each([
-    ['dark', 'light', darkTheme, sunlineDark],
-    ['light', 'dark', lightTheme, sunlineLight],
-    ['system', 'dark', darkTheme, sunlineDark],
-    ['system', 'light', lightTheme, sunlineLight],
-  ] as const)('preference %s with scheme %s agrees with the Sunline hook', async (pref, scheme, expected, sunlineExpected) => {
+    ['dark', 'light', darkTheme],
+    ['light', 'dark', lightTheme],
+    ['system', 'dark', darkTheme],
+    ['system', 'light', lightTheme],
+  ] as const)('preference %s with scheme %s returns the expected theme', async (pref, scheme, expected) => {
     mockScheme = scheme;
     setThemePreference(pref);
     expect((await renderHook(() => useTheme())).result.current).toBe(expected);
-    expect((await renderHook(() => useSunlineTheme())).result.current).toBe(sunlineExpected);
   });
 
   it('DarkThemeScope still forces dark on a light preference', async () => {
     mockScheme = 'light';
     setThemePreference('light');
     expect((await renderHook(() => useTheme(), { wrapper: DarkThemeScope })).result.current).toBe(darkTheme);
-  });
-});
-
-describe('useTheme (Alpine) inside the Sunline dark scope (transitional bridge)', () => {
-  it('returns the dark Alpine theme on a light device', async () => {
-    mockScheme = 'light';
-    setThemePreference('system');
-    const wrapper = ({ children }: { children: React.ReactNode }) => createElement(SunlineDarkThemeScope, null, children);
-    expect((await renderHook(() => useTheme(), { wrapper })).result.current).toBe(darkTheme);
   });
 });

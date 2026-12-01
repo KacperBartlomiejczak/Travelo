@@ -3,10 +3,8 @@ import { Appearance } from 'react-native';
 
 import { writeChartStylePreference, writeLanguagePreference, writeThemePreference } from '@/data/preferences';
 import i18n from '@/i18n';
-import { darkTheme as legacyDark, lightTheme as legacyLight } from '@/theme/legacy/theme';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { DarkThemeScope, useTheme } from '@/theme/sunline/useTheme';
-import { useTheme as useLegacyTheme, DarkThemeScope as LegacyDarkThemeScope } from '@/theme/legacy/useTheme';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { DarkThemeScope, useTheme } from '@/theme/useTheme';
 import { setThemePreference } from '@/theme/themePreference';
 import { applyThemePreference, usePreferences } from '../usePreferences';
 
@@ -119,15 +117,13 @@ describe('the theme store with nothing set yet', () => {
     let loaded!: {
       usePreferences: typeof usePreferences;
       useTheme: typeof useTheme;
-      useLegacyTheme: typeof useLegacyTheme;
     };
     jest.isolateModules(() => {
       /* eslint-disable @typescript-eslint/no-require-imports */
       jest.doMock('react', () => React);
       loaded = {
         usePreferences: require('../usePreferences').usePreferences,
-        useTheme: require('@/theme/sunline/useTheme').useTheme,
-        useLegacyTheme: require('@/theme/legacy/useTheme').useTheme,
+        useTheme: require('@/theme/useTheme').useTheme,
       };
       /* eslint-enable @typescript-eslint/no-require-imports */
     });
@@ -135,7 +131,6 @@ describe('the theme store with nothing set yet', () => {
 
     expect((await renderHook(() => loaded.usePreferences())).result.current.theme).toBe('dark');
     expect((await renderHook(() => loaded.useTheme())).result.current).toEqual(darkTheme);
-    expect((await renderHook(() => loaded.useLegacyTheme())).result.current).toEqual(legacyDark);
   });
 });
 
@@ -150,19 +145,17 @@ describe('useTheme follows the chosen preference', () => {
   });
 
   it.each([
-    ['dark', darkTheme, legacyDark],
-    ['light', lightTheme, legacyLight],
-  ] as const)('both hooks return the %s theme', async (scheme, expected, legacyExpected) => {
+    ['dark', darkTheme],
+    ['light', lightTheme],
+  ] as const)('useTheme returns the %s theme', async (scheme, expected) => {
     setThemePreference('system');
     Appearance.setColorScheme(scheme);
     expect((await renderHook(() => useTheme())).result.current).toBe(expected);
-    expect((await renderHook(() => useLegacyTheme())).result.current).toBe(legacyExpected);
   });
 
   it('DarkThemeScope still forces dark on a light choice', async () => {
     setThemePreference('system');
     Appearance.setColorScheme('light');
     expect((await renderHook(() => useTheme(), { wrapper: DarkThemeScope })).result.current).toBe(darkTheme);
-    expect((await renderHook(() => useTheme(), { wrapper: LegacyDarkThemeScope })).result.current).toBe(darkTheme);
   });
 });

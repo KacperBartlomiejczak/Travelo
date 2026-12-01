@@ -1,7 +1,6 @@
 import { createContext, createElement, useContext, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { useInSunlineDarkScope } from './sunline/useTheme';
 import { darkTheme, lightTheme, type Theme } from './theme';
 import { useThemePreference } from './themePreference';
 
@@ -14,9 +13,7 @@ export function DarkThemeScope({ children }: { children: ReactNode }) {
 }
 
 export function useTheme(): Theme {
-  // shortcut: transitional bridge to the Sunline dark scope, remove in step 24
-  const sunlineDark = useInSunlineDarkScope();
-  const forced = useContext(ForcedTheme) ?? (sunlineDark ? darkTheme : null);
+  const forced = useContext(ForcedTheme);
   const scheme = useColorScheme();
   const preference = useThemePreference();
   // An explicit choice wins; only 'system' follows the device.

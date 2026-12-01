@@ -9,7 +9,7 @@ import RootLayout from '@/app/_layout';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { setThemePreference } from '@/theme/themePreference';
-import { tokens } from '@/theme/sunline/tokens';
+import { tokens } from '@/theme/tokens';
 import { drawerStatus } from '@/test/drawer-status';
 import { useFakeAppSession } from '@/test/fake-session-source';
 import { SIGNED_IN_USER_ID } from '@/test/fake-supabase';
@@ -67,6 +67,24 @@ describe('RootLayout', () => {
     await renderApp();
     expect(screen.getByText('home screen')).toBeTruthy();
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads only the Alpine Origin fonts (Manrope and Inter), not DM Sans or Fraunces', async () => {
+    mockedUseFonts.mockReturnValue([true, null]);
+    await renderApp();
+    const loadedFonts = Object.keys(mockedUseFonts.mock.calls[0][0] as Record<string, unknown>);
+    expect(loadedFonts).toEqual(
+      expect.arrayContaining([
+        'Manrope_600SemiBold',
+        'Manrope_700Bold',
+        'Manrope_800ExtraBold',
+        'Inter_400Regular',
+        'Inter_500Medium',
+        'Inter_600SemiBold',
+        'Inter_700Bold',
+      ]),
+    );
+    expect(loadedFonts.filter((name) => /^(DMSans|Fraunces)_/.test(name))).toEqual([]);
   });
 
   // splash-animation step 5: the native splash hands over to the animated one as soon as the fonts are loaded.

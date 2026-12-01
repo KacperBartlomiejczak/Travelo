@@ -1,30 +1,47 @@
 import { readdirSync, readFileSync } from 'fs';
 import { join, relative, sep } from 'path';
 
-// O3: every src/ file that no longer imports the Sunline or legacy theme must be free of color literals. Coverage
-// grows by itself as files migrate; never edit this test. The cleanup step widens it to all of src/.
+// O3: every src/ file outside src/theme/tokens.ts must be free of color literals and legacy theme imports.
 const src = join(__dirname, '../..');
-const themeDir = join(src, 'theme');
+const tokensFile = join(src, 'theme', 'tokens.ts');
 
-const walk = (dir: string): string[] =>
+const walk = (dir: string, includeTests = false): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === '__tests__' || entry.name === '__mocks__' ? [] : walk(path);
-    return /\.tsx?$/.test(entry.name) && !/\.(test|spec)\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts') ? [path] : [];
+    if (entry.isDirectory()) {
+      if (!includeTests && (entry.name === '__tests__' || entry.name === '__mocks__')) return [];
+      return walk(path, includeTests);
+    }
+    if (!/\.tsx?$/.test(entry.name) || entry.name.endsWith('.d.ts')) return [];
+    if (!includeTests && /\.(test|spec)\.tsx?$/.test(entry.name)) return [];
+    return [path];
   });
 
-const oldTheme = /@\/theme\/(sunline|legacy)|\/theme\/(sunline|legacy)\b|from ['"]\.{1,2}\/(sunline|legacy)\b/;
+const legacyThemeImport = /(?:from|require\()\s*['"](?:@\/theme\/|\.{1,2}\/)(?:sunline|legacy)(?:\/|['"])/;
 const hex = /#[0-9a-fA-F]{8}\b|#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3,4}\b/;
 const rgb = /\brgba?\s*\(/;
 
-const migrated = walk(src).filter((file) => !file.startsWith(themeDir + sep) && !oldTheme.test(readFileSync(file, 'utf8')));
+const scanned = walk(src).filter((file) => file !== tokensFile);
 
-describe('no color literals outside the theme in migrated files', () => {
+describe('no color literals outside src/theme/tokens.ts', () => {
   it('finds files to scan', () => {
-    expect(migrated.length).toBeGreaterThan(0);
+    expect(scanned.length).toBeGreaterThan(0);
   });
 
-  it.each(migrated.map((file) => [relative(src, file).split(sep).join('/'), file] as const))('%s', (_name, file) => {
+  it('has zero files in src/ importing removed sunline or legacy themes', () => {
+    const offending = walk(src, true)
+      .filter((file) => file !== __filename)
+      .flatMap((file) =>
+        readFileSync(file, 'utf8')
+          .split(/\r?\n/)
+          .map((line, index) => ({ line, number: index + 1 }))
+          .filter(({ line }) => legacyThemeImport.test(line))
+          .map(({ line, number }) => `${relative(src, file).split(sep).join('/')}:${number}: ${line.trim()}`),
+      );
+    expect(offending).toEqual([]);
+  });
+
+  it.each(scanned.map((file) => [relative(src, file).split(sep).join('/'), file] as const))('%s', (_name, file) => {
     const offending = readFileSync(file, 'utf8')
       .split(/\r?\n/)
       .map((line, index) => ({ line, number: index + 1 }))

@@ -5,7 +5,7 @@
  * - No component may hardcode a color, spacing value, radius, type style, elevation or motion value.
  * - This file is the only place for color literals (src/theme/__tests__/no-hex.test.ts).
  * - React Native units are unitless dp/pt.
- * - Names follow the handoff README (kebab → camel). Sunline lives on in ./sunline until the cleanup step.
+ * - Names follow the handoff README (kebab → camel).
  */
 
 type TabularFontVariant = 'tabular-nums';
