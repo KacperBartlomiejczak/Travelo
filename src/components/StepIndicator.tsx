@@ -3,12 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { useTheme } from '@/theme/useTheme';
-import { brand, components, radii, spacing, typography } from '@/theme/tokens';
+import { components, radii, spacing, typography } from '@/theme/tokens';
 
 const { timeline } = components;
 
 // "Krok 2 z 4" + the route-style progress of the new-trip mockups (NewTrip1.dc.html): one node per step joined by dashed
-// lines; finished steps and passed lines are pine, the current one is larger with a soft ring, later ones are outlined.
+// lines; finished steps and passed lines are primary (D42), the current one is larger with a soft ring, later ones are outlined.
 // Optional `labels` name the steps under the track (one per step), as in the mockup.
 export function StepIndicator({ current, total, labels }: { current: number; total: number; labels?: string[] }) {
   const { t } = useTranslation();
@@ -41,8 +41,8 @@ export function StepIndicator({ current, total, labels }: { current: number; tot
                 height: size,
                 borderRadius: size / 2,
                 borderWidth: isCurrent ? 0 : timeline.confirmedNodeOutline,
-                borderColor: done ? brand.pine : theme.border,
-                backgroundColor: isCurrent ? theme.primary : done ? brand.pine : theme.surface,
+                borderColor: done ? theme.primary : theme.border,
+                backgroundColor: isCurrent ? theme.primary : done ? theme.primary : theme.surface,
               }}
             />
           );
@@ -54,8 +54,8 @@ export function StepIndicator({ current, total, labels }: { current: number; tot
                   style={{
                     flex: 1,
                     borderTopWidth: timeline.railWidth,
-                    // Passed segments are solid pine, upcoming ones dashed (NewTrip2/3 mockups).
-                    ...(step <= current ? { borderStyle: 'solid', borderColor: brand.pine } : { borderStyle: 'dashed', borderColor: theme.border }),
+                    // Passed segments are solid primary, upcoming ones dashed (NewTrip2/3 mockups).
+                    ...(step <= current ? { borderStyle: 'solid', borderColor: theme.primary } : { borderStyle: 'dashed', borderColor: theme.border }),
                   }}
                 />
               )}

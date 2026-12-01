@@ -4,7 +4,7 @@ import { Pressable, Text } from 'react-native';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTheme } from '@/theme/useTheme';
-import { brand, components, focusRing, iconography, interestColors, motion, semantic, spacing, typography, type InterestCategory } from '@/theme/tokens';
+import { components, focusRing, iconography, interestColors, motion, semantic, spacing, typography, type InterestCategory } from '@/theme/tokens';
 
 type Props = {
   label: string;
@@ -38,7 +38,7 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
   const palette = category ? interestColors[category][theme.mode] : null;
   const fill = selected && !disabled ? (palette ? palette.background : theme.primarySoft) : theme.surfaceSecondary;
   const contentColor = disabled ? theme.textTertiary : selected ? (palette ? palette.foreground : theme.primary) : theme.textSecondary;
-  const borderColor = selected && !disabled ? (palette ? palette.border : brand.pine) : 'transparent';
+  const borderColor = selected && !disabled ? (palette ? palette.border : theme.primary) : 'transparent';
 
   return (
     <Pressable

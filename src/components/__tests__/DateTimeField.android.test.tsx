@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DateTimeField } from '@/components/DateTimeField.android';
 import i18n from '@/i18n';
-import { tokens } from '@/theme/tokens';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 // Dialog picker stand-in, behaving like @expo/ui on Android: the date dialog returns UTC midnight of
 // the chosen day (2 Nov 2026), the time dialog a device-local time (10:15).
@@ -69,11 +70,14 @@ describe('DateTimeField (Android)', () => {
     expect(screen.getByText('2 lis 2026, 10:15')).toBeTruthy();
   });
 
-  it('tints both dialogs with pine', async () => {
-    await render(<DateTimeField label="Wylot" value="" onChange={() => {}} />);
+  it.each([
+    ['light', lightTheme, undefined],
+    ['dark', darkTheme, DarkThemeScope],
+  ] as const)('tints both dialogs with theme.primary in %s mode', async (_mode, theme, wrapper) => {
+    await render(<DateTimeField label="Wylot" value="" onChange={() => {}} />, { wrapper });
     await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
-    expect(screen.getByTestId('picker-date').props.accessibilityHint).toBe(tokens.brand.pine);
+    expect(screen.getByTestId('picker-date').props.accessibilityHint).toBe(theme.primary);
     await fireEvent.press(screen.getByTestId('picker-date'));
-    expect(screen.getByTestId('picker-time').props.accessibilityHint).toBe(tokens.brand.pine);
+    expect(screen.getByTestId('picker-time').props.accessibilityHint).toBe(theme.primary);
   });
 });

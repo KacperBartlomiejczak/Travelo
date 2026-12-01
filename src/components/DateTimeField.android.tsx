@@ -3,12 +3,13 @@ import { getCalendars } from 'expo-localization';
 import { useState } from 'react';
 
 import { androidDateValue, androidResultToLocal, androidTimeValue } from '@/lib/date-time';
-import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { DateTimeFieldBase, fallbackSuggestion, type DateTimeFieldProps } from './DateTimeFieldBase';
 
 // Android: a date dialog, then a time dialog (D24). Nothing is reported until both are confirmed.
 export function DateTimeField({ label, value, onChange, suggested, error }: DateTimeFieldProps) {
+  const theme = useTheme();
   const [stage, setStage] = useState<'date' | 'time' | null>(null);
   const [pickedDate, setPickedDate] = useState<Date | null>(null);
   const start = value || suggested || fallbackSuggestion();
@@ -20,7 +21,7 @@ export function DateTimeField({ label, value, onChange, suggested, error }: Date
           mode="date"
           presentation="dialog"
           value={androidDateValue(start)}
-          accentColor={tokens.brand.pine}
+          accentColor={theme.primary}
           onDismiss={() => setStage(null)}
           onValueChange={(_, date) => {
             setPickedDate(date);
@@ -35,7 +36,7 @@ export function DateTimeField({ label, value, onChange, suggested, error }: Date
           value={androidTimeValue(start)}
           // D30: the device's 12/24h setting, not the app language.
           is24Hour={getCalendars()[0]?.uses24hourClock ?? undefined}
-          accentColor={tokens.brand.pine}
+          accentColor={theme.primary}
           onDismiss={() => setStage(null)}
           onValueChange={(_, time) => {
             onChange(androidResultToLocal(pickedDate, time));

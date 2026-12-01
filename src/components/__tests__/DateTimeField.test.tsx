@@ -76,15 +76,15 @@ describe('DateTimeField (iOS)', () => {
       expect(screen.getByText('2 lis 2026, 10:15')).toHaveStyle({ ...scale.bodyLarge, color: lightTheme.textPrimary });
     });
 
-    it('draws the 2dp pine border while the picker is open and while focused', async () => {
+    it('draws the 2dp primary border while the picker is open and while focused', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />);
       const field = screen.getByRole('button', { name: 'Wylot' });
       await fireEvent(field, 'focus');
-      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine });
+      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: lightTheme.primary });
       await fireEvent(field, 'blur');
       expect(field).toHaveStyle({ borderWidth: input.borderWidth, borderColor: lightTheme.border });
       await fireEvent.press(field);
-      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine });
+      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: lightTheme.primary });
     });
 
     it('draws a 2dp semantic.error border on error', async () => {
@@ -95,17 +95,20 @@ describe('DateTimeField (iOS)', () => {
       });
     });
 
-    it('tints the wheel with pine', async () => {
+    it('tints the wheel with theme.primary', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />);
       await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
-      expect(screen.getByTestId('picker').props.accessibilityHint).toBe(tokens.brand.pine);
+      expect(screen.getByTestId('picker').props.accessibilityHint).toBe(lightTheme.primary);
     });
 
     it('uses the dark colors in dark mode', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />, { wrapper: DarkThemeScope });
       await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
-      expect(screen.getByRole('button', { name: 'Wylot' })).toHaveStyle({ backgroundColor: darkTheme.surface });
-      expect(screen.getByTestId('picker').props.accessibilityHint).toBe(tokens.brand.pine);
+      expect(screen.getByRole('button', { name: 'Wylot' })).toHaveStyle({
+        backgroundColor: darkTheme.surface,
+        borderColor: darkTheme.primary,
+      });
+      expect(screen.getByTestId('picker').props.accessibilityHint).toBe(darkTheme.primary);
     });
   });
 });

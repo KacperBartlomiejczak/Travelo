@@ -65,12 +65,12 @@ export function Field({ label, optional = false, hint, error, messagesFirst = fa
 
 type InputState = { focused: boolean; error: boolean; disabled?: boolean };
 
-/** 1dp border; 2dp pine when focused; 2dp error on error (DESIGN §8). Disabled stays 1dp default unless there is an error. */
+/** 1dp border; 2dp primary when focused; 2dp error on error (DESIGN §8). Disabled stays 1dp default unless there is an error. */
 export function inputBorder(theme: Theme, { focused, error, disabled = false }: InputState): { borderWidth: number; borderColor: string } {
   // D16: an error stays visible on a disabled field.
   if (error) return { borderWidth: input.focusBorderWidth, borderColor: semantic.error[theme.mode] };
   if (disabled) return { borderWidth: input.borderWidth, borderColor: theme.border };
-  if (focused) return { borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine };
+  if (focused) return { borderWidth: input.focusBorderWidth, borderColor: theme.primary };
   return { borderWidth: input.borderWidth, borderColor: theme.border };
 }
 
@@ -107,7 +107,7 @@ export function inputTextStyle(theme: Theme, disabled = false): TextStyle {
   return { ...scale.bodyLarge, color: disabled ? theme.textTertiary : theme.textPrimary };
 }
 
-/** Cursor in pine. iOS has no separate cursor color; Android keeps its own selection highlight. */
+/** Cursor in primary (D42: pine has no dark variant). iOS has no separate cursor color; Android keeps its own selection highlight. */
 export function inputCursorProps(theme: Theme): { cursorColor: string; selectionColor?: string } {
-  return { cursorColor: tokens.brand.pine, ...(Platform.OS === 'ios' && { selectionColor: tokens.brand.pine }) };
+  return { cursorColor: theme.primary, ...(Platform.OS === 'ios' && { selectionColor: theme.primary }) };
 }

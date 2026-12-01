@@ -17,7 +17,7 @@ import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import i18n from '@/i18n';
 import { inDays } from '@/test/fixtures';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { brand, tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -130,7 +130,7 @@ describe('Budget step look', () => {
       borderRadius: chip.radius,
       borderWidth: chip.borderWidth,
       backgroundColor: theme.primarySoft,
-      borderColor: brand.pine,
+      borderColor: theme.primary,
     });
     expect(other).toHaveStyle({ backgroundColor: theme.surfaceSecondary, borderColor: 'transparent' });
     const slop = (chip.hitHeight - chip.visualHeight) / 2;

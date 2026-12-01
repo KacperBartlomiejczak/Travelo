@@ -32,7 +32,7 @@ describe('AmountField', () => {
     const amount = screen.getByLabelText('Kwota');
     expect(amount).toHaveStyle({ ...scale.numericDisplay, color: lightTheme.textPrimary });
     expect(amount.props.placeholderTextColor).toBe(lightTheme.textTertiary);
-    expect(amount.props.cursorColor).toBe(tokens.brand.pine);
+    expect(amount.props.cursorColor).toBe(lightTheme.primary);
     expect(screen.getByText('EUR')).toHaveStyle({ ...scale.h4, color: lightTheme.textSecondary });
     expect(screen.getByTestId('amount-field-box')).toHaveStyle({
       minHeight: (input.height + tokens.spacing[5]),
@@ -44,12 +44,12 @@ describe('AmountField', () => {
     });
   });
 
-  it('follows the text input border rules: 2dp pine when focused, 2dp error color on error', async () => {
+  it('follows the text input border rules: 2dp primary when focused, 2dp error color on error', async () => {
     const { rerender } = await render(<AmountField label="Kwota" amountText="" currency="EUR" onChangeText={() => {}} />);
     await fireEvent(screen.getByLabelText('Kwota'), 'focus');
     expect(screen.getByTestId('amount-field-box')).toHaveStyle({
       borderWidth: input.focusBorderWidth,
-      borderColor: tokens.brand.pine,
+      borderColor: lightTheme.primary,
     });
     await rerender(<AmountField label="Kwota" amountText="abc" currency="EUR" error="Wpisz kwotę" onChangeText={() => {}} />);
     expect(screen.getByTestId('amount-field-box')).toHaveStyle({

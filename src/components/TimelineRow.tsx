@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { aiGradients, brand, radii, tokens } from '@/theme/tokens';
+import { aiGradients, radii, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Variant = 'confirmed' | 'next' | 'ai';
@@ -58,7 +58,7 @@ function Node({ variant }: { variant: Variant }) {
     );
   }
   const size = timeline.confirmedNodeSize;
-  return <View testID="timeline-node" style={[styles.pill, { width: size, height: size, backgroundColor: brand.pine }]} />;
+  return <View testID="timeline-node" style={[styles.pill, { width: size, height: size, backgroundColor: theme.primary }]} />;
 }
 
 // Timeline row (Components "Timeline nodes", tokens.components.timeline): time column, node on a 2 dp rail, content.

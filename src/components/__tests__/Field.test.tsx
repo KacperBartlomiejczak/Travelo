@@ -134,8 +134,8 @@ describe('inputBorder / inputBoxStyle', () => {
     expect(inputBorder(lightTheme, idle)).toEqual({ borderWidth: 1, borderColor: lightTheme.border });
   });
 
-  it('is 2dp pine when focused', () => {
-    expect(inputBorder(lightTheme, { ...idle, focused: true })).toEqual({ borderWidth: 2, borderColor: tokens.brand.pine });
+  it('is 2dp primary when focused', () => {
+    expect(inputBorder(lightTheme, { ...idle, focused: true })).toEqual({ borderWidth: 2, borderColor: lightTheme.primary });
   });
 
   it('is 2dp semantic.error on error, also while focused', () => {

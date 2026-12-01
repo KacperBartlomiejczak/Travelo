@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { StepIndicator } from '@/components/StepIndicator';
 import i18n from '@/i18n';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { brand, components, typography } from '@/theme/tokens';
+import { components, typography } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
 const { timeline } = components;
@@ -34,7 +34,7 @@ describe('StepIndicator', () => {
     expect(isHiddenFromAccessibility(screen.getByText('Krok 2 z 4', { includeHiddenElements: true }))).toBe(true);
   });
 
-  it('draws one node per step and a line between each pair: solid pine up to the current step, dashed after it', async () => {
+  it('draws one node per step and a line between each pair: solid primary up to the current step, dashed after it', async () => {
     await render(<StepIndicator current={2} total={4} />);
     const hidden = { includeHiddenElements: true };
     expect(screen.getAllByTestId('step-indicator-done', hidden)).toHaveLength(1);
@@ -42,8 +42,8 @@ describe('StepIndicator', () => {
     expect(screen.getAllByTestId('step-indicator-todo', hidden)).toHaveLength(2);
     const lines = screen.getAllByTestId('step-indicator-line', hidden).map(flat);
     expect(lines).toHaveLength(3);
-    // The line leading to step k is solid pine when k <= current (NewTrip2/3 mockups), dashed border otherwise.
-    expect(lines[0]).toMatchObject({ borderStyle: 'solid', borderColor: brand.pine });
+    // The line leading to step k is solid primary when k <= current (NewTrip2/3 mockups), dashed border otherwise.
+    expect(lines[0]).toMatchObject({ borderStyle: 'solid', borderColor: lightTheme.primary });
     expect(lines[1]).toMatchObject({ borderStyle: 'dashed', borderColor: lightTheme.border });
     expect(lines[2]).toMatchObject({ borderStyle: 'dashed', borderColor: lightTheme.border });
   });
@@ -51,7 +51,7 @@ describe('StepIndicator', () => {
   it('draws every line solid on the last step', async () => {
     await render(<StepIndicator current={3} total={3} />);
     for (const line of screen.getAllByTestId('step-indicator-line', { includeHiddenElements: true })) {
-      expect(flat(line)).toMatchObject({ borderStyle: 'solid', borderColor: brand.pine });
+      expect(flat(line)).toMatchObject({ borderStyle: 'solid', borderColor: lightTheme.primary });
     }
   });
 
@@ -64,7 +64,7 @@ describe('StepIndicator', () => {
   });
 
   describe.each(modes)('%s mode', (_name, theme, wrapper) => {
-    it('colours the current node primary with a primarySoft ring, finished pine, later outlined, lines solid pine then dashed border', async () => {
+    it('colours the current node primary with a primarySoft ring, finished primary, later outlined, lines solid primary then dashed border', async () => {
       await render(<StepIndicator current={2} total={3} />, { wrapper });
       const hidden = { includeHiddenElements: true };
       expect(flat(screen.getByTestId('step-indicator-current', hidden))).toMatchObject({
@@ -78,7 +78,7 @@ describe('StepIndicator', () => {
       });
       expect(flat(screen.getByTestId('step-indicator-done', hidden))).toMatchObject({
         width: timeline.confirmedNodeSize,
-        backgroundColor: brand.pine,
+        backgroundColor: theme.primary,
       });
       expect(flat(screen.getByTestId('step-indicator-todo', hidden))).toMatchObject({
         width: timeline.confirmedNodeSize,
@@ -87,7 +87,7 @@ describe('StepIndicator', () => {
         backgroundColor: theme.surface,
       });
       const [passed, upcoming] = screen.getAllByTestId('step-indicator-line', hidden).map(flat);
-      expect(passed).toMatchObject({ borderStyle: 'solid', borderTopWidth: timeline.railWidth, borderColor: brand.pine });
+      expect(passed).toMatchObject({ borderStyle: 'solid', borderTopWidth: timeline.railWidth, borderColor: theme.primary });
       expect(upcoming).toMatchObject({ borderStyle: 'dashed', borderTopWidth: timeline.railWidth, borderColor: theme.border });
     });
   });

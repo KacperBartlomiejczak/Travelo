@@ -22,7 +22,7 @@ type Props = {
 const { input, listRow } = tokens.components;
 const { scale } = tokens.typography;
 
-// One result: a list row (DESIGN §8). Pressed is surfaceSecondary, focused a 2dp inset pine border (paid for by the padding,
+// One result: a list row (DESIGN §8). Pressed is surfaceSecondary, focused a 2dp inset primary border (paid for by the padding,
 // so the text stays put); the divider above starts at the text column.
 function AirportOption({ airport, first, onChoose }: { airport: Airport; first: boolean; onChoose: (airport: Airport) => void }) {
   const theme = useTheme();
@@ -40,7 +40,7 @@ function AirportOption({ airport, first, onChoose }: { airport: Airport; first: 
         paddingHorizontal: listRow.horizontalPadding - (focused ? input.focusBorderWidth : 0),
         paddingVertical: tokens.spacing[3] - (focused ? input.focusBorderWidth : 0),
         backgroundColor: pressed ? theme.surfaceSecondary : theme.surface,
-        ...(focused ? { borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine } : {}),
+        ...(focused ? { borderWidth: input.focusBorderWidth, borderColor: theme.primary } : {}),
       })}
     >
       {!first && (

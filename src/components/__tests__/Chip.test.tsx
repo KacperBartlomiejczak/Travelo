@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { Chip } from '@/components/Chip';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { brand, components, focusRing, interestColors, semantic, typography } from '@/theme/tokens';
+import { components, focusRing, interestColors, semantic, typography } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
 const { chip } = components;
@@ -60,11 +60,11 @@ describe('Chip', () => {
       expect(screen.queryByTestId('chip-check', { includeHiddenElements: true })).toBeNull();
     });
 
-    it('selected without a category (filter / currency pill): primarySoft, 1 px pine border, primary text, check mark', async () => {
+    it('selected without a category (filter / currency pill): primarySoft, 1 px primary border, primary text, check mark', async () => {
       await render(<Chip label="PLN" selected onToggle={() => {}} />, { wrapper });
       const target = screen.getByRole('checkbox', { name: 'PLN' });
       expect(target).toBeChecked();
-      expect(target).toHaveStyle({ backgroundColor: theme.primarySoft, borderWidth: chip.borderWidth, borderColor: brand.pine });
+      expect(target).toHaveStyle({ backgroundColor: theme.primarySoft, borderWidth: chip.borderWidth, borderColor: theme.primary });
       expect(screen.getByText('PLN')).toHaveStyle({ color: theme.primary });
       const check = screen.getByTestId('chip-check', { includeHiddenElements: true });
       expect(check.props.width).toBe(checkSize);

@@ -29,7 +29,7 @@ describe('DateTimeField (web)', () => {
   });
 
   // Alpine Origin DESIGN §8 field rules: the browser input is drawn like the native text input.
-  it('is 52dp with a 1dp border, surface and bodyLG text; 2dp pine while focused', async () => {
+  it('is 52dp with a 1dp border, surface and bodyLG text; 2dp primary while focused', async () => {
     await render(<DateTimeField label="Wylot" value="" onChange={() => {}} />);
     const field = screen.getByLabelText('Wylot');
     expect(field.props.style).toMatchObject({
@@ -42,7 +42,7 @@ describe('DateTimeField (web)', () => {
       fontSize: tokens.typography.scale.bodyLarge.fontSize,
     });
     await fireEvent(field, 'focus');
-    expect(screen.getByLabelText('Wylot').props.style.border).toBe(`${input.focusBorderWidth}px solid ${tokens.brand.pine}`);
+    expect(screen.getByLabelText('Wylot').props.style.border).toBe(`${input.focusBorderWidth}px solid ${lightTheme.primary}`);
   });
 
   it('draws a 2dp semantic.error border on error', async () => {

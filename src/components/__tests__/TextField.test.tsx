@@ -44,7 +44,7 @@ describe('TextField', () => {
       color: lightTheme.textPrimary,
     });
     expect(field.props.placeholderTextColor).toBe(lightTheme.textTertiary);
-    expect(field.props.cursorColor).toBe(tokens.brand.pine);
+    expect(field.props.cursorColor).toBe(lightTheme.primary);
   });
 
   it('shows an error under the field with a 2dp error border, an icon, and reads it to screen readers', async () => {
@@ -58,12 +58,12 @@ describe('TextField', () => {
     });
   });
 
-  it('shows a 2dp pine border while focused, without changing the text position', async () => {
+  it('shows a 2dp primary border while focused, without changing the text position', async () => {
     await render(<TextField label="Imię" value="" onChangeText={() => {}} />);
     await fireEvent(screen.getByLabelText('Imię'), 'focus');
     expect(screen.getByLabelText('Imię')).toHaveStyle({
       borderWidth: input.focusBorderWidth,
-      borderColor: tokens.brand.pine,
+      borderColor: lightTheme.primary,
       paddingHorizontal: input.horizontalPadding - (input.focusBorderWidth - input.borderWidth),
     });
     await fireEvent(screen.getByLabelText('Imię'), 'blur');
@@ -75,10 +75,10 @@ describe('TextField', () => {
     await fireEvent(screen.getByLabelText('Imię'), 'focus');
     expect(screen.getByLabelText('Imię')).toHaveStyle({
       backgroundColor: darkTheme.surface,
-      borderColor: tokens.brand.pine,
+      borderColor: darkTheme.primary,
       color: darkTheme.textPrimary,
     });
-    expect(screen.getByLabelText('Imię').props.cursorColor).toBe(tokens.brand.pine);
+    expect(screen.getByLabelText('Imię').props.cursorColor).toBe(darkTheme.primary);
   });
 
   it('draws no browser outline on top of its own focus border (web)', async () => {

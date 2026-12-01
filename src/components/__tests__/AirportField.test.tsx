@@ -55,7 +55,7 @@ describe('AirportField', () => {
 
   // Alpine Origin DESIGN §8 field rules.
   describe('look', () => {
-    it('draws the input like a text input: 52dp, surface, 1dp border, bodyLG, focus pine', async () => {
+    it('draws the input like a text input: 52dp, surface, 1dp border, bodyLG, focus primary', async () => {
       await render(<AirportField label="Skąd" iata="" onSelect={() => {}} />);
       const field = screen.getByLabelText('Skąd');
       expect(field).toHaveStyle({
@@ -68,9 +68,9 @@ describe('AirportField', () => {
         color: lightTheme.textPrimary,
       });
       expect(field.props.placeholderTextColor).toBe(lightTheme.textTertiary);
-      expect(field.props.cursorColor).toBe(tokens.brand.pine);
+      expect(field.props.cursorColor).toBe(lightTheme.primary);
       await fireEvent(field, 'focus');
-      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine });
+      expect(field).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: lightTheme.primary });
     });
 
     it('draws an error border in semantic.error', async () => {
@@ -111,7 +111,7 @@ describe('AirportField', () => {
       expect(rows[1]).not.toHaveStyle({ borderTopWidth: 1 });
     });
 
-    it('shows a row pressed as surfaceSecondary and focused as a 2dp inset pine', async () => {
+    it('shows a row pressed as surfaceSecondary and focused as a 2dp inset primary', async () => {
       await render(<AirportField label="Dokąd" iata="" onSelect={() => {}} />);
       await fireEvent.changeText(screen.getByLabelText('Dokąd'), 'barc');
       const row = screen.getAllByRole('button')[0];
@@ -119,14 +119,14 @@ describe('AirportField', () => {
       expect(row).toHaveStyle({ backgroundColor: lightTheme.surfaceSecondary });
       await fireEvent(row, 'responderRelease', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
       await fireEvent(row, 'focus');
-      expect(row).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: tokens.brand.pine });
+      expect(row).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: lightTheme.primary });
       // D18a: the 2dp inset border is paid for by the padding, so the text does not move.
       expect(row).toHaveStyle({
         paddingHorizontal: listRow.horizontalPadding - input.focusBorderWidth,
         paddingVertical: tokens.spacing[3] - input.focusBorderWidth,
       });
       await fireEvent(row, 'blur');
-      expect(row).not.toHaveStyle({ borderColor: tokens.brand.pine });
+      expect(row).not.toHaveStyle({ borderColor: lightTheme.primary });
     });
 
     it('says when nothing matches, with a hint underneath, and uses the dark colors in dark mode', async () => {

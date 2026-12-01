@@ -3,12 +3,12 @@ import { Text } from 'react-native';
 
 import { TimelineRow } from '@/components/TimelineRow';
 import i18n from '@/i18n';
-import { brand, colors, tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/tokens';
 
 const { timeline } = tokens.components;
 
 describe('TimelineRow', () => {
-  it('confirmed: solid 10 dp pine node, time, title, subtitle, children and a rail', async () => {
+  it('confirmed: solid 10 dp primary node, time, title, subtitle, children and a rail', async () => {
     await render(
       <TimelineRow variant="confirmed" time="09:00" title="Wat Pho" subtitle="Świątynia">
         <Text>extra</Text>
@@ -20,7 +20,7 @@ describe('TimelineRow', () => {
     expect(screen.getByText('extra')).toBeTruthy();
     expect(screen.getByTestId('timeline-node')).toHaveStyle({
       width: timeline.confirmedNodeSize,
-      backgroundColor: brand.pine,
+      backgroundColor: colors.light.primary,
     });
     expect(screen.getByTestId('timeline-rail')).toHaveStyle({ width: timeline.railWidth, backgroundColor: colors.light.border });
   });
