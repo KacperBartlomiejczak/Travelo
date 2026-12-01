@@ -55,6 +55,11 @@ describe('i18n', () => {
   it('has the same keys in Polish and English', () => {
     expect(keysOf(pl).sort()).toEqual(keysOf(en).sort());
   });
+
+  // Keys left unused by the Alpine redesign (step 24.5, D39).
+  it.each(['newTrip.budget.tripTotal', 'plan.result.travellers', 'tripMenu.title'])('has no unused key %s in either locale', (key) => {
+    for (const locale of [pl, en]) expect(keysOf(locale).filter((k) => k === key || k.startsWith(`${key}_`))).toEqual([]);
+  });
 });
 
 describe('i18n saved language (profile-settings step 7)', () => {

@@ -130,7 +130,6 @@
       "you": "Ty",
       "currency": "Waluta",
       "personTotal": "{{name}}: {{total}} na podróż",
-      "tripTotal": "{{total}} na osobę na podróż",
       "groupTotal": "Razem dla {{count}} osób: {{total}}",
       "forTrip": "na podróż",
       "travellers_one": "{{count}} podróżny",
@@ -227,10 +226,6 @@
     "result": {
       "ai": "Wygenerowane przez AI",
       "dayHeader": "Dzień {{n}} · {{weekday}} {{date}}",
-      "travellers_one": "{{count}} podróżny",
-      "travellers_few": "{{count}} podróżnych",
-      "travellers_many": "{{count}} podróżnych",
-      "travellers_other": "{{count}} podróżnego",
       "aiHint": "Sprawdź godziny otwarcia i ceny przed wyjściem.",
       "emptyDay": "Brak miejsc na ten dzień.",
       "unavailable": "Miejsce niedostępne",
@@ -398,7 +393,6 @@
   },
   "tripMenu": {
     "open": "Opcje podróży",
-    "title": "Podróż",
     "editDetails": "Nazwa i zdjęcie",
     "changeBudget": "Zmień budżet",
     "delete": "Usuń podróż",
