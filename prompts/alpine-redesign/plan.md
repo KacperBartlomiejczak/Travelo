@@ -204,6 +204,14 @@ Status: czeka na akceptację
 - **D55. Zakładka Plan/Odkryj — łagodne zanikanie pod przełącznikiem (2026-12-01, zgłoszenie Kacpra):** treść
   przewijana pod przełącznikiem nie jest ucinana ostrą krawędzią; pod przełącznikiem krótki gradient z koloru tła
   (`theme.background` → przezroczysty), nagłówek i przełącznik zostają na miejscu. Dotyczy trybu Plan i Odkryj.
+- **D56. Logo w zieleni Alpine (2026-12-01, krok 23f):** słońce w logo w kolorze `theme.primary` (forest `#174B38`
+  w Light, `#75C995` w Dark), „t” i napis w `theme.textPrimary` danego motywu — w animacji Lottie, PNG splasha i
+  ikonach. Kit logo (`design/logo/kit/`) dostaje wersję Alpine.
+- **D57. Tło splasha = tło Alpine (2026-12-01):** natywny splash i nakładka `AnimatedSplash` na `theme.background`
+  (`#F8FAF7` / `#101813`), bez skoku koloru przy przejściu.
+- **D58. Ikony z kitu teraz (2026-12-01):** ikony iOS (`assets/expo.icon` zamiast szablonu Expo), Android
+  (adaptacyjne: tło zamiast `#E6F4FE`, pierwszy plan, monochrom), `icon.png` i favicon generowane z kitu w kolorach
+  D56/D57. Widoczne dopiero w nowym dev buildzie.
 
 ### Decyzje orchestratora (techniczne, do akceptacji razem z planem)
 - **O1.** `usePillClearance` zachowuje dzisiejszą semantykę (offset + wysokość pigułki). Odstęp +24 z README każdy
@@ -468,6 +476,9 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   (PRO w zieleni marki, D8), `src/app/pro-welcome.tsx`.
 - [x] 23d. [frontend] Bez makiety, powłoka i plan: `AppLoading`, `FullScreenError`, `AnimatedSplash`, `LegalScreen`,
   `legal/[doc].tsx`, `PlanWizard`, `PlanGenerating`.
+- [x] 23f. [frontend] Splash i ikony w Alpine (D50, D56–D58): natywny splash w `app.json`, `AnimatedSplash`, animacja
+  `assets/animations/splash.json`, PNG splasha i ikon (iOS `expo.icon`, Android adaptacyjne, `icon.png`, favicon) z
+  `design/logo/kit/` przekolorowane na Alpine, testy `app-config`, `splash-animation`, `AnimatedSplash`.
 - [ ] 24. [frontend] Sprzątanie:
   - usunięcie `src/theme/sunline/` i `src/theme/legacy/` (z testami);
   - usunięcie fontów Fraunces i DM Sans;
@@ -780,6 +791,13 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
   Dark) na Alpine · verifier PASS · `d955190` · pełny suite 266/5584 ✓, typecheck ✓, lint ✓. Pozostały stary motyw w
   `src/`: `AnimatedSplash` + testy splash/`app-config` (23f), `usePreferences.test`, `flights.test`, `layout.test`
   (krok 24), `code-email-template.test` (24b).
+- Krok 23f (2026-12-01, „Krok 23f (splash)”): inwentaryzacja (explorer Haiku) → D56–D58. Natywny splash `#F8FAF7` /
+  `#101813`, Lottie: „t” i napis `#18231D`, słońce `#174B38`, Dark przez `colorFilters` (`textPrimary`/`primary`);
+  `AnimatedSplash` na Alpine (wygaszanie `duration.standard` 220 ms / `reducedMaxDuration` 120 ms, `easing.easeInOut`,
+  bo Alpine nie ma `reduced`/`exit`); ikony iOS/Android/favicon i PNG splasha z nowego `design/logo/kit/alpine/`
+  (render przez `render_png.py`, headless Chrome, bez nowych zależności); szablon Expo usunięty · red ✓ (14) → green ·
+  verifier PASS · `d9c26d9` · pełny suite 266/5589 ✓, typecheck ✓, lint ✓. Widoczne dopiero w nowym dev buildzie;
+  ikona iOS niesprawdzona w Icon Composer. Docs splasha (`startup-and-splash.md`, `overview.md`) → krok 27.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
