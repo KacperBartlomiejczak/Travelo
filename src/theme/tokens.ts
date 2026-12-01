@@ -510,6 +510,7 @@ export const components = {
   offlineBanner: { minHeight: 44, horizontalPadding: 16, verticalPadding: 10 }, // offline-banner, kept from Sunline
   expenseRow: { minHeight: 64 }, // ExpensesList.dc.html:36
   photoCounter: { height: 26 }, // Discover.dc.html:43 "1/3" counter pill
+  pastTripCard: { width: 156, height: 196, radius: radii.lg }, // Profile.dc.html:68
 } as const;
 
 export const screenMetrics = {

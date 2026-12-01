@@ -1493,3 +1493,9 @@ in addition to it. Each one takes its value from the prose of this file or from 
 | `screenMetrics.tripOverview.heroAspectRatio` / `sheetOverlap` | 390∶268 / 24 (content sheet overlaps the hero) | `Main.dc.html` |
 | `components.expenseRow.minHeight` | 64 | `ExpensesList.dc.html` |
 | `components.photoCounter.height` | 26 (photo counter pill) | `Discover.dc.html` |
+
+## A.9 Tokens added for wave 5 (D33)
+
+| Token | Value | Source |
+|---|---|---|
+| `components.pastTripCard` | width 156, height 196, radius `radii.lg` (20) | `Profile.dc.html` (D33) |

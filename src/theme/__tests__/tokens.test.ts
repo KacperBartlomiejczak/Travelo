@@ -243,6 +243,10 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.components.photoCounter).toEqual({ height: 26 });
   });
 
+  it('has the step 5.T tokens (D33, Profile.dc.html)', () => {
+    expect(tokens.components.pastTripCard).toEqual({ width: 156, height: 196, radius: tokens.radii.lg });
+  });
+
   it('iconography uses a 2 stroke and 14/16/20/24/28 sizes', () => {
     expect(tokens.iconography.strokeWidth).toBe(2);
     expect(tokens.iconography.size).toEqual({ xxs: 14, xs: 16, sm: 20, md: 24, lg: 28 });
