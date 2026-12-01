@@ -92,7 +92,7 @@ describe('Settings list (profile-settings step 8)', () => {
     expect(group('Theme').getByRole('radio', { name: 'System' })).toBeTruthy();
     expect(group('Theme').getByRole('radio', { name: 'Light' })).toBeTruthy();
     expect(group('Theme').getByRole('radio', { name: 'Dark' })).toBeTruthy();
-    expect(group('Language').getByRole('radio', { name: 'Polish' })).toBeTruthy();
+    expect(group('Language').getByRole('radio', { name: 'Polski' })).toBeTruthy();
     expect(group('Language').getByRole('radio', { name: 'English' })).toBeTruthy();
   });
 
@@ -110,7 +110,7 @@ describe('Settings list (profile-settings step 8)', () => {
     expect(group('Motyw').getByRole('radio', { name: 'Ciemny' })).toBeChecked();
     expect(group('Motyw').getByRole('radio', { name: 'Jasny' })).not.toBeChecked();
     expect(group('Język').getByRole('radio', { name: 'Polski' })).not.toBeChecked();
-    expect(group('Język').getByRole('radio', { name: 'Angielski' })).toBeChecked();
+    expect(group('Język').getByRole('radio', { name: 'English' })).toBeChecked();
   });
 
   it('with nothing saved both switches are on "Systemowy"', async () => {
@@ -126,9 +126,9 @@ describe('Settings list (profile-settings step 8)', () => {
     expect(group('Motyw').getByRole('radio', { name: 'Jasny' })).toBeChecked();
   });
 
-  it('choosing a language saves it and switches the screen to it, naming the languages in that language', async () => {
+  it('choosing a language saves it and switches the screen to it, naming the languages natively (D52)', async () => {
     await openSettings();
-    await fireEvent.press(group('Język').getByRole('radio', { name: 'Angielski' }));
+    await fireEvent.press(group('Język').getByRole('radio', { name: 'English' }));
     expect(writeLanguagePreference).toHaveBeenCalledWith('en');
     expect(await screen.findByText('Edit profile')).toBeTruthy();
     expect(group('Language').getByRole('radio', { name: 'English' })).toBeChecked();
@@ -184,7 +184,7 @@ describe('Settings list (profile-settings step 8)', () => {
     expect(screen.queryByRole('button', { name: /^Motyw, / })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Język, / })).toBeNull();
     expect(group('Motyw').getByRole('radio', { name: 'Ciemny' })).toBeChecked();
-    expect(group('Język').getByRole('radio', { name: 'Angielski' })).toBeChecked();
+    expect(group('Język').getByRole('radio', { name: 'English' })).toBeChecked();
   });
 
   it('opens the chart-style sheet titled like the row, closes it by the backdrop and by back', async () => {
@@ -216,7 +216,7 @@ describe('Settings list (profile-settings step 8)', () => {
     await fireEvent.press(group('Motyw').getByRole('radio', { name: 'Jasny' }));
     expect(writeThemePreference).toHaveBeenCalledWith('light');
     expect(group('Język').getByRole('radio', { name: 'Systemowy' })).toBeChecked();
-    await fireEvent.press(group('Język').getByRole('radio', { name: 'Angielski' }));
+    await fireEvent.press(group('Język').getByRole('radio', { name: 'English' }));
     expect(writeLanguagePreference).toHaveBeenCalledWith('en');
   });
 });

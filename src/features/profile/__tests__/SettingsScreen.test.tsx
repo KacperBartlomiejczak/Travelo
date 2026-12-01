@@ -418,7 +418,7 @@ describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
     expect(theme.props.accessibilityRole).toBe('radiogroup');
     const language = screen.getByLabelText('Język');
     expect(language.props.accessibilityRole).toBe('radiogroup');
-    expect(within(language).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual(['Systemowy', 'Polski', 'Angielski']);
+    expect(within(language).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual(['Systemowy', 'Polski', 'English']);
     expect(screen.queryByRole('button', { name: /^Motyw/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Język/ })).toBeNull();
   });
@@ -435,6 +435,16 @@ describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
     expect(screen.queryByRole('button', { name: /Mapy offline/ })).toBeNull();
     expect(StyleSheet.flatten(screen.getByText('Mapy offline i zapisane podróże').props.style).color).toBe(theme.textTertiary);
     expect(StyleSheet.flatten(screen.getByText('Wkrótce').props.style).color).toBe(theme.textTertiary);
+  });
+
+  it.each([
+    ['pl', 'Język', 'Systemowy'],
+    ['en', 'Language', 'System'],
+  ] as const)('names the languages natively in %s, only "System" is translated (D52)', async (lang, group, system) => {
+    await i18n.changeLanguage(lang);
+    await renderSettings();
+    const language = await screen.findByLabelText(group);
+    expect(within(language).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual([system, 'Polski', 'English']);
   });
 
   it('shows "Mapy offline" in English', async () => {
