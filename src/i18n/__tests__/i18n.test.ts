@@ -256,3 +256,22 @@ describe('i18n alpine-redesign wave-5 copy (D36)', () => {
     ]);
   });
 });
+
+describe('i18n alpine-redesign wave-6 copy (D47)', () => {
+  const copy: [string, string, string][] = [
+    ['settings.section.preferences', 'Preferences', 'Preferencje'],
+    ['settings.section.legal', 'Legal & app info', 'Prawne i informacje o aplikacji'],
+    [
+      'settings.deleteAccountCaption',
+      "Deletes your account and the trips you organize. You'll confirm first.",
+      'Usuwa konto i podróże, które organizujesz. Najpierw potwierdzisz.',
+    ],
+    ['settings.offlineMaps.title', 'Offline maps & cached trips', 'Mapy offline i zapisane podróże'],
+    ['settings.offlineMaps.soon', 'Coming soon', 'Wkrótce'],
+  ];
+
+  it.each(copy)('has %s in both locales', (key, enCopy, plCopy) => {
+    expect(loadI18nFor('en-US', 'en').t(key, { skipInterpolation: true })).toBe(enCopy);
+    expect(loadI18nFor('pl-PL', 'pl').t(key, { skipInterpolation: true })).toBe(plCopy);
+  });
+});

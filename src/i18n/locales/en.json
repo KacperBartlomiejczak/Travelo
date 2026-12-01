@@ -597,6 +597,9 @@
     "signOutOffline": "Connect to the internet to sign out.",
     "deleteAccount": "Delete account",
     "deleteAccountOffline": "Connect to the internet to delete your account.",
+    "deleteAccountCaption": "Deletes your account and the trips you organize. You'll confirm first.",
+    "section": { "preferences": "Preferences", "legal": "Legal & app info" },
+    "offlineMaps": { "title": "Offline maps & cached trips", "soon": "Coming soon" },
     "delete": {
       "title": "Delete account?",
       "message": "We will permanently delete your account, profile and photo, and all the trips you organise, with their plans, expenses and photos. They will disappear for linked friends too. In other people's trips your nick and your expenses will stay. This cannot be undone.",

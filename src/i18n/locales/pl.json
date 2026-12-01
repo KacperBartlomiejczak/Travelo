@@ -597,6 +597,9 @@
     "signOutOffline": "Połącz się z internetem, żeby się wylogować.",
     "deleteAccount": "Usuń konto",
     "deleteAccountOffline": "Połącz się z internetem, żeby usunąć konto.",
+    "deleteAccountCaption": "Usuwa konto i podróże, które organizujesz. Najpierw potwierdzisz.",
+    "section": { "preferences": "Preferencje", "legal": "Prawne i informacje o aplikacji" },
+    "offlineMaps": { "title": "Mapy offline i zapisane podróże", "soon": "Wkrótce" },
     "delete": {
       "title": "Usunąć konto?",
       "message": "Trwale usuniemy Twoje konto, profil i zdjęcie oraz wszystkie podróże, które organizujesz, z planami, wydatkami i zdjęciami. Znikną też u połączonych znajomych. W cudzych podróżach zostaną Twój nick i Twoje wydatki. Tego nie da się cofnąć.",
