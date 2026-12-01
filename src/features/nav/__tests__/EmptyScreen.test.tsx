@@ -2,8 +2,7 @@ import { render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
+import { colors, tokens } from '@/theme/tokens';
 
 import { EmptyScreen } from '../EmptyScreen';
 
@@ -32,9 +31,9 @@ beforeEach(() => {
   mockWindowWidth = 390;
 });
 
-const { styles } = tokens.typography;
+const { scale } = tokens.typography;
 
-describe('EmptyScreen (pill-nav-and-dialog D3, A8, design-context §8.20)', () => {
+describe('EmptyScreen (pill-nav-and-dialog D3, A8, DESIGN §4.2)', () => {
   it('shows the title and the sentence, nothing else', async () => {
     await render(ui());
     expect(screen.getByText('Wydatki')).toBeTruthy();
@@ -48,10 +47,12 @@ describe('EmptyScreen (pill-nav-and-dialog D3, A8, design-context §8.20)', () =
     expect(screen.getByRole('header', { name: 'Wydatki' })).toBeTruthy();
   });
 
-  it('leaves room under the content for the pill: at least its clearance plus spacing[4]', async () => {
+  it('leaves room under the content for the pill: at least its clearance plus layout.scrollBottomExtra', async () => {
     await render(ui());
-    const clearance = metrics.insets.bottom + tokens.spacing[3] + tokens.components.tabs.height + 2 * tokens.components.tabs.containerPadding; // the pill floats 12dp above the inset (§8.14, D23)
-    expect(style(screen.getByTestId('empty-screen')).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.spacing[4]);
+    const clearance = metrics.insets.bottom + tokens.components.tabBar.inset + tokens.components.tabBar.pillHeight;
+    expect(style(screen.getByTestId('empty-screen')).paddingBottom).toBeGreaterThanOrEqual(
+      clearance + tokens.layout.scrollBottomExtra,
+    );
   });
 
   it('keeps the content below the status bar', async () => {
@@ -59,13 +60,13 @@ describe('EmptyScreen (pill-nav-and-dialog D3, A8, design-context §8.20)', () =
     expect(style(screen.getByTestId('empty-screen')).paddingTop).toBeGreaterThanOrEqual(metrics.insets.top);
   });
 
-  it('uses the light theme tokens: canvas, headingLG title in text.primary, bodyMD sentence in text.secondary', async () => {
+  it('uses the Alpine light roles: background, h1 title in textPrimary, body sentence in textSecondary', async () => {
     await render(ui());
-    expect(style(screen.getByTestId('empty-screen')).backgroundColor).toBe(lightTheme.background.canvas);
-    expect(style(screen.getByText('Wydatki'))).toMatchObject({ ...styles.headingLG, color: lightTheme.text.primary });
+    expect(style(screen.getByTestId('empty-screen')).backgroundColor).toBe(colors.light.background);
+    expect(style(screen.getByText('Wydatki'))).toMatchObject({ ...scale.h1, color: colors.light.textPrimary });
     expect(style(screen.getByText('Ten ekran pojawi się wkrótce.'))).toMatchObject({
-      ...styles.bodyMD,
-      color: lightTheme.text.secondary,
+      ...scale.body,
+      color: colors.light.textSecondary,
       marginTop: tokens.spacing[2],
     });
   });
@@ -73,20 +74,20 @@ describe('EmptyScreen (pill-nav-and-dialog D3, A8, design-context §8.20)', () =
   it('uses the dark theme tokens', async () => {
     mockScheme = 'dark';
     await render(ui());
-    expect(style(screen.getByTestId('empty-screen')).backgroundColor).toBe(darkTheme.background.canvas);
-    expect(style(screen.getByText('Wydatki')).color).toBe(darkTheme.text.primary);
-    expect(style(screen.getByText('Ten ekran pojawi się wkrótce.')).color).toBe(darkTheme.text.secondary);
+    expect(style(screen.getByTestId('empty-screen')).backgroundColor).toBe(colors.dark.background);
+    expect(style(screen.getByText('Wydatki')).color).toBe(colors.dark.textPrimary);
+    expect(style(screen.getByText('Ten ekran pojawi się wkrótce.')).color).toBe(colors.dark.textSecondary);
   });
 
-  it('pads the sides with the 20dp screen gutter, and with the 16dp compact gutter below 390dp (§4.2)', async () => {
+  it('pads the sides with the 20dp screen gutter, and with the 16dp compact gutter below the compact breakpoint', async () => {
     await render(ui());
     expect(style(screen.getByTestId('empty-screen')).paddingHorizontal).toBe(tokens.layout.screenGutter);
     expect(tokens.layout.screenGutter).toBe(20);
     await screen.unmount();
     mockWindowWidth = tokens.layout.compactBreakpoint - 1;
     await render(ui());
-    expect(style(screen.getByTestId('empty-screen')).paddingHorizontal).toBe(tokens.layout.screenGutterCompact);
-    expect(tokens.layout.screenGutterCompact).toBe(16);
+    expect(style(screen.getByTestId('empty-screen')).paddingHorizontal).toBe(tokens.layout.compactGutter);
+    expect(tokens.layout.compactGutter).toBe(16);
   });
 
   it('centres the content up to the maximum content width', async () => {

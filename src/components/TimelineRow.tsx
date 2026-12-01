@@ -11,8 +11,10 @@ type Variant = 'confirmed' | 'next' | 'ai';
 type Props = {
   /** confirmed / next = human stops, ai = AI proposal (DESIGN §12 human vs AI contract). */
   variant: Variant;
-  time: string;
-  title: string;
+  /** Omitted = empty time column (AI plan items have no times yet, Part B). */
+  time?: string;
+  /** Omitted when the content (e.g. an AISuggestionCard) carries its own title. */
+  title?: string;
   subtitle?: string;
   children?: ReactNode;
   /** The last row ends the rail. */
@@ -65,9 +67,13 @@ export function TimelineRow({ variant, time, title, subtitle, children, isLast =
   const theme = useTheme();
   return (
     <View style={styles.row}>
-      <Text style={[tokens.typography.scale.scheduleTime, { width: timeline.timeColumnWidth, color: theme.textSecondary }]}>
-        {time}
-      </Text>
+      {time ? (
+        <Text style={[tokens.typography.scale.scheduleTime, { width: timeline.timeColumnWidth, color: theme.textSecondary }]}>
+          {time}
+        </Text>
+      ) : (
+        <View style={{ width: timeline.timeColumnWidth }} />
+      )}
       <View style={[styles.railColumn, { width: timeline.railColumnWidth, paddingTop: tokens.spacing[1] }]}>
         <Node variant={variant} />
         {!isLast && (
@@ -78,7 +84,7 @@ export function TimelineRow({ variant, time, title, subtitle, children, isLast =
         {variant === 'next' && (
           <Text style={[tokens.typography.scale.label, { color: theme.primary }]}>{t('timeline.next')}</Text>
         )}
-        <Text style={[tokens.typography.scale.scheduleTitle, { color: theme.textPrimary }]}>{title}</Text>
+        {title ? <Text style={[tokens.typography.scale.scheduleTitle, { color: theme.textPrimary }]}>{title}</Text> : null}
         {subtitle ? <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{subtitle}</Text> : null}
         {children}
       </View>

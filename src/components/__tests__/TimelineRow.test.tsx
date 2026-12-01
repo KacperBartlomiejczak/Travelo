@@ -52,4 +52,14 @@ describe('TimelineRow', () => {
     await render(<TimelineRow variant="confirmed" time="20:00" title="Kolacja" isLast />);
     expect(screen.queryByTestId('timeline-rail')).toBeNull();
   });
+
+  it('renders no time or title text when they are missing', async () => {
+    await render(
+      <TimelineRow variant="ai">
+        <Text>card</Text>
+      </TimelineRow>,
+    );
+    expect(screen.getByText('card')).toBeTruthy();
+    expect(screen.queryAllByText('')).toHaveLength(0);
+  });
 });

@@ -8,7 +8,7 @@ import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { setAppProfileRepository, repositoryWithProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { tokens } from '@/theme/sunline/tokens';
+import { colors, tokens } from '@/theme/tokens';
 
 import { PlanScreen } from '../PlanScreen';
 
@@ -43,9 +43,9 @@ async function open(trip: Partial<ReturnType<typeof useCurrentTrip>> = { isPendi
 
 const comingSoon = () => screen.queryByText('Ten ekran pojawi się wkrótce.');
 const placeholder = () => screen.queryByTestId('plan-side');
-const searchButton = () => screen.queryByRole('button', { name: 'Szukaj miejsc' });
+const searchButton = () => screen.queryByRole('button', { name: /Szukaj miejsc|Myślę…/ });
 const radio = (name: string) => screen.getByRole('radio', { name });
-const clearance = insets.bottom + tokens.spacing[3] + tokens.components.tabs.height + 2 * tokens.components.tabs.containerPadding;
+const clearance = insets.bottom + tokens.components.tabBar.inset + tokens.components.tabBar.pillHeight;
 const style = (element: ReturnType<typeof screen.getByTestId>) => StyleSheet.flatten(element.props.style);
 
 beforeEach(async () => {
@@ -120,13 +120,20 @@ describe('PlanScreen (plan-discover-switch D1-D6)', () => {
 
   it('keeps the content clear of the floating pill in Plan mode', async () => {
     await open();
-    expect(style(screen.getByTestId('plan-content')).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.spacing[4]);
+    expect(style(screen.getByTestId('plan-content')).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.layout.scrollBottomExtra);
   });
 
   it('keeps the pinned Discover footer clear of the floating pill', async () => {
     await open();
     await fireEvent.press(radio('Odkryj'));
     expect(style(screen.getByTestId('discover-screen-footer')).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.spacing[4]);
+  });
+
+  it('shows the h1 "Plan" header above the switch on the Alpine background (4A)', async () => {
+    await open();
+    const header = screen.getByRole('header', { name: 'Plan' });
+    expect(StyleSheet.flatten(header.props.style)).toMatchObject({ ...tokens.typography.scale.h1, color: colors.light.textPrimary });
+    expect(style(screen.getByTestId('plan-screen')).backgroundColor).toBe(colors.light.background);
   });
 
   it('keeps the switch below the status bar', async () => {

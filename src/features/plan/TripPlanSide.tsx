@@ -18,8 +18,8 @@ import { findAirport } from '@/lib/airport-search';
 import { planPeopleView } from '@/lib/plan-people-view';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { PLANS_PER_DAY, type GenerateTripPlanRequest, type TripMember, type TripSummary } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { PlanGenerating } from './PlanGenerating';
 import { PlanResult } from './PlanResult';
@@ -29,7 +29,7 @@ const { spacing, typography, iconography } = tokens;
 
 // The "Plan" side of the Plan tab (ai-trip-plan step 9): load the saved plan, or let the owner generate one.
 type Props = {
-  trip: Pick<TripSummary, 'id' | 'ownerId' | 'destination' | 'travellerCount'>;
+  trip: Pick<TripSummary, 'id' | 'ownerId' | 'destination'>;
   members: Pick<TripMember, 'id' | 'userId' | 'displayName'>[];
   /** The organizer's nick when the viewer is a linked member (friend-invite D4). */
   organizerUsername?: string;
@@ -52,12 +52,12 @@ export function TripPlanSide({ trip, members, organizerUsername }: Props) {
   const destination = findAirport(trip.destination);
   const canGenerate = owner && !offline && !!destination;
 
-  const message = (text: string) => <Text style={[typography.styles.bodyMD, { color: theme.text.primary }]}>{text}</Text>;
+  const message = (text: string) => <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{text}</Text>;
   const failure = (text: string, retry: () => void, retryLabel = t('plan.side.retry')) => (
     <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
-        <CircleAlert size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={theme.semantic.error.foreground} aria-hidden />
-        <Text style={[typography.styles.bodyMD, { color: theme.text.primary, flexShrink: 1 }]}>{text}</Text>
+        <CircleAlert size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={semantic.error[theme.mode]} aria-hidden />
+        <Text style={[typography.scale.body, { color: theme.textPrimary, flexShrink: 1 }]}>{text}</Text>
       </View>
       <TextButton variant="secondary" label={retryLabel} onPress={retry} />
     </View>
@@ -82,7 +82,7 @@ export function TripPlanSide({ trip, members, organizerUsername }: Props) {
         : kind === 'offline'
           ? t('plan.error.offline')
           : t('plan.error.title');
-  // Shown alone when there is no saved plan, above the plan when a regeneration failed (design-context §12.11).
+  // Shown alone when there is no saved plan, above the plan when a regeneration failed (DESIGN §9.4, §12 #8).
   const errorPanel = (
     <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
       {kind === 'limit_reached' ? message(errorText) : failure(errorText, () => (lastRequest ? generate.mutate(lastRequest) : openWizard()), t('plan.error.retry'))}
@@ -123,7 +123,6 @@ export function TripPlanSide({ trip, members, organizerUsername }: Props) {
             plan={plan.data}
             places={details.data}
             cityName={(iata) => findAirport(iata)?.city ?? iata}
-            travellerCount={trip.travellerCount}
             resolvePeople={(forPeople) =>
               planPeopleView(forPeople, {
                 ownerId: trip.ownerId,
@@ -139,7 +138,7 @@ export function TripPlanSide({ trip, members, organizerUsername }: Props) {
         : skeleton;
   } else {
     body = owner ? (
-      <Text accessibilityRole="header" style={[typography.styles.headingMD, { color: theme.text.primary }]}>
+      <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
         {t('plan.side.emptyTitle')}
       </Text>
     ) : (

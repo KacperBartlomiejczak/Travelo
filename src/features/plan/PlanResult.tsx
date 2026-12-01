@@ -1,19 +1,19 @@
-import { ExternalLink, Sparkles } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { Linking, ScrollView, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, Keyframe } from 'react-native-reanimated';
 
+import { AIBadge } from '@/components/AIBadge';
+import { AISuggestionCard } from '@/components/AISuggestionCard';
 import { AvatarGroup } from '@/components/AvatarGroup';
-import { Card } from '@/components/Card';
 import { TextButton } from '@/components/TextButton';
+import { TimelineRow } from '@/components/TimelineRow';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { avatarColorIndex, avatarInitial } from '@/lib/avatar-color';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
 import { PlanSlotSchema, type PlaceDetails, type PlanPersonRef, type TripPlan } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 import { PlanDayPicker } from './PlanDayPicker';
 
@@ -21,7 +21,6 @@ type Props = {
   plan: TripPlan;
   places: Record<string, PlaceDetails>;
   cityName: (iata: string) => string;
-  travellerCount: number;
   resolvePeople: (forPeople: readonly PlanPersonRef[]) => PlanPersonView[];
   onRegenerate: () => void;
   canRegenerate: boolean;
@@ -29,23 +28,28 @@ type Props = {
   today?: string;
 };
 
-const { spacing, typography, motion, layout, iconography } = tokens;
-const { timeline } = tokens.components;
-const { cardEnterDuration, cardStagger, maxStaggeredCards } = motion.microinteraction.planGenerated;
+const { spacing, typography, motion } = tokens;
+const { cardEnterDuration, cardStagger, maxStaggeredCards } = motion.planGenerated;
 const SLOTS = PlanSlotSchema.options;
+
+// First code point of the trimmed name, so emoji stay whole; uppercasing can expand ('ß' -> 'SS'), keep one; '?' when empty.
+const initialOf = (name: string) => {
+  const first = Array.from(name.trim())[0];
+  return first ? Array.from(first.toLocaleUpperCase())[0]! : '?';
+};
 
 const localToday = () => {
   const now = new Date();
   return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
-// The generated plan as a one-day timeline (plan-timeline step 3): day chips, a header, then slot-ordered cards on a rail.
-// No prices (D10). Cards enter per §7.5 and again when the day changes.
-export function PlanResult({ plan, places, cityName, travellerCount, resolvePeople, onRegenerate, canRegenerate, today }: Props) {
+// The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
+// rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add/Adjust yet (Part B). Cards enter with
+// tokens.motion.planGenerated (DESIGN §7.3 under reduced motion) and again when the day changes.
+export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const reduceMotion = useReduceMotion() === true;
-  const { fontScale } = useWindowDimensions();
   const [picked, setPicked] = useState<number | null>(null);
 
   const todayIndex = plan.days.findIndex((d) => d.date === (today ?? localToday()));
@@ -56,92 +60,66 @@ export function PlanResult({ plan, places, cityName, travellerCount, resolvePeop
   const date = new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(at);
   // Stable sort: slot order first, the plan's own order inside a slot.
   const items = [...day.items].sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
+  const secondary = { color: theme.textSecondary };
 
   const entering = (i: number) =>
     reduceMotion
-      ? FadeIn.duration(motion.duration.reduced)
+      ? FadeIn.duration(motion.duration.instant)
       : new Keyframe({
           0: { opacity: 0, transform: [{ translateY: spacing[2] }] },
-          100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(...motion.easing.enter) },
+          100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(...motion.easing.easeOut) },
         })
           .duration(cardEnterDuration)
           .delay(Math.min(i, maxStaggeredCards - 1) * cardStagger);
 
   return (
     <ScrollView contentContainerStyle={{ gap: spacing[4] }}>
-      <PlanDayPicker dates={plan.days.map((d) => d.date)} selected={index} onSelect={setPicked} />
       <View style={{ gap: spacing[1] }}>
-        <Text style={[typography.styles.labelMD, { color: theme.text.secondary, textTransform: 'uppercase' }]}>
-          {t('plan.result.dayHeader', { n: index + 1, weekday, date })}
-        </Text>
-        <Text accessibilityRole="header" style={[typography.styles.headingLG, { color: theme.text.primary }]}>
-          {cityName(day.cityIata)}
-        </Text>
-        <Text style={[typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('plan.result.travellers', { count: travellerCount })}</Text>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing[2] }}>
-        <Sparkles size={iconography.size.xs} color={theme.text.secondary} />
-        <View style={{ flex: 1 }}>
-          <Text style={[typography.styles.labelMD, { color: theme.text.secondary }]}>{t('plan.result.ai')}</Text>
-          <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]}>{t('plan.result.aiHint')}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing[2] }}>
+          <AIBadge label={t('plan.result.ai')} />
+          <Text style={[typography.scale.caption, secondary, { flexShrink: 1 }]}>{t('plan.result.basis')}</Text>
         </View>
-        {canRegenerate ? <TextButton variant="ghost" label={t('plan.result.regenerate')} onPress={onRegenerate} /> : null}
+        <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiHint')}</Text>
+        {canRegenerate ? (
+          <View style={{ alignSelf: 'flex-start' }}>
+            <TextButton variant="ghost" label={t('plan.result.regenerate')} onPress={onRegenerate} />
+          </View>
+        ) : null}
+      </View>
+      <PlanDayPicker dates={plan.days.map((d) => d.date)} selected={index} onSelect={setPicked} />
+      <View style={{ gap: spacing[0] }}>
+        <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
+          {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${cityName(day.cityIata)}`}
+        </Text>
+        <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length })}</Text>
       </View>
       {items.length === 0 ? (
-        <Text style={[typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('plan.result.emptyDay')}</Text>
+        <Text style={[typography.scale.body, secondary]}>{t('plan.result.emptyDay')}</Text>
       ) : (
         <View>
           {items.map((item, i) => {
             const place = places[item.placeId];
-            const people = resolvePeople(item.forPeople).map((p) => ({
-              ...p,
-              initial: avatarInitial(p.name),
-              colorIndex: avatarColorIndex(p.key, theme.avatarFallback.length),
-            }));
+            const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
             const firstOfSlot = i === 0 || items[i - 1].slot !== item.slot;
             return (
-              <View key={`${index}-${i}`} style={{ flexDirection: 'row' }}>
-                <View style={{ width: timeline.slotColumnWidth * Math.max(1, fontScale), paddingTop: spacing[4] }}>
-                  {firstOfSlot ? (
-                    <Text style={[typography.styles.labelSM, { color: theme.text.secondary }]}>{t(`plan.result.slot.${item.slot}`)}</Text>
-                  ) : null}
-                </View>
-                <View aria-hidden style={{ width: timeline.railColumnWidth, alignItems: 'center' }}>
-                  <View style={{ position: 'absolute', top: 0, bottom: 0, width: timeline.railWidth, backgroundColor: theme.border.default }} />
-                  <View
-                    style={{
-                      marginTop: spacing[4],
-                      width: timeline.nodeSize,
-                      height: timeline.nodeSize,
-                      borderRadius: timeline.nodeSize / 2,
-                      backgroundColor: theme.brand.primary,
-                    }}
-                  />
-                </View>
-                <Animated.View testID={`plan-result-item-${i}`} entering={entering(i)} style={{ flex: 1, paddingBottom: spacing[3] }}>
-                  <Card>
-                    <View style={{ gap: spacing[1], minHeight: timeline.sharedCardMinHeight - 2 * spacing[4] }}>
-                      <Text style={[typography.styles.labelLG, { color: theme.text.primary }]}>{place?.name ?? t('plan.result.unavailable')}</Text>
-                      {item.reason && !mentionsPersonId(item.reason) ? (
-                        <Text style={[typography.styles.bodyMD, { color: theme.text.primary }]}>{item.reason}</Text>
-                      ) : null}
-                      {place?.address ? <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]}>{place.address}</Text> : null}
-                    </View>
-                    {place ? (
-                      <Pressable
-                        accessibilityRole="link"
-                        accessibilityLabel={t('plan.result.openMapsLabel', { place: place.name })}
-                        onPress={() => Linking.openURL(place.googleMapsUri).catch(() => {})}
-                        style={{ minHeight: layout.touchTarget, flexDirection: 'row', alignItems: 'center', gap: spacing[2], alignSelf: 'flex-start', maxWidth: '100%' }}
-                      >
-                        <ExternalLink size={iconography.size.xs} color={theme.text.brand} />
-                        <Text style={[typography.styles.labelMD, { color: theme.text.brand, flexShrink: 1 }]}>{t('plan.result.openMaps')}</Text>
-                      </Pressable>
-                    ) : null}
+              <View key={`${index}-${i}`}>
+                {firstOfSlot ? (
+                  <Text style={[typography.scale.label, secondary, { paddingTop: i === 0 ? spacing[1] : spacing[3], paddingBottom: spacing[2] }]}>
+                    {t(`plan.result.slot.${item.slot}`)}
+                  </Text>
+                ) : null}
+                <Animated.View testID={`plan-result-item-${i}`} entering={entering(i)}>
+                  <TimelineRow variant="ai" isLast={i === items.length - 1}>
+                    <AISuggestionCard
+                      title={place?.name ?? t('plan.result.unavailable')}
+                      reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
+                      address={place?.address ?? undefined}
+                      onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
+                    />
                     <View style={{ alignSelf: 'flex-end' }}>
                       <AvatarGroup people={people} />
                     </View>
-                  </Card>
+                  </TimelineRow>
                 </Animated.View>
               </View>
             );

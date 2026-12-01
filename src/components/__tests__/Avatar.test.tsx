@@ -14,7 +14,6 @@ const person = (n: number) => ({
   key: `p${n}`,
   name: `Person ${n}`,
   initial: String.fromCharCode(64 + n),
-  colorIndex: n,
 });
 
 beforeEach(async () => {
@@ -23,7 +22,7 @@ beforeEach(async () => {
 
 describe('Avatar (D15)', () => {
   it('shows initials on the neutral surfaceTertiary circle, md by default', async () => {
-    await render(<Avatar name="Ola" initial="O" colorIndex={1} testID="a" />);
+    await render(<Avatar name="Ola" initial="O" testID="a" />);
     expect(StyleSheet.flatten(screen.getByTestId('a').props.style)).toMatchObject({
       width: avatar.md,
       height: avatar.md,
@@ -36,15 +35,15 @@ describe('Avatar (D15)', () => {
     });
   });
 
-  it('ignores the colour index', async () => {
-    await render(<Avatar name="Ola" initial="O" colorIndex={7} testID="a" />);
+  it('uses the neutral surface for initials', async () => {
+    await render(<Avatar name="Ola" initial="O" testID="a" />);
     expect(StyleSheet.flatten(screen.getByTestId('a').props.style).backgroundColor).toBe(lightTheme.surfaceTertiary);
   });
 
   it('uses the dark roles in dark mode', async () => {
     await render(
       <DarkThemeScope>
-        <Avatar name="Ola" initial="O" colorIndex={0} testID="a" />
+        <Avatar name="Ola" initial="O" testID="a" />
       </DarkThemeScope>,
     );
     expect(StyleSheet.flatten(screen.getByTestId('a').props.style).backgroundColor).toBe(darkTheme.surfaceTertiary);
@@ -52,7 +51,7 @@ describe('Avatar (D15)', () => {
   });
 
   it.each(['sm', 'md', 'lg', 'xl'] as const)('applies size %s from the token', async (size) => {
-    await render(<Avatar name="Ola" initial="O" colorIndex={0} size={size} testID="a" />);
+    await render(<Avatar name="Ola" initial="O" size={size} testID="a" />);
     expect(StyleSheet.flatten(screen.getByTestId('a').props.style)).toMatchObject({
       width: avatar[size],
       height: avatar[size],
@@ -60,12 +59,12 @@ describe('Avatar (D15)', () => {
   });
 
   it('is labelled with the name as an image', async () => {
-    await render(<Avatar name="Ola" initial="O" colorIndex={0} />);
+    await render(<Avatar name="Ola" initial="O" />);
     expect(screen.getByRole('image', { name: 'Ola' })).toBeTruthy();
   });
 
   it('shows the photo instead of the letter, and the letter again when it fails to load', async () => {
-    await render(<Avatar name="Ola" initial="O" colorIndex={0} photoUri="file:///me.jpg" />);
+    await render(<Avatar name="Ola" initial="O" photoUri="file:///me.jpg" />);
     expect(screen.queryByText('O')).toBeNull();
     const photo = screen.getByTestId('avatar-photo');
     expect(photo.props.source).toEqual([{ uri: 'file:///me.jpg' }]);

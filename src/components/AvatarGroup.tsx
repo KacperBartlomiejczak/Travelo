@@ -9,8 +9,6 @@ type Person = {
   key: string;
   name: string;
   initial: string;
-  // shortcut: ignored since D15, removed with PlanResult in step 17
-  colorIndex?: number;
   photoUri?: string;
 };
 

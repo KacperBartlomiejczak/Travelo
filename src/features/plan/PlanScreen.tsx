@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SegmentedControl } from '@/components/SegmentedControl';
@@ -9,14 +9,14 @@ import { EmptyScreen } from '@/features/nav/EmptyScreen';
 import { TripPlanSide } from '@/features/plan/TripPlanSide';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import { usePillClearance } from '@/features/nav/usePillClearance';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
-const { layout, spacing } = tokens;
+const { layout, spacing, typography } = tokens;
 
 type Mode = 'plan' | 'discover';
 
-// The Plan tab (plan-discover-switch D1-D6): a "Plan" / "Odkryj" switch on top; Discover renders inside the tab. The mode is
+// The Plan tab (plan-discover-switch D1-D6, 4A): an h1 "Plan" over a "Plan" / "Odkryj" switch; Discover renders inside the tab. The mode is
 // local and always starts on "Plan" (Z2).
 export function PlanScreen() {
   const { t } = useTranslation();
@@ -26,7 +26,7 @@ export function PlanScreen() {
   const { width } = useWindowDimensions();
   const [mode, setMode] = useState<Mode>('plan');
   const trips = useCurrentTrip();
-  const gutter = width < layout.compactBreakpoint ? layout.screenGutterCompact : layout.screenGutter;
+  const gutter = width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter;
   const column = { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' } as const;
 
   // Without a current trip (loading, error, none) the screen stays the plain placeholder, no switch (D3).
@@ -37,9 +37,12 @@ export function PlanScreen() {
   if (!show) return <EmptyScreen title={t('nav.plan')} message={t('nav.comingSoon')} />;
 
   return (
-    <View testID="plan-screen" style={{ flex: 1, backgroundColor: theme.background.canvas, paddingTop: insets.top + spacing[4] }}>
+    <View testID="plan-screen" style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top + spacing[4] }}>
       <View style={{ paddingHorizontal: gutter }}>
-        <View style={column}>
+        <View style={[column, { gap: spacing[2] }]}>
+          <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary }]}>
+            {t('nav.plan')}
+          </Text>
           <SegmentedControl
             label={t('nav.planView')}
             options={[
@@ -52,7 +55,7 @@ export function PlanScreen() {
         </View>
       </View>
       {mode === 'plan' ? (
-        <View testID="plan-content" style={{ flex: 1, paddingTop: spacing[4], paddingBottom: clearance + spacing[4], paddingHorizontal: gutter }}>
+        <View testID="plan-content" style={{ flex: 1, paddingTop: spacing[4], paddingBottom: clearance + layout.scrollBottomExtra, paddingHorizontal: gutter }}>
           <View style={[column, { flex: 1 }]}>
             {trips.data && <TripPlanSide
                 key={trips.data.overview.trip.id}

@@ -10,6 +10,8 @@ import { AppProviders } from '@/providers/AppProviders';
 import type { GenerateTripPlanRequest, PlaceDetails, TripPlan } from '@/schemas';
 import { setAppProfileRepository, repositoryWithProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
+import { colors, tokens } from '@/theme/tokens';
+import { StyleSheet } from 'react-native';
 
 import { PlanScreen } from '../PlanScreen';
 
@@ -93,6 +95,21 @@ beforeEach(async () => {
 });
 
 describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
+  it('uses Alpine type and roles for the empty title and the error text', async () => {
+    await ownerReady();
+    expect(StyleSheet.flatten(screen.getByRole('header', { name: 'Nie masz jeszcze planu podróży' }).props.style)).toMatchObject({
+      ...tokens.typography.scale.h3,
+      color: colors.light.textPrimary,
+    });
+    await screen.unmount();
+    jest.mocked(fetchAppTripPlan).mockRejectedValueOnce(new TripPlanCallError('failed', 'x'));
+    await open();
+    expect(StyleSheet.flatten((await screen.findByText('Nie udało się wczytać planu.')).props.style)).toMatchObject({
+      ...tokens.typography.scale.body,
+      color: colors.light.textPrimary,
+    });
+  });
+
   it('shows skeletons while the plan loads', async () => {
     jest.mocked(fetchAppTripPlan).mockReturnValue(new Promise(() => {}));
     await open();
@@ -139,7 +156,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(fetchAppPlaceDetails).not.toHaveBeenCalled();
   });
 
-  it('passes the organizer nick, members and traveller count to the timeline', async () => {
+  it('passes the organizer nick and members to the timeline and shows the interest basis', async () => {
     const memberId = '00000000-0000-4000-8000-0000000000b2';
     const withPeople: TripPlan = { ...plan, days: [{ ...plan.days[0], items: [{ ...plan.days[0].items[0], forPeople: ['owner', memberId] }] }] };
     jest.mocked(fetchAppTripPlan).mockResolvedValue(withPeople);
@@ -151,7 +168,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     setAppProfileRepository(await repositoryWithProfile());
     await renderRouter({ _layout: Layout, plan: PlanScreen }, { initialUrl: '/plan' });
     expect(await screen.findByLabelText('Uczestnicy: kacper, Ola')).toBeTruthy();
-    expect(screen.getByText('2 podróżnych')).toBeTruthy();
+    expect(screen.getByText('Na podstawie zainteresowań podróżnych')).toBeTruthy();
   });
 
   it('a generation in flight survives leaving the Plan side: remount shows generating, no generate button, then the plan', async () => {
@@ -163,7 +180,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     await screen.findByText('Układam plan podróży…');
     await fireEvent.press(screen.getByText('Odkryj'));
     await waitFor(() => expect(screen.queryByTestId('plan-side')).toBeNull());
-    await fireEvent.press(screen.getByText('Plan'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Plan' }));
     expect(await screen.findByText('Układam plan podróży…')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Ułóż plan z AI' })).toBeNull();
     expect(generateAppTripPlan).toHaveBeenCalledTimes(1);
@@ -240,7 +257,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(screen.queryByText("Couldn't build the plan")).toBeNull();
   });
 
-  describe('failed regeneration keeps the plan (§12.11)', () => {
+  describe('failed regeneration keeps the plan (DESIGN §12 #8)', () => {
     const regenerateWith = async (kind: ConstructorParameters<typeof TripPlanCallError>[0]) => {
       jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
       jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanCallError(kind, 'x'));

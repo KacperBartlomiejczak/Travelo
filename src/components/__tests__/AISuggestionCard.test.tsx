@@ -1,8 +1,14 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { AISuggestionCard } from '@/components/AISuggestionCard';
 import i18n from '@/i18n';
-import { aiGradients } from '@/theme/tokens';
+import { aiGradients, tokens } from '@/theme/tokens';
+
+type RenderedNode = { type: unknown; children: (RenderedNode | string)[] };
+const countTypes = (node: RenderedNode, target: string): number =>
+  (node.type === target ? 1 : 0) +
+  node.children.reduce((sum, child) => sum + (typeof child === 'string' ? 0 : countTypes(child, target)), 0);
 
 describe('AISuggestionCard', () => {
   it('shows the AI badge, place name, reason and match lines on the AI surface with a signature border', async () => {
@@ -26,5 +32,35 @@ describe('AISuggestionCard', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Otwórz w Mapach Google, Wat Pho' }));
     expect(onOpenMaps).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Otwórz w Mapach Google')).toBeTruthy();
+  });
+
+  it('has no Maps button without onOpenMaps and no reason text for an empty reason', async () => {
+    await render(<AISuggestionCard title="Wat Pho" reason="" />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryAllByText('')).toHaveLength(0);
+  });
+
+  it('shows the address as a caption with a 14 px pin', async () => {
+    await render(<AISuggestionCard title="Wat Pho" reason="r" address="Chetuphon Rd" />);
+    expect(screen.getByText('Chetuphon Rd')).toHaveStyle(tokens.typography.scale.caption);
+    expect(screen.getByTestId('ai-card-address-icon', { includeHiddenElements: true }).props.width).toBe(tokens.iconography.size.xxs);
+  });
+
+  it('lets the Maps action and its label wrap inside the card at large font scales', async () => {
+    await i18n.changeLanguage('pl');
+    await render(<AISuggestionCard title="Wat Pho" reason="r" onOpenMaps={jest.fn()} />);
+    const button = screen.getByRole('button', { name: 'Otwórz w Mapach Google, Wat Pho' });
+    expect(StyleSheet.flatten(button.props.style).maxWidth).toBe('100%');
+    expect(StyleSheet.flatten(screen.getByText('Otwórz w Mapach Google').props.style).flexShrink).toBe(1);
+  });
+
+  it('uses an ExternalLink icon (16 px) for the Maps action rather than duplicating MapPin', async () => {
+    await i18n.changeLanguage('pl');
+    await render(<AISuggestionCard title="Wat Pho" reason="r" address="Chetuphon Rd" onOpenMaps={jest.fn()} />);
+    const icon = screen.getByTestId('ai-card-maps-icon', { includeHiddenElements: true });
+    expect(icon.props.width).toBe(tokens.iconography.size.xs);
+    // ExternalLink draws three paths and no circle (MapPin draws one path and one circle).
+    expect(countTypes(icon as unknown as RenderedNode, 'RNSVGPath')).toBe(3);
+    expect(countTypes(icon as unknown as RenderedNode, 'RNSVGCircle')).toBe(0);
   });
 });

@@ -12,8 +12,6 @@ type Props = {
   name: string;
   /** One letter, computed by the caller. */
   initial: string;
-  // shortcut: ignored since D15, removed with PlanResult in step 17
-  colorIndex?: number;
   /** Only the signed-in user's own photo is ever passed; everyone else shows the letter. */
   photoUri?: string;
   size?: AvatarSize;

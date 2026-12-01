@@ -2,8 +2,8 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { usePillClearance } from '@/features/nav/usePillClearance';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 type Props = { title: string; message: string };
 
@@ -22,17 +22,17 @@ export function EmptyScreen({ title, message }: Props) {
       testID="empty-screen"
       style={{
         flex: 1,
-        backgroundColor: theme.background.canvas,
+        backgroundColor: theme.background,
         paddingTop: insets.top + spacing[4],
-        paddingBottom: clearance + spacing[4],
-        paddingHorizontal: width < layout.compactBreakpoint ? layout.screenGutterCompact : layout.screenGutter,
+        paddingBottom: clearance + layout.scrollBottomExtra,
+        paddingHorizontal: width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter,
       }}
     >
       <View testID="empty-screen-content" style={{ flex: 1, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' }}>
-        <Text accessibilityRole="header" style={[typography.styles.headingLG, { color: theme.text.primary }]}>
+        <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary }]}>
           {title}
         </Text>
-        <Text style={[typography.styles.bodyMD, { color: theme.text.secondary, marginTop: spacing[2] }]}>{message}</Text>
+        <Text style={[typography.scale.body, { color: theme.textSecondary, marginTop: spacing[2] }]}>{message}</Text>
       </View>
     </View>
   );
