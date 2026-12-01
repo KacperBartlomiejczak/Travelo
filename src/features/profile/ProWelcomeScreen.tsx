@@ -1,21 +1,20 @@
 import { router } from 'expo-router';
 import { Crown } from 'lucide-react-native';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Easing, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { iconography, radii, spacing, tokens, typography } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { iconography, radii, spacing, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
-// Same entrance as the welcome screen: each part fades in and rises 16dp (spacing[4]) over 500 ms, 150 ms apart, on the enter easing.
+// Same entrance as the welcome screen: each part fades in and rises 16dp (spacing[4]) over 500 ms, 150 ms apart, on the emphasis easing (alpine D51).
 const ENTRANCE_STAGGER_MS = 150;
-const ENTER_EASING = Easing.bezier(...tokens.motion.easing.enter);
+const ENTER_EASING = Easing.bezier(...tokens.motion.easing.emphasis);
 const ENTRANCE_PARTS = 4;
-const ART_SIZE = spacing[24] + spacing[8]; // 128dp
+const ART_SIZE = spacing[16] * 2; // 128dp
 
 /** One progress value (0 → 1) per part; once on mount, or at once with reduce motion (also when the system cannot say). */
 function useEntrance(): Animated.Value[] {
@@ -36,7 +35,7 @@ function useEntrance(): Animated.Value[] {
       Animated.timing(value, {
         toValue: 1,
         delay: index * ENTRANCE_STAGGER_MS,
-        duration: tokens.motion.microinteraction.welcomeRevealed.itemDuration,
+        duration: tokens.motion.welcomeRevealed.itemDuration,
         easing: ENTER_EASING,
         useNativeDriver: false,
       }),
@@ -48,13 +47,13 @@ function useEntrance(): Animated.Value[] {
   return progress;
 }
 
+// Solid brand green like ProBadge: gradients are for AI only (alpine D8).
 /** Shown once after a subscription starts (premium-welcome-screen): a PRO crown, a thank-you and "Super!" in the thumb zone. */
 export function ProWelcomeScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const gradientId = useId();
   const [artProgress, titleProgress, bodyProgress, actionProgress] = useEntrance();
   const enter = (progress: Animated.Value) => ({
     opacity: progress,
@@ -62,7 +61,7 @@ export function ProWelcomeScreen() {
   });
 
   return (
-    <View testID="pro-welcome-screen" style={[styles.screen, { backgroundColor: theme.background.canvas }]}>
+    <View testID="pro-welcome-screen" style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScrollView testID="pro-welcome-content" alwaysBounceVertical={false} contentContainerStyle={styles.content}>
         <View
           testID="pro-welcome-column"
@@ -72,7 +71,7 @@ export function ProWelcomeScreen() {
             maxWidth: tokens.layout.maxContentWidth,
             alignSelf: 'center',
             paddingTop: insets.top + spacing[4],
-            paddingHorizontal: width < tokens.layout.compactBreakpoint ? spacing[4] : spacing[5],
+            paddingHorizontal: width < tokens.layout.compactBreakpoint ? tokens.layout.compactGutter : tokens.layout.screenGutter,
             paddingBottom: insets.bottom + spacing[4],
             gap: spacing[6],
           }}
@@ -83,27 +82,18 @@ export function ProWelcomeScreen() {
               aria-hidden
               style={[
                 enter(artProgress),
-                { width: ART_SIZE, height: ART_SIZE, borderRadius: radii.pill, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+                { width: ART_SIZE, height: ART_SIZE, borderRadius: radii.pill, backgroundColor: theme.primary, alignItems: 'center', justifyContent: 'center' },
               ]}
             >
-              <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-                <Defs>
-                  <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-                    <Stop offset={0} stopColor={theme.brand.primary} stopOpacity={1} />
-                    <Stop offset={1} stopColor={theme.accent.sun} stopOpacity={1} />
-                  </LinearGradient>
-                </Defs>
-                <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
-              </Svg>
-              <Crown size={spacing[16]} strokeWidth={iconography.strokeWidth} color={theme.brand.onBrand} />
+              <Crown size={spacing[16]} strokeWidth={iconography.strokeWidth} color={theme.onPrimary} />
             </Animated.View>
             <Animated.View testID="pro-welcome-title" style={enter(titleProgress)}>
-              <Text accessibilityRole="header" style={[typography.styles.displayLG, styles.centered, { color: theme.text.primary }]}>
+              <Text accessibilityRole="header" style={[tokens.typography.scale.display, styles.centered, { color: theme.textPrimary }]}>
                 {t('proWelcome.title')}
               </Text>
             </Animated.View>
             <Animated.View testID="pro-welcome-body" style={enter(bodyProgress)}>
-              <Text style={[typography.styles.bodyLG, styles.centered, { color: theme.text.secondary }]}>{t('proWelcome.body')}</Text>
+              <Text style={[tokens.typography.scale.bodyLarge, styles.centered, { color: theme.textSecondary }]}>{t('proWelcome.body')}</Text>
             </Animated.View>
           </View>
           <Animated.View testID="pro-welcome-action" style={enter(actionProgress)}>

@@ -4,12 +4,13 @@ import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
-import { lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { tokens } from '@/theme/tokens';
 
 import { ProWelcomeScreen } from '../ProWelcomeScreen';
 
-jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => 'light' }));
+let mockScheme = 'light';
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 47, left: 0, right: 0, bottom: 34 }),
@@ -34,7 +35,7 @@ const hidden = { includeHiddenElements: true };
 const parts = ['pro-welcome-art', 'pro-welcome-title', 'pro-welcome-body', 'pro-welcome-action'] as const;
 const rise = tokens.spacing[4];
 const STEP = 150;
-const { itemDuration } = tokens.motion.microinteraction.welcomeRevealed;
+const { itemDuration } = tokens.motion.welcomeRevealed;
 
 const look = (testID: (typeof parts)[number]) => {
   const flat = StyleSheet.flatten(screen.getByTestId(testID, hidden).props.style);
@@ -48,6 +49,7 @@ const pass = async (ms: number) => {
 };
 
 beforeEach(async () => {
+  mockScheme = 'light';
   await i18n.changeLanguage('pl');
 });
 
@@ -57,7 +59,7 @@ describe('ProWelcomeScreen (premium-welcome-screen step 1)', () => {
     expect(screen.getByRole('header', { name: 'Witaj w Travelo PRO' })).toBeTruthy();
     expect(screen.getByText('Dziękujemy, że wspierasz Travelo. Twoja subskrypcja jest już aktywna.')).toBeTruthy();
     expect(done()).toBeEnabled();
-    expect(screen.getByTestId('pro-welcome-screen')).toHaveStyle({ backgroundColor: lightTheme.background.canvas });
+    expect(screen.getByTestId('pro-welcome-screen')).toHaveStyle({ backgroundColor: lightTheme.background });
   });
 
   it('speaks English on an English phone', async () => {
@@ -66,6 +68,18 @@ describe('ProWelcomeScreen (premium-welcome-screen step 1)', () => {
     expect(screen.getByRole('header', { name: 'Welcome to Travelo PRO' })).toBeTruthy();
     expect(screen.getByText('Thanks for supporting Travelo. Your subscription is now active.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Great!' })).toBeTruthy();
+  });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('%s: Alpine look, PRO art in solid brand green (D8)', async (mode, theme) => {
+    mockScheme = mode;
+    await setup();
+    expect(screen.getByTestId('pro-welcome-screen')).toHaveStyle({ backgroundColor: theme.background });
+    expect(screen.getByTestId('pro-welcome-art', hidden)).toHaveStyle({ backgroundColor: theme.primary });
+    expect(screen.getByRole('header', { name: 'Witaj w Travelo PRO' })).toHaveStyle({ ...tokens.typography.scale.display, color: theme.textPrimary });
+    expect(screen.getByText(/Dziękujemy/)).toHaveStyle({ ...tokens.typography.scale.bodyLarge, color: theme.textSecondary });
   });
 
   it('"Super!" goes back', async () => {

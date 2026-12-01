@@ -9,6 +9,9 @@ import { pickTicketPdf, pickTicketPhoto } from '@/features/trip-create/ticket-pi
 import i18n from '@/i18n';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { ExtractTicketResponse } from '@/schemas';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 import { TicketImportSheet } from '../TicketImportSheet';
 
@@ -60,15 +63,14 @@ const onClose = jest.fn();
 const onScan = jest.fn();
 const onImported = jest.fn();
 
-async function renderSheet() {
+async function renderSheet(dark = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
+  const sheet = <TicketImportSheet visible onClose={onClose} onScan={onScan} onImported={onImported} />;
   return await render(
     <SafeAreaProvider initialMetrics={metrics}>
-      <QueryClientProvider client={client}>
-        <TicketImportSheet visible onClose={onClose} onScan={onScan} onImported={onImported} />
-      </QueryClientProvider>
+      <QueryClientProvider client={client}>{dark ? <DarkThemeScope>{sheet}</DarkThemeScope> : sheet}</QueryClientProvider>
     </SafeAreaProvider>,
   );
 }
@@ -339,5 +341,24 @@ describe('TicketImportSheet', () => {
     await renderSheet();
     await toConsent();
     expect(screen.getByRole('checkbox', { name: /Rozumiem i akceptuję/ })).not.toBeChecked();
+  });
+});
+
+describe('TicketImportSheet look (Alpine, alpine-redesign 23e)', () => {
+  it.each([
+    ['light', false, lightTheme],
+    ['dark', true, darkTheme],
+  ] as const)('%s: error text in body, not-a-ticket header in h4, Alpine colors', async (_mode, dark, theme) => {
+    jest.mocked(extractTicket).mockRejectedValueOnce(new ServerUnreachableError('x')).mockRejectedValueOnce(new NotATicketError('x'));
+    await renderSheet(dark);
+    await toConsent();
+    await accept();
+    await send();
+    expect(await screen.findByText(/połączyć się z serwerem/)).toHaveStyle({ ...tokens.typography.scale.body, color: theme.textSecondary });
+    await fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    await accept();
+    await send();
+    const header = await screen.findByRole('header', { name: 'To nie wygląda na bilet lotniczy' });
+    expect(header).toHaveStyle({ ...tokens.typography.scale.h4, color: theme.textPrimary });
   });
 });
