@@ -3,8 +3,19 @@ import { StyleSheet } from 'react-native';
 
 import { PlanDayPicker } from '@/features/plan/PlanDayPicker';
 import i18n from '@/i18n';
-import { brand, colors, tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+// WCAG relative-luminance contrast, as in src/__tests__/app/home.test.tsx (D42).
+const channel = (hex: string, start: number) => {
+  const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 const dates = ['2026-11-20', '2026-11-21', '2026-11-22'];
 const { dayPill } = tokens.components;
@@ -43,7 +54,7 @@ describe('PlanDayPicker (4A day pills)', () => {
       paddingHorizontal: dayPill.horizontalPadding,
       backgroundColor: colors.light.primarySoft,
       borderWidth: dayPill.selectedBorderWidth,
-      borderColor: brand.pine,
+      borderColor: colors.light.primary,
     });
     expect(pill('Dzień 1 · 20 lis').height).toBeUndefined();
     expect(screen.getByText('Dzień 1 · 20 lis')).toHaveStyle({
@@ -65,8 +76,13 @@ describe('PlanDayPicker (4A day pills)', () => {
         <PlanDayPicker dates={dates} selected={0} onSelect={jest.fn()} />
       </DarkThemeScope>,
     );
-    expect(pill('Dzień 1 · 20 lis')).toMatchObject({ backgroundColor: colors.dark.primarySoft });
+    expect(pill('Dzień 1 · 20 lis')).toMatchObject({ backgroundColor: colors.dark.primarySoft, borderColor: colors.dark.primary });
     expect(pill('Dzień 2 · 21 lis')).toMatchObject({ backgroundColor: colors.dark.surfaceSecondary });
+  });
+
+  it.each(['light', 'dark'] as const)('keeps the selected border >= 3:1 against its fill and the surface (%s)', (mode) => {
+    expect(contrast(colors[mode].primary, colors[mode].primarySoft)).toBeGreaterThanOrEqual(3);
+    expect(contrast(colors[mode].primary, colors[mode].surface)).toBeGreaterThanOrEqual(3);
   });
 
   it('reports the tapped day index', async () => {

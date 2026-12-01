@@ -17,7 +17,7 @@ import {
   PLAN_RADII_KM,
   type PlanPreference,
 } from '@/schemas';
-import { brand, components, focusRing, iconography, layout, motion, semantic, spacing, typography } from '@/theme/tokens';
+import { components, focusRing, iconography, layout, motion, semantic, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
@@ -73,7 +73,7 @@ function CityTag({ airport, onRemove }: { airport: Airport; onRemove: () => void
         paddingVertical: spacing[1],
         borderRadius: chip.radius,
         borderWidth: chip.borderWidth,
-        borderColor: brand.pine,
+        borderColor: theme.primary,
         backgroundColor: pressed ? theme.surfaceTertiary : theme.primarySoft,
         ...(pressed && !reduceMotion ? { transform: [{ scale: motion.press.chip }] } : {}),
         ...(focused

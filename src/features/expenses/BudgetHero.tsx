@@ -95,7 +95,7 @@ export function BudgetHero({ group, me, solo, currency, day, days, testID }: Pro
         >
           <View
             testID="budget-progress-fill"
-            style={{ width: `${Math.round(remaining * 100)}%`, height: progress.trackHeight, borderRadius: progress.radius, backgroundColor: tokens.brand.pine }}
+            style={{ width: `${Math.round(remaining * 100)}%`, height: progress.trackHeight, borderRadius: progress.radius, backgroundColor: theme.primary }}
           />
         </View>
         <Text style={[typography.scale.caption, { color: theme.textSecondary, marginTop: spacing[1], fontVariant: ['tabular-nums'] }]}>

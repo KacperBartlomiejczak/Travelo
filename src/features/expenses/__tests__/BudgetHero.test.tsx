@@ -5,8 +5,20 @@ import { drawsCircleAlert } from '@/test/alert-icon';
 import { formatMoney } from '@/lib/money';
 import type { GroupBudget, PersonBudget } from '@/schemas';
 import { tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 import { BudgetHero } from '../BudgetHero';
+
+// WCAG relative-luminance contrast, as in src/__tests__/app/home.test.tsx (D42).
+const channel = (hex: string, start: number) => {
+  const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 const money = (amountMinor: number) => formatMoney({ amountMinor, currency: 'PLN' }, 'pl');
 
@@ -135,10 +147,12 @@ describe('BudgetHero (expenses D7, D9, D10)', () => {
       expect(screen.getByText(`Zostało ${money(40000)}`)).toHaveStyle({ fontSize: tokens.typography.scale.numericDisplay.fontSize });
     });
 
-    it('fills the bar with the remaining share in pine on surfaceTertiary', async () => {
-      await render(hero());
-      expect(screen.getByTestId('budget-progress', { includeHiddenElements: true })).toHaveStyle({ backgroundColor: tokens.colors.light.surfaceTertiary });
-      expect(screen.getByTestId('budget-progress-fill', { includeHiddenElements: true })).toHaveStyle({ width: '80%', backgroundColor: tokens.brand.pine });
+    it.each(['light', 'dark'] as const)('fills the bar with the remaining share in primary on surfaceTertiary, >= 3:1 (%s)', async (mode) => {
+      await render(mode === 'dark' ? <DarkThemeScope>{hero()}</DarkThemeScope> : hero());
+      const palette = tokens.colors[mode];
+      expect(screen.getByTestId('budget-progress', { includeHiddenElements: true })).toHaveStyle({ backgroundColor: palette.surfaceTertiary });
+      expect(screen.getByTestId('budget-progress-fill', { includeHiddenElements: true })).toHaveStyle({ width: '80%', backgroundColor: palette.primary });
+      expect(contrast(palette.primary, palette.surfaceTertiary)).toBeGreaterThanOrEqual(3);
     });
 
     it('captions what was spent of the total and the trip day', async () => {

@@ -4,8 +4,19 @@ import { BackHandler, StyleSheet } from 'react-native';
 import { PlanWizard } from '@/features/plan/PlanWizard';
 import i18n from '@/i18n';
 import { findAirport } from '@/lib/airport-search';
-import { brand, colors, components, focusRing, layout, semantic, tokens } from '@/theme/tokens';
+import { colors, components, focusRing, layout, semantic, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+// WCAG relative-luminance contrast, as in src/__tests__/app/home.test.tsx (D42).
+const channel = (hex: string, start: number) => {
+  const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 const TRIP_ID = '11111111-1111-4111-8111-111111111111';
 const destination = findAirport('BCN')!;
@@ -93,9 +104,11 @@ describe('PlanWizard', () => {
         minHeight: components.chip.visualHeight,
         minWidth: layout.touchTarget,
         borderRadius: components.chip.radius,
-        borderColor: brand.pine,
+        borderColor: colors[mode].primary,
         backgroundColor: colors[mode].primarySoft,
       });
+      expect(contrast(colors[mode].primary, colors[mode].primarySoft)).toBeGreaterThanOrEqual(3);
+      expect(contrast(colors[mode].primary, colors[mode].surface)).toBeGreaterThanOrEqual(3);
       expect(tagStyle.minHeight + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(layout.touchTarget);
 
       const tagLabel = screen.getByText('Madrid');

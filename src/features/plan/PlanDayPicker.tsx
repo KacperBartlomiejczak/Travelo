@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 
-import { brand, focusRing, semantic, tokens } from '@/theme/tokens';
+import { focusRing, semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = { dates: string[]; selected: number; onSelect: (index: number) => void };
@@ -54,7 +54,7 @@ export function PlanDayPicker({ dates, selected, onSelect }: Props) {
                 borderRadius: dayPill.radius,
                 backgroundColor: active ? theme.primarySoft : pressed ? theme.surfaceTertiary : theme.surfaceSecondary,
                 borderWidth: active ? dayPill.selectedBorderWidth : 0,
-                borderColor: brand.pine,
+                borderColor: theme.primary,
                 ...(focused === index && {
                   outlineWidth: focusRing.width,
                   outlineOffset: focusRing.offset,
