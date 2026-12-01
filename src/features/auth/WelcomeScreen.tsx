@@ -1,10 +1,10 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, Easing, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { CoverImage } from '@/components/CoverImage';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -12,9 +12,8 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useSession } from '@/providers/Session';
-import { tokens } from '@/theme/sunline/tokens';
-import { DarkThemeScope, useTheme } from '@/theme/sunline/useTheme';
-import { useTheme as useAppTheme } from '@/theme/useTheme';
+import { imageScrims, neutral, tokens } from '@/theme/tokens';
+import { DarkThemeScope, useTheme } from '@/theme/useTheme';
 
 import { SignInSheet } from './SignInSheet';
 
@@ -22,10 +21,10 @@ import { SignInSheet } from './SignInSheet';
 const WELCOME_COVER = 'preset:bali';
 
 // Entrance (theme-split-and-profile-prefill P3): the title, the sentence and the button each fade in and rise 16dp
-// (spacing[4]) over the 500 ms `welcomeRevealed` duration, 150 ms apart (longer than first built, D13), on the `enter`
+// (spacing[4]) over the 500 ms `welcomeRevealed` duration, 150 ms apart (longer than first built, D13), on the Alpine `emphasis`
 // easing of design-context §7.2.
 const ENTRANCE_STAGGER_MS = 150;
-const ENTER_EASING = Easing.bezier(...tokens.motion.easing.enter);
+const ENTER_EASING = Easing.bezier(...tokens.motion.easing.emphasis);
 const ENTRANCE_PARTS = 3;
 const { spacing, typography } = tokens;
 
@@ -53,7 +52,7 @@ function useEntrance(): Animated.Value[] {
       Animated.timing(value, {
         toValue: 1,
         delay: index * ENTRANCE_STAGGER_MS,
-        duration: tokens.motion.microinteraction.welcomeRevealed.itemDuration,
+        duration: tokens.motion.welcomeRevealed.itemDuration,
         easing: ENTER_EASING,
         // JS driver, like the pill navigation: three short, one-off tweens, and the native driver does not update the rendered style under Jest.
         useNativeDriver: false,
@@ -67,12 +66,12 @@ function useEntrance(): Animated.Value[] {
 }
 
 /**
- * The first screen of a signed-out user (auth-onboarding D5, D6, P4, P5): a full-screen cover photo under the `hero.scrim`, fading
- * into the dark canvas like the trip hero, with the title, one sentence and "Zaloguj się" in the thumb zone. Always dark. "Zaloguj się" opens the sign-in
+ * The first screen of a signed-out user (auth-onboarding D5, D6, P4, P5): a full-screen cover photo under the Alpine `imageScrims.hero`, darkening
+ * towards the bottom like the trip hero, with the title, one sentence and "Zaloguj się" in the thumb zone. Always dark. "Zaloguj się" opens the sign-in
  * sheet; offline the button is disabled under the offline banner. The screen never navigates after a sign-in: the gate does.
  */
 export function WelcomeScreen() {
-  const appTheme = useAppTheme();
+  const appTheme = useTheme();
   return (
     <DarkThemeScope>
       <Welcome unfocusedStatusBarStyle={appTheme.mode === 'dark' ? 'light' : 'dark'} />
@@ -85,14 +84,12 @@ function Welcome({ unfocusedStatusBarStyle }: { unfocusedStatusBarStyle: 'light'
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const gradientId = useId();
   const offline = useIsOffline();
   const { accountDeleted } = useSession();
   const [sheetOpen, setSheetOpen] = useState(false);
   // Pushed screens stay mounted under the next one (the e-mail screens): only the focused screen keeps the bar light.
   const focused = useIsFocused();
   const [titleProgress, bodyProgress, actionProgress] = useEntrance();
-  const { hero } = theme;
   const side = width < tokens.layout.compactBreakpoint ? spacing[4] : spacing[5];
   const enter = (progress: Animated.Value) => ({
     opacity: progress,
@@ -100,7 +97,7 @@ function Welcome({ unfocusedStatusBarStyle }: { unfocusedStatusBarStyle: 'light'
   });
 
   return (
-    <View testID="welcome-screen" style={[styles.screen, { backgroundColor: theme.background.canvas }]}>
+    <View testID="welcome-screen" style={[styles.screen, { backgroundColor: theme.background }]}>
       <StatusBar style={focused ? 'light' : unfocusedStatusBarStyle} />
       <View testID="welcome-photo" aria-hidden style={StyleSheet.absoluteFill}>
         {/* On the dark canvas while it loads, so the light placeholder surface does not flash behind the fade. */}
@@ -108,19 +105,10 @@ function Welcome({ unfocusedStatusBarStyle }: { unfocusedStatusBarStyle: 'light'
           testID="welcome-image"
           cover={WELCOME_COVER}
           variant="full"
-          style={[StyleSheet.absoluteFill, { backgroundColor: theme.background.canvas }]}
+          style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }]}
         />
-        {/* Darkens the whole photo evenly, so the sheet's rounded corners do not show where the photo ends. */}
-        <View testID="welcome-dim" style={[StyleSheet.absoluteFill, { backgroundColor: hero.scrim }]} />
-        <Svg testID="welcome-gradient" style={StyleSheet.absoluteFill} width="100%" height="100%">
-          <Defs>
-            <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset={tokens.screenMetrics.tripOverview.heroFadeStart} stopColor={theme.background.canvas} stopOpacity={0} />
-              <Stop offset={1} stopColor={theme.background.canvas} stopOpacity={1} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
-        </Svg>
+        {/* The Alpine hero scrim, as on the trip hero (23a: replaces the Sunline dim and canvas fade). */}
+        <LinearGradient testID="welcome-scrim" {...imageScrims.hero} style={StyleSheet.absoluteFill} />
       </View>
       {/* Scrolls only when large text does not fit; otherwise the column sits at the bottom of the screen. */}
       <ScrollView
@@ -142,19 +130,19 @@ function Welcome({ unfocusedStatusBarStyle }: { unfocusedStatusBarStyle: 'light'
         >
           <View style={{ gap: spacing[2] }}>
             <Animated.View testID="welcome-title" style={enter(titleProgress)}>
-              <Text accessibilityRole="header" style={[typography.styles.displayXL, { color: hero.text }]}>
+              <Text accessibilityRole="header" style={[typography.scale.display, { color: neutral[0] }]}>
                 {t('auth.welcome.title')}
               </Text>
             </Animated.View>
             <Animated.View testID="welcome-body" style={enter(bodyProgress)}>
-              <Text style={[typography.styles.bodyLG, { color: theme.text.secondary }]}>{t('auth.welcome.body')}</Text>
+              <Text style={[typography.scale.bodyLarge, { color: theme.textSecondary }]}>{t('auth.welcome.body')}</Text>
             </Animated.View>
           </View>
           {accountDeleted && (
             <Text
               testID="welcome-deleted"
               accessibilityLiveRegion="polite"
-              style={[typography.styles.bodyMD, { color: theme.text.primary }]}
+              style={[typography.scale.body, { color: theme.textPrimary }]}
             >
               {t('auth.welcome.accountDeleted')}
             </Text>

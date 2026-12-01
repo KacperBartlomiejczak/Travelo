@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { tokens } from '@/theme/sunline/tokens';
-import { useTheme } from '@/theme/sunline/useTheme';
+import { semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 type Props = {
   /** `<testID>` is the frame, `<testID>-scroll` the scrolling part. */
@@ -48,10 +48,10 @@ export function AuthFormScreen({ testID, title, hint, children, footer, topInset
       testID={testID}
       behavior="padding"
       keyboardVerticalOffset={headerHeight}
-      style={[styles.screen, { backgroundColor: theme.background.canvas }]}
+      style={[styles.screen, { backgroundColor: theme.background }]}
     >
       {/* Without a header the status bar area is a solid, fixed strip, so what scrolls up is hidden behind it and never drawn under the clock (D24). */}
-      {topInset && <View testID={`${testID}-top-inset`} style={{ height: insets.top, backgroundColor: theme.background.canvas }} />}
+      {topInset && <View testID={`${testID}-top-inset`} style={{ height: insets.top, backgroundColor: theme.background }} />}
       <ScrollView
         ref={scrollRef}
         testID={`${testID}-scroll`}
@@ -62,10 +62,10 @@ export function AuthFormScreen({ testID, title, hint, children, footer, topInset
         ]}
       >
         <View style={{ gap: spacing[2] }}>
-          <Text accessibilityRole="header" style={[typography.styles.headingLG, { color: theme.text.primary }]}>
+          <Text accessibilityRole="header" style={[typography.scale.h2, { color: theme.textPrimary }]}>
             {title}
           </Text>
-          {hint && <Text style={[typography.styles.bodyMD, { color: theme.text.secondary }]}>{hint}</Text>}
+          {hint && <Text style={[typography.scale.body, { color: theme.textSecondary }]}>{hint}</Text>}
         </View>
         {offline && <OfflineBanner text={offlineText} />}
         {children}
@@ -95,10 +95,10 @@ export function FormError({ testID, message }: { testID: string; message: string
         testID={`${testID}-icon`}
         size={tokens.iconography.size.xs}
         strokeWidth={tokens.iconography.strokeWidth}
-        color={theme.semantic.error.foreground}
+        color={semantic.error[theme.mode]}
         aria-hidden
       />
-      <Text style={[tokens.typography.styles.bodySM, { color: theme.semantic.error.foreground, flexShrink: 1 }]}>{message}</Text>
+      <Text style={[tokens.typography.scale.body, { color: semantic.error[theme.mode], flexShrink: 1 }]}>{message}</Text>
     </View>
   );
 }

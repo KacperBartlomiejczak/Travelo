@@ -1,4 +1,4 @@
-import { partnerBrand } from '@/theme/sunline/tokens';
+import { partnerBrand } from '@/theme/tokens';
 
 import { BrandButton } from './BrandButton';
 import { GoogleLogo } from './GoogleLogo';

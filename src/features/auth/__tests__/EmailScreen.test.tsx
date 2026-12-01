@@ -9,9 +9,8 @@ import i18n from '@/i18n';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
 import { headerConfigs, openEmailScreen } from '@/test/auth-email-flow';
-import { lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { semantic as alpineSemantic } from '@/theme/tokens';
+import { lightTheme } from '@/theme/theme';
+import { semantic as alpineSemantic, tokens } from '@/theme/tokens';
 
 let mockWidth = 750;
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
@@ -121,12 +120,12 @@ describe('EmailScreen (auth-onboarding D6, P3, P5, D17)', () => {
       expect(visible[0].props.backTitle).toBe('Back');
     });
 
-    it('draws the header in the canvas colour with a text.primary back button and no shadow line (§9.0)', async () => {
+    it('draws the header in the canvas colour with a textPrimary back button and no shadow line (§9.0)', async () => {
       const { container } = await openEmailScreen();
       const [header] = headerConfigs(container).filter((node) => !node.props.hidden);
       expect(header.props).toMatchObject({
-        backgroundColor: lightTheme.background.canvas,
-        color: lightTheme.text.primary,
+        backgroundColor: lightTheme.background,
+        color: lightTheme.textPrimary,
         hideShadow: true,
       });
     });
@@ -264,10 +263,10 @@ describe('EmailScreen (auth-onboarding D6, P3, P5, D17)', () => {
 
       await waitFor(() => expect(screen.getByText(SEND_ERROR)).toBeTruthy());
       expect(announce).toHaveBeenCalledWith(SEND_ERROR);
-      expect(screen.getByText(SEND_ERROR)).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+      expect(screen.getByText(SEND_ERROR)).toHaveStyle({ ...tokens.typography.scale.body, color: alpineSemantic.error.light });
       // CircleAlert at 16dp in the error foreground, with Body SM text (§8.0 error, D28).
       const icon = screen.getByTestId('email-send-error-icon', { includeHiddenElements: true });
-      expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+      expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: alpineSemantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
       expect(drawsCircleAlert(icon)).toBe(true);
       expect(JSON.stringify(screen.toJSON())).not.toContain('evil.example');
       expect(JSON.stringify(screen.toJSON())).not.toContain(ATTACKER_TEXT);
@@ -366,24 +365,24 @@ describe('EmailScreen (auth-onboarding D6, P3, P5, D17)', () => {
 
     it('uses the theme background', async () => {
       await openEmailScreen();
-      expect(screen.getByTestId('email-screen')).toHaveStyle({ backgroundColor: lightTheme.background.canvas });
+      expect(screen.getByTestId('email-screen')).toHaveStyle({ backgroundColor: lightTheme.background });
     });
 
-    it('draws the heading as headingLG in text.primary and the hint as bodyMD in text.secondary (§3.2)', async () => {
+    it('draws the heading as h2 in textPrimary and the hint as body in textSecondary', async () => {
       await openEmailScreen();
-      expect(screen.getByRole('header', { name: 'Twój e-mail' })).toHaveStyle({ ...tokens.typography.styles.headingLG, color: lightTheme.text.primary });
-      expect(screen.getByText('Wyślemy Ci 6-cyfrowy kod.')).toHaveStyle({ ...tokens.typography.styles.bodyMD, color: lightTheme.text.secondary });
+      expect(screen.getByRole('header', { name: 'Twój e-mail' })).toHaveStyle({ ...tokens.typography.scale.h2, color: lightTheme.textPrimary });
+      expect(screen.getByText('Wyślemy Ci 6-cyfrowy kod.')).toHaveStyle({ ...tokens.typography.scale.body, color: lightTheme.textSecondary });
     });
 
-    it('uses the compact 16dp gutter below 390dp (§4.2)', async () => {
-      mockWidth = 375;
+    it('uses the compact 16dp gutter below the 360dp breakpoint', async () => {
+      mockWidth = 340;
       await openEmailScreen();
       expect(StyleSheet.flatten(screen.getByTestId('email-screen-scroll').props.contentContainerStyle).paddingHorizontal).toBe(
-        tokens.layout.screenGutterCompact,
+        tokens.layout.compactGutter,
       );
     });
 
-    it('lays the column out on the grid: 720dp wide at most, 24dp between heading and field, 12dp above the pinned button (§4)', async () => {
+    it('lays the column out on the grid: 560dp wide at most, 24dp between heading and field, 12dp above the pinned button (§4)', async () => {
       await openEmailScreen();
       const scroll = StyleSheet.flatten(screen.getByTestId('email-screen-scroll').props.contentContainerStyle);
       expect(scroll).toMatchObject({

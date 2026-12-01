@@ -9,9 +9,7 @@ import i18n from '@/i18n';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { headerConfigs, openCodeScreen, renderEmailFlow } from '@/test/auth-email-flow';
 import { setNetwork } from '@/test/mock-network';
-import { lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { semantic as alpineSemantic } from '@/theme/tokens';
+import { semantic as alpineSemantic, tokens } from '@/theme/tokens';
 
 // The real sign-in (Supabase) is mocked for every test by jest.setup.ts.
 const sendEmailCode = jest.mocked(appAuth.sendEmailCode);
@@ -301,7 +299,7 @@ describe('CodeScreen (auth-onboarding D6, P3, P5, D17)', () => {
 
       await waitFor(() => expect(screen.getByText(SIGN_IN_ERROR)).toBeTruthy());
       expect(announce).toHaveBeenCalledWith(SIGN_IN_ERROR);
-      expect(screen.getByText(SIGN_IN_ERROR)).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+      expect(screen.getByText(SIGN_IN_ERROR)).toHaveStyle({ ...tokens.typography.scale.body, color: alpineSemantic.error.light });
       expect(screen.queryByText(WRONG_CODE)).toBeNull();
       expect(JSON.stringify(screen.toJSON())).not.toContain('evil.example');
       expect(JSON.stringify(screen.toJSON())).not.toContain(ATTACKER_TEXT);
@@ -310,7 +308,7 @@ describe('CodeScreen (auth-onboarding D6, P3, P5, D17)', () => {
       expect(signInButton()).not.toBeBusy();
       // CircleAlert at 16dp in the error foreground, with Body SM text (§8.0 error, D28).
       const icon = screen.getByTestId('code-error-icon', { includeHiddenElements: true });
-      expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+      expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: alpineSemantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
       expect(drawsCircleAlert(icon)).toBe(true);
     });
 

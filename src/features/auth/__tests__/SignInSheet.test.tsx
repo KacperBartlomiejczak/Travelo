@@ -9,9 +9,8 @@ import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
-import { lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { tokens as alpineTokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 import { SignInSheet } from '../SignInSheet';
 
@@ -36,11 +35,12 @@ function Layout() {
   );
 }
 
-async function setup() {
+async function setup({ dark = false } = {}) {
   const onClose = jest.fn();
+  const sheet = <SignInSheet onClose={onClose} />;
   const rendered = await renderRouter({
     _layout: Layout,
-    index: () => <SignInSheet onClose={onClose} />,
+    index: () => (dark ? <DarkThemeScope>{sheet}</DarkThemeScope> : sheet),
     email: () => <Text>email screen</Text>,
     'legal/[doc]': () => <Text>legal screen</Text>,
   });
@@ -231,6 +231,15 @@ describe('SignInSheet (auth-onboarding D6, D10, D13, P5)', () => {
       expect(screen.queryByText(new RegExp(ATTACKER_TEXT))).toBeNull();
     });
 
+    it('uses the dark error colour in the dark theme', async () => {
+      mockSignIn.mockRejectedValue(new Error('x'));
+      await setup({ dark: true });
+      await fireEvent.press(google());
+      const error = await screen.findByTestId('sign-in-error');
+      expect(within(error).getByTestId('sign-in-error-icon', { includeHiddenElements: true }).props).toMatchObject({ stroke: semantic.error.dark });
+      expect(within(error).getByText(GOOGLE_ERROR)).toHaveStyle({ ...tokens.typography.scale.body, color: semantic.error.dark });
+    });
+
     it('is shown with an icon, not by colour alone, below the buttons', async () => {
       mockSignIn.mockRejectedValue(new Error('x'));
       await setup();
@@ -238,9 +247,9 @@ describe('SignInSheet (auth-onboarding D6, D10, D13, P5)', () => {
       const error = await screen.findByTestId('sign-in-error');
       // CircleAlert at 16dp in the error foreground next to Body SM text (§8.0 error, D28).
       const icon = within(error).getByTestId('sign-in-error-icon', { includeHiddenElements: true });
-      expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+      expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: semantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
       expect(drawsCircleAlert(icon)).toBe(true);
-      expect(within(error).getByText(GOOGLE_ERROR)).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+      expect(within(error).getByText(GOOGLE_ERROR)).toHaveStyle({ ...tokens.typography.scale.body, color: semantic.error.light });
       const everything = JSON.stringify(screen.toJSON());
       expect(everything.indexOf(EMAIL)).toBeLessThan(everything.indexOf(GOOGLE_ERROR));
     });
@@ -321,7 +330,7 @@ describe('SignInSheet — legal line', () => {
     ['Polityka prywatności', '/legal/privacy'],
   ])('the button "%s" is at least 44dp tall, closes the sheet and opens %s', async (name, path) => {
     const { onClose, getPathname } = await setup();
-    expect(screen.getByRole('button', { name })).toHaveStyle({ minHeight: alpineTokens.layout.touchTarget });
+    expect(screen.getByRole('button', { name })).toHaveStyle({ minHeight: tokens.layout.touchTarget });
     await fireEvent.press(screen.getByRole('button', { name }));
     expect(onClose).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(getPathname()).toBe(path));

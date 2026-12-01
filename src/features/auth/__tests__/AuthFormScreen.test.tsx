@@ -1,0 +1,73 @@
+import { Stack } from 'expo-router';
+import { renderRouter, screen, within } from 'expo-router/testing-library';
+import { StyleSheet, Text } from 'react-native';
+
+import { AppProviders } from '@/providers/AppProviders';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { semantic, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
+
+import { AuthFormScreen, FormError } from '../AuthFormScreen';
+
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 47, left: 0, right: 0, bottom: 34 }),
+}));
+
+function Layout() {
+  return (
+    <AppProviders>
+      <Stack screenOptions={{ headerShown: false }} />
+    </AppProviders>
+  );
+}
+
+async function setup(dark: boolean) {
+  const form = (
+    <AuthFormScreen testID="form" title="Tytuł" hint="Podpowiedź" topInset footer={<FormError testID="form-error" message="Błąd" />}>
+      <Text>pole</Text>
+    </AuthFormScreen>
+  );
+  await renderRouter({ _layout: Layout, index: () => (dark ? <DarkThemeScope>{form}</DarkThemeScope> : form) });
+}
+
+// The shared frame of the e-mail, code and Discover screens on Alpine tokens (alpine-redesign 23a, R2).
+describe.each([
+  ['light', false, lightTheme],
+  ['dark', true, darkTheme],
+] as const)('AuthFormScreen look (%s)', (mode, dark, theme) => {
+  it('draws the canvas, heading and hint in the Alpine theme', async () => {
+    await setup(dark);
+    expect(screen.getByTestId('form')).toHaveStyle({ backgroundColor: theme.background });
+    expect(screen.getByTestId('form-top-inset')).toHaveStyle({ height: 47, backgroundColor: theme.background });
+    expect(screen.getByRole('header', { name: 'Tytuł' })).toHaveStyle({ ...tokens.typography.scale.h2, color: theme.textPrimary });
+    expect(screen.getByText('Podpowiedź')).toHaveStyle({ ...tokens.typography.scale.body, color: theme.textSecondary });
+  });
+
+  it('lays out the scroll column and the pinned footer on the Alpine grid', async () => {
+    await setup(dark);
+    expect(StyleSheet.flatten(screen.getByTestId('form-scroll').props.contentContainerStyle)).toMatchObject({
+      maxWidth: tokens.layout.maxContentWidth,
+      paddingHorizontal: tokens.layout.screenGutter,
+      paddingTop: tokens.spacing[4],
+      gap: tokens.spacing[6],
+    });
+    expect(screen.getByTestId('form-footer')).toHaveStyle({
+      maxWidth: tokens.layout.maxContentWidth,
+      paddingTop: tokens.spacing[3],
+      paddingBottom: 34 + tokens.spacing[4],
+      gap: tokens.spacing[3],
+    });
+  });
+
+  it('shows a form error as an icon plus body text in the error colour', async () => {
+    await setup(dark);
+    const error = screen.getByTestId('form-error');
+    expect(within(error).getByTestId('form-error-icon', { includeHiddenElements: true }).props).toMatchObject({
+      width: tokens.iconography.size.xs,
+      stroke: semantic.error[mode],
+      strokeWidth: tokens.iconography.strokeWidth,
+    });
+    expect(within(error).getByText('Błąd')).toHaveStyle({ ...tokens.typography.scale.body, color: semantic.error[mode] });
+  });
+});

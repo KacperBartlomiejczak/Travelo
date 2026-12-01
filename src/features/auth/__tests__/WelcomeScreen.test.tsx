@@ -6,9 +6,8 @@ import { AccessibilityInfo, Animated, Easing, StyleSheet, Text } from 'react-nat
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { setNetwork } from '@/test/mock-network';
-import { darkTheme, lightTheme } from '@/theme/sunline/theme';
-import { tokens } from '@/theme/sunline/tokens';
-import { darkTheme as alpineDarkTheme } from '@/theme/theme';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { imageScrims, neutral, tokens } from '@/theme/tokens';
 
 import { WelcomeScreen } from '../WelcomeScreen';
 
@@ -54,23 +53,6 @@ async function setup() {
   return { getPathname: () => rendered.getPathname() };
 }
 
-type JsonNode = { type: string; props: Record<string, unknown>; children: (JsonNode | string)[] | null };
-
-function findNode(node: JsonNode | string | null, type: string): JsonNode | null {
-  if (!node || typeof node === 'string') return null;
-  if (node.type === type) return node;
-  for (const child of node.children ?? []) {
-    const found = findNode(child, type);
-    if (found) return found;
-  }
-  return null;
-}
-
-function gradientStops(): number[] {
-  const gradient = findNode(screen.toJSON() as JsonNode | null, 'RNSVGLinearGradient');
-  return (gradient?.props.gradient as number[] | undefined) ?? [];
-}
-
 const signInButton = () => screen.getByRole('button', { name: 'Zaloguj się' });
 const hidden = { includeHiddenElements: true };
 
@@ -98,12 +80,11 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
 
   it('is always dark: ink background, light text, the dark primary button, a light status bar', async () => {
     await setup();
-    expect(screen.getByTestId('welcome-screen')).toHaveStyle({ backgroundColor: darkTheme.background.canvas });
-    expect(screen.getByText('Witaj w Travelo')).toHaveStyle({ ...tokens.typography.styles.displayXL, color: darkTheme.hero.text });
-    expect(screen.getByText(/Zaplanuj wyjazd/)).toHaveStyle({ ...tokens.typography.styles.bodyLG, color: darkTheme.text.secondary });
-    // Transitional: the Alpine useTheme follows the Sunline dark scope (bridge, removed in step 24), so the button is dark Alpine.
-    expect(signInButton()).toHaveStyle({ backgroundColor: alpineDarkTheme.primary });
-    expect(signInButton()).not.toHaveStyle({ backgroundColor: lightTheme.brand.primary });
+    expect(screen.getByTestId('welcome-screen')).toHaveStyle({ backgroundColor: darkTheme.background });
+    expect(screen.getByText('Witaj w Travelo')).toHaveStyle({ ...tokens.typography.scale.display, color: neutral[0] });
+    expect(screen.getByText(/Zaplanuj wyjazd/)).toHaveStyle({ ...tokens.typography.scale.bodyLarge, color: darkTheme.textSecondary });
+    expect(signInButton()).toHaveStyle({ backgroundColor: darkTheme.primary });
+    expect(signInButton()).not.toHaveStyle({ backgroundColor: lightTheme.primary });
     expect(mockStatusBarStyle).toBe('light');
   });
 
@@ -113,26 +94,24 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     expect(screen.getByTestId('welcome-photo', hidden).props['aria-hidden']).toBe(true);
     const image = screen.getByTestId('welcome-image', hidden);
     expect(image.props.source).toEqual([{ uri: 'bundled/bali.jpg' }]); // expo-image normalises to a list
-    expect(image).toHaveStyle({ backgroundColor: darkTheme.background.canvas });
-    expect(screen.getByTestId('welcome-gradient', hidden)).toBeTruthy();
-    // The fade starts at the hero fade token, like the trip hero. The native gradient prop is [offset, colour, offset, colour, …].
-    const offsets = gradientStops().filter((_, i) => i % 2 === 0);
-    expect(offsets).toEqual([tokens.screenMetrics.tripOverview.heroFadeStart, 1]);
+    expect(image).toHaveStyle({ backgroundColor: darkTheme.background });
   });
 
-  it('darkens the whole photo with the hero.scrim token, between the image and the fade into ink', async () => {
+  it('covers the photo with the Alpine hero scrim, like the trip hero, with no separate dim (Kacper, 23a Q1/Q2)', async () => {
     await setup();
-    const dim = screen.getByTestId('welcome-dim', hidden);
-    expect(dim).toHaveStyle({ ...StyleSheet.flatten(StyleSheet.absoluteFill), backgroundColor: darkTheme.hero.scrim });
+    const scrim = screen.getByTestId('welcome-scrim', hidden);
+    expect(scrim.props.locations).toEqual(imageScrims.hero.locations);
+    expect(scrim.props.colors).toHaveLength(imageScrims.hero.colors.length);
+    expect(scrim).toHaveStyle(StyleSheet.flatten(StyleSheet.absoluteFill));
+    expect(screen.queryByTestId('welcome-dim', hidden)).toBeNull();
+    expect(screen.queryByTestId('welcome-gradient', hidden)).toBeNull();
     const json = JSON.stringify(screen.toJSON());
-    const order = ['"welcome-image"', '"welcome-dim"', '"welcome-gradient"'].map((id) => json.indexOf(id));
-    expect(order.every((index) => index >= 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
-    // The dim sits inside the photo layer, so screen readers skip it.
-    expect(screen.queryByTestId('welcome-dim')).toBeNull();
+    expect(json.indexOf('"welcome-image"')).toBeLessThan(json.indexOf('"welcome-scrim"'));
+    // The scrim sits inside the photo layer, so screen readers skip it.
+    expect(screen.queryByTestId('welcome-scrim')).toBeNull();
   });
 
-  it('puts the content in the thumb zone: at the bottom, above the safe area, 720dp wide at most, 20dp from the sides', async () => {
+  it('puts the content in the thumb zone: at the bottom, above the safe area, 560dp wide at most, 20dp from the sides', async () => {
     await setup();
     const container = StyleSheet.flatten(screen.getByTestId('welcome-content').props.contentContainerStyle);
     expect(container).toMatchObject({ flexGrow: 1, justifyContent: 'flex-end' });
@@ -145,7 +124,7 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     });
   });
 
-  it.each([340, 389])('uses 16dp side padding below 390dp (§4.2): %s', async (width) => {
+  it.each([340, 359])('uses 16dp side padding below the 360dp compact breakpoint: %s', async (width) => {
     mockWidth = width;
     await setup();
     expect(screen.getByTestId('welcome-column')).toHaveStyle({ paddingHorizontal: tokens.spacing[4] });
@@ -169,7 +148,7 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     expect(within(sheet).getByRole('header', { name: 'Zaloguj się' })).toBeTruthy();
     expect(within(sheet).getAllByRole('button').filter((b) => /Kontynuuj/.test(String(b.props.accessibilityLabel)))).toHaveLength(3);
     // Inside the dark scope, so the sheet is dark too.
-    expect(sheet).toHaveStyle({ backgroundColor: alpineDarkTheme.surfaceElevated });
+    expect(sheet).toHaveStyle({ backgroundColor: darkTheme.surfaceElevated });
   });
 
   it('closing the sheet leaves the welcome screen, and it opens again afresh', async () => {
@@ -218,7 +197,7 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
   });
 
   describe('entrance animation (theme-split-and-profile-prefill P3, design-context §9)', () => {
-    const { itemDuration: celebration } = tokens.motion.microinteraction.welcomeRevealed;
+    const { itemDuration: celebration } = tokens.motion.welcomeRevealed;
     const rise = tokens.spacing[4];
     const STEP = 150;
     const parts = ['welcome-title', 'welcome-body', 'welcome-action'] as const;
@@ -286,10 +265,10 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
           expect(typeof config.easing).toBe('function');
           expect(config.easing?.(0)).toBeCloseTo(0, 5);
           expect(config.easing?.(1)).toBeCloseTo(1, 5);
-          // The enter easing of §7.2, not a curve of its own.
-          const enter = Easing.bezier(...tokens.motion.easing.enter);
-          for (const x of [0.1, 0.2, 0.5, 0.8]) expect(config.easing?.(x)).toBeCloseTo(enter(x), 5);
-          expect(config.easing?.(0.2)).toBeGreaterThan(0.5); // leaves fast
+          // The Alpine emphasis easing token, not a curve of its own.
+          const emphasis = Easing.bezier(...tokens.motion.easing.emphasis);
+          for (const x of [0.1, 0.2, 0.5, 0.8]) expect(config.easing?.(x)).toBeCloseTo(emphasis(x), 5);
+          expect(config.easing?.(0.2)).toBeGreaterThan(0.2); // leaves fast: ahead of linear early on
         }
       });
 
@@ -366,8 +345,8 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
       await setup();
       await pass(2 * STEP + celebration);
-      expect(screen.getByTestId('welcome-screen')).toHaveStyle({ backgroundColor: darkTheme.background.canvas });
-      expect(screen.getByText('Witaj w Travelo')).toHaveStyle({ color: darkTheme.hero.text });
+      expect(screen.getByTestId('welcome-screen')).toHaveStyle({ backgroundColor: darkTheme.background });
+      expect(screen.getByText('Witaj w Travelo')).toHaveStyle({ color: neutral[0] });
     });
   });
 
