@@ -52,6 +52,7 @@ Fale (task-planner):
 
 - Krok 2: testy napisane (red ✓ — wiersz Outbound nie miał roli `button`) · `CurrentTrip.tsx`: `Sheet` + `'flight-outbound' | 'flight-return'`, `DirectionRow` z ≥ 2 odcinkami to `Pressable` (rola button, hint `home.flightLegsHint`, tło po naciśnięciu `theme.surfaceSecondary` jak w `TripMenuSheet`), lot bez przesiadek to zwykły `View`; 2 testy w `home.test.tsx` · green ✓ · pełny suite 5568 ✓ typecheck ✓ lint ✓ · verifier PASS · użyty skill: test-driven-development, frontend-ui-engineering · odstępstwa: 3 linie poza wskazanymi miejscami (import `Pressable`, import `FlightLegsSheet`, `t` w `CurrentTrip`)
 - Krok 3: docs — `frontend.md` (wiersz `/` i „Key screens”), `flows/features/trip-home.md`, `decisions.md` (wpis 2026-12-01) · bez red/green (tylko docs)
+- Weryfikacja końcowa: verifier gałęzi (Sonnet, CodeRabbit) PASS — suite 5568 ✓, typecheck ✓, lint ✓; CodeRabbit: 1 niepotwierdzone (czy `ScrollView` w `FlightLegsSheet` przewija się przy wielu odcinkach i dużej czcionce — do sprawdzenia na telefonie) · cve-auditor: CLEAN (25 zgłoszeń, wszystkie tylko w narzędziach dev) · tester na telefonie: jeszcze nie uruchomiony
 
 ## Ryzyka i otwarte pytania
 - Konflikt merge z główną sesją w `CurrentTrip.tsx` (D48/D49) — zmiana ograniczona do karty lotów; gałąź rebase'owana na `feature/alpine-redesign` przed commitem kroku 2.
