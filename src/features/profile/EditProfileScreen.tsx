@@ -1,29 +1,34 @@
 import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { CircleAlert } from 'lucide-react-native';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Field } from '@/components/Field';
+import { Avatar } from '@/components/Avatar';
 import { InterestChips } from '@/components/InterestChips';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { TextField } from '@/components/TextField';
 import { UsernameTakenError } from '@/data/profile-repository';
-import { AuthFormScreen, FormError } from '@/features/auth/AuthFormScreen';
 import { FullScreenError } from '@/features/auth/FullScreenError';
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { ProfileEditInputSchema, type InterestTag, type ShownProfile } from '@/schemas';
-import { tokens } from '@/theme/sunline/tokens';
+import { semantic, tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((item) => b.includes(item));
 
 /**
- * Edit profile (profile-settings D9, A8): the nick and the interests, filled in with the current ones, on the same frame and
- * texts as profile setup. The save button is disabled until `ProfileEditInputSchema` accepts the form AND something changed,
- * and offline (it needs the server). A taken nick is an error on the field; any other failure is fixed copy above the button
- * and the data stays. A success returns to settings; the profile query already holds the new data. While the profile is read
- * there is a skeleton; when it cannot be read (or there is none) there is an error with a retry.
+ * Edit profile (5B, profile-settings D9, A8; Alpine Origin D5, D6, D24): the current xl avatar, nick and interests,
+ * filled in with the current values. The save button is disabled until `ProfileEditInputSchema` accepts the form AND
+ * something changed, and offline (it needs the server). A taken nick is an error on the field; any other failure is
+ * fixed copy above the button and the data stays. A success returns to settings; the profile query already holds the
+ * new data. While the profile is read there is a skeleton; when it cannot be read (or there is none) there is an error
+ * with a retry.
  */
 export function EditProfileScreen() {
   const { t } = useTranslation();
@@ -42,21 +47,107 @@ export function EditProfileScreen() {
   );
 }
 
+function EditFrame({
+  testID,
+  title,
+  offlineText,
+  footer,
+  children,
+}: {
+  testID: string;
+  title: string;
+  offlineText?: string;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const { width } = useWindowDimensions();
+  const offline = useIsOffline();
+  const { spacing, layout, typography, components } = tokens;
+  const side = width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter;
+
+  return (
+    <KeyboardAvoidingView
+      testID={testID}
+      behavior="padding"
+      keyboardVerticalOffset={headerHeight}
+      style={[styles.screen, { backgroundColor: theme.background }]}
+    >
+      <ScrollView
+        testID={`${testID}-scroll`}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.column,
+          {
+            maxWidth: layout.maxContentWidth,
+            paddingHorizontal: side,
+            paddingTop: spacing[2],
+            paddingBottom: spacing[6],
+            gap: layout.formFieldGap,
+          },
+        ]}
+      >
+        <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary }]}>
+          {title}
+        </Text>
+        {offline && <OfflineBanner text={offlineText} />}
+        {children}
+      </ScrollView>
+      {footer !== null && (
+        <View
+          testID="edit-profile-footer"
+          style={{
+            backgroundColor: theme.background,
+            borderTopWidth: components.card.borderWidth,
+            borderTopColor: theme.divider,
+          }}
+        >
+          <View
+            style={[
+              styles.column,
+              {
+                maxWidth: layout.maxContentWidth,
+                paddingHorizontal: side,
+                paddingTop: spacing[3],
+                paddingBottom: insets.bottom + spacing[4],
+                gap: spacing[3],
+              },
+            ]}
+          >
+            {footer}
+          </View>
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+}
+
 function EditSkeleton() {
   const { t } = useTranslation();
-  const { spacing } = tokens;
+  const { spacing, components, radii } = tokens;
   return (
-    <AuthFormScreen testID="edit-profile-loading" title={t('settings.editProfile')} footer={null}>
+    <EditFrame
+      testID="edit-profile-loading"
+      title={t('settings.editProfile')}
+      offlineText={t('settings.editProfileOffline')}
+      footer={null}
+    >
       <View accessibilityLabel={t('app.loading')} style={{ gap: spacing[4] }}>
-        <SkeletonBlock width="100%" height={spacing[8]} />
+        <View style={{ alignItems: 'center', marginBottom: spacing[1] }}>
+          <SkeletonBlock width={components.avatar.xl} height={components.avatar.xl} radius={radii.pill} />
+        </View>
+        <SkeletonBlock width="100%" height={components.input.height} />
         <SkeletonBlock width="100%" height={spacing[10]} />
       </View>
-    </AuthFormScreen>
+    </EditFrame>
   );
 }
 
 function EditForm({ profile }: { profile: ShownProfile }) {
   const { t } = useTranslation();
+  const theme = useTheme();
   const offline = useIsOffline();
   const update = useUpdateProfile();
   const [username, setUsername] = useState(profile.username);
@@ -69,6 +160,8 @@ function EditForm({ profile }: { profile: ShownProfile }) {
   const changed = !parsed.success || parsed.data.username !== profile.username || !sameSet(parsed.data.interests, profile.interests);
   const busy = update.isPending;
   const saveFailed = update.isError && !(update.error instanceof UsernameTakenError);
+  const initial = (Array.from(profile.username)[0] ?? '').toUpperCase();
+  const errorColor = semantic.error[theme.mode];
 
   function submit() {
     if (offline || busy || saving.current || !parsed.success || !changed) return;
@@ -86,13 +179,26 @@ function EditForm({ profile }: { profile: ShownProfile }) {
   }
 
   return (
-    <AuthFormScreen
+    <EditFrame
       testID="edit-profile-screen"
       offlineText={t('settings.editProfileOffline')}
       title={t('settings.editProfile')}
       footer={
         <>
-          {saveFailed && <FormError testID="edit-profile-save-error" message={t('auth.profile.saveError')} />}
+          {saveFailed && (
+            <View testID="edit-profile-save-error" style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1] }}>
+              <CircleAlert
+                testID="edit-profile-save-error-icon"
+                size={tokens.iconography.size.xs}
+                strokeWidth={tokens.iconography.strokeWidth}
+                color={errorColor}
+                aria-hidden
+              />
+              <Text style={[tokens.typography.scale.caption, { color: errorColor, flexShrink: 1 }]}>
+                {t('auth.profile.saveError')}
+              </Text>
+            </View>
+          )}
           <PrimaryButton
             label={t('settings.saveProfile')}
             onPress={submit}
@@ -102,6 +208,15 @@ function EditForm({ profile }: { profile: ShownProfile }) {
         </>
       }
     >
+      <View style={{ alignItems: 'center', marginBottom: tokens.spacing[1] }}>
+        <Avatar
+          testID="edit-profile-avatar"
+          name={profile.username}
+          initial={initial}
+          photoUri={profile.avatarUrl}
+          size="xl"
+        />
+      </View>
       <TextField
         label={t('auth.profile.username')}
         hint={t('auth.profile.usernameHint')}
@@ -117,9 +232,22 @@ function EditForm({ profile }: { profile: ShownProfile }) {
         returnKeyType="done"
         onSubmitEditing={submit}
       />
-      <Field label={t('auth.profile.interests')} hint={t('auth.profile.interestsHint')} messagesFirst>
+      <View style={{ gap: tokens.spacing[3], marginTop: tokens.spacing[1] }}>
+        <View style={{ gap: tokens.spacing[1] }}>
+          <Text accessibilityRole="header" style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>
+            {t('auth.profile.interests')}
+          </Text>
+          <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>
+            {t('auth.profile.interestsHint')}
+          </Text>
+        </View>
         <InterestChips selected={interests} onChange={setInterests} disabled={busy} />
-      </Field>
-    </AuthFormScreen>
+      </View>
+    </EditFrame>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  column: { width: '100%', alignSelf: 'center' },
+});
