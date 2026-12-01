@@ -2,7 +2,6 @@ import { act, isHiddenFromAccessibility, render, screen, within } from '@testing
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { HomeSkeleton } from '@/features/home/HomeSkeleton';
-import { tokens } from '@/theme/sunline/tokens';
 import { colors as alpineColors, tokens as alpine } from '@/theme/tokens';
 
 let mockScheme: 'light' | 'dark' = 'light';
@@ -44,15 +43,49 @@ describe('HomeSkeleton (app-loading-skeleton D1, D3, A2, §10.18)', () => {
     };
     for (const card of Object.values(cards)) {
       const title = within(card).getByTestId('home-skeleton-title', hidden);
-      expect(style(title)).toMatchObject({ width: '40%', height: tokens.typography.styles.headingSM.lineHeight });
+      expect(style(title)).toMatchObject({ width: '40%', height: alpine.typography.scale.h4.lineHeight });
     }
     expect(linesOf(cards.flights)).toHaveLength(3);
     expect(linesOf(cards.travellers)).toHaveLength(2);
     // Kacper 2026-10-21 (revised A2): the Budget card has the amount plus two body lines, not one amount line.
     expect(linesOf(cards.budget)).toHaveLength(3);
     for (const line of [...linesOf(cards.flights), ...linesOf(cards.travellers)]) {
-      expect(style(line).height).toBe(tokens.typography.styles.bodyMD.lineHeight);
+      expect(style(line).height).toBe(alpine.typography.scale.body.lineHeight);
     }
+  });
+
+  // 1A: three metric cards between the hero and the flights, each a caption and a value line.
+  it.each(['light', 'dark'] as const)('draws the three metric cards at level 0 in %s', async (scheme) => {
+    mockScheme = scheme;
+    await render(<HomeSkeleton />);
+    const metrics = screen.getAllByTestId('home-skeleton-metric', hidden);
+    expect(metrics).toHaveLength(3);
+    for (const metric of metrics) {
+      expect(style(metric)).toMatchObject({
+        flex: 1,
+        backgroundColor: alpineColors[scheme].surface,
+        borderRadius: alpine.components.card.radius,
+        padding: alpine.components.card.compactPadding,
+        borderColor: alpineColors[scheme].border,
+        borderWidth: alpine.components.card.borderWidth,
+        shadowOpacity: 0,
+      });
+      expect(within(metric).getAllByTestId('home-skeleton-line', hidden).map((line) => style(line).height)).toEqual([
+        alpine.typography.scale.caption.lineHeight,
+        alpine.typography.scale.scheduleTitle.lineHeight,
+      ]);
+    }
+  });
+
+  it.each(['light', 'dark'] as const)('lays the content on a sheet that overlaps the hero by 24 with 24 top corners, in %s', async (scheme) => {
+    mockScheme = scheme;
+    await render(<HomeSkeleton />);
+    expect(style(screen.getByTestId('home-skeleton-sheet', hidden))).toMatchObject({
+      marginTop: -alpine.screenMetrics.tripOverview.sheetOverlap,
+      borderTopLeftRadius: alpine.radii.xl,
+      borderTopRightRadius: alpine.radii.xl,
+      backgroundColor: alpineColors[scheme].background,
+    });
   });
 
   it('draws the Budget card like the real one: title row with the "Zmień" button placeholder, the amount, two body lines', async () => {
@@ -66,16 +99,16 @@ describe('HomeSkeleton (app-loading-skeleton D1, D3, A2, §10.18)', () => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      gap: tokens.spacing[2],
+      gap: alpine.spacing[2],
     });
-    expect(style(title)).toMatchObject({ width: '40%', height: tokens.typography.styles.headingSM.lineHeight });
-    // The ghost TextButton is buttonCompact tall.
-    expect(style(action)).toMatchObject({ width: '20%', height: tokens.components.button.compactHeight });
+    expect(style(title)).toMatchObject({ width: '40%', height: alpine.typography.scale.h4.lineHeight });
+    // The ghost TextButton is 48 tall.
+    expect(style(action)).toMatchObject({ width: '20%', height: alpine.components.button.height });
     const lines = linesOf(budget);
     expect(lines.map((line) => style(line).height)).toEqual([
-      tokens.typography.styles.moneyLG.lineHeight,
-      tokens.typography.styles.bodyMD.lineHeight,
-      tokens.typography.styles.bodyMD.lineHeight,
+      alpine.typography.scale.numericLarge.lineHeight,
+      alpine.typography.scale.body.lineHeight,
+      alpine.typography.scale.body.lineHeight,
     ]);
   });
 
@@ -113,8 +146,7 @@ describe('HomeSkeleton (app-loading-skeleton D1, D3, A2, §10.18)', () => {
     mockScheme = scheme;
     expect(alpineColors[scheme].surfaceSecondary).not.toBe(alpineColors[scheme].surface);
     await render(<HomeSkeleton />);
-    for (const name of ['flights', 'travellers', 'budget']) {
-      const card = screen.getByTestId(`home-skeleton-${name}`, hidden);
+    for (const card of [...['flights', 'travellers', 'budget'].map((name) => screen.getByTestId(`home-skeleton-${name}`, hidden))]) {
       const blocks = [within(card).getByTestId('home-skeleton-title', hidden), ...within(card).queryAllByTestId('home-skeleton-action', hidden), ...linesOf(card)];
       for (const block of blocks) expect(style(block).backgroundColor).toBe(alpineColors[scheme].surfaceSecondary);
     }
@@ -122,17 +154,17 @@ describe('HomeSkeleton (app-loading-skeleton D1, D3, A2, §10.18)', () => {
   });
 
   it.each([
-    ['389 dp (compact)', 389, tokens.layout.screenGutterCompact],
-    ['390 dp (regular)', 390, tokens.layout.screenGutter],
+    ['359 dp (compact)', 359, alpine.layout.compactGutter],
+    ['360 dp (regular)', 360, alpine.layout.screenGutter],
   ])("pads the column by the trip view's gutter at %s, up to the max content width", async (_name, width, side) => {
     mockWidth = width;
     await render(<HomeSkeleton />);
     const column = screen.getByTestId('home-skeleton-flights', hidden).parent!;
     expect(style(column)).toMatchObject({
-      gap: tokens.spacing[4],
+      gap: alpine.layout.cardGap,
       paddingHorizontal: side,
       width: '100%',
-      maxWidth: tokens.layout.maxContentWidth,
+      maxWidth: alpine.layout.maxContentWidth,
       alignSelf: 'center',
     });
   });

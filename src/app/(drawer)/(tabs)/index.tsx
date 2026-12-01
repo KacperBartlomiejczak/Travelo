@@ -15,16 +15,18 @@ import { TripsEmptyIllustration } from '@/components/TripsEmptyIllustration';
 import { CurrentTrip } from '@/features/home/CurrentTrip';
 import { HeroMenuButton } from '@/features/home/HeroMenuButton';
 import { HomeSkeleton } from '@/features/home/HomeSkeleton';
-import { useCurrentTrip } from '@/hooks/useTrips';
 import { PILL_HEIGHT, usePillClearance } from '@/features/nav/usePillClearance';
+import { useCurrentTrip } from '@/hooks/useTrips';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { useTheme } from '@/theme/legacy/useTheme';
+import { tokens } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
-// Home screen: loading, error, empty, or the current trip (trip-flight-tabs-name-cover D4, trips-drawer).
-// Every state has the menu button that opens the side panel with all trips (trips-drawer P5).
+const { spacing, layout, typography, components, iconography, semantic } = tokens;
+
+// Home screen: loading, error, empty, or the current trip (DESIGN §9.1, §10, §11.2).
+// Every state has the menu button that opens the side panel with all trips.
 // The "trip deleted" message lives here, not in CurrentTrip: that unmounts when the last trip is gone and while the next
-// one loads, and the message has to survive both (trip-edit-menu D9). The snackbar is drawn in every state, in the theme
-// of the screen behind it (D11).
+// one loads, and the message has to survive both. The snackbar is drawn in every state, in the active theme.
 export default function HomeScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -33,8 +35,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const clearance = usePillClearance();
   const { width } = useWindowDimensions();
-  const { spacing, colors, typography } = theme;
-  const isCompact = width < theme.breakpoints.compact;
+  const isCompact = width < layout.compactBreakpoint;
   const trips = useCurrentTrip();
   const offline = useIsOffline();
   const [snackbar, setSnackbar] = useState<string | null>(null);
@@ -42,9 +43,8 @@ export default function HomeScreen() {
   const create = () => router.push('/trips/new');
   const openMenu = () => navigation.openDrawer();
 
-  // The wizard closes with this flag when the gallery cover could not be sent (trip-covers Q1). The message is taken
-  // once and the flag cleared on this screen's own route (`router.setParams` does not reach it from here), so a re-render
-  // or coming back to this screen does not show it again.
+  // The wizard closes with this flag when the gallery cover could not be sent. The message is taken once and the flag
+  // cleared on this screen's own route, so a re-render or returning to this screen does not show it again.
   const coverFailedPending = coverUploadFailed === '1';
   if (coverFailedPending && snackbar === null) setSnackbar(t('newTrip.summary.coverUploadFailed'));
   useEffect(() => {
@@ -57,21 +57,17 @@ export default function HomeScreen() {
   }, [trips.isError, t]);
 
   // The owner clears the message in `onHide`, so the same text can show again after a later delete.
-  // `aboveButton`: the empty and error states pin "Utwórz podróż" at the bottom; the snackbar sits above it, not over it
-  // (§10.16 "above bottom navigation if present", D21): each pinned button's height and a spacing[3] gap (the empty state
-  // pins two: create and Discover; the error state one).
-  // The floating pill sits at the bottom of every state. The snackbar adds the inset and spacing[4] itself, so its offset
-  // starts with the pill's height: the usual place is spacing[4] above the pill, level with the pinned button's bottom edge.
+  // Empty and error states pin buttons above the floating pill; the snackbar clears every pinned button
+  // (DESIGN §8.13: above bottom navigation if present).
   const toast = (pinnedButtons = 0) => (
     <Snackbar
       message={snackbar}
       onHide={() => setSnackbar(null)}
-      bottomOffset={PILL_HEIGHT + spacing[4] + pinnedButtons * (theme.size.buttonPrimary + spacing[3])}
+      bottomOffset={PILL_HEIGHT + spacing[4] + pinnedButtons * (components.button.primaryHeight + spacing[3])}
     />
   );
 
   if (trips.data) {
-    // The trip view follows the phone's theme (theme-split D1), so its snackbar is the inverse of the same theme.
     return (
       <>
         <CurrentTrip
@@ -86,9 +82,9 @@ export default function HomeScreen() {
   }
 
   if (trips.isPending) {
-    // Same geometry as the trip view: the hero and the three cards as placeholders, the menu button in its place (§10.18).
+    // Same geometry as the trip view: the hero, metric row and three cards as placeholders, with the menu button pinned over it.
     return (
-      <View testID="trips-screen" style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View testID="trips-screen" style={[styles.screen, { backgroundColor: theme.background }]}>
         <HeroMenuButton onPress={openMenu} />
         <View
           testID="trips-loading"
@@ -108,8 +104,8 @@ export default function HomeScreen() {
   if (trips.isError) {
     body = (
       <View style={[styles.centered, { gap: spacing[3] }]}>
-        <CircleX size={theme.size.iconFeature} strokeWidth={theme.size.iconStroke} color={colors.status.error} aria-hidden />
-        <Text style={[typography.bodyM, styles.textCentered, { color: colors.text.primary }]}>{t('trips.loadError')}</Text>
+        <CircleX size={iconography.size.lg} strokeWidth={iconography.strokeWidth} color={semantic.error[theme.mode]} aria-hidden />
+        <Text style={[typography.scale.body, styles.textCentered, { color: theme.textPrimary }]}>{t('trips.loadError')}</Text>
         <TextButton variant="secondary" label={t('trips.retry')} onPress={() => trips.refetch()} />
       </View>
     );
@@ -117,10 +113,10 @@ export default function HomeScreen() {
     body = (
       <View style={styles.centered}>
         <TripsEmptyIllustration />
-        <Text style={[typography.heading2, styles.textCentered, { color: colors.text.primary, marginTop: spacing[6] }]}>
+        <Text style={[typography.scale.h2, styles.textCentered, { color: theme.textPrimary, marginTop: spacing[6] }]}>
           {t('trips.empty.heading')}
         </Text>
-        <Text style={[typography.bodyM, styles.textCentered, { color: colors.text.secondary, marginTop: spacing[2] }]}>
+        <Text style={[typography.scale.body, styles.textCentered, { color: theme.textSecondary, marginTop: spacing[2] }]}>
           {t('trips.empty.description')}
         </Text>
       </View>
@@ -133,18 +129,18 @@ export default function HomeScreen() {
       style={[
         styles.screen,
         {
-          backgroundColor: colors.background,
+          backgroundColor: theme.background,
           paddingTop: insets.top + spacing[4],
-          // The pinned button, and the banner above it, clear the floating pill.
-          paddingBottom: clearance + spacing[4],
-          paddingHorizontal: isCompact ? spacing[4] : spacing[5],
+          // O1: the pinned buttons and offline banner clear the floating pill plus the screen's own 24 dp.
+          paddingBottom: clearance + layout.scrollBottomExtra,
+          paddingHorizontal: isCompact ? layout.compactGutter : layout.screenGutter,
         },
       ]}
     >
-      <View style={[styles.content, { maxWidth: theme.size.maxContentWidth }]}>
+      <View style={[styles.content, { maxWidth: layout.maxContentWidth }]}>
         <View style={[styles.titleRow, { gap: spacing[2] }]}>
           <IconButton icon={Menu} label={t('trips.openList')} onPress={openMenu} />
-          <Text accessibilityRole="header" style={[typography.heading1, styles.title, { color: colors.text.primary }]}>
+          <Text accessibilityRole="header" style={[typography.scale.h1, styles.title, { color: theme.textPrimary }]}>
             {t('trips.title')}
           </Text>
         </View>
@@ -157,7 +153,7 @@ export default function HomeScreen() {
           </View>
         )}
         <PrimaryButton label={t('trips.create')} icon={Plus} onPress={create} />
-        {/* Discover's only entry (places-legal-navbar D16): the empty Trip tab, not the error state. */}
+        {/* Discover's entry on the empty Trip tab (not shown in the error state). */}
         {!trips.isError && (
           <View style={{ marginTop: spacing[3] }}>
             <TextButton variant="secondary" label={t('trips.empty.discover')} onPress={() => router.push('/discover')} />
@@ -171,7 +167,7 @@ export default function HomeScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  // Full width on phones, centred column on tablets (design-context §18).
+  // Full width on phones, centred column on tablets (DESIGN §4.2).
   content: { flex: 1, width: '100%', alignSelf: 'center' },
   fill: { flex: 1 },
   titleRow: { flexDirection: 'row', alignItems: 'center' },

@@ -10,7 +10,6 @@ import i18n from '@/i18n';
 import type { SyncStatus, TripOverview } from '@/schemas';
 import { LOCAL_PROFILE_ID } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { lightTheme } from '@/theme/legacy/theme';
 import { tokens } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
@@ -51,7 +50,10 @@ jest.mock('@/data/app-trip-repository', () => ({
 }));
 
 const TRIP_ID = '0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a01';
-const { spacing, size } = lightTheme;
+const { spacing } = tokens;
+const PRIMARY_HEIGHT = tokens.components.button.primaryHeight;
+// The screen's own spacing above the pill (O1, Main.dc.html: 112 + 24).
+const OWN = tokens.layout.scrollBottomExtra;
 // The pill floats 16dp above the inset (D13, handoff README decision 2).
 const PILL_GAP = 16;
 const PILL_HEIGHT = tokens.components.tabBar.pillHeight;
@@ -128,12 +130,12 @@ afterEach(() => {
 
 describe('Home screen above the floating pill (pill-nav-and-dialog step 5)', () => {
   describe('trip view', () => {
-    it('ends the scrolling cards above the pill: padding below the last card is the clearance and one more 16dp', async () => {
+    it("ends the scrolling cards above the pill: padding below the last card is the clearance and the screen's own 24", async () => {
       mockCurrent = () => Promise.resolve(overview());
       await renderHome();
       const scroll = await screen.findByTestId('home-scroll');
-      expect(scroll.props.contentContainerStyle.paddingBottom).toBeGreaterThanOrEqual(CLEARANCE + spacing[4]);
-      expect(scroll.props.contentContainerStyle.paddingBottom).toBe(CLEARANCE + spacing[4]);
+      expect(OWN).toBe(24);
+      expect(scroll.props.contentContainerStyle.paddingBottom).toBe(CLEARANCE + OWN);
     });
 
     it('lifts the snackbar to the pill: its place is the clearance and 16dp', async () => {
@@ -142,9 +144,8 @@ describe('Home screen above the floating pill (pill-nav-and-dialog step 5)', () 
       await screen.findByTestId('home-screen');
       // The snackbar adds the inset and 16dp itself, so its offset is the pill's height and 16dp.
       expect(mockSnackbarOffset).toBe(PILL_HEIGHT + spacing[4]);
-      // The route file still uses the old 16dp pill gap until step 10 moves it to the new theme, so for now the snackbar
-      // sits (16 - 12) = 4dp higher above the pill than intended.
-      expect(INSET_BOTTOM + spacing[4] + (mockSnackbarOffset ?? 0)).toBe(CLEARANCE + spacing[4] + (spacing[4] - PILL_GAP));
+      expect(INSET_BOTTOM + spacing[4] + (mockSnackbarOffset ?? 0)).toBe(CLEARANCE + spacing[4]);
+      expect(PILL_GAP).toBe(spacing[4]);
     });
 
     it('offline: pins the banner at the clearance, so the pill does not cover it', async () => {
@@ -190,10 +191,10 @@ describe('Home screen above the floating pill (pill-nav-and-dialog step 5)', () 
       }
     }
 
-    it('pins "Utwórz podróż" at the clearance and 16dp: the bottom padding is no longer the bare inset', async () => {
+    it("pins \"Utwórz podróż\" at the clearance and the screen's own 24", async () => {
       await show();
       expect(screen.getByRole('button', { name: CREATE })).toBeTruthy();
-      expect(StyleSheet.flatten(screen.getByTestId('trips-screen').props.style).paddingBottom).toBe(CLEARANCE + spacing[4]);
+      expect(StyleSheet.flatten(screen.getByTestId('trips-screen').props.style).paddingBottom).toBe(CLEARANCE + OWN);
     });
 
     it(state === 'error' ? 'has no Discover action in the error state (D16: empty state only)' : 'has the Discover action in the empty state', async () => {
@@ -207,7 +208,7 @@ describe('Home screen above the floating pill (pill-nav-and-dialog step 5)', () 
       await show();
       // Clear of every pinned button (error: create; empty: create and Discover): each its height and 12dp above the snackbar's usual place (the clearance and 16dp).
       const pinnedButtons = state === 'empty' ? 2 : 1;
-      expect(mockSnackbarOffset).toBe(PILL_HEIGHT + spacing[4] + pinnedButtons * (size.buttonPrimary + spacing[3]));
+      expect(mockSnackbarOffset).toBe(PILL_HEIGHT + spacing[4] + pinnedButtons * (PRIMARY_HEIGHT + spacing[3]));
     });
 
     it('offline: puts the banner right above the button, so both clear the pill', async () => {

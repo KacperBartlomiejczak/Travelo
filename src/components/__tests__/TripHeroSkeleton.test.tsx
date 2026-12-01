@@ -1,7 +1,6 @@
 import { act, isHiddenFromAccessibility, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
-import { heroHeight } from '@/components/TripHero';
 import { TripHeroSkeleton } from '@/components/TripHeroSkeleton';
 import { colors, tokens } from '@/theme/tokens';
 
@@ -35,12 +34,12 @@ beforeEach(() => {
 
 // DESIGN §8.15 geometry and colors; a SkeletonBlock of the hero's size (sunline-merge-main, D19).
 describe('TripHeroSkeleton', () => {
-  it('is a full-width, square-cornered block of the hero height, hidden from screen readers', async () => {
+  it('is a full-width, square-cornered block of the 390∶268 hero (1A), hidden from screen readers', async () => {
     await render(<TripHeroSkeleton />);
     expect(screen.queryByTestId('trip-hero-skeleton')).toBeNull();
     expect(isHiddenFromAccessibility(skeleton())).toBe(true);
-    expect(style()).toMatchObject({ width: '100%', height: heroHeight(812), borderRadius: 0 });
-    expect(heroHeight(812)).toBe(422);
+    expect(style()).toMatchObject({ width: '100%', borderRadius: 0 });
+    expect(style().height).toBeCloseTo(375 / tokens.screenMetrics.tripOverview.heroAspectRatio, 5);
   });
 
   it.each(['light', 'dark'] as const)('is surfaceSecondary in %s', async (scheme) => {
