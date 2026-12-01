@@ -358,7 +358,7 @@
     }
   },
   "home": {
-    "flightLegsHint": "Pokaż wszystkie odcinki",
+    "flightLegsHint": "Pokaż szczegóły lotów",
     "flightLegLabel": "{{from}} {{depart}} do {{to}} {{arrive}}",
     "showBudget": "Pokaż budżet",
     "noExpenses": "Nie masz jeszcze wydatków",

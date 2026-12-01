@@ -1,5 +1,5 @@
 # Zadanie: Szczegóły przesiadek lotu (flight-layover-details)
-Status: w trakcie (zaakceptowany przez Kacpra 2026-12-01)
+Status: w trakcie (iteracja 2 zaakceptowana przez Kacpra 2026-12-01) — iteracja 1 zrobiona i zmerge'owana do `feature/alpine-redesign` (f4e76e3)
 
 ## Zrozumienie i założenia
 Prośba Kacpra: „jak klikne na flight to pokaza mi sie kazda przesiadka”. Na ekranie 1A (karta „Flights” w `src/features/home/CurrentTrip.tsx`) wiersz Outbound / Return pokazuje dziś tylko pierwszy wylot → ostatni przylot, łączny czas i etykiety przesiadek. Po kliknięciu wiersza ma się pokazać każdy odcinek lotu z przesiadkami.
@@ -58,3 +58,50 @@ Fale (task-planner):
 - Konflikt merge z główną sesją w `CurrentTrip.tsx` (D48/D49) — zmiana ograniczona do karty lotów; gałąź rebase'owana na `feature/alpine-redesign` przed commitem kroku 2.
 - `savedLayoverMinutes` (z chwil czasowych) vs `layoverMinutes` (z czasów lokalnych) — w arkuszu używamy `savedLayoverMinutes`, tak jak dziś na 1A.
 - Ostrzeżenie o długiej przesiadce — świadomie poza zakresem (decyzja Kacpra).
+
+---
+
+# Iteracja 2: klikalna cała karta „Loty”
+
+## Zrozumienie i założenia
+Uwaga Kacpra po merge'u (dosłownie): „Ale w jaki sposob user bedzie wiedzial ze moze to kliknac? ma byc klikalna cala karta i pokazane wylot powrot a nie ze klikam na wylot i tylko wylot mi sie pokazuje”.
+
+Decyzje Kacpra (2026-12-01):
+- **Cel kliknięcia:** cała karta „Loty” na 1A, nie pojedyncze wiersze (zastępuje decyzję z iteracji 1 o klikalnym wierszu kierunku).
+- **Sygnał klikalności:** chevron `›` po prawej w nagłówku karty (obok podsumowania „2 legs · 1 stop”).
+- **Bez przesiadek:** karta jest klikalna zawsze (zastępuje „tylko z przesiadkami” z iteracji 1).
+- **Arkusz:** pokazuje wylot i powrót naraz, każdy ze wszystkimi odcinkami i przesiadkami.
+
+Założenia do akceptacji:
+- Tytuł arkusza: „Loty” / „Flights” (istniejący klucz `home.flights`). W środku sekcje „Wylot · <dzień>” i „Powrót · <dzień>” (dotychczasowy tytuł przeniesiony na nagłówek sekcji), odcinki i `LayoverLabel` jak w iteracji 1. Sekcja tylko dla kierunku, który ma odcinki.
+- Wiersze kierunków znów są zwykłymi `View` (koniec osobnego klikania wiersza).
+- Dostępność: karta to jeden przycisk (`accessibilityRole="button"`), hint zmieniony na „Pokaż szczegóły lotów” / „Show flight details” (klucz `home.flightLegsHint`).
+- Bez zmian w danych, Zod i Supabase; działa offline jak dotąd.
+
+## Podejście
+`FlightLegsSheet` dostaje wszystkie odcinki podróży (`segments`) i rysuje sekcję na kierunek. W `CurrentTrip.tsx`: `FlightsCard` owinięta w `Pressable` z chevronem w nagłówku, stan `sheet` = `'flights'` zamiast `'flight-outbound' | 'flight-return'`, `DirectionRow` wraca do zwykłego `View`.
+Odrzucone: link „Szczegóły” na dole karty — Kacper wybrał chevron.
+
+## Testy
+- `FlightLegsSheet.test.tsx`: tytuł „Flights”; sekcje „Outbound · <dzień>” i „Return · <dzień>” z odcinkami w kolejności; przesiadka w każdej sekcji; tylko sekcja wylotu, gdy nie ma powrotu; czasy lokalne lotnisk, `+1`, numer lotu, czas odcinka (jak w iteracji 1); zamknięcie woła `onClose`.
+- `home.test.tsx`: karta `home-flights` ma rolę przycisku, hint i chevron; klik otwiera arkusz z odcinkami wylotu **i** powrotu; karta z samymi lotami bez przesiadek też otwiera arkusz; wiersze kierunków nie są już przyciskami; zamknięcie usuwa arkusz.
+
+## Pliki
+- `src/features/home/FlightLegsSheet.tsx`, `src/features/home/__tests__/FlightLegsSheet.test.tsx`, `src/i18n/locales/en.json`, `pl.json` (krok 4)
+- `src/features/home/CurrentTrip.tsx` (tylko `FlightsCard`, `DirectionRow`, typ `Sheet`, blok arkuszy), `src/__tests__/app/home.test.tsx` (krok 4)
+- docs (orkiestrator): `docs/architecture/frontend.md`, `flows/features/trip-home.md`, `decisions.md` (krok 5)
+
+## Kroki
+- [x] 4. [frontend] Cała karta „Loty” klikalna z chevronem (wiersze nieklikalne) + `FlightLegsSheet` z sekcjami wylot + powrót — jeden krok, bo zmiana propsów arkusza i wywołania w `CurrentTrip.tsx` musi wejść razem, żeby suite i typecheck były zielone (task-planner) — skill: test-driven-development, frontend-ui-engineering — najpierw testy: `FlightLegsSheet.test.tsx` + `home.test.tsx` — weryfikacja: verifier PASS, suite + typecheck + lint zielone
+- [x] 5. [docs] Aktualizacja `docs/architecture/` — orkiestrator — weryfikacja: verifier końcowy gałęzi (CodeRabbit), cve-auditor, tester (w tym przewijanie arkusza przy wielu odcinkach i dużej czcionce — uwaga CodeRabbit z iteracji 1)
+
+Fale (task-planner): fala 1 = krok 4 (jeden agent frontend); fala 2 = krok 5 (docs, orkiestrator); fala 3 = verifier gałęzi → cve-auditor → tester.
+
+## Dziennik postępu (iteracja 2)
+- Krok 4: testy (red ✓ — brak nagłówka „Flights”, brak roli `button` na `home-flights`, brak `bottom-sheet-modal` dla lotów bez przesiadek) · `FlightLegsSheet`: propsy `{ segments, onClose }`, tytuł `home.flights`, sekcje „Outbound/Return · <dzień>” (`accessibilityRole="header"`), separator, testID `flight-leg-<kierunek>-<order>`, `ScrollView` z `flexShrink: 1`; `CurrentTrip.tsx`: `Sheet` = `'flights'`, `FlightsCard` jako `Pressable` (styl karty, `surfaceSecondary` po naciśnięciu, rola button, hint), `ChevronRight` w nagłówku (`iconMuted`), `DirectionRow` znów `View`; hint `home.flightLegsHint` = „Show flight details” / „Pokaż szczegóły lotów”; 2 testy z iteracji 1 w `home.test.tsx` zastąpione mocniejszymi (zachowanie odwrócone przez Kacpra) · green ✓ · suite 5575 ✓ typecheck ✓ lint ✓ · verifier PASS · skill: test-driven-development, frontend-ui-engineering · odstępstwa: `Card` nie ma `onPress`, więc karta to `Pressable` ze stylami karty (przewidziane w ryzykach)
+- Krok 5: docs — `frontend.md` (wiersz `/`, „Key screens”), `trip-home.md`, `decisions.md` (wpis 2026-12-01 przepisany na iterację 2) · bez red/green
+- Weryfikacja końcowa (iteracja 2): verifier gałęzi (Sonnet, CodeRabbit: 0 uwag) PASS — suite 5575 ✓, typecheck ✓, lint ✓ · cve-auditor: bez nowych zależności, audyt z 2026-12-01 CLEAN aktualny · tester na telefonie: jeszcze nie uruchomiony
+
+## Ryzyka i otwarte pytania (iteracja 2)
+- `CurrentTrip.tsx` nadal edytowany przez główną sesję — zmiana tylko w karcie lotów.
+- Zagnieżdżenie: karta jako `Pressable` — jeśli `Card` nie przyjmuje `onPress`, owinąć `Card` w `Pressable` z tłem po naciśnięciu jak w `TripSpendChart`.
