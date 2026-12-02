@@ -65,13 +65,22 @@ describe('PlanScreen without a current trip (D3)', () => {
     await open({ data: null });
     noSwitch();
   });
-  it('does the same while loading', async () => {
+  it('while loading shows the title and a skeleton, never the coming-soon text or a switch', async () => {
     await open({ isPending: true, data: undefined });
-    noSwitch();
+    expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+    expect(screen.getByLabelText('Wczytuję plan')).toBeTruthy();
+    expect(screen.getByTestId('plan-loading-skeleton', { includeHiddenElements: true })).toBeTruthy();
+    expect(comingSoon()).toBeNull();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
   });
-  it('does the same on error', async () => {
-    await open({ isError: true, data: undefined });
-    noSwitch();
+  it('on error shows the message and a retry that refetches the trip, never the coming-soon text', async () => {
+    const refetch = jest.fn();
+    await open({ isError: true, data: undefined, refetch } as never);
+    expect(screen.getByText('Nie udało się wczytać podróży.')).toBeTruthy();
+    expect(comingSoon()).toBeNull();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });
 

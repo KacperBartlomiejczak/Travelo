@@ -5,6 +5,8 @@ import { Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { SkeletonBlock } from '@/components/SkeletonBlock';
+import { TextButton } from '@/components/TextButton';
 import { DiscoverScreen } from '@/features/discover/DiscoverScreen';
 import { EmptyScreen } from '@/features/nav/EmptyScreen';
 import { TripPlanSide } from '@/features/plan/TripPlanSide';
@@ -31,12 +33,35 @@ export function PlanScreen() {
   const gutter = width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter;
   const column = { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' } as const;
 
-  // Without a current trip (loading, error, none) the screen stays the plain placeholder, no switch (D3).
+  // Without a current trip (loading, error, none) there is no switch (D3); only "none" is the plain placeholder.
   // Exception (D8): a reload after the first load (trip switch) keeps the tree so Discover state survives.
   const [hadTrip, setHadTrip] = useState(false);
   const show = !!trips.data || (hadTrip && trips.isPending);
   if (hadTrip !== show) setHadTrip(show);
-  if (!show) return <EmptyScreen title={t('nav.plan')} message={t('nav.comingSoon')} />;
+  if (!show && !trips.isPending && !trips.isError) return <EmptyScreen title={t('nav.plan')} message={t('nav.comingSoon')} />;
+  // U1: loading is a skeleton, an error has a retry; no switch until a trip exists (D3), no fade into content (D3 ui-polish).
+  if (!show) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top + spacing[4], paddingHorizontal: gutter }}>
+        <View style={[column, { gap: spacing[4] }]}>
+          <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary }]}>
+            {t('nav.plan')}
+          </Text>
+          {trips.isError ? (
+            <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
+              <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('trips.loadError')}</Text>
+              <TextButton variant="secondary" label={t('trips.retry')} onPress={() => void trips.refetch()} />
+            </View>
+          ) : (
+            <View testID="plan-loading-skeleton" accessibilityLabel={t('plan.side.loading')} style={{ gap: spacing[3] }}>
+              <SkeletonBlock width="100%" height={spacing[10]} />
+              <SkeletonBlock width="100%" height={spacing[10]} />
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  }
 
   const showHeader = !(mode === 'plan' && hideHeader);
 
