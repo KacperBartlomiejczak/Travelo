@@ -18,9 +18,9 @@ import {
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  Animated,
   AppState,
   Pressable,
-  ScrollView,
   Text,
   useWindowDimensions,
   View,
@@ -130,6 +130,12 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
     },
     [heroScrollThreshold],
   );
+  // Drives the hero title fade on the native thread (D41); the listener keeps the status bar threshold above.
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const onScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true, listener: handleScroll }),
+    [scrollY, handleScroll],
+  );
   const themeBarStyle = theme.mode === 'dark' ? 'light' : 'dark';
   const offline = useIsOffline();
   const [sheet, setSheet] = useState<Sheet | null>(null);
@@ -143,13 +149,13 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
       <HeroMenuButton onPress={onOpenMenu} />
       {owner && <TripMenuButton onPress={() => setSheet('menu')} />}
       {/* O1: online cards clear the floating pill plus 24 dp; offline the banner below clears the pill. */}
-      <ScrollView
+      <Animated.ScrollView
         testID="home-scroll"
-        onScroll={handleScroll}
+        onScroll={onScroll}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: offline ? spacing[6] : clearance + layout.scrollBottomExtra }}
       >
-        <TripHero trip={trip} />
+        <TripHero trip={trip} scrollY={scrollY} />
         <View
           testID="home-sheet"
           style={{
@@ -206,7 +212,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
             />
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
       {sheet === 'menu' && (
         <TripMenuSheet
           trip={trip}

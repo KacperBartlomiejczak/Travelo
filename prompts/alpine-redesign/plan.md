@@ -493,8 +493,9 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
   Fraunces i DM Sans, ostatnie testy na Alpine, test „brak hexów” na cały `src/` (po 24b).
 - [x] 24b. [backend] Mail z kodem logowania w kolorach Alpine (D11): szablon w `supabase/` i
   `code-email-template.test.ts`.
-- [ ] 25. [cve-auditor] Pełny audyt (opus 5.5, low). EXISTS albo UNKNOWN oznacza pytanie do Kacpra.
+- [x] 25. [cve-auditor] Pełny audyt (opus 5.5, low). EXISTS albo UNKNOWN oznacza pytanie do Kacpra.
 - [ ] 26. [tester] Scenariusze ręczne (niżej) na emulatorze, w Light i Dark.
+- [x] 26a. [frontend] Hero 1A: tytuł nie może wjeżdżać pod okrągłe przyciski przy przewijaniu (D41) — test najpierw — verifier — ponowny tester tylko tego scenariusza. (zaakceptowany 2026-12-02)
 - [ ] 27. [orchestrator] Dokumentacja (`docs/architecture/frontend.md`, `decisions.md`, `known-limitations.md`,
   „Notatki projektu”), potem verifier końcowy całej gałęzi + CodeRabbit.
 
@@ -815,7 +816,29 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     `@expo-google-fonts/fraunces` i `@expo-google-fonts/dm-sans` z `package.json`, `pnpm-lock.yaml` i `_layout.tsx`,
     usunięty mostek `DarkThemeScope` z `useTheme.ts`, `no-hex.test.ts` na cały `src/` (poza `src/theme/tokens.ts`),
     cofnięty nieaktualny diff w `budget.test.tsx` · verifier PASS · pełny suite 265/5495 ✓, typecheck ✓, lint
-    (`--no-cache`) ✓. Start Fali 8 (krok 25 `cve-auditor`).
+    (`--no-cache`) ✓.
+- Fala 8 (2026-12-01):
+  · Krok 25 (`cve-auditor`, pełny audyt po usunięciu starych fontów): CLEAN (0 EXISTS, 0 UNKNOWN, 30 NOT AFFECTED —
+    wyłącznie narzędzia dev/CLI: `cross-spawn`, `node-forge`, `ws`, `minimatch`, `glob`, `terser`; Edge Functions 0).
+    Start kroku 26 (`tester` Light/Dark).
+- 2026-12-02: ponowny pełny audyt CVE przed testerem: CLEAN (0 EXISTS, 0 UNKNOWN, 30 NOT AFFECTED, te same
+  narzędzia dev/CLI; lockfile bez nowych pakietów). Start kroku 26 (`tester`, emulator Medium Phone API 37).
+  · Krok 26 (`tester`, Expo Go): **FAIL**, 1 major + 5 minor. PASS: szuflada, menu podróży, kreator 4- i 3-krokowy,
+    wydatki (pusty), Odkryj, Profil/Edycja/Ustawienia, Light↔Dark, PL↔EN, offline, Dynamic Type 1.3×.
+    NOT RUN (brak danych/konta testowego): home bez podróży, lista wydatków + FAB, Plan AI z dniami, logowanie i
+    onboarding, przeglądarka zdjęć.
+    - [major] Home 1A po przewinięciu ~250 dp: tytuł hero wjeżdża pod okrągły przycisk menu („rsaw → Jakarta”) —
+      łamie D41.
+    - [minor] Plan nie odświeża się sam po powrocie sieci (wymaga „Spróbuj ponownie”).
+    - [minor] „Ułóż plan z AI” to pełny zielony przycisk, a „Szukaj miejsc” ma ramkę AI (§2.6).
+    - [minor] Dynamic Type 1.3×: etykiety segmentów w Ustawieniach wypełniają segment od krawędzi do krawędzi.
+    - [minor] Podgląd awatara: obraz przycięty z prawej (cover vs contain).
+    - [minor] Strona prawna: tytuł w nagłówku obcięty („…Trave…”).
+    - Krok 26a zaakceptowany przez Kacpra (2026-12-02).
+  · Krok 26a: test „TripHero scroll fade (D41)” (red: opacity `undefined` zamiast 1) · tytuł i daty w hero znikają
+    przewijaniem (opacity 1→0, `Animated.event` z native driverem, `fadeEnd` = góra bloku tytułu − dół okrągłych
+    przycisków), wg §7.2 „scenic header collapse”; `handleScroll` (pasek statusu) jako `listener` · green ✓ ·
+    typecheck ✓ · lint ✓ · pełny suite 265/5496 ✓ · verifier PASS · użyty skill: brak.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,

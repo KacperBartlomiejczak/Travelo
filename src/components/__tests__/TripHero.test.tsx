@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TripHero as BareTripHero } from '@/components/TripHero';
@@ -126,5 +126,26 @@ describe('TripHero (1A, O9)', () => {
     const heroHeight = 390 / tripOverview.heroAspectRatio;
     const buttonsBottom = insets.top + tokens.spacing[2] + tokens.components.iconButton.size;
     expect(heroHeight - block.bottom - blockHeight).toBeGreaterThanOrEqual(buttonsBottom + tokens.spacing[2]);
+  });
+});
+
+// D41: once scrolled, the title block fades out (opacity only, §7.2) before its top edge reaches the round menu buttons.
+describe('TripHero scroll fade (D41)', () => {
+  it('fades the title block from 1 at rest to 0 where its top meets the bottom of the round buttons', async () => {
+    const scrollY = new Animated.Value(0);
+    await render(<TripHero trip={trip} scrollY={scrollY} />);
+    const block = screen.getByTestId('trip-hero-title-block', hidden);
+    const titleTop = 180;
+    await fireEvent(block, 'layout', { nativeEvent: { layout: { x: 16, y: titleTop, width: 358, height: 60 } } });
+    const fadeEnd = titleTop - (insets.top + tokens.spacing[2] + tokens.components.iconButton.size);
+    const opacity = () => StyleSheet.flatten(screen.getByTestId('trip-hero-title-block', hidden).props.style).opacity;
+
+    expect(opacity()).toBe(1);
+    await act(() => scrollY.setValue(fadeEnd / 2));
+    expect(opacity()).toBeCloseTo(0.5);
+    await act(() => scrollY.setValue(fadeEnd));
+    expect(opacity()).toBe(0);
+    await act(() => scrollY.setValue(fadeEnd * 3));
+    expect(opacity()).toBe(0);
   });
 });
