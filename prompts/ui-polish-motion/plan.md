@@ -62,6 +62,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 Ścieżka U (poprawki z audytu, kolejność wg wagi):
 - [x] U1. [frontend] Plan tab: prawdziwy loading (skeleton) i error z retry zamiast „This screen is coming soon.” (`PlanScreen.tsx:39`). R23 — skill: ui-design-critic — najpierw testy: stany loading/error — weryfikacja: verifier.
 - [x] U1b. [frontend] Plan bez żadnej wycieczki: zamiast „coming soon” pusty stan jak w Wydatkach (`TripsEmptyIllustration` + istniejące teksty + akcja utworzenia wycieczki). R23 (P8) — verifier.
+- [ ] U1c. [frontend] Plan bez wycieczki: przycisk menu (`IconButton` Menu, `trips.openList`) otwierający szufladę jak w pustych Wydatkach (P9). Usunięcie martwego kodu po U1b: `EmptyScreen` + test, klucz `nav.comingSoon` (P10) — verifier.
 - [x] U2. [frontend] Welcome: body i linia „konto usunięte” na zdjęciu w `neutral[0]` (`WelcomeScreen.tsx:138,145`). R18/F3 — skill: ui-design-critic — testy: kolor tekstu — verifier.
 - [x] U3. [frontend] Wydatki bez wycieczki: `TripsEmptyIllustration` jak na Home (`ExpensesScreen.tsx:70-77`), a pusta lista jako `Card grouped` bez ramki (`:184-187`). R23/R10 — skill: ui-design-critic — verifier.
 - [ ] U4. [frontend] Ustawienia: `SettingsGroup` → `Card variant="grouped"` (`SettingsScreen.tsx:160-167`). R10 — verifier.
@@ -104,6 +105,8 @@ Zamknięcie:
 - P6: `PlaceCard` dostaje ikonę-strzałkę zamiast „Otwórz mapy”, karta nie staje się przyciskiem.
 - P7 (U4, 2026-12-02): `Card grouped` się nie nadaje: dokłada padding i `gap`, a do tego wciśnięty wiersz (`surfaceSecondary`) zlewa się z tłem karty. `SettingsGroup` zostaje własnym `View` w stylu grouped: `surfaceSecondary`, bez ramki, `card.radius`, `overflow: 'hidden'` [E1]. Wciśnięty `SettingsRow` → `surfaceTertiary`. `Card.tsx` bez zmian.
 - P8 (U1, 2026-12-02): pusty stan Planu bez wycieczki też naprawiamy w tym zadaniu (krok U1b), wzorem Wydatków.
+- P9 (2026-12-02): Plan nie ma drogi do szuflady wycieczek (swipe tylko na Home). Przycisk menu dodajemy tylko w pustym Planie (bez wycieczki), Plan z wycieczką bez zmian.
+- P10 (2026-12-02): usuwamy `EmptyScreen` i `nav.comingSoon` (martwe po U1b).
 
 ## Dziennik postępu
 - 2026-12-02: audyt UI i inwentarz ruchu (explorer ×2). Plan szkicowy.
