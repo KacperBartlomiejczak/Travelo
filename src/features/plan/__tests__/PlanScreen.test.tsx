@@ -19,6 +19,9 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
+const mockPush = jest.fn();
+// A real push would persist in the router store into the next tests.
+jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
 jest.mock('@/data/app-trip-plan', () => ({
@@ -59,11 +62,16 @@ describe('PlanScreen without a current trip (D3)', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
     expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
-    expect(comingSoon()).toBeTruthy();
   };
-  it('shows the current title and placeholder, no switch, with no trips', async () => {
+  it('with no trips shows the trips empty state (illustration, copy, create action), no switch, never coming soon (U1b)', async () => {
     await open({ data: null });
     noSwitch();
+    expect(comingSoon()).toBeNull();
+    expect(screen.getByTestId('trips-empty-illustration', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('Czas zaplanować coś dobrego')).toBeTruthy();
+    expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: /Utwórz podróż/ }));
+    expect(mockPush).toHaveBeenCalledWith('/trips/new');
   });
   it('while loading shows the title and a skeleton, never the coming-soon text or a switch', async () => {
     await open({ isPending: true, data: undefined });
