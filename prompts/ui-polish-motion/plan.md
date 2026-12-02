@@ -61,7 +61,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 ## Kroki
 Ścieżka U (poprawki z audytu, kolejność wg wagi):
 - [ ] U1. [frontend] Plan tab: prawdziwy loading (skeleton) i error z retry zamiast „This screen is coming soon.” (`PlanScreen.tsx:39`). R23 — skill: ui-design-critic — najpierw testy: stany loading/error — weryfikacja: verifier.
-- [ ] U2. [frontend] Welcome: body i linia „konto usunięte” na zdjęciu w `neutral[0]` (`WelcomeScreen.tsx:138,145`). R18/F3 — skill: ui-design-critic — testy: kolor tekstu — verifier.
+- [x] U2. [frontend] Welcome: body i linia „konto usunięte” na zdjęciu w `neutral[0]` (`WelcomeScreen.tsx:138,145`). R18/F3 — skill: ui-design-critic — testy: kolor tekstu — verifier.
 - [ ] U3. [frontend] Wydatki bez wycieczki: `TripsEmptyIllustration` jak na Home (`ExpensesScreen.tsx:70-77`), a pusta lista jako `Card grouped` bez ramki (`:184-187`). R23/R10 — skill: ui-design-critic — verifier.
 - [ ] U4. [frontend] Ustawienia: `SettingsGroup` → `Card variant="grouped"` (`SettingsScreen.tsx:160-167`). R10 — verifier.
 - [ ] U5. [frontend] Powtarzane linki: „Zmień” ×3 na podsumowaniu kreatora (`summary.tsx:257-262`) → chevron `IconButton`, cały kafel pressable. „Otwórz mapy” w `PlaceCard.tsx:59-64` → ikona strzałki w prawym dolnym rogu (P6). R11/E3 — verifier.
@@ -107,6 +107,7 @@ Zamknięcie:
 - 2026-12-02: audyt UI i inwentarz ruchu (explorer ×2). Plan szkicowy.
 - 2026-12-02: #57 zmergowany, gałąź `feature/ui-polish-motion` z `origin/main`. `Card grouped` już nie ma ramki — U4 nie rusza `Card.tsx`. Start fali 1 (U1–U5, M1).
 - 2026-12-02: M1 gotowe — `easing.easeOutStrong` `[0.23,1,0.32,1]`, `spring.gentle` `{ damping 28, stiffness 180, mass 1, overshootClamping }` (nadkrytyczne tłumienie, bez bounce). Verifier PASS.
+- 2026-12-02: U2 gotowe — body i „konto usunięte” na zdjęciu Welcome w `neutral[0]` nad `imageScrims.hero`. Verifier PASS.
 
 ## Ryzyka i otwarte pytania
 - **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.

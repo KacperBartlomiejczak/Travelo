@@ -6,6 +6,7 @@ import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { useSession } from '@/providers/Session';
 import { useFakeAppSession } from '@/test/fake-session-source';
+import { neutral } from '@/theme/tokens';
 
 import { WelcomeScreen } from '../WelcomeScreen';
 
@@ -58,6 +59,8 @@ describe('WelcomeScreen — "Konto usunięte." (profile-settings D12)', () => {
     await act(async () => fireEvent.press(screen.getByRole('button', { name: 'deleted' })));
     expect(await screen.findByText(MESSAGE)).toBeTruthy();
     expect(screen.getByTestId('welcome-deleted').props.accessibilityLiveRegion).toBe('polite');
+    // Sits on the photo, so it uses the inverse text, like the title (ui-polish-motion U2).
+    expect(screen.getByTestId('welcome-deleted')).toHaveStyle({ color: neutral[0] });
   });
 
   it('shows no message after a plain sign-out', async () => {

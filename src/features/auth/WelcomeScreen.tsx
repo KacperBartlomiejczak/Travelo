@@ -135,14 +135,14 @@ function Welcome({ unfocusedStatusBarStyle }: { unfocusedStatusBarStyle: 'light'
               </Text>
             </Animated.View>
             <Animated.View testID="welcome-body" style={enter(bodyProgress)}>
-              <Text style={[typography.scale.bodyLarge, { color: theme.textSecondary }]}>{t('auth.welcome.body')}</Text>
+              <Text style={[typography.scale.bodyLarge, { color: neutral[0] }]}>{t('auth.welcome.body')}</Text>
             </Animated.View>
           </View>
           {accountDeleted && (
             <Text
               testID="welcome-deleted"
               accessibilityLiveRegion="polite"
-              style={[typography.scale.body, { color: theme.textPrimary }]}
+              style={[typography.scale.body, { color: neutral[0] }]}
             >
               {t('auth.welcome.accountDeleted')}
             </Text>

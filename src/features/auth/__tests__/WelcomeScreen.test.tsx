@@ -82,7 +82,7 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     await setup();
     expect(screen.getByTestId('welcome-screen')).toHaveStyle({ backgroundColor: darkTheme.background });
     expect(screen.getByText('Witaj w Travelo')).toHaveStyle({ ...tokens.typography.scale.display, color: neutral[0] });
-    expect(screen.getByText(/Zaplanuj wyjazd/)).toHaveStyle({ ...tokens.typography.scale.bodyLarge, color: darkTheme.textSecondary });
+    expect(screen.getByText(/Zaplanuj wyjazd/)).toHaveStyle({ ...tokens.typography.scale.bodyLarge, color: neutral[0] });
     expect(signInButton()).toHaveStyle({ backgroundColor: darkTheme.primary });
     expect(signInButton()).not.toHaveStyle({ backgroundColor: lightTheme.primary });
     expect(mockStatusBarStyle).toBe('light');
