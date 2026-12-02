@@ -120,6 +120,7 @@ Zamknięcie:
 - 2026-12-02: U1b gotowe (Plan bez wycieczki = pusty stan jak w Wydatkach, `PrimaryButton` → `/trips/new`). Verifier PASS. Skutek: `EmptyScreen` i `nav.comingSoon` są martwym kodem po naszej zmianie → do usunięcia (U1c).
 - 2026-12-02: U1c gotowe (menu w pustym Planie → `openDrawer()`; usunięte `EmptyScreen` + test i `nav.comingSoon`). Verifier PASS.
 - 2026-12-02: U4 gotowe wg P7 (`SettingsGroup` = `surfaceSecondary`, bez ramki, `card.radius`, `overflow: hidden`; wciśnięty wiersz `surfaceTertiary`). Verifier PASS. Do testera: dzielnik w jasnym motywie słabo widoczny na nowym tle (#E6ECE7 na #EEF2ED); w ciemnym dzielnik = kolor wciśniętego wiersza.
+- 2026-12-03: domknięcie fali 1 — `tabs.test.tsx` (2 testy) zaktualizowane do P8 (pusty stan zamiast „coming soon”, plus asercja braku starego zdania). Pełna bramka: jest 264/264 suite, 5502/5502 testów, typecheck i lint zielone. Verifier PASS. Fala 1 zamknięta.
 
 ## Ryzyka i otwarte pytania
 - **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.
