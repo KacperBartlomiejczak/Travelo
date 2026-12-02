@@ -79,6 +79,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - [ ] M7. [frontend] BottomSheet: przejście z JS-drivera na Reanimated (UI thread), zamykanie na `sheet.close` 180 ms, puszczenie po dragu na springu bez bounce — verifier.
 - [ ] M8. [frontend] Snackbar: wjazd od dołu (translateY własnej wysokości + opacity) i wyjazd tą samą drogą; reduce motion = sama opacity ≤120 ms — verifier.
 - [ ] M9. [frontend] FriendCodeBox: ikona kopiuj → ptaszek crossfade 160 ms, powrót po `copyFeedback` — verifier.
+- [ ] M9b. [frontend] (P15) Toast „Skopiowano kod” wg design §7/§8.12: `FriendCodeBox` dostaje `onCopied`, `ProfileScreen` pokazuje `Snackbar` na `components.snackbar.copyDuration` (2200 ms), `Snackbar` dostaje opcjonalny czas wyświetlania. Po M1b i M8 (te same pliki) — verifier.
 - [ ] M10. [frontend] (zależne od P5) Moment „wycieczka utworzona” — jedyne miejsce na delight — verifier.
 - [ ] M11. [frontend] (zależne od P2) Haptyka: wybór chipa, sukces (utworzenie wycieczki, dodanie wydatku), potwierdzenie akcji destrukcyjnej — verifier.
 
@@ -127,6 +128,8 @@ Zamknięcie:
 - 2026-12-03: domknięcie fali 1 — `tabs.test.tsx` (2 testy) zaktualizowane do P8 (pusty stan zamiast „coming soon”, plus asercja braku starego zdania). Pełna bramka: jest 264/264 suite, 5502/5502 testów, typecheck i lint zielone. Verifier PASS. Fala 1 zamknięta.
 - 2026-12-03: U6 gotowe (`ProfileScreen.tsx:240` → `components.card.borderWidth`, test czyta źródło, bo wartość tokenu = 1). Verifier PASS. Uwaga: globalnego testu „no-raw-number” nie ma, jest tylko `no-hex.test.ts` (kolory) — sformułowanie w sekcji Testy do poprawy w Z1.
 - 2026-12-03: P14 (Kacper): nowy token `motion.enterScale = 0.9` (krok M1b) dla wejść skalą w M4 (ptaszek), M5 (kółko), M9 (ikona po skopiowaniu; agent dał 0.8 → ujednolicamy do tokenu).
+- 2026-12-03: P15 (Kacper): M9 dostaje też widoczny toast wg designu (krok M9b).
+- 2026-12-03: fala 2 — gotowe do weryfikacji: M2, M4, M5, M6, M8, M9. M4: kolory przez `withTiming` zamiast `interpolateColor` (akceptowane); wciśnięcie chipa ma iść na `duration.instant` (poprawka w toku). M6: test ExpenseTimeline napisany po kodzie — agent dowodzi red na starym kodzie. M6/P13: karty przyjaciół animują się tylko, gdy licznik zmienia się przy zamontowanym ekranie przyjaciół (licznik jest na kroku lotów) — do sprawdzenia przez testera.
 
 ## Ryzyka i otwarte pytania
 - **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.
