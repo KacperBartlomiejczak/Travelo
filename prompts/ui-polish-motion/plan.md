@@ -107,6 +107,10 @@ Zamknięcie:
 - P8 (U1, 2026-12-02): pusty stan Planu bez wycieczki też naprawiamy w tym zadaniu (krok U1b), wzorem Wydatków.
 - P9 (2026-12-02): Plan nie ma drogi do szuflady wycieczek (swipe tylko na Home). Przycisk menu dodajemy tylko w pustym Planie (bez wycieczki), Plan z wycieczką bez zmian.
 - P10 (2026-12-02): usuwamy `EmptyScreen` i `nav.comingSoon` (martwe po U1b).
+- P11 (2026-12-03, M9): `FriendCodeBox` nie ma kopiowania (tylko Udostępnij). Kacper: dodać kopiowanie — przycisk Kopiuj + `expo-clipboard` (nowa zależność, najpierw cve-auditor) + ikona → ptaszek 160 ms, powrót po `copyFeedback`.
+- P12 (2026-12-03, M5): `StepIndicator` to kółka + linie, nie pasek. Przy przejściu dalej linia wypełnia się od lewej (`scaleX` nakładki, 220 ms, `easeOutStrong`), nowe aktywne kółko scale 0.9→1. `Stepper` bez zmian.
+- P13 (2026-12-03, M6): karty `FriendCard` animujemy przy zmianie licznika towarzyszy (wejście/wyjście + `layout`), jak wiersze wydatków i segmenty lotu.
+- Explorer (2026-12-03): kwoty w U6 już są tabularne (`numericLarge`) — U6 = tylko `ProfileScreen.tsx:240` `borderWidth: 1` → `components.card.borderWidth`. Komentarz w `summary.tsx` poprawia M2 (jedyny właściciel `summary.tsx` w fali 2).
 
 ## Dziennik postępu
 - 2026-12-02: audyt UI i inwentarz ruchu (explorer ×2). Plan szkicowy.
