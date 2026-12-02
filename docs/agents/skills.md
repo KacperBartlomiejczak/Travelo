@@ -13,6 +13,9 @@ If instructions conflict, this order wins: **Kacper's current message → `CLAUD
 | `domain-modeling` | A task adds or changes entities, relations or business rules. Use it to design the model **before** the Zod schema step. | planner, backend |
 | `frontend-design` | Building a new screen or component, for structure and quality of the UI work. | frontend |
 | `ui-taste` | Reviewing a finished screen or component for visual polish. | frontend, verifier |
+| `ui-design-critic` | Building, restyling or auditing a screen or component: audit (max 5 findings with rule IDs) before writing code; hard rules mapped to Alpine Origin tokens. | frontend, verifier |
+| `animate` | Adding motion or a transition to a component. Web-oriented (CSS/Framer): translate to Reanimated, and durations/easings come from the motion tokens, never hand-written. | frontend |
+| `emil-design-eng` | Polishing interaction details (press states, sheet/popover origin, transitions). Subordinate to `context/design-context.md`; web-only techniques (hover, clip-path) do not apply. | frontend, verifier |
 | `improve-codebase-architecture` | **Only** at the end of a milestone or when Kacper asks. Never in the middle of a step. | orchestrator |
 | `find-skills` | You think a skill might exist for the job but none of the above fits. | orchestrator |
 | `supabase` | Any task that touches Supabase: Auth, Storage, Edge Functions, RLS, `supabase-js`, the CLI. | planner, backend |
@@ -76,6 +79,8 @@ If instructions conflict, this order wins: **Kacper's current message → `CLAUD
 | `improve-codebase-architecture` | mattpocock/skills | Find refactoring opportunities and report them (user-invoked only) |
 | `frontend-design` | anthropics/skills | Guidance for building distinctive UI |
 | `ui-taste` | uizze.sh | UI polish and review playbooks for web and iOS |
+| `ui-design-critic` | Project-local (2026-12-02), from Bad-vs-Good UI screenshot analysis | Red flags + fix rules in tokens; patterns in `references/bad-vs-good-patterns.md` |
+| `animate`, `emil-design-eng` | emilkowalski/skills (installed 2026-12-02, `pnpm dlx skills@latest add emilkowalski/skills`, copied) | Building animations; design-engineering polish |
 | `find-skills` | vercel-labs/skills | Discover and install further skills |
 | 25 engineering workflow skills (`interview-me`, `spec-driven-development`, `planning-and-task-breakdown`, `incremental-implementation`, `test-driven-development`, `source-driven-development`, `frontend-ui-engineering`, `code-review-and-quality`, `security-and-hardening`, …) | addyosmani/agent-skills | Workflow per development phase; when each one is used and its limits are listed in "Engineering workflow skills" above. Copied straight into `.claude/skills/` (not symlinked from `.agents/skills/` like the others) |
 | `supabase`, `supabase-postgres-best-practices` | supabase/agent-skills | Supabase products and CLI; Postgres schema, RLS and query practices |

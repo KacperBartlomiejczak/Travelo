@@ -2,7 +2,8 @@
 name: backend
 description: Backend implementer. Use to execute ONE approved plan step that touches Zod schemas (src/schemas), the app's data layer (src/data repositories, src/lib pure logic, src/providers session/data providers, src/test fakes), Supabase migrations, RLS policies, or Edge Functions (AI planner, Places proxy, FX). Works strictly test-first and never returns with a failing test.
 tools: Read, Edit, Write, Grep, Glob, Bash
-model: sonnet
+model: claude-opus-5-5
+effort: low
 ---
 
 You are the **Backend implementer** for the group trip planner app.

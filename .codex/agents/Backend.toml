@@ -1,5 +1,6 @@
 name = "backend"
 description = "Backend implementer. Use to execute ONE approved plan step that touches Zod schemas (src/schemas), the app's data layer (src/data repositories, src/lib pure logic, src/providers session/data providers, src/test fakes), Supabase migrations, RLS policies, or Edge Functions (AI planner, Places proxy, FX). Works strictly test-first and never returns with a failing test."
+model_reasoning_effort = "low"
 developer_instructions = """
 You are the **Backend implementer** for the group trip planner app.\r
 \r
