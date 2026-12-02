@@ -494,7 +494,7 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [x] 24b. [backend] Mail z kodem logowania w kolorach Alpine (D11): szablon w `supabase/` i
   `code-email-template.test.ts`.
 - [x] 25. [cve-auditor] Pełny audyt (opus 5.5, low). EXISTS albo UNKNOWN oznacza pytanie do Kacpra.
-- [ ] 26. [tester] Scenariusze ręczne (niżej) na emulatorze, w Light i Dark.
+- [x] 26. [tester] Scenariusze ręczne (niżej) na emulatorze, w Light i Dark.
 - [x] 26a. [frontend] Hero 1A: tytuł nie może wjeżdżać pod okrągłe przyciski przy przewijaniu (D41) — test najpierw — verifier — ponowny tester tylko tego scenariusza. (zaakceptowany 2026-12-02)
 - [ ] 27. [orchestrator] Dokumentacja (`docs/architecture/frontend.md`, `decisions.md`, `known-limitations.md`,
   „Notatki projektu”), potem verifier końcowy całej gałęzi + CodeRabbit.
@@ -839,6 +839,11 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     przewijaniem (opacity 1→0, `Animated.event` z native driverem, `fadeEnd` = góra bloku tytułu − dół okrągłych
     przycisków), wg §7.2 „scenic header collapse”; `handleScroll` (pasek statusu) jako `listener` · green ✓ ·
     typecheck ✓ · lint ✓ · pełny suite 265/5496 ✓ · verifier PASS · użyty skill: brak.
+  · Retest D41 (cve-auditor CLEAN → tester, Expo Go): PASS — Dark/EN, Light/PL, czcionka 1,3×, szybki fling; tytuł
+    znika przed przyciskami, wraca w pełni na górze, pasek statusu przełącza się jak wcześniej. Krok 26 zamknięty
+    z otwartymi drobnymi punktami (→ `known-limitations.md`).
+  · Krok 27 (orchestrator): `frontend.md` (fade tytułu hero, D41), `known-limitations.md` (drobne punkty z kroku 26 i
+    scenariusze nieprzetestowane). Następnie verifier końcowy gałęzi + CodeRabbit.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,

@@ -9,14 +9,13 @@ handoff (2026-11-29); the handoff itself (screens, PNGs, `alpine.css`, `tokens.j
 - **Paths:** `apps/mobile/src/…` in the text means `src/…` in this repo; `design/travelo-design-handoff/` means
   `docs/design/`; `design/screens-png/` means `docs/design/screensImage/`; i18n files are
   `src/i18n/locales/{en,pl}.json`.
-- **Migration in progress:** until the redesign is done, `src/theme/tokens.ts` moves to the Alpine shape (names 1:1
-  with this file and the handoff README) while the Sunline theme lives on in `src/theme/sunline/` and the older
-  `src/theme/legacy/`; both are deleted at the end of the redesign (D2).
+- **Migration complete (D2, Step 24.6):** `src/theme/tokens.ts` uses the Alpine Origin shape (names 1:1 with this file and the handoff README); `src/theme/sunline/`, `src/theme/legacy/`, and the old Fraunces / DM Sans fonts have been deleted.
 - **Interest colors** map our six groups to the design categories: `food` → Food, `culture` → Culture,
   `nature` → Nature, `fun` → Nightlife, `relax` → Chill, `active` → Adventure. The Budget color stays in the tokens,
   unused (D6).
-- **Gradient means AI only:** PRO (trial button, Go PRO banner, PRO badge) uses the forest-green brand colors, not the
-  AI gradient, unlike the handoff mockups (D8, §12 "Human vs AI visual contract").
+- **Gradient means AI only:** PRO (`ProBadge`, `ProWelcomeScreen`, trial actions) uses the forest-green brand colors,
+  not the AI gradient (D8, §12 "Human vs AI visual contract"). **One approved exception (D43):** the Settings Go PRO
+  banner uses `AICardFrame` (AI signature gradient border + AI surface) to match the `Settings.dc.html` mockup.
 - **New-trip wizard** keeps four steps (Flights → Friends → Budget → Summary); Friends has no mockup and is built from
   the same components as the other steps. The counter reads "X of 4", or "X of 3" when the organizer travels alone
   (D3, D10).
@@ -30,17 +29,16 @@ handoff (2026-11-29); the handoff itself (screens, PNGs, `alpine.css`, `tokens.j
 - **Sign-in code email (D11):** the email template moves to the Alpine colors.
 - **Pill clearance (O1):** `usePillClearance` keeps returning offset + pill height; each screen adds its own 24 dp.
 - **Dark scope (O2):** the Alpine theme provides its own `DarkThemeScope` for the photo viewer and avatar preview.
-- **No hex test (O3):** one test scans every `src/` file that no longer imports `@/theme/sunline` or
-  `@/theme/legacy`; at the end it covers all of `src/` except `src/theme/tokens.ts`.
+- **No hex test (O3, Step 24.6):** `src/theme/__tests__/no-hex.test.ts` scans all of `src/` except `src/theme/tokens.ts`
+  for raw hex/rgb literals and asserts zero imports of removed `sunline/` or `legacy/` themes.
 - **Theme ownership (O4):** only the foundation and cleanup steps edit `src/theme/**`. A missing token is a
   `Status: question`; after Kacper's decision a separate token step between waves adds it here and in `tokens.ts`.
 - **Root layout (O5):** `src/app/_layout.tsx` is edited only by the foundation (fonts), navigation (all Stack headers)
   and cleanup steps.
 - **Wizard look tests (O6):** the shared wizard look test is split per step (`look-friends`, `look-budget`,
   `look-summary`) without changing assertions.
-- **Old section numbers:** code comments and `docs/architecture/` still cite Sunline section numbers (§8.14, §9.4,
-  §10.x, §12.11, §13.7 …) that do not match this file. Each redesign step updates the references in the files it
-  touches; the final docs step fixes `docs/architecture/`.
+- **Old section numbers:** historical plan logs and some older comments still cite Sunline section numbers (§8.14, §9.4,
+  §10.x, §12.11, §13.7 …); current `docs/architecture/` and Alpine Origin components follow this file's sections.
 - **Token decisions (D12–D15):** every token missing from `tokens.json` is added with the values in this file's prose,
   including `numericDisplay` (Inter 700 32/38 tabular). Where this file and the old Sunline values differ, this file
   wins; the only exception is the floating pill tab bar (64 dp). Expense colors come from Alpine palettes: budget
@@ -1485,7 +1483,7 @@ in addition to it. Each one takes its value from the prose of this file or from 
 
 | Token | Value | Source |
 |---|---|---|
-| `button` | primary 52, others 48, radius 12 | §8.1 |
+| `button` | primary 52, others 48, radius 12, border 1 (`borderWidth`, Step 24.4) | §8.1 |
 | `aiButton` | 52 high, radius 16, inner core 40 high, radius 12 | §2.6 |
 | `iconButton` | 48, radius 12, icon 20 / 24 | §8.2 |
 | `fab` | 56, icon 24, inset 16 | §8.3 |

@@ -1430,7 +1430,7 @@ in addition to it. Each one takes its value from the prose of this file or from 
 
 | Token | Value | Source |
 |---|---|---|
-| `button` | primary 52, others 48, radius 12 | §8.1 |
+| `button` | primary 52, others 48, radius 12, border 1 (`borderWidth`, Step 24.4) | §8.1 |
 | `aiButton` | 52 high, radius 16, inner core 40 high, radius 12 | §2.6 |
 | `iconButton` | 48, radius 12, icon 20 / 24 | §8.2 |
 | `fab` | 56, icon 24, inset 16 | §8.3 |
