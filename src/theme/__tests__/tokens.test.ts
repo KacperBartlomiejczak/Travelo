@@ -207,6 +207,14 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.motion.copyFeedback).toBe(2200);
   });
 
+  it('has the ui-polish-motion M1 tokens', () => {
+    expect(tokens.motion.easing.easeOutStrong).toEqual([0.23, 1, 0.32, 1]);
+    const { damping, stiffness, mass, overshootClamping } = tokens.motion.spring.gentle;
+    expect(overshootClamping).toBe(true);
+    // no bounce: at least critically damped
+    expect(damping).toBeGreaterThanOrEqual(2 * Math.sqrt(stiffness * mass));
+  });
+
   it('has the step 2.T tokens (D20-D22)', () => {
     expect(tokens.typography.component.friendCode).toMatchObject({ fontSize: 20, lineHeight: 26, fontWeight: '700' });
     expect(tokens.typography.component.tabLabel).toMatchObject({ fontSize: 11, lineHeight: 15, fontWeight: '600' });

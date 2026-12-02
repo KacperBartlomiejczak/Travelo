@@ -377,7 +377,10 @@ export const motion = {
     easeOut: [0, 0, 0.58, 1],
     easeInOut: [0.42, 0, 0.58, 1],
     emphasis: [0.2, 0.8, 0.2, 1],
+    easeOutStrong: [0.23, 1, 0.32, 1], // ui-polish-motion M1: entrances / reveals
   },
+  // Reanimated withSpring configs. gentle: slightly overdamped (critical = 2*sqrt(180) ≈ 26.8), no overshoot; sheet release.
+  spring: { gentle: { damping: 28, stiffness: 180, mass: 1, overshootClamping: true } },
   reducedMaxDuration: 120,
   press: { button: 0.985, chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99, heroImage: 1.015 },
   pressedOpacityAI: 0.88,

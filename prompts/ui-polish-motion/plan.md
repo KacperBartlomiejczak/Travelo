@@ -68,7 +68,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - [ ] U6. [frontend] Kwoty tabularne: `CurrentTrip.tsx:728`, `summary.tsx:206`. Surowe `borderWidth: 1` → token (`ProfileScreen.tsx:240`). C4/R19 — verifier.
 
 Ścieżka M (ruch):
-- [ ] M1. [frontend] Tokeny ruchu: tylko jeśli P1 = tak, dodać mocniejszy `easing.easeOutStrong` `[0.23,1,0.32,1]` i `spring.gentle` do `motion` (rozszerzamy, nie tworzymy równoległego systemu) — skill: animate — testy: kształt tokenów — verifier.
+- [x] M1. [frontend] Tokeny ruchu: tylko jeśli P1 = tak, dodać mocniejszy `easing.easeOutStrong` `[0.23,1,0.32,1]` i `spring.gentle` do `motion` (rozszerzamy, nie tworzymy równoległego systemu) — skill: animate — testy: kształt tokenów — verifier.
 - [ ] M2. [frontend] Press feedback tam, gdzie go brak: `SegmentedControl`, `PillNav`, wiersze `TripsDrawer`, `AISuggestionCard`, wiersze Ustawień — `usePressScale` z `press.*` — skill: animate, emil-design-eng — verifier.
 - [ ] M3. [frontend] PillTabBar + PillNav: aktywny element „rośnie” (decyzja `decisions.md:69-70`, dziś niezrealizowana): scale/opacity etykiety 220 ms easeOut, wskaźnik przez `transform` — verifier.
 - [ ] M4. [frontend] Chip i Checkbox: płynna zmiana stanu (`interpolateColor` 160 ms, ptaszek scale 0.9→1 + opacity) — verifier.
@@ -101,10 +101,12 @@ Zamknięcie:
 - P4: SegmentedControl bez animacji wskaźnika; `frontend.md:60` do poprawy w Z1.
 - P5: tak, jedna animacja radości po utworzeniu wycieczki (M10). Asset do ustalenia z Kacprem przed falą 3.
 - P6: `PlaceCard` dostaje ikonę-strzałkę zamiast „Otwórz mapy”, karta nie staje się przyciskiem.
+- P7 (U4, 2026-12-02): `Card grouped` się nie nadaje: dokłada padding i `gap`, a do tego wciśnięty wiersz (`surfaceSecondary`) zlewa się z tłem karty. `SettingsGroup` zostaje własnym `View` w stylu grouped: `surfaceSecondary`, bez ramki, `card.radius`, `overflow: 'hidden'` [E1]. Wciśnięty `SettingsRow` → `surfaceTertiary`. `Card.tsx` bez zmian.
 
 ## Dziennik postępu
 - 2026-12-02: audyt UI i inwentarz ruchu (explorer ×2). Plan szkicowy.
 - 2026-12-02: #57 zmergowany, gałąź `feature/ui-polish-motion` z `origin/main`. `Card grouped` już nie ma ramki — U4 nie rusza `Card.tsx`. Start fali 1 (U1–U5, M1).
+- 2026-12-02: M1 gotowe — `easing.easeOutStrong` `[0.23,1,0.32,1]`, `spring.gentle` `{ damping 28, stiffness 180, mass 1, overshootClamping }` (nadkrytyczne tłumienie, bez bounce). Verifier PASS.
 
 ## Ryzyka i otwarte pytania
 - **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.
