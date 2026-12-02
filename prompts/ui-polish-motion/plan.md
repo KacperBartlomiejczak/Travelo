@@ -60,11 +60,12 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 
 ## Kroki
 Ścieżka U (poprawki z audytu, kolejność wg wagi):
-- [ ] U1. [frontend] Plan tab: prawdziwy loading (skeleton) i error z retry zamiast „This screen is coming soon.” (`PlanScreen.tsx:39`). R23 — skill: ui-design-critic — najpierw testy: stany loading/error — weryfikacja: verifier.
+- [x] U1. [frontend] Plan tab: prawdziwy loading (skeleton) i error z retry zamiast „This screen is coming soon.” (`PlanScreen.tsx:39`). R23 — skill: ui-design-critic — najpierw testy: stany loading/error — weryfikacja: verifier.
+- [ ] U1b. [frontend] Plan bez żadnej wycieczki: zamiast „coming soon” pusty stan jak w Wydatkach (`TripsEmptyIllustration` + istniejące teksty + akcja utworzenia wycieczki). R23 (P8) — verifier.
 - [x] U2. [frontend] Welcome: body i linia „konto usunięte” na zdjęciu w `neutral[0]` (`WelcomeScreen.tsx:138,145`). R18/F3 — skill: ui-design-critic — testy: kolor tekstu — verifier.
 - [ ] U3. [frontend] Wydatki bez wycieczki: `TripsEmptyIllustration` jak na Home (`ExpensesScreen.tsx:70-77`), a pusta lista jako `Card grouped` bez ramki (`:184-187`). R23/R10 — skill: ui-design-critic — verifier.
 - [ ] U4. [frontend] Ustawienia: `SettingsGroup` → `Card variant="grouped"` (`SettingsScreen.tsx:160-167`). R10 — verifier.
-- [ ] U5. [frontend] Powtarzane linki: „Zmień” ×3 na podsumowaniu kreatora (`summary.tsx:257-262`) → chevron `IconButton`, cały kafel pressable. „Otwórz mapy” w `PlaceCard.tsx:59-64` → ikona strzałki w prawym dolnym rogu (P6). R11/E3 — verifier.
+- [x] U5. [frontend] Powtarzane linki: „Zmień” ×3 na podsumowaniu kreatora (`summary.tsx:257-262`) → chevron `IconButton`, cały kafel pressable. „Otwórz mapy” w `PlaceCard.tsx:59-64` → ikona strzałki w prawym dolnym rogu (P6). R11/E3 — verifier.
 - [ ] U6. [frontend] Kwoty tabularne: `CurrentTrip.tsx:728`, `summary.tsx:206`. Surowe `borderWidth: 1` → token (`ProfileScreen.tsx:240`). C4/R19 — verifier.
 
 Ścieżka M (ruch):
@@ -102,12 +103,16 @@ Zamknięcie:
 - P5: tak, jedna animacja radości po utworzeniu wycieczki (M10). Asset do ustalenia z Kacprem przed falą 3.
 - P6: `PlaceCard` dostaje ikonę-strzałkę zamiast „Otwórz mapy”, karta nie staje się przyciskiem.
 - P7 (U4, 2026-12-02): `Card grouped` się nie nadaje: dokłada padding i `gap`, a do tego wciśnięty wiersz (`surfaceSecondary`) zlewa się z tłem karty. `SettingsGroup` zostaje własnym `View` w stylu grouped: `surfaceSecondary`, bez ramki, `card.radius`, `overflow: 'hidden'` [E1]. Wciśnięty `SettingsRow` → `surfaceTertiary`. `Card.tsx` bez zmian.
+- P8 (U1, 2026-12-02): pusty stan Planu bez wycieczki też naprawiamy w tym zadaniu (krok U1b), wzorem Wydatków.
 
 ## Dziennik postępu
 - 2026-12-02: audyt UI i inwentarz ruchu (explorer ×2). Plan szkicowy.
 - 2026-12-02: #57 zmergowany, gałąź `feature/ui-polish-motion` z `origin/main`. `Card grouped` już nie ma ramki — U4 nie rusza `Card.tsx`. Start fali 1 (U1–U5, M1).
 - 2026-12-02: M1 gotowe — `easing.easeOutStrong` `[0.23,1,0.32,1]`, `spring.gentle` `{ damping 28, stiffness 180, mass 1, overshootClamping }` (nadkrytyczne tłumienie, bez bounce). Verifier PASS.
 - 2026-12-02: U2 gotowe — body i „konto usunięte” na zdjęciu Welcome w `neutral[0]` nad `imageScrims.hero`. Verifier PASS.
+- 2026-12-02: U1 gotowe (skeleton przy ładowaniu, `trips.loadError` + `trips.retry` przy błędzie). Verifier PASS.
+- 2026-12-02: U5 gotowe (chevron `IconButton` na kaflach podsumowania, cały kafel pressable; strzałka `ArrowUpRight` w `PlaceCard`, karta nie jest pressable). Verifier PASS. Do późniejszych kroków: kafel podsumowania nie ma feedbacku wciśnięcia (→ M2); komentarz `summary.tsx:88-89` wspomina „Zmień” (→ U6). Klucz `newTrip.summary.change` zostaje, bo używa go `CurrentTrip.tsx:727`.
+- 2026-12-02: U3 — verifier FAIL (podwójny padding w `Card grouped`: 16 + 12 dp, B2). Odesłane do poprawki.
 
 ## Ryzyka i otwarte pytania
 - **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.
