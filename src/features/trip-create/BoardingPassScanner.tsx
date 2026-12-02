@@ -43,12 +43,12 @@ export function BoardingPassScanner({ visible, onClose, onAdd }: Props) {
     else setUnrecognised(true);
   }
 
-  const text = [tokens.typography.styles.bodyMD, { color: theme.text.primary }];
+  const text = [tokens.typography.scale.body, { color: theme.textPrimary }];
   let body;
   if (!permission) {
     body = (
       <View testID="scanner-loading" style={{ padding: tokens.layout.screenGutter, alignItems: 'center' }}>
-        <ActivityIndicator accessibilityLabel={t('newTrip.flights.import.cameraLoading')} color={theme.brand.primary} />
+        <ActivityIndicator accessibilityLabel={t('newTrip.flights.import.cameraLoading')} color={theme.primary} />
       </View>
     );
   } else if (!permission.granted) {
@@ -65,7 +65,7 @@ export function BoardingPassScanner({ visible, onClose, onAdd }: Props) {
   } else if (pass) {
     body = (
       <View style={{ gap: tokens.spacing[4], padding: tokens.layout.screenGutter }}>
-        <Text accessibilityRole="header" style={[tokens.typography.styles.headingSM, { color: theme.text.primary }]}>
+        <Text accessibilityRole="header" style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>
           {t('newTrip.flights.import.scanDirection')}
         </Text>
         <SegmentedControl
@@ -99,7 +99,7 @@ export function BoardingPassScanner({ visible, onClose, onAdd }: Props) {
             bottom: 0,
             padding: tokens.layout.screenGutter,
             paddingBottom: insets.bottom + tokens.spacing[4],
-            backgroundColor: theme.surface.overlay,
+            backgroundColor: theme.surface,
           }}
         >
           <Text accessibilityLiveRegion="polite" style={text}>
@@ -115,7 +115,7 @@ export function BoardingPassScanner({ visible, onClose, onAdd }: Props) {
       <View
         style={{
           flex: 1,
-          backgroundColor: theme.background.canvas,
+          backgroundColor: theme.background,
           paddingTop: insets.top,
         }}
       >
@@ -127,7 +127,7 @@ export function BoardingPassScanner({ visible, onClose, onAdd }: Props) {
             paddingHorizontal: tokens.layout.screenGutter,
           }}
         >
-          <Text accessibilityRole="header" style={[tokens.typography.styles.headingSM, { color: theme.text.primary, flexShrink: 1 }]}>
+          <Text accessibilityRole="header" style={[tokens.typography.scale.h4, { color: theme.textPrimary, flexShrink: 1 }]}>
             {t('newTrip.flights.import.scannerTitle')}
           </Text>
           <IconButton icon={X} label={t('common.close')} onPress={onClose} />

@@ -1,10 +1,10 @@
-import { CircleAlert } from 'lucide-react-native';
+import { CircleAlert, Info } from 'lucide-react-native';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { AIButton } from '@/components/AIButton';
 import { AirportField } from '@/components/AirportField';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextButton } from '@/components/TextButton';
 import { AuthFormScreen } from '@/features/auth/AuthFormScreen';
 import { usePlaceRecommendations } from '@/hooks/usePlaceRecommendations';
@@ -17,12 +17,13 @@ import {
   type RecommendPlacesRequest,
   type RecommendPlacesResponse,
 } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { PlaceCard, PlaceCardSkeleton } from './PlaceCard';
 
-const { spacing, typography } = tokens;
+const { spacing } = tokens;
+const { scale } = tokens.typography;
 
 /**
  * Discover places (places step C5): pick a city (airport list, D19), and get
@@ -73,13 +74,14 @@ export function DiscoverScreen({
   }, [autoRequest, showCached]);
   // The cached view above is for autoRequest, so remember it during render (same pattern as seenDestination).
   if (autoRequest && searched !== autoRequest) setSearched(autoRequest);
-  const canSearch = request.success && !offline && !loading;
+  const ready = request.success && !offline;
+  const canSearch = ready && !loading;
   // Results belong to the city they were searched for; a different (or half-typed) city hides them.
   const current = request.success ? request.data : null;
   const stale =
     !current || !searched || current.city !== searched.city || current.latitude !== searched.latitude || current.longitude !== searched.longitude;
 
-  const note = (text: string) => <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]}>{text}</Text>;
+  const note = (text: string) => <Text style={[scale.caption, { color: theme.textSecondary }]}>{text}</Text>;
 
   let results = null;
   if (loading || profile.isPending) {
@@ -92,15 +94,15 @@ export function DiscoverScreen({
   } else if (profile.isError) {
     results = note(t('discover.profileError'));
   } else if (error === 'limit_reached') {
-    results = <Text style={[typography.styles.bodyMD, { color: theme.text.primary }]}>{t('discover.limit')}</Text>;
+    results = <Text style={[scale.body, { color: theme.textPrimary }]}>{t('discover.limit')}</Text>;
   } else if (stale) {
     results = null;
   } else if (error) {
     results = (
       <View testID="discover-error" style={{ gap: spacing[2], alignItems: 'flex-start' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
-          <CircleAlert size={tokens.iconography.size.xs} strokeWidth={tokens.iconography.strokeWidth} color={theme.semantic.error.foreground} aria-hidden />
-          <Text style={[typography.styles.bodyMD, { color: theme.text.primary, flexShrink: 1 }]}>{t('discover.error')}</Text>
+          <CircleAlert size={tokens.iconography.size.xs} strokeWidth={tokens.iconography.strokeWidth} color={semantic.error[theme.mode]} aria-hidden />
+          <Text style={[scale.body, { color: theme.textPrimary, flexShrink: 1 }]}>{t('discover.error')}</Text>
         </View>
         <TextButton variant="secondary" label={t('discover.retry')} onPress={retry} />
       </View>
@@ -108,11 +110,11 @@ export function DiscoverScreen({
   } else if (data) {
     results =
       data.places.length === 0 ? (
-        <Text style={[typography.styles.bodyMD, { color: theme.text.primary }]}>{t('discover.empty')}</Text>
+        <Text style={[scale.body, { color: theme.textPrimary }]}>{t('discover.empty')}</Text>
       ) : (
         <View style={{ gap: spacing[3] }}>
-          {data.places.map((place) => (
-            <PlaceCard key={place.placeId} place={place} />
+          {data.places.map((place, i) => (
+            <PlaceCard key={place.placeId} place={place} index={i} total={data.places.length} />
           ))}
           {note(t('discover.attribution'))}
         </View>
@@ -128,11 +130,27 @@ export function DiscoverScreen({
       bottomInset={bottomInset}
       footer={
         <>
-          {remainingToday !== undefined && note(t('discover.remaining', { count: remainingToday }))}
-          <PrimaryButton
+          {remainingToday !== undefined && (
+            <View
+              testID="discover-remaining"
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[1] }}
+            >
+              <Info
+                testID="discover-remaining-icon"
+                size={tokens.iconography.size.xxs}
+                strokeWidth={tokens.iconography.strokeWidth}
+                color={theme.textSecondary}
+                aria-hidden
+              />
+              <Text style={[scale.caption, { color: theme.textSecondary, fontVariant: ['tabular-nums'], flexShrink: 1 }]}>
+                {t('discover.remaining', { count: remainingToday })}
+              </Text>
+            </View>
+          )}
+          <AIButton
             label={t('discover.search')}
             loading={loading}
-            disabled={!canSearch}
+            disabled={!ready}
             onPress={() => {
               if (canSearch && request.success) {
                 search(request.data);

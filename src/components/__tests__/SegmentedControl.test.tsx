@@ -3,10 +3,10 @@ import { StyleSheet } from 'react-native';
 
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { components, focusRing, layout, semantic, typography } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
-const { segmentedControl: segmented, focusRing } = tokens.components;
+const { segmentedControl: segmented } = components;
 const flat = (element: ReturnType<typeof screen.getByRole>) => StyleSheet.flatten(element.props.style);
 const press = (element: ReturnType<typeof screen.getByRole>) =>
   fireEvent(element, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
@@ -35,38 +35,37 @@ describe('SegmentedControl', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  // Sunline Editorial §8.15.
-  it('is a 44dp background.sunken container with 4dp padding and concentric corners', async () => {
+  // alpine.css .seg.
+  it('is a surfaceSecondary track with 4dp padding and the segmented radius', async () => {
     await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />);
     expect(screen.getByLabelText('Waluta')).toHaveStyle({
-      minHeight: segmented.height,
       padding: segmented.padding,
-      borderRadius: segmented.segmentRadius + segmented.padding,
-      backgroundColor: lightTheme.background.sunken,
+      borderRadius: segmented.radius,
+      backgroundColor: lightTheme.surfaceSecondary,
     });
   });
 
-  it('draws the selected segment as surface.elevated with elevation.level1 and text.primary labelMD, the rest in text.secondary', async () => {
+  it('draws the selected segment as surface, 44dp, with elevation.level1 and textPrimary bodyMedium, the rest in textSecondary', async () => {
     await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />);
     const selected = screen.getByRole('radio', { name: 'THB' });
-    expect(selected).toHaveStyle({ backgroundColor: lightTheme.surface.elevated, borderRadius: segmented.segmentRadius });
+    expect(selected).toHaveStyle({ backgroundColor: lightTheme.surface, borderRadius: segmented.segmentRadius, height: segmented.height });
     expect(flat(selected)).toMatchObject(lightTheme.elevation.level1);
-    expect(screen.getByText('THB')).toHaveStyle({ ...tokens.typography.styles.labelMD, color: lightTheme.text.primary });
+    expect(screen.getByText('THB')).toHaveStyle({ ...typography.scale.bodyMedium, color: lightTheme.textPrimary });
     const other = screen.getByRole('radio', { name: 'PLN' });
     expect(flat(other).backgroundColor).toBeUndefined();
     expect(flat(other).shadowOpacity).toBeUndefined();
-    expect(screen.getByText('PLN')).toHaveStyle({ ...tokens.typography.styles.labelMD, color: lightTheme.text.secondary });
+    expect(screen.getByText('PLN')).toHaveStyle({ ...typography.scale.bodyMedium, color: lightTheme.textSecondary });
   });
 
   it('uses a 1dp border instead of a shadow for the selected segment in dark mode', async () => {
     await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />, { wrapper: DarkThemeScope });
-    expect(screen.getByLabelText('Waluta')).toHaveStyle({ backgroundColor: darkTheme.background.sunken });
+    expect(screen.getByLabelText('Waluta')).toHaveStyle({ backgroundColor: darkTheme.surfaceSecondary });
     const selected = screen.getByRole('radio', { name: 'THB' });
-    expect(selected).toHaveStyle({ backgroundColor: darkTheme.surface.elevated });
+    expect(selected).toHaveStyle({ backgroundColor: darkTheme.surface });
     expect(flat(selected)).toMatchObject(darkTheme.elevation.level1);
     expect(flat(selected).borderWidth).toBe(1);
     expect(flat(selected).shadowOpacity).toBe(0);
-    expect(screen.getByText('PLN')).toHaveStyle({ color: darkTheme.text.secondary });
+    expect(screen.getByText('PLN')).toHaveStyle({ color: darkTheme.textSecondary });
   });
 
   // Large font scale: "Systemowy" must shrink, never wrap mid-word.
@@ -81,14 +80,21 @@ describe('SegmentedControl', () => {
   it('gives an unselected segment an underlay while pressed', async () => {
     await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />);
     await press(screen.getByRole('radio', { name: 'PLN' }));
-    expect(screen.getByRole('radio', { name: 'PLN' })).toHaveStyle({ backgroundColor: lightTheme.surface.primary });
+    expect(screen.getByRole('radio', { name: 'PLN' })).toHaveStyle({ backgroundColor: lightTheme.surfaceTertiary });
   });
 
-  it('draws a 2dp border.focus border on the focused segment', async () => {
+  it('has a 48dp touch target and exposes the checked state', async () => {
+    await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />);
+    const { hitSlop } = screen.getByRole('radio', { name: 'PLN' }).props;
+    expect(segmented.height + hitSlop.top + hitSlop.bottom).toBe(layout.touchTarget);
+    expect(screen.getByRole('radio', { name: 'THB' }).props.accessibilityState).toEqual({ checked: true });
+  });
+
+  it('draws an info focus ring on the focused segment', async () => {
     await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />);
     await fireEvent(screen.getByRole('radio', { name: 'THB' }), 'focus');
-    expect(screen.getByRole('radio', { name: 'THB' })).toHaveStyle({ borderWidth: focusRing.width, borderColor: lightTheme.border.focus });
+    expect(screen.getByRole('radio', { name: 'THB' })).toHaveStyle({ outlineWidth: focusRing.width, outlineColor: semantic.info.light });
     await fireEvent(screen.getByRole('radio', { name: 'THB' }), 'blur');
-    expect(screen.getByRole('radio', { name: 'THB' })).not.toHaveStyle({ borderColor: lightTheme.border.focus });
+    expect(flat(screen.getByRole('radio', { name: 'THB' })).outlineWidth).toBeUndefined();
   });
 });

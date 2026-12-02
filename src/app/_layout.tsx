@@ -1,15 +1,11 @@
-import {
-  DMSans_400Regular,
-  DMSans_500Medium,
-  DMSans_600SemiBold,
-  DMSans_700Bold,
-} from "@expo-google-fonts/dm-sans";
-import { Fraunces_500Medium, Fraunces_600SemiBold, Fraunces_700Bold } from "@expo-google-fonts/fraunces";
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
+import { Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { useFonts } from "expo-font";
 import { ArrowLeft } from "lucide-react-native";
 import { router, Stack } from "expo-router";
 import { HeaderBackButton } from "expo-router/react-navigation";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
@@ -25,7 +21,7 @@ import { FullScreenError } from "@/features/auth/FullScreenError";
 import { useGateView } from "@/features/auth/useGateView";
 import { LegalDocSchema } from "@/schemas/legal";
 import { AppProviders } from "@/providers/AppProviders";
-import { tokens } from "@/theme/tokens";
+import { layout, typography } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 // The header title of a legal document; empty for an unknown one (the screen itself shows the error).
@@ -40,13 +36,14 @@ applyThemePreference(readThemePreference());
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_600SemiBold,
-    DMSans_700Bold,
-    Fraunces_500Medium,
-    Fraunces_600SemiBold,
-    Fraunces_700Bold,
+    // Alpine Origin fonts (DESIGN §3.1).
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
   });
   // On a font error the app still renders, with system fonts.
   const ready = fontsLoaded || fontError !== null;
@@ -76,6 +73,7 @@ export default function RootLayout() {
 function Gate() {
   const [splashDone, setSplashDone] = useState(false);
   const { view, retry } = useGateView();
+  const theme = useTheme();
 
   useEffect(() => {
     SplashScreen.hideAsync();
@@ -83,6 +81,8 @@ function Gate() {
 
   return (
     <>
+      {/* Explicit style from resolved theme.mode so Android never leaves white-on-white icons under System theme (D32). */}
+      <StatusBar style={theme.mode === "dark" ? "light" : "dark"} />
       <GateContent view={view} retry={retry} />
       {splashDone ? null : <AnimatedSplash ready={view !== "loading"} onDone={() => setSplashDone(true)} />}
     </>
@@ -122,9 +122,9 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
           name="settings"
           options={{
             title: t("profile.settings"),
-            headerStyle: { backgroundColor: theme.background.canvas },
-            headerTintColor: theme.text.primary,
-            headerTitleStyle: tokens.typography.styles.headingSM,
+            headerStyle: { backgroundColor: theme.background },
+            headerTintColor: theme.icon,
+            headerTitleStyle: typography.scale.h4,
             headerShadowVisible: false,
             headerTitleAlign: "center",
             headerLeft: () => <IconButton icon={ArrowLeft} label={t("settings.back")} onPress={() => router.back()} />,
@@ -135,8 +135,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
           name="edit-profile"
           options={{
             title: "",
-            headerStyle: { backgroundColor: theme.background.canvas },
-            headerTintColor: theme.text.primary,
+            headerStyle: { backgroundColor: theme.background },
+            headerTintColor: theme.icon,
             headerShadowVisible: false,
             headerLeft: ({ tintColor }) => (
               <HeaderBackButton
@@ -145,8 +145,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
                 tintColor={tintColor}
                 style={
                   Platform.OS === "ios"
-                    ? { minWidth: tokens.layout.touchTarget, minHeight: tokens.layout.touchTarget }
-                    : { minHeight: tokens.layout.touchTarget }
+                    ? { minWidth: layout.touchTarget, minHeight: layout.touchTarget }
+                    : { minHeight: layout.touchTarget }
                 }
                 onPress={() => router.back()}
               />
@@ -158,8 +158,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
           name="discover"
           options={{
             title: "",
-            headerStyle: { backgroundColor: theme.background.canvas },
-            headerTintColor: theme.text.primary,
+            headerStyle: { backgroundColor: theme.background },
+            headerTintColor: theme.icon,
             headerShadowVisible: false,
             headerLeft: ({ tintColor }) => (
               <HeaderBackButton
@@ -167,8 +167,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
                 tintColor={tintColor}
                 style={
                   Platform.OS === "ios"
-                    ? { minWidth: tokens.layout.touchTarget, minHeight: tokens.layout.touchTarget }
-                    : { minHeight: tokens.layout.touchTarget }
+                    ? { minWidth: layout.touchTarget, minHeight: layout.touchTarget }
+                    : { minHeight: layout.touchTarget }
                 }
                 onPress={() => router.back()}
               />
@@ -189,9 +189,9 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
         name="legal/[doc]"
         options={({ route }) => ({
           title: legalTitle(t, (route.params as { doc?: string } | undefined)?.doc),
-          headerStyle: { backgroundColor: theme.background.canvas },
-          headerTintColor: theme.text.primary,
-          headerTitleStyle: tokens.typography.styles.headingSM,
+          headerStyle: { backgroundColor: theme.background },
+          headerTintColor: theme.icon,
+          headerTitleStyle: typography.scale.h4,
           headerShadowVisible: false,
           headerLeft: ({ tintColor }) => (
             <HeaderBackButton
@@ -200,8 +200,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
               tintColor={tintColor}
               style={
                 Platform.OS === "ios"
-                  ? { minWidth: tokens.layout.touchTarget, minHeight: tokens.layout.touchTarget }
-                  : { minHeight: tokens.layout.touchTarget }
+                  ? { minWidth: layout.touchTarget, minHeight: layout.touchTarget }
+                  : { minHeight: layout.touchTarget }
               }
               onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
             />

@@ -39,31 +39,31 @@ export function LegalScreen({ doc }: { doc: string | undefined }) {
   }
 
   return (
-    <View testID="legal-screen" style={{ flex: 1, backgroundColor: theme.background.canvas }}>
+    <View testID="legal-screen" style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView
         contentContainerStyle={{
           width: '100%',
           maxWidth: layout.maxContentWidth,
           alignSelf: 'center',
           gap: spacing[3],
-          paddingHorizontal: width < layout.compactBreakpoint ? spacing[4] : spacing[5],
+          paddingHorizontal: width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter,
           paddingTop: spacing[4],
           paddingBottom: insets.bottom + spacing[4],
         }}
       >
-        <Text accessibilityRole="header" style={[typography.styles.headingMD, { color: theme.text.primary }]}>
+        <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
           {content.title}
         </Text>
-        <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]}>{content.updated}</Text>
+        <Text style={[typography.scale.body, { color: theme.textSecondary }]}>{content.updated}</Text>
         {content.sections.map((section, i) => (
           <View key={i} style={{ gap: spacing[2] }}>
             {section.heading !== '' && (
-              <Text accessibilityRole="header" style={[typography.styles.headingSM, { color: theme.text.primary }]}>
+              <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary }]}>
                 {section.heading}
               </Text>
             )}
             {section.paragraphs.map((paragraph, j) => (
-              <Text key={j} style={[typography.styles.bodyMD, { color: theme.text.primary }]}>
+              <Text key={j} style={[typography.scale.bodyLarge, { color: theme.textPrimary }]}>
                 {paragraph}
               </Text>
             ))}

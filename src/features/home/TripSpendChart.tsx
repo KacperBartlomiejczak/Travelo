@@ -20,8 +20,8 @@ type Props = {
 };
 
 const { spacing, typography } = tokens;
-const { focusRing } = tokens.components;
-const CHART_HEIGHT = spacing[24] + spacing[12];
+const { focusRing, semantic, budgetState } = tokens;
+const CHART_HEIGHT = 2 * spacing[16] + spacing[4]; // 144, as before
 const INNER_RADIUS = CHART_HEIGHT / 3;
 // gifted-charts draws width + yAxisLabelWidth + endSpacing (+ the point radius on a line) past its left edge, so the card's
 // width is given to it with all of those at zero or subtracted; the y-axis text is hidden (the summary line has the amounts).
@@ -55,11 +55,14 @@ export function TripSpendChart({
   const over = leftMinor < 0;
   // A line of spend per day has nothing to draw until the first trip day (trip-spend-chart A11).
   const beforeTrip = style === "line" && days.length === 0;
-  const spentColor = over ? theme.budget.over.meter : theme.brand.primary;
+  // D14 / D28: over 100% of the allowance → over; from 80% → near; below → under. Integer math on minor units.
+  const near = spentMinor > 0 && spentMinor * 5 >= (spentMinor + leftMinor) * 4; // nothing spent is always under
+  const stateColor = semantic[budgetState[over ? "over" : near ? "near" : "under"]][theme.mode];
+  const spentColor = stateColor;
   const left = Math.max(leftMinor, 0);
   const animated = reduceMotion === false;
-  const centreColor = over ? theme.budget.over.foreground : theme.text.primary;
-  const axisText = { ...typography.styles.bodySM, color: theme.text.secondary };
+  const centreColor = over ? stateColor : theme.textPrimary;
+  const axisText = { ...typography.scale.caption, color: theme.textSecondary };
   const spentLabel = t("home.chartSpent");
   const leftLabel = t("home.chartLeft");
 
@@ -88,7 +91,7 @@ export function TripSpendChart({
     {
       value: major(left),
       label: leftLabel,
-      frontColor: theme.border.default, // `background.sunken` vanishes on the card
+      frontColor: theme.border, // `surfaceSecondary` vanishes on the card
     },
   ];
   // The axis starts at 0 and ends at the budget, or at the spent bar when over it.
@@ -111,19 +114,19 @@ export function TripSpendChart({
           {
             minHeight: tokens.layout.touchTarget,
             gap: spacing[3],
-            backgroundColor: pressed ? theme.background.sunken : undefined,
+            backgroundColor: pressed ? theme.surfaceSecondary : undefined,
           },
           focused && {
             outlineStyle: "solid",
             outlineWidth: focusRing.width,
-            outlineColor: theme.border.focus,
+            outlineColor: semantic.info[theme.mode],
             outlineOffset: focusRing.offset,
           },
         ]}
       >
         {beforeTrip ? (
           <Text
-            style={[typography.styles.bodySM, { color: theme.text.secondary }]}
+            style={[typography.scale.body, { color: theme.textSecondary }]}
           >
             {t("home.chartBeforeTrip")}
           </Text>
@@ -147,15 +150,15 @@ export function TripSpendChart({
                 hideYAxisText
                 endSpacing={0}
                 height={CHART_HEIGHT}
-                color={theme.brand.primary}
-                dataPointsColor={theme.brand.primary}
+                color={theme.primary}
+                dataPointsColor={theme.primary}
                 thickness={tokens.iconography.strokeWidth}
                 spacing={Math.max(spacing[6], width / Math.max(days.length, 1))}
                 initialSpacing={spacing[2]}
                 noOfSections={3} // a count of grid lines, not a visual token
-                rulesColor={theme.background.sunken}
+                rulesColor={theme.divider}
                 yAxisColor="transparent"
-                xAxisColor={theme.background.sunken}
+                xAxisColor={theme.divider}
                 yAxisTextStyle={axisText}
                 xAxisLabelTextStyle={axisText}
                 isAnimated={animated}
@@ -174,9 +177,9 @@ export function TripSpendChart({
                 barWidth={spacing[12]}
                 spacing={spacing[8]}
                 noOfSections={3} // a count of grid lines, not a visual token
-                rulesColor={theme.background.sunken}
+                rulesColor={theme.divider}
                 yAxisColor="transparent"
-                xAxisColor={theme.background.sunken}
+                xAxisColor={theme.divider}
                 yAxisTextStyle={axisText}
                 xAxisLabelTextStyle={axisText}
                 isAnimated={animated}
@@ -190,11 +193,11 @@ export function TripSpendChart({
                   donut
                   data={[
                     { value: major(spentMinor), color: spentColor },
-                    { value: major(left), color: theme.background.sunken },
+                    { value: major(left), color: theme.surfaceSecondary },
                   ]}
                   radius={CHART_HEIGHT / 2}
                   innerRadius={INNER_RADIUS}
-                  innerCircleColor={theme.surface.primary}
+                  innerCircleColor={theme.surface}
                   isAnimated={animated}
                 />
                 {/* Drawn here, not through the library's centerLabelComponent, which showed it twice on a device. */}
@@ -210,7 +213,7 @@ export function TripSpendChart({
                   <Text
                     numberOfLines={1}
                     adjustsFontSizeToFit
-                    style={[typography.styles.labelLG, { color: centreColor }]}
+                    style={[typography.scale.bodyMedium, { color: centreColor }]}
                   >
                     {over ? money(leftMinor) : money(left)}
                   </Text>
@@ -218,7 +221,7 @@ export function TripSpendChart({
                     <Text
                       numberOfLines={1}
                       adjustsFontSizeToFit
-                      style={[typography.styles.bodySM, { color: centreColor }]}
+                      style={[typography.scale.caption, { color: centreColor }]}
                     >
                       {t("home.chartOverCentre")}
                     </Text>
@@ -230,8 +233,8 @@ export function TripSpendChart({
         )}
         <Text
           style={[
-            typography.styles.bodyMD,
-            { color: over ? theme.budget.over.foreground : theme.text.primary },
+            typography.scale.body,
+            { color: over ? stateColor : theme.textPrimary },
           ]}
         >
           {summary}

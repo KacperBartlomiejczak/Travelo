@@ -9,7 +9,7 @@ import { useTheme } from '@/theme/useTheme';
 type Props = { tripName: string; onPress: () => void };
 
 const { spacing, typography } = tokens;
-const { focusRing } = tokens.components;
+const { focusRing } = tokens;
 
 // The trip bar (expenses D11): the current trip's name; a tap opens the side panel where another trip can be chosen.
 export function ExpensesHeader({ tripName, onPress }: Props) {
@@ -32,20 +32,20 @@ export function ExpensesHeader({ tripName, onPress }: Props) {
           alignSelf: 'flex-start',
           maxWidth: '100%',
           borderRadius: tokens.radii.sm,
-          backgroundColor: pressed ? theme.background.sunken : undefined,
+          backgroundColor: pressed ? theme.surfaceSecondary : undefined,
         },
         focused && {
           outlineStyle: 'solid',
           outlineWidth: focusRing.width,
           outlineOffset: focusRing.offset,
-          outlineColor: theme.border.focus,
+          outlineColor: tokens.semantic.info[theme.mode],
         },
       ]}
     >
-      <Text accessibilityRole="header" numberOfLines={1} style={[typography.styles.headingLG, { color: theme.text.primary, flexShrink: 1 }]}>
+      <Text accessibilityRole="header" numberOfLines={1} style={[typography.scale.h3, { color: theme.textPrimary, flexShrink: 1 }]}>
         {tripName}
       </Text>
-      <ChevronDown aria-hidden size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={theme.icon.primary} />
+      <ChevronDown aria-hidden size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={theme.icon} />
     </Pressable>
   );
 }

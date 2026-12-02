@@ -4,74 +4,84 @@ import { StyleSheet } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
 const label = 'Zmniejsz';
-const { iconButton, focusRing } = tokens.components;
+const { iconButton } = tokens.components;
+const { focusRing } = tokens;
+const grant = { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() };
 
-// Sunline Editorial §8.2, surface tone.
-describe('IconButton', () => {
-  it('is a labelled 44dp round button on surface.primary that calls onPress', async () => {
+// Alpine Origin DESIGN §8.2.
+describe.each([
+  ['light', lightTheme, undefined],
+  ['dark', darkTheme, DarkThemeScope],
+] as const)('IconButton (%s)', (_mode, theme, wrapper) => {
+  const renderButton = (props: Partial<React.ComponentProps<typeof IconButton>> = {}) =>
+    render(<IconButton icon={Minus} label={label} onPress={jest.fn()} {...props} />, { wrapper });
+
+  it('plain (default): a labelled 48dp transparent button, radius 12, that calls onPress', async () => {
     const onPress = jest.fn();
-    await render(<IconButton icon={Minus} label={label} onPress={onPress} />);
+    await renderButton({ onPress });
     const button = screen.getByRole('button', { name: label });
     expect(button).toBeEnabled();
     expect(button).toHaveStyle({
       width: iconButton.size,
       height: iconButton.size,
       borderRadius: iconButton.radius,
-      backgroundColor: lightTheme.surface.primary,
+      backgroundColor: 'transparent',
     });
-    expect(StyleSheet.flatten(button.props.style).opacity).toBeUndefined();
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('draws a 20dp icon in icon.primary', async () => {
-    await render(<IconButton icon={Minus} label={label} onPress={jest.fn()} />);
+  it('draws a 20dp icon in the icon color', async () => {
+    await renderButton();
     const icon = screen.getByTestId('icon-button-icon', { includeHiddenElements: true });
-    expect(icon.props.width).toBe(tokens.iconography.size.sm);
-    expect(icon.props.strokeWidth).toBe(tokens.iconography.strokeWidth);
-    expect(icon.props.stroke).toBe(lightTheme.icon.primary);
+    expect(icon.props.width).toBe(iconButton.iconSize);
+    expect(icon.props.stroke).toBe(theme.icon);
   });
 
-  it('uses the dark colors in dark mode', async () => {
-    await render(<IconButton icon={Minus} label={label} onPress={jest.fn()} />, { wrapper: DarkThemeScope });
+  it('plain: surfaceSecondary while pressed', async () => {
+    await renderButton();
     const button = screen.getByRole('button', { name: label });
-    expect(button).toHaveStyle({ backgroundColor: darkTheme.surface.primary });
-    expect(screen.getByTestId('icon-button-icon', { includeHiddenElements: true }).props.stroke).toBe(darkTheme.icon.primary);
+    await fireEvent(button, 'responderGrant', grant);
+    expect(button).toHaveStyle({ backgroundColor: theme.surfaceSecondary });
   });
 
-  it('turns background.sunken while pressed', async () => {
-    await render(<IconButton icon={Minus} label={label} onPress={jest.fn()} />);
+  it('floating: a 48dp circle on surfaceElevated with level 2 elevation', async () => {
+    await renderButton({ variant: 'floating' });
     const button = screen.getByRole('button', { name: label });
-    await fireEvent(button, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
-    expect(button).toHaveStyle({ backgroundColor: lightTheme.background.sunken });
+    expect(button).toHaveStyle({
+      width: iconButton.size,
+      height: iconButton.size,
+      borderRadius: iconButton.floatingRadius,
+      backgroundColor: theme.surfaceElevated,
+    });
+    expect(StyleSheet.flatten(button.props.style)).toMatchObject(theme.elevation.level2);
   });
 
-  it('disabled: disabled tokens instead of opacity, marked disabled for screen readers and not pressable', async () => {
+  it.each(['plain', 'floating'] as const)('%s disabled: textTertiary icon, no opacity, not pressable', async (variant) => {
     const onPress = jest.fn();
-    await render(<IconButton icon={Minus} label={label} disabled onPress={onPress} />);
+    await renderButton({ variant, disabled: true, onPress });
     const button = screen.getByRole('button', { name: label });
     expect(button).toBeDisabled();
     expect(button.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
-    expect(button).toHaveStyle({ backgroundColor: lightTheme.disabled.background });
     expect(StyleSheet.flatten(button.props.style).opacity).toBeUndefined();
-    expect(screen.getByTestId('icon-button-icon', { includeHiddenElements: true }).props.stroke).toBe(lightTheme.disabled.foreground);
+    expect(screen.getByTestId('icon-button-icon', { includeHiddenElements: true }).props.stroke).toBe(theme.textTertiary);
     await fireEvent.press(button);
     expect(onPress).not.toHaveBeenCalled();
   });
 
-  it('shows a 2dp border.focus ring while focused', async () => {
-    await render(<IconButton icon={Minus} label={label} onPress={jest.fn()} />);
+  it('focused: a 2dp info ring', async () => {
+    await renderButton();
     const button = screen.getByRole('button', { name: label });
     expect(button).not.toHaveStyle({ outlineWidth: focusRing.width });
     await fireEvent(button, 'focus');
     expect(button).toHaveStyle({
       outlineWidth: focusRing.width,
       outlineOffset: focusRing.offset,
-      outlineColor: lightTheme.border.focus,
+      outlineColor: semantic.info[theme.mode],
     });
     await fireEvent(button, 'blur');
     expect(button).not.toHaveStyle({ outlineWidth: focusRing.width });

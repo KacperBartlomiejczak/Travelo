@@ -12,22 +12,22 @@ beforeEach(async () => {
   await i18n.changeLanguage('pl');
 });
 
-describe('SyncIndicator (D10, design-context §13.9, §2.5)', () => {
+describe('SyncIndicator (D10, DESIGN §2.3)', () => {
   it('shows nothing once the change is synced', async () => {
     await render(<SyncIndicator status="synced" onRetry={jest.fn()} />);
     expect(screen.queryByTestId('sync-indicator')).toBeNull();
   });
 
-  it('pending: a sync.pending clock and "Czeka na wysłanie" in text.secondary (AA contrast), with no action', async () => {
+  it('pending: a warning clock and "Czeka na wysłanie" in text.secondary (AA contrast), with no action', async () => {
     await render(
       <DarkThemeScope>
         <SyncIndicator status="pending" onRetry={jest.fn()} />
       </DarkThemeScope>,
     );
     const label = screen.getByText('Czeka na wysłanie');
-    expect(label).toHaveStyle({ ...tokens.typography.styles.bodySM, color: darkTheme.text.secondary });
+    expect(label).toHaveStyle({ ...tokens.typography.scale.body, color: darkTheme.textSecondary });
     const icon = screen.getByTestId('sync-indicator-icon', hidden);
-    expect(icon.props.stroke).toBe(darkTheme.sync.pending);
+    expect(icon.props.stroke).toBe(tokens.semantic.warning.dark);
     expect(icon.props.width).toBe(tokens.iconography.size.xs);
     expect(icon.props.strokeWidth).toBe(tokens.iconography.strokeWidth);
     expect(screen.queryByRole('button')).toBeNull();
@@ -35,19 +35,19 @@ describe('SyncIndicator (D10, design-context §13.9, §2.5)', () => {
 
   it('pending in light mode: icon in the light sync.pending color, text in text.secondary', async () => {
     await render(<SyncIndicator status="pending" onRetry={jest.fn()} />);
-    expect(screen.getByText('Czeka na wysłanie')).toHaveStyle({ color: lightTheme.text.secondary });
-    expect(screen.getByTestId('sync-indicator-icon', hidden).props.stroke).toBe(lightTheme.sync.pending);
+    expect(screen.getByText('Czeka na wysłanie')).toHaveStyle({ color: lightTheme.textSecondary });
+    expect(screen.getByTestId('sync-indicator-icon', hidden).props.stroke).toBe(tokens.semantic.warning.light);
   });
 
-  it('failed: a CircleAlert and "Nie udało się wysłać" in the sync.failed color and a retry button', async () => {
+  it('failed: a CircleAlert and "Nie udało się wysłać" in the error color and a retry button', async () => {
     const onRetry = jest.fn();
     await render(
       <DarkThemeScope>
         <SyncIndicator status="failed" onRetry={onRetry} />
       </DarkThemeScope>,
     );
-    expect(screen.getByText('Nie udało się wysłać')).toHaveStyle({ color: darkTheme.sync.failed });
-    expect(screen.getByTestId('sync-indicator-icon', hidden).props.stroke).toBe(darkTheme.sync.failed);
+    expect(screen.getByText('Nie udało się wysłać')).toHaveStyle({ color: tokens.semantic.error.dark });
+    expect(screen.getByTestId('sync-indicator-icon', hidden).props.stroke).toBe(tokens.semantic.error.dark);
     await fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });

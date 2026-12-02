@@ -16,6 +16,8 @@ import { AppProviders } from '@/providers/AppProviders';
 import { repositoryWithProfile, setAppProfileRepository, withMyProfile } from '@/test/fake-profile-repository';
 import { useFakeAppSession, type FakeSession } from '@/test/fake-session-source';
 import { setNetwork } from '@/test/mock-network';
+import { lightTheme } from '@/theme/theme';
+import { semantic } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -65,12 +67,12 @@ beforeEach(async () => {
 });
 
 describe('Settings — delete account entry (profile-settings step 11)', () => {
-  it('"Usuń konto" is a destructive button like "Wyloguj się", enabled online with a loaded profile and no reason shown', async () => {
+  it('"Usuń konto" is the destructive button (secondary "Wyloguj się" above it, D46), enabled online with a loaded profile and no reason shown', async () => {
     await setAppProfileRepository(await repositoryWithProfile());
     await openSettings();
     await waitFor(() => expect(deleteButton()).toBeEnabled());
-    expect(background(deleteButton())).toBeTruthy();
-    expect(background(deleteButton())).toBe(background(screen.getByRole('button', { name: 'Wyloguj się' })));
+    expect(background(deleteButton())).toBe(semantic.error.light);
+    expect(background(screen.getByRole('button', { name: 'Wyloguj się' }))).toBe(lightTheme.surfaceSecondary);
     expect(screen.queryByText(OFFLINE_REASON)).toBeNull();
   });
 

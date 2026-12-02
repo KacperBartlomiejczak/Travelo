@@ -152,7 +152,7 @@ export function ExpenseSheet({ overview, expense, today, onClose, onSaved }: Pro
               ))}
             </View>
           ) : (
-            <Text style={[typography.styles.bodyLG, { color: theme.text.primary, minHeight: tokens.layout.touchTarget }]}>{t('newTrip.summary.you')}</Text>
+            <Text style={[typography.scale.bodyLarge, { color: theme.textPrimary, minHeight: tokens.layout.touchTarget }]}>{t('newTrip.summary.you')}</Text>
           )}
         </Field>
         )}
@@ -161,8 +161,8 @@ export function ExpenseSheet({ overview, expense, today, onClose, onSaved }: Pro
       </ScrollView>
       {failed && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
-          <CircleAlert size={tokens.iconography.size.xs} strokeWidth={tokens.iconography.strokeWidth} color={theme.semantic.error.foreground} aria-hidden />
-          <Text accessibilityLiveRegion="polite" style={[typography.styles.bodySM, { color: theme.semantic.error.foreground, flexShrink: 1 }]}>
+          <CircleAlert size={tokens.iconography.size.xs} strokeWidth={tokens.iconography.strokeWidth} color={tokens.semantic.error[theme.mode]} aria-hidden />
+          <Text accessibilityLiveRegion="polite" style={[typography.scale.caption, { color: tokens.semantic.error[theme.mode], flexShrink: 1 }]}>
             {t(failed === 'save' ? 'expenses.sheet.saveError' : 'expenses.sheet.deleteError')}
           </Text>
         </View>
@@ -202,7 +202,7 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
         onBlur={() => setFocused(false)}
         style={[inputBoxStyle(theme, { focused: focused || open, error: false }), { justifyContent: 'center' }]}
       >
-        <Text style={[typography.styles.bodyLG, { color: theme.text.primary }]}>{shown}</Text>
+        <Text style={[typography.scale.bodyLarge, { color: theme.textPrimary }]}>{shown}</Text>
       </Pressable>
       {open && (
         <DateTimePicker
@@ -212,7 +212,7 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
           value={new Date(`${value}T00:00:00Z`)}
           timeZoneName="UTC"
           locale={i18n.language}
-          accentColor={theme.brand.primary}
+          accentColor={theme.primary}
           onDismiss={() => setOpen(false)}
           onValueChange={(_, date) => {
             onChange(date.toISOString().slice(0, 10));

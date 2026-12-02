@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { AirportField } from '@/components/AirportField';
-import { Card } from '@/components/Card';
 import { DateTimeField } from '@/components/DateTimeField';
 import { TextButton } from '@/components/TextButton';
 import { TextField } from '@/components/TextField';
@@ -14,7 +13,8 @@ import type { SegmentDraft } from './draft';
 type Field = 'from' | 'to' | 'departAt' | 'arriveAt' | 'flightNumber';
 
 type Props = {
-  title: string;
+  /** Shown only when the direction has more than one segment; a single flight is bare fields (mockup 2A). */
+  title?: string;
   segment: SegmentDraft;
   onChange: (segment: SegmentDraft) => void;
   /** Translated error per field. */
@@ -26,7 +26,9 @@ type Props = {
   testID?: string;
 };
 
-// One flight segment as a card (D24, D27).
+const { cardGap } = tokens.layout;
+
+// One flight segment (D24, D27) as plain fields 12 dp apart, departure and arrival side by side (NewTrip1.dc.html).
 export function SegmentCard({ title, segment, onChange, errors, suggestedDeparture, onRemove, onLayout, testID }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -35,11 +37,13 @@ export function SegmentCard({ title, segment, onChange, errors, suggestedDepartu
   const ticketDay = segment.suggestedDate ? `${segment.suggestedDate}T12:00` : undefined;
 
   return (
-    <Card testID={testID} onLayout={onLayout}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: tokens.layout.touchTarget }}>
-        <Text style={[tokens.typography.styles.labelLG, { color: theme.text.primary }]}>{title}</Text>
-        {onRemove && <TextButton variant="ghost" label={t('newTrip.flights.remove')} onPress={onRemove} />}
-      </View>
+    <View testID={testID} onLayout={onLayout} style={{ gap: cardGap }}>
+      {title !== undefined && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: tokens.layout.touchTarget }}>
+          <Text style={[tokens.typography.scale.bodyMedium, { color: theme.textPrimary }]}>{title}</Text>
+          {onRemove && <TextButton variant="ghost" label={t('newTrip.flights.remove')} onPress={onRemove} />}
+        </View>
+      )}
       <AirportField
         label={t('newTrip.flights.from')}
         iata={segment.fromIata}
@@ -52,20 +56,26 @@ export function SegmentCard({ title, segment, onChange, errors, suggestedDepartu
         error={errors.to}
         onSelect={(airport) => set({ toIata: airport?.iata ?? '', arriveTz: airport?.timezone ?? '' })}
       />
-      <DateTimeField
-        label={t('newTrip.flights.departAt')}
-        value={segment.departAt}
-        suggested={ticketDay ?? suggestedDeparture}
-        error={errors.departAt}
-        onChange={(departAt) => set({ departAt })}
-      />
-      <DateTimeField
-        label={t('newTrip.flights.arriveAt')}
-        value={segment.arriveAt}
-        suggested={segment.departAt || ticketDay}
-        error={errors.arriveAt}
-        onChange={(arriveAt) => set({ arriveAt })}
-      />
+      <View testID="segment-times" style={{ flexDirection: 'row', gap: cardGap }}>
+        <View style={{ flex: 1 }}>
+          <DateTimeField
+            label={t('newTrip.flights.departAt')}
+            value={segment.departAt}
+            suggested={ticketDay ?? suggestedDeparture}
+            error={errors.departAt}
+            onChange={(departAt) => set({ departAt })}
+          />
+        </View>
+        <View style={{ flex: 1 }}>
+          <DateTimeField
+            label={t('newTrip.flights.arriveAt')}
+            value={segment.arriveAt}
+            suggested={segment.departAt || ticketDay}
+            error={errors.arriveAt}
+            onChange={(arriveAt) => set({ arriveAt })}
+          />
+        </View>
+      </View>
       <TextField
         label={t('newTrip.flights.flightNumber')}
         optional
@@ -75,6 +85,6 @@ export function SegmentCard({ title, segment, onChange, errors, suggestedDepartu
         autoCorrect={false}
         onChangeText={(flightNumber) => set({ flightNumber })}
       />
-    </Card>
+    </View>
   );
 }

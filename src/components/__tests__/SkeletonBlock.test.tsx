@@ -2,9 +2,9 @@ import { act, isHiddenFromAccessibility, render, screen } from '@testing-library
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { SkeletonBlock } from '@/components/SkeletonBlock';
-import { colors, radii, tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/tokens';
 
-const { skeletonPulse } = tokens.motion.microinteraction;
+const shimmer = tokens.motion.skeletonShimmer;
 const skeletonRadius = tokens.components.skeleton.radius;
 
 let mockScheme: 'light' | 'dark' = 'light';
@@ -31,7 +31,7 @@ beforeEach(() => {
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
 });
 
-describe('SkeletonBlock (profile-screen D9, §8.19, Sunline tokens)', () => {
+describe('SkeletonBlock (DESIGN §8.15)', () => {
   it('has the geometry it is given and is hidden from screen readers', async () => {
     await render(<SkeletonBlock testID="block" width={48} height={30} />);
     const block = screen.getByTestId('block', { includeHiddenElements: true });
@@ -43,43 +43,45 @@ describe('SkeletonBlock (profile-screen D9, §8.19, Sunline tokens)', () => {
     const { unmount } = await render(<SkeletonBlock testID="block" width={48} height={30} />);
     expect(style(screen.getByTestId('block', { includeHiddenElements: true })).borderRadius).toBe(skeletonRadius);
     await unmount();
-    await render(<SkeletonBlock testID="block" width={48} height={30} radius={radii.none} />);
-    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).borderRadius).toBe(radii.none);
+    await render(<SkeletonBlock testID="block" width={48} height={30} radius={0} />);
+    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).borderRadius).toBe(0);
   });
 
-  it('is skeleton.base in light and in dark mode (sunline-merge-main D2)', async () => {
+  it('is surfaceSecondary with a surfaceTertiary highlight in light and in dark mode', async () => {
     const { unmount } = await render(<SkeletonBlock testID="block" width={48} height={30} />);
-    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).backgroundColor).toBe(colors.light.skeleton.base);
+    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).backgroundColor).toBe(colors.light.surfaceSecondary);
+    expect(style(screen.getByTestId('block-highlight', { includeHiddenElements: true })).backgroundColor).toBe(colors.light.surfaceTertiary);
     await unmount();
     mockScheme = 'dark';
     await render(<SkeletonBlock testID="block" width={48} height={30} />);
-    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).backgroundColor).toBe(colors.dark.skeleton.base);
+    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).backgroundColor).toBe(colors.dark.surfaceSecondary);
+    expect(style(screen.getByTestId('block-highlight', { includeHiddenElements: true })).backgroundColor).toBe(colors.dark.surfaceTertiary);
   });
 
   it('uses the colour it is given instead of the default (app-loading-skeleton D5)', async () => {
     mockScheme = 'dark';
-    const { unmount } = await render(<SkeletonBlock testID="block" width={48} height={30} color={colors.dark.surface.elevated} />);
-    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).backgroundColor).toBe(colors.dark.surface.elevated);
+    const { unmount } = await render(<SkeletonBlock testID="block" width={48} height={30} color={colors.dark.surfaceElevated} />);
+    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).backgroundColor).toBe(colors.dark.surfaceElevated);
     await unmount();
     mockScheme = 'light';
-    await render(<SkeletonBlock testID="block" width={48} height={30} color="#123456" />);
-    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).backgroundColor).toBe('#123456');
+    await render(<SkeletonBlock testID="block" width={48} height={30} color={colors.light.primarySoft} />);
+    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).backgroundColor).toBe(colors.light.primarySoft);
   });
 
-  it.each(['light', 'dark'] as const)('reduced motion off (%s): pulses opacity 1 -> minOpacity -> 1, forever, one cycle = skeletonPulse.duration', async (scheme) => {
+  it.each(['light', 'dark'] as const)('reduced motion off (%s): shimmers the highlight 0 -> 1 -> 0, forever, one pass = motion.skeletonShimmer (1400 ms)', async (scheme) => {
     mockScheme = scheme;
     await render(<SkeletonBlock testID="block" width={48} height={30} />);
     await act(async () => {});
     expect(mockWithRepeat).toHaveBeenCalled();
 
     const legs = mockWithTiming.mock.calls.map(([toValue, config]) => ({ toValue, duration: config?.duration }));
-    expect(legs.map((leg) => leg.toValue)).toEqual([skeletonPulse.minOpacity, 1]);
-    expect(legs.reduce((sum, leg) => sum + (leg.duration ?? 0), 0)).toBe(skeletonPulse.duration);
+    expect(legs.map((leg) => leg.toValue)).toEqual([1, 0]);
+    expect(legs.reduce((sum, leg) => sum + (leg.duration ?? 0), 0)).toBe(shimmer);
     expect(mockWithSequence).toHaveBeenCalledTimes(1);
     expect(mockWithRepeat).toHaveBeenCalledWith(expect.anything(), -1);
   });
 
-  it('cancels the pulse when it unmounts, and not before', async () => {
+  it('cancels the shimmer when it unmounts, and not before', async () => {
     const { unmount } = await render(<SkeletonBlock testID="block" width={48} height={30} />);
     await act(async () => {});
     expect(mockWithRepeat).toHaveBeenCalled();
@@ -88,26 +90,28 @@ describe('SkeletonBlock (profile-screen D9, §8.19, Sunline tokens)', () => {
     expect(mockCancelAnimation).toHaveBeenCalledTimes(1);
   });
 
-  it('never scales: only opacity is animated', async () => {
+  it('never scales: only the highlight opacity is animated', async () => {
     await render(<SkeletonBlock testID="block" width={48} height={30} />);
     await act(async () => {});
     expect(mockWithRepeat).toHaveBeenCalled();
     expect(style(screen.getByTestId('block', { includeHiddenElements: true })).transform).toBeUndefined();
   });
 
-  it('reduced motion on: no animation at all, opacity stays 1', async () => {
+  it('reduced motion on (D22): no animation, a static two-tone with the highlight at the reduced token', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await render(<SkeletonBlock testID="block" width={48} height={30} />);
     await act(async () => {});
     expect(mockWithTiming).not.toHaveBeenCalled();
     expect(mockWithRepeat).not.toHaveBeenCalled();
-    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).opacity).toBe(1);
+    expect(style(screen.getByTestId('block-highlight', { includeHiddenElements: true })).opacity).toBe(
+      tokens.components.skeleton.reducedHighlightOpacity,
+    );
   });
 
   it('waits for the system to answer before moving: no animation while reduced motion is unknown', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
     await render(<SkeletonBlock testID="block" width={48} height={30} />);
     expect(mockWithTiming).not.toHaveBeenCalled();
-    expect(style(screen.getByTestId('block', { includeHiddenElements: true })).opacity).toBe(1);
+    expect(style(screen.getByTestId('block-highlight', { includeHiddenElements: true })).opacity).toBe(0);
   });
 });

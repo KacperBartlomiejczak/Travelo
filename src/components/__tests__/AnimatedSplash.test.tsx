@@ -5,7 +5,7 @@ import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { primitives, tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
 import splash from '../../../assets/animations/splash.json';
@@ -43,7 +43,7 @@ async function pass(ms: number) {
 }
 
 describe('AnimatedSplash (splash-animation step 4)', () => {
-  it('plays the splash animation once, 280 dp wide and half as high, on the canvas colour', async () => {
+  it('plays the splash animation once, 280 dp wide and half as high, on the Alpine background', async () => {
     await render(<AnimatedSplash ready={false} onDone={() => {}} />);
     expect(lottie().props.loop).toBe(false);
     expect(lottie().props.autoPlay).toBe(true);
@@ -56,7 +56,7 @@ describe('AnimatedSplash (splash-animation step 4)', () => {
       right: 0,
       bottom: 0,
       left: 0,
-      backgroundColor: lightTheme.background.canvas,
+      backgroundColor: lightTheme.background,
     });
   });
 
@@ -96,10 +96,10 @@ describe('AnimatedSplash (splash-animation step 4)', () => {
     expect(spinner()?.props.accessibilityLabel).toBe('Loading app');
   });
 
-  it('colours the spinner with the brand colour', async () => {
+  it('colours the spinner with the primary colour', async () => {
     await render(<AnimatedSplash ready={false} onDone={() => {}} />);
     await finishAnimation();
-    expect(spinner()?.props.color).toBe(lightTheme.brand.primary);
+    expect(spinner()?.props.color).toBe(lightTheme.primary);
   });
 
   it('removes the spinner when the app becomes ready, and calls onDone exactly once after the fade', async () => {
@@ -150,7 +150,7 @@ describe('AnimatedSplash (splash-animation step 4)', () => {
       const onDone = jest.fn();
       await render(<AnimatedSplash ready onDone={onDone} />);
       expect(spinner()).toBeNull();
-      await pass(tokens.motion.duration.reduced - 1);
+      await pass(tokens.motion.reducedMaxDuration - 1);
       expect(onDone).not.toHaveBeenCalled();
       await pass(1);
       expect(onDone).toHaveBeenCalledTimes(1);
@@ -169,27 +169,27 @@ describe('AnimatedSplash (splash-animation step 4)', () => {
   });
 
   describe('theme (splash-animation D2)', () => {
-    it('light: no colour filters, the animation keeps its own ink and coral', async () => {
+    it('light: no colour filters, the animation keeps its own light text and primary colours', async () => {
       await render(<AnimatedSplash ready={false} onDone={() => {}} />);
       expect(lottie().props.colorFilters ?? []).toEqual([]);
     });
 
-    it('dark: paper t and wordmark, dark coral sun, on the dark canvas; the matte is left alone', async () => {
+    it('dark: dark text-coloured t and wordmark, dark primary sun, on the dark background; the matte is left alone', async () => {
       await render(<AnimatedSplash ready={false} onDone={() => {}} />, { wrapper: DarkThemeScope });
       const filters: { keypath: string; color: string }[] = lottie().props.colorFilters;
       expect(Object.fromEntries(filters.map((f) => [f.keypath, f.color]))).toEqual({
-        t: primitives.neutral[100],
-        sun: darkTheme.brand.primary,
-        wordmark: primitives.neutral[100],
+        t: darkTheme.textPrimary,
+        sun: darkTheme.primary,
+        wordmark: darkTheme.textPrimary,
       });
       expect(filters.some((f) => f.keypath === 'wordmark-matte')).toBe(false);
-      expect(screen.getByTestId('splash-overlay')).toHaveStyle({ backgroundColor: darkTheme.background.canvas });
+      expect(screen.getByTestId('splash-overlay')).toHaveStyle({ backgroundColor: darkTheme.background });
     });
 
-    it('dark: the spinner uses the dark brand colour', async () => {
+    it('dark: the spinner uses the dark primary colour', async () => {
       await render(<AnimatedSplash ready={false} onDone={() => {}} />, { wrapper: DarkThemeScope });
       await finishAnimation();
-      expect(spinner()?.props.color).toBe(darkTheme.brand.primary);
+      expect(spinner()?.props.color).toBe(darkTheme.primary);
     });
   });
 });

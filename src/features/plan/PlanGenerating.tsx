@@ -24,7 +24,7 @@ const SEGMENT_SHARE = 0.4;
 
 const { spacing, typography, motion, components, iconography } = tokens;
 // One pass of the segment across the track.
-const SWEEP_MS = motion.microinteraction.skeletonPulse.duration;
+const SWEEP_MS = motion.skeletonShimmer;
 const { progress } = components;
 
 // Generating state of the plan screen (ai-trip-plan D1): an indeterminate bar, no percentages.
@@ -48,7 +48,7 @@ export function PlanGenerating({ testID }: { testID?: string }) {
     if (!animate || trackWidth === 0) return;
     offset.value = -segmentWidth;
     offset.value = withRepeat(
-      withTiming(trackWidth, { duration: SWEEP_MS, easing: Easing.bezier(...motion.easing.linear) }),
+      withTiming(trackWidth, { duration: SWEEP_MS, easing: Easing.linear }),
       -1,
     );
     return () => cancelAnimation(offset);
@@ -60,10 +60,10 @@ export function PlanGenerating({ testID }: { testID?: string }) {
   return (
     <View testID={testID} style={{ flex: 1, justifyContent: 'center', gap: spacing[3] }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[2] }}>
-        <Sparkles size={iconography.size.sm} color={theme.text.brand} />
+        <Sparkles size={iconography.size.sm} color={theme.primary} />
         <Text
           accessibilityRole="header"
-          style={[typography.styles.headingSM, { color: theme.text.primary }]}
+          style={[typography.scale.h4, { color: theme.textPrimary }]}
         >
           {t('plan.generating.title')}
         </Text>
@@ -73,7 +73,7 @@ export function PlanGenerating({ testID }: { testID?: string }) {
         testID="plan-generating-message"
         entering={reduceMotion ? undefined : FadeIn.duration(motion.duration.standard)}
         accessibilityLiveRegion="polite"
-        style={[typography.styles.bodyMD, { color: theme.text.secondary, textAlign: 'center' }]}
+        style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}
       >
         {message}
       </Animated.Text>
@@ -86,7 +86,7 @@ export function PlanGenerating({ testID }: { testID?: string }) {
         style={{
           height: progress.trackHeight,
           borderRadius: progress.radius,
-          backgroundColor: theme.background.sunken,
+          backgroundColor: theme.surfaceSecondary,
           overflow: 'hidden',
         }}
       >
@@ -94,12 +94,12 @@ export function PlanGenerating({ testID }: { testID?: string }) {
           <Animated.View
             testID="plan-generating-segment"
             style={[
-              { width: segmentWidth, height: '100%', borderRadius: progress.radius, backgroundColor: theme.brand.primary },
+              { width: segmentWidth, height: '100%', borderRadius: progress.radius, backgroundColor: theme.primary },
               segmentStyle,
             ]}
           />
         ) : (
-          <View testID="plan-generating-static" style={{ flex: 1, backgroundColor: theme.brand.primary }} />
+          <View testID="plan-generating-static" style={{ flex: 1, backgroundColor: theme.primary }} />
         )}
       </View>
     </View>

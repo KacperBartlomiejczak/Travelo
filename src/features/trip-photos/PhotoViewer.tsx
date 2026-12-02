@@ -12,13 +12,13 @@ import { useTripPhotos } from '@/hooks/useTripPhotos';
 import { photoPaths } from '@/lib/trip-photos';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { ShownTripPhoto } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { neutral, scrimInk, semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { DeletePhotoSheet } from './DeletePhotoSheet';
 
 const { spacing, layout, typography, iconography } = tokens;
-const gutter = (width: number) => (width < layout.compactBreakpoint ? layout.screenGutterCompact : layout.screenGutter);
+const gutter = (width: number) => (width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter);
 
 // Above the pages, so the buttons stay drawn over the photo and are reached first by screen readers (as HeroMenuButton).
 const ABOVE_CONTENT = 1;
@@ -75,7 +75,7 @@ export function PhotoViewer({ tripId, photoId, isOwner, onClose }: Props) {
           accessibilityState={{ busy: true }}
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
         >
-          <ActivityIndicator color={theme.hero.text} />
+          <ActivityIndicator color={neutral[0]} />
         </View>
       </Chrome>
     );
@@ -83,8 +83,8 @@ export function PhotoViewer({ tripId, photoId, isOwner, onClose }: Props) {
     body = (
       <Chrome onClose={onClose}>
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingHorizontal: spacing[5] }}>
-          <CircleAlert aria-hidden size={iconography.size.xl} strokeWidth={iconography.strokeWidth} color={theme.semantic.error.foreground} />
-          <Text style={[typography.styles.bodyMD, { color: theme.text.primary, textAlign: 'center' }]}>{t('tripPhotos.loadError')}</Text>
+          <CircleAlert aria-hidden size={iconography.size.lg} strokeWidth={iconography.strokeWidth} color={semantic.error[theme.mode]} />
+          <Text style={[typography.scale.body, { color: theme.textPrimary, textAlign: 'center' }]}>{t('tripPhotos.loadError')}</Text>
           <TextButton variant="secondary" label={t('tripPhotos.retry')} onPress={() => photos.refetch()} />
         </View>
       </Chrome>
@@ -92,7 +92,7 @@ export function PhotoViewer({ tripId, photoId, isOwner, onClose }: Props) {
   }
 
   return (
-    <View testID="photo-viewer" style={{ flex: 1, backgroundColor: theme.background.canvas }}>
+    <View testID="photo-viewer" style={{ flex: 1, backgroundColor: theme.background }}>
       <StatusBar style="light" />
       {body}
       {offline && isOwner !== false && <OfflineHint />}
@@ -104,7 +104,6 @@ export function PhotoViewer({ tripId, photoId, isOwner, onClose }: Props) {
 // above the bottom safe area. The same text as under the strip.
 function OfflineHint() {
   const { t } = useTranslation();
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const side = gutter(width);
@@ -114,7 +113,7 @@ function OfflineHint() {
       style={{ position: 'absolute', zIndex: ABOVE_CONTENT, left: side, right: side, bottom: insets.bottom + spacing[4], alignItems: 'center' }}
     >
       <Pill testID="photo-viewer-offline-hint">
-        <Text style={[typography.styles.bodySM, { color: theme.hero.text, textAlign: 'center' }]}>{t('tripPhotos.offlineHint')}</Text>
+        <Text style={[typography.scale.label, { color: neutral[0], textAlign: 'center' }]}>{t('tripPhotos.offlineHint')}</Text>
       </Pill>
     </View>
   );
@@ -123,11 +122,10 @@ function OfflineHint() {
 // The backing of the counter and the offline hint (trip-photos D32, D35): the round buttons' background and rounding, so the
 // text reads over any photo. It wraps its text.
 function Pill({ testID, children }: { testID: string; children: ReactNode }) {
-  const { hero } = useTheme();
   return (
     <View
       testID={testID}
-      style={{ backgroundColor: hero.controlBackground, borderRadius: tokens.radii.pill, paddingHorizontal: spacing[3], paddingVertical: spacing[1] }}
+      style={{ backgroundColor: scrimInk, borderRadius: tokens.radii.pill, paddingHorizontal: spacing[3], paddingVertical: spacing[1] }}
     >
       {children}
     </View>
@@ -187,7 +185,6 @@ type PagerProps = { photos: ShownTripPhoto[]; photoId?: string; canDelete: boole
 // from the first render (`initialScrollIndex` needs `getItemLayout`, which a fixed page width gives).
 function Pager({ photos, photoId, canDelete, onClose }: PagerProps) {
   const { t } = useTranslation();
-  const theme = useTheme();
   const offline = useIsOffline();
   const { width, height } = useWindowDimensions();
   const [initialIndex] = useState(() => Math.max(0, photos.findIndex((photo) => photo.id === photoId)));
@@ -229,7 +226,7 @@ function Pager({ photos, photoId, canDelete, onClose }: PagerProps) {
               <Text
                 accessibilityLabel={t('tripPhotos.photo', place)}
                 accessibilityLiveRegion="polite"
-                style={[typography.styles.caption, { color: theme.hero.text, textAlign: 'center' }]}
+                style={[typography.scale.caption, { color: neutral[0], textAlign: 'center' }]}
               >
                 {t('photoViewer.counter', place)}
               </Text>
@@ -272,8 +269,8 @@ function PhotoPage({ photo, width, height }: PageProps) {
     <View style={{ width, height, alignItems: 'center', justifyContent: 'center' }}>
       {failed ? (
         <View style={{ alignItems: 'center', gap: spacing[3], paddingHorizontal: spacing[5] }}>
-          <CircleAlert aria-hidden size={iconography.size.xl} strokeWidth={iconography.strokeWidth} color={theme.semantic.error.foreground} />
-          <Text style={[typography.styles.bodyMD, { color: theme.text.primary, textAlign: 'center' }]}>{t('photoViewer.loadError')}</Text>
+          <CircleAlert aria-hidden size={iconography.size.lg} strokeWidth={iconography.strokeWidth} color={semantic.error[theme.mode]} />
+          <Text style={[typography.scale.body, { color: theme.textPrimary, textAlign: 'center' }]}>{t('photoViewer.loadError')}</Text>
         </View>
       ) : (
         <Image

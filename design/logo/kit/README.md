@@ -84,3 +84,6 @@ Never put the full-colour logo on coral (the sun disappears) or on dark grounds 
 - `source/build_icons.py` builds the Expo icon sources.
 - PNGs are rendered with the `logo-design` skill's `render_png.py`.
 - Presentation: `presentation/travelo-board.html` (slides in `presentation/slides/`). Test sheet: `presentation/test-sheet.html`.
+
+## 10. Alpine Origin variant
+The app uses the Alpine colours of the same logo since 2026-12-01: see `alpine/README.md`.

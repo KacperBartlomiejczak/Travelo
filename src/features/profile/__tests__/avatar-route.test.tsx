@@ -15,7 +15,8 @@ jest.mock('@/features/profile/AvatarViewer', () => ({
     return null;
   },
 }));
-jest.mock('@/theme/legacy/useTheme', () => ({
+jest.mock('@/theme/useTheme', () => ({
+  ...jest.requireActual('@/theme/useTheme'),
   DarkThemeScope: ({ children }: { children: React.ReactNode }) => children,
 }));
 

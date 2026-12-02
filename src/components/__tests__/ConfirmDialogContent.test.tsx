@@ -63,7 +63,7 @@ describe('ConfirmDialog — optional content, disabled confirm and busy (profile
   it.each([true, false])('busy (destructive: %s) shows a busy indicator on the confirm button and does not confirm again', async (destructive) => {
     const { onConfirm } = await renderDialog({ destructive, busy: true });
     expect(confirmButton()).toBeBusy();
-    expect(screen.getByTestId(destructive ? 'text-button-spinner' : 'primary-button-spinner')).toBeTruthy();
+    expect(screen.getByTestId(destructive ? 'text-button-spinner' : 'primary-button-spinner', { includeHiddenElements: true })).toBeTruthy();
     await fireEvent.press(confirmButton());
     expect(onConfirm).not.toHaveBeenCalled();
   });

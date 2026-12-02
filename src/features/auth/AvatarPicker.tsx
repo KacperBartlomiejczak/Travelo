@@ -5,12 +5,13 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { usePickAvatar } from '@/hooks/usePickAvatar';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { FormError } from './AuthFormScreen';
 
-const { avatar, focusRing, input } = tokens.components;
+const { avatar, input } = tokens.components;
+const { focusRing } = tokens;
 
 type Props = {
   /** The picked photo, a `file://` uri; null while there is none. */
@@ -49,8 +50,8 @@ export function AvatarPicker({ uri, onPick, disabled = false, loading = false }:
   };
 
   const circle = {
-    width: avatar.xxl,
-    height: avatar.xxl,
+    width: avatar.xl,
+    height: avatar.xl,
     borderRadius: tokens.radii.pill,
     borderWidth: input.borderWidth,
   };
@@ -70,7 +71,7 @@ export function AvatarPicker({ uri, onPick, disabled = false, loading = false }:
           focused && {
             outlineStyle: 'solid',
             outlineWidth: focusRing.width,
-            outlineColor: theme.border.focus,
+            outlineColor: semantic[focusRing.color][theme.mode],
             outlineOffset: focusRing.offset,
             borderRadius: tokens.radii.md,
           },
@@ -84,7 +85,7 @@ export function AvatarPicker({ uri, onPick, disabled = false, loading = false }:
                 source={{ uri }}
                 contentFit="cover"
                 aria-hidden
-                style={[circle, { borderColor: pressed ? theme.border.interactive : theme.border.default, backgroundColor: theme.background.sunken }]}
+                style={[circle, { borderColor: pressed ? theme.primary : theme.border, backgroundColor: theme.surfaceSecondary }]}
               />
             ) : (
               <View
@@ -94,25 +95,25 @@ export function AvatarPicker({ uri, onPick, disabled = false, loading = false }:
                   {
                     alignItems: 'center',
                     justifyContent: 'center',
-                    borderColor: pressed ? theme.border.interactive : theme.border.default,
-                    backgroundColor: disabled ? theme.disabled.background : pressed ? theme.background.sunken : theme.surface.primary,
+                    borderColor: pressed ? theme.primary : theme.border,
+                    backgroundColor: disabled ? theme.surfaceSecondary : pressed ? theme.surfaceSecondary : theme.surface,
                   },
                 ]}
               >
                 {loading ? (
-                  <ActivityIndicator testID="avatar-loading" color={theme.icon.secondary} />
+                  <ActivityIndicator testID="avatar-loading" color={theme.iconMuted} />
                 ) : (
                   <Camera
                     testID="avatar-camera"
-                    size={tokens.iconography.size.xl}
+                    size={tokens.iconography.size.lg}
                     strokeWidth={tokens.iconography.strokeWidth}
-                    color={disabled ? theme.icon.disabled : theme.icon.secondary}
+                    color={disabled ? theme.textTertiary : theme.iconMuted}
                     aria-hidden
                   />
                 )}
               </View>
             )}
-            <Text style={[tokens.typography.styles.labelMD, { color: disabled ? theme.disabled.foreground : theme.text.primary }]}>{label}</Text>
+            <Text style={[tokens.typography.scale.bodyMedium, { color: disabled ? theme.textTertiary : theme.textPrimary }]}>{label}</Text>
           </>
         )}
       </Pressable>

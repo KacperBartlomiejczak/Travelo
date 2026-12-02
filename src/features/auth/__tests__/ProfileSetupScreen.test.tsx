@@ -13,7 +13,7 @@ import { setAppProfileRepository } from '@/test/fake-profile-repository';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
 import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { colors as alpineColors, semantic as alpineSemantic, tokens } from '@/theme/tokens';
 
 import { ProfileSetupScreen } from '../ProfileSetupScreen';
 
@@ -225,7 +225,7 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
 
     it('uses the theme background', async () => {
       await openSetup();
-      expect(screen.getByTestId('profile-setup-screen')).toHaveStyle({ backgroundColor: lightTheme.background.canvas });
+      expect(screen.getByTestId('profile-setup-screen')).toHaveStyle({ backgroundColor: lightTheme.background });
     });
   });
 
@@ -250,7 +250,7 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       expect(screen.queryAllByTestId('field-error-icon', hidden)).toHaveLength(0);
       // The hints stay what they are, in their own colour.
       expect(screen.getByText(NICK_HINT)).toBeTruthy();
-      expect(screen.getByText(INTERESTS_HINT)).toHaveStyle({ color: lightTheme.text.secondary });
+      expect(screen.getByText(INTERESTS_HINT)).toHaveStyle({ color: alpineColors.light.textSecondary });
     };
 
     it('an empty form: the button is disabled, a tap and the keyboard key do nothing', async () => {
@@ -381,35 +381,35 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       await openSetup();
       expect(avatarButton().props.accessibilityLabel).toBe(AVATAR);
       expect(screen.getByTestId('avatar-placeholder')).toHaveStyle({
-        width: tokens.components.avatar.xxl,
-        height: tokens.components.avatar.xxl,
+        width: tokens.components.avatar.xl,
+        height: tokens.components.avatar.xl,
         borderRadius: tokens.radii.pill,
       });
       expect(screen.getByTestId('avatar-camera', hidden)).toBeTruthy();
       expect(screen.queryByTestId('avatar-camera')).toBeNull(); // not in the accessibility tree
       expect(screen.queryByTestId('avatar-preview', hidden)).toBeNull();
       // The 96dp circle is far above the 44dp minimum touch target.
-      expect(tokens.components.avatar.xxl).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
+      expect(tokens.components.avatar.xl).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
     });
 
     describe('look (§8.4 control states, D10, A5)', () => {
-      const { focusRing } = tokens.components;
+      const { focusRing } = tokens;
       const grant = (element: ReturnType<typeof avatarButton>) =>
         fireEvent(element, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
 
       it('draws the placeholder on surface.primary with a 1dp border.default, a 32dp camera in icon.secondary and the label in labelMD text.primary', async () => {
         await openSetup();
         expect(screen.getByTestId('avatar-placeholder')).toHaveStyle({
-          backgroundColor: lightTheme.surface.primary,
+          backgroundColor: lightTheme.surface,
           borderWidth: 1,
-          borderColor: lightTheme.border.default,
+          borderColor: lightTheme.border,
         });
         expect(screen.getByTestId('avatar-camera', hidden).props).toMatchObject({
-          width: tokens.iconography.size.xl,
-          stroke: lightTheme.icon.secondary,
+          width: tokens.iconography.size.lg,
+          stroke: lightTheme.iconMuted,
           strokeWidth: tokens.iconography.strokeWidth,
         });
-        expect(screen.getByText(AVATAR)).toHaveStyle({ ...tokens.typography.styles.labelMD, color: lightTheme.text.primary });
+        expect(screen.getByText(AVATAR)).toHaveStyle({ ...tokens.typography.scale.bodyMedium, color: lightTheme.textPrimary });
         expect(StyleSheet.flatten(avatarButton().props.style).minHeight).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
       });
 
@@ -418,8 +418,8 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
         await openSetup();
         await grant(avatarButton());
         expect(screen.getByTestId('avatar-placeholder')).toHaveStyle({
-          backgroundColor: lightTheme.background.sunken,
-          borderColor: lightTheme.border.interactive,
+          backgroundColor: lightTheme.surfaceSecondary,
+          borderColor: lightTheme.primary,
         });
       });
 
@@ -429,7 +429,7 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
         await fireEvent(avatarButton(), 'focus');
         expect(avatarButton()).toHaveStyle({
           outlineWidth: focusRing.width,
-          outlineColor: lightTheme.border.focus,
+          outlineColor: alpineSemantic.info.light,
           outlineOffset: focusRing.offset,
         });
         await fireEvent(avatarButton(), 'blur');
@@ -444,9 +444,9 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
         await waitFor(() => expect(saveButton()).toBeBusy());
 
         expect(StyleSheet.flatten(avatarButton().props.style).opacity).toBeUndefined();
-        expect(screen.getByTestId('avatar-placeholder')).toHaveStyle({ backgroundColor: lightTheme.disabled.background });
-        expect(screen.getByTestId('avatar-camera', hidden).props.stroke).toBe(lightTheme.icon.disabled);
-        expect(screen.getByText(AVATAR)).toHaveStyle({ color: lightTheme.disabled.foreground });
+        expect(screen.getByTestId('avatar-placeholder')).toHaveStyle({ backgroundColor: lightTheme.surfaceSecondary });
+        expect(screen.getByTestId('avatar-camera', hidden).props.stroke).toBe(lightTheme.textTertiary);
+        expect(screen.getByText(AVATAR)).toHaveStyle({ color: lightTheme.textTertiary });
 
         await act(async () => save.finish());
       });
@@ -463,7 +463,7 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
 
         expect(StyleSheet.flatten(screen.getByTestId('avatar-preview', hidden).props.style).opacity).toBeUndefined();
         expect(StyleSheet.flatten(avatarButton().props.style).opacity).toBeUndefined();
-        expect(screen.getByText(AVATAR_CHANGE)).toHaveStyle({ color: lightTheme.disabled.foreground });
+        expect(screen.getByText(AVATAR_CHANGE)).toHaveStyle({ color: lightTheme.textTertiary });
 
         await act(async () => save.finish());
       });
@@ -489,8 +489,8 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       await waitFor(() => expect(screen.getByTestId('avatar-preview', hidden)).toBeTruthy());
       expect(screen.getByTestId('avatar-preview', hidden).props.source).toEqual([{ uri: PHOTO }]);
       expect(screen.getByTestId('avatar-preview', hidden)).toHaveStyle({
-        width: tokens.components.avatar.xxl,
-        height: tokens.components.avatar.xxl,
+        width: tokens.components.avatar.xl,
+        height: tokens.components.avatar.xl,
         borderRadius: tokens.radii.pill,
       });
       expect(screen.queryByTestId('avatar-placeholder', hidden)).toBeNull();
@@ -650,10 +650,10 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
 
       await waitFor(() => expect(screen.getByText(PICK_ERROR)).toBeTruthy());
       expect(announce).toHaveBeenCalledWith(PICK_ERROR);
-      expect(screen.getByText(PICK_ERROR)).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+      expect(screen.getByText(PICK_ERROR)).toHaveStyle({ ...tokens.typography.scale.body, color: alpineSemantic.error.light });
       // CircleAlert at 16dp in the error foreground next to the text, never colour alone (§8.0 error, D28).
       const pickIcon = screen.getByTestId('avatar-error-icon', hidden);
-      expect(pickIcon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+      expect(pickIcon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: alpineSemantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
       expect(drawsCircleAlert(pickIcon)).toBe(true);
       expect(JSON.stringify(screen.toJSON())).not.toContain(ATTACKER_TEXT);
       expect(screen.getByTestId('avatar-preview', hidden).props.source).toEqual([{ uri: PHOTO }]);
@@ -814,9 +814,9 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       await fireEvent.press(saveButton());
 
       await waitFor(() => expect(screen.getByText(NICK_TAKEN)).toBeTruthy());
-      expect(screen.getByText(NICK_TAKEN)).toHaveStyle({ color: lightTheme.semantic.error.foreground });
+      expect(screen.getByText(NICK_TAKEN)).toHaveStyle({ color: alpineSemantic.error.light });
       expect(nickField().props.accessibilityHint).toBe(NICK_TAKEN);
-      expect(nickField()).toHaveStyle({ borderWidth: 2, borderColor: lightTheme.semantic.error.foreground });
+      expect(nickField()).toHaveStyle({ borderWidth: 2, borderColor: alpineSemantic.error.light });
       expect(screen.queryByText(NICK_HINT)).toBeNull();
       // Not the general save error: it is about the field.
       expect(screen.queryByText(SAVE_ERROR)).toBeNull();
@@ -869,9 +869,9 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       await waitFor(() => expect(screen.getByText(SAVE_ERROR)).toBeTruthy());
       expect(create).toHaveBeenCalledTimes(1);
       expect(announce).toHaveBeenCalledWith(SAVE_ERROR);
-      expect(screen.getByText(SAVE_ERROR)).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+      expect(screen.getByText(SAVE_ERROR)).toHaveStyle({ ...tokens.typography.scale.body, color: alpineSemantic.error.light });
       const saveIcon = screen.getByTestId('profile-save-error-icon', hidden);
-      expect(saveIcon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+      expect(saveIcon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: alpineSemantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
       expect(drawsCircleAlert(saveIcon)).toBe(true);
       expect(JSON.stringify(screen.toJSON())).not.toContain('evil.example');
       expect(JSON.stringify(screen.toJSON())).not.toContain(ATTACKER_TEXT);
@@ -963,7 +963,7 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       expect(tree().indexOf(INTERESTS_LABEL)).toBeLessThan(tree().indexOf(INTERESTS_HINT));
       expect(tree().indexOf(INTERESTS_HINT)).toBeLessThan(tree().indexOf('Zabawa'));
       expect(screen.getAllByText(INTERESTS_HINT)).toHaveLength(1);
-      expect(screen.getByText(INTERESTS_HINT)).toHaveStyle({ color: lightTheme.text.secondary });
+      expect(screen.getByText(INTERESTS_HINT)).toHaveStyle({ color: alpineColors.light.textSecondary });
       expect(screen.queryAllByTestId('field-error-icon', hidden)).toHaveLength(0);
     });
 
@@ -1147,7 +1147,7 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       await openSetup();
       const scroll = screen.getByTestId('profile-setup-screen-scroll');
       const inset = screen.getByTestId('profile-setup-screen-top-inset', hidden);
-      expect(inset).toHaveStyle({ height: INSET_TOP, backgroundColor: lightTheme.background.canvas });
+      expect(inset).toHaveStyle({ height: INSET_TOP, backgroundColor: lightTheme.background });
       // Outside the scroll view, so what scrolls up is hidden behind it; and above it.
       expect(within(scroll).queryByTestId('profile-setup-screen-top-inset', hidden)).toBeNull();
       const tree = JSON.stringify(screen.toJSON());
@@ -1286,8 +1286,8 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
         expect(avatarButton()).toBeBusy();
         expect(avatarButton()).toBeDisabled();
         expect(screen.getByTestId('avatar-placeholder')).toHaveStyle({
-          width: tokens.components.avatar.xxl,
-          height: tokens.components.avatar.xxl,
+          width: tokens.components.avatar.xl,
+          height: tokens.components.avatar.xl,
         });
 
         await fireEvent.press(avatarButton());
@@ -1298,9 +1298,9 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
         holdDownload(GOOGLE);
         await openSetup();
         await waitFor(() => expect(screen.getByTestId('avatar-loading', hidden)).toBeTruthy());
-        expect(screen.getByTestId('avatar-placeholder')).toHaveStyle({ backgroundColor: lightTheme.surface.primary });
-        expect(screen.getByTestId('avatar-loading', hidden).props.color).toBe(lightTheme.icon.secondary);
-        expect(screen.getByText(AVATAR)).toHaveStyle({ color: lightTheme.text.primary });
+        expect(screen.getByTestId('avatar-placeholder')).toHaveStyle({ backgroundColor: lightTheme.surface });
+        expect(screen.getByTestId('avatar-loading', hidden).props.color).toBe(lightTheme.iconMuted);
+        expect(screen.getByText(AVATAR)).toHaveStyle({ color: lightTheme.textPrimary });
       });
 
       it('the nick is filled in at once and the button follows the form, not the download', async () => {

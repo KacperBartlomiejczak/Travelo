@@ -12,13 +12,10 @@ import FlightsStep from '@/app/trips/new/index';
 import FriendsStep from '@/app/trips/new/friends';
 import NewTripLayout from '@/app/trips/new/_layout';
 import SummaryStep from '@/app/trips/new/summary';
-import { createInMemoryProfileRepository } from '@/data/profile-repository';
 import { emptyFriend, emptySegment, withCompanionCount } from '@/features/trip-create/draft';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import i18n from '@/i18n';
-import { formatMoney } from '@/lib/money';
 import { inDays } from '@/test/fixtures';
-import { repositoryWithProfile, setAppProfileRepository } from '@/test/fake-profile-repository';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { tokens } from '@/theme/tokens';
 
@@ -36,9 +33,9 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
 }));
 
-const { styles } = tokens.typography;
+const { scale } = tokens.typography;
 
-// The new look of the wizard (sunline-redesign step 9): canvas, gutters, headings, cards, header. Behavior is in the other tests.
+// The Alpine look of the wizard shell and step 1 (alpine-redesign step 12, mockup 2A NewTrip1.dc.html). Behavior is in the other tests.
 type Step = 'friends' | 'budget' | 'summary';
 
 // Stand-in for step 1: a complete flights draft with two friends and 3000 per person, then a jump to `step`.
@@ -103,21 +100,21 @@ describe('Wizard frame', () => {
   it.each([
     ['light', lightTheme],
     ['dark', darkTheme],
-  ] as const)('is the canvas colour in %s mode, with a 720 dp column, 16 dp above the content and 24 dp between blocks', async (scheme, theme) => {
+  ] as const)('is the background colour in %s mode, with a 560 dp column, 8 dp below the header and 16 dp between blocks', async (scheme, theme) => {
     mockScheme = scheme;
     await open('flights');
-    expect(screen.getByTestId('wizard-screen')).toHaveStyle({ flex: 1, backgroundColor: theme.background.canvas });
+    expect(screen.getByTestId('wizard-screen')).toHaveStyle({ flex: 1, backgroundColor: theme.background });
     expect(flat({ props: { style: screen.getByTestId('wizard-scroll').props.contentContainerStyle } })).toMatchObject({
       maxWidth: tokens.layout.maxContentWidth,
-      paddingTop: tokens.spacing[4],
-      gap: tokens.spacing[6],
+      paddingTop: tokens.spacing[2],
+      gap: tokens.spacing[4],
     });
   });
 
   it.each([
-    [389, tokens.layout.screenGutterCompact],
-    [390, tokens.layout.screenGutter],
-  ])('uses the %i dp wide screen\'s gutter of %i dp for the content and the action (§4.2)', async (width, gutter) => {
+    [359, tokens.layout.compactGutter],
+    [360, tokens.layout.screenGutter],
+  ])('uses the %i dp wide screen\'s gutter of %i dp for the content and the action', async (width, gutter) => {
     mockWidth = width;
     await open('flights');
     const content = flat({ props: { style: screen.getByTestId('wizard-scroll').props.contentContainerStyle } });
@@ -129,148 +126,81 @@ describe('Wizard frame', () => {
     await open('flights');
     expect(screen.getByTestId('wizard-action')).toHaveStyle({ paddingTop: tokens.spacing[3], paddingBottom: tokens.spacing[4] });
   });
+
+  it('names the steps under the track: Loty, Budżet, Podsumowanie when travelling alone', async () => {
+    await open('flights');
+    const bar = within(screen.getByRole('progressbar'));
+    expect(screen.getByRole('progressbar').props.accessibilityLabel).toBe('Krok 1 z 3');
+    for (const name of ['Loty', 'Budżet', 'Podsumowanie']) expect(bar.getByText(name, { includeHiddenElements: true })).toBeTruthy();
+    expect(bar.queryByText('Znajomi', { includeHiddenElements: true })).toBeNull();
+  });
 });
 
 describe('Wizard header', () => {
   it.each([
     ['light', lightTheme],
     ['dark', darkTheme],
-  ] as const)('is the canvas colour with a text.primary tint, a headingSM title and no shadow line in %s mode', async (scheme, theme) => {
+  ] as const)('is the background colour with a textPrimary tint, a centred h4 title and no shadow line in %s mode', async (scheme, theme) => {
     mockScheme = scheme;
     const { container } = await open('flights');
     const header = container.queryAll((node) => node.type === 'RNSScreenStackHeaderConfig' && !node.props.hidden && node.props.title === 'Nowa podróż');
     expect(header.length).toBeGreaterThan(0);
     expect(header[0].props).toMatchObject({
-      backgroundColor: theme.background.canvas,
-      color: theme.text.primary,
+      backgroundColor: theme.background,
+      color: theme.textPrimary,
       hideShadow: true,
-      titleFontFamily: styles.headingSM.fontFamily,
-      titleFontSize: styles.headingSM.fontSize,
+      titleFontFamily: scale.h4.fontFamily,
+      titleFontSize: scale.h4.fontSize,
     });
+  });
+
+  it('closes the wizard with an X button labelled "Zamknij" on step 1', async () => {
+    await open('flights');
+    expect(screen.getByRole('button', { name: 'Zamknij' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Twoje podróże' })).toBeNull();
   });
 });
 
 describe('Flights step look', () => {
-  it('has a headingLG heading and headingSM direction title, and segment cards on the card spec', async () => {
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('has an h2 heading and a body hint in textSecondary in %s mode', async (scheme, theme) => {
+    mockScheme = scheme;
     await open('flights');
-    expect(screen.getByRole('header', { name: 'Kiedy i dokąd lecisz?' })).toHaveStyle({ ...styles.headingLG, color: lightTheme.text.primary });
-    expect(screen.getByRole('header', { name: 'Lot tam' })).toHaveStyle({ ...styles.headingSM, color: lightTheme.text.primary });
+    expect(screen.getByRole('header', { name: 'Dodaj swoje loty' })).toHaveStyle({ ...scale.h2, color: theme.textPrimary });
+    expect(screen.getByText('Ustalą daty podróży i pierwszy dzień planu.')).toHaveStyle({ ...scale.body, color: theme.textSecondary });
+  });
 
-    const card = screen.getByTestId('Lot tam-Odcinek 1');
-    expect(card).toHaveStyle({
-      backgroundColor: lightTheme.surface.primary,
-      borderRadius: tokens.components.card.radius,
-      borderWidth: tokens.components.card.borderWidth,
-      borderColor: lightTheme.border.subtle,
+  it('shows the ticket import as an active full-width surfaceSecondary row', async () => {
+    await open('flights');
+    const row = screen.getByRole('button', { name: 'Wczytaj bilet' });
+    expect(row).toBeEnabled();
+    expect(row).toHaveStyle({
+      minHeight: tokens.layout.touchTarget,
+      borderRadius: tokens.radii.sm,
+      backgroundColor: lightTheme.surfaceSecondary,
+      paddingHorizontal: tokens.components.input.horizontalPadding,
     });
-    expect(within(card).getByText('Odcinek 1')).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
+    expect(within(row).getByText('Wczytaj bilet')).toHaveStyle({ ...scale.bodyMedium, color: lightTheme.textPrimary });
+    expect(screen.queryByText('Wkrótce')).toBeNull();
   });
 
-  it('draws the heading and cards in the dark theme', async () => {
-    mockScheme = 'dark';
+  it('draws a single segment as plain fields without a card or a title, departure and arrival side by side', async () => {
     await open('flights');
-    expect(screen.getByRole('header', { name: 'Kiedy i dokąd lecisz?' })).toHaveStyle({ color: darkTheme.text.primary });
-    expect(screen.getByTestId('Lot tam-Odcinek 1')).toHaveStyle({ backgroundColor: darkTheme.surface.primary });
+    const segment = screen.getByTestId('Lot tam-Odcinek 1');
+    expect(segment).not.toHaveStyle({ borderWidth: tokens.components.card.borderWidth });
+    expect(within(segment).queryByText('Odcinek 1')).toBeNull();
+    expect(screen.queryByRole('header', { name: 'Lot tam' })).toBeNull();
+    expect(within(segment).getByTestId('segment-times')).toHaveStyle({ flexDirection: 'row', gap: tokens.layout.cardGap });
   });
 
-  it('keeps the card title row 44 dp tall', async () => {
+  it('titles every segment once a layover is added, with a 48 dp title row', async () => {
     await open('flights');
-    expect(within(screen.getByTestId('Lot tam-Odcinek 1')).getByText('Odcinek 1').parent).toHaveStyle({ minHeight: tokens.layout.touchTarget });
-  });
-});
-
-describe('Friends step look', () => {
-  it('has a headingLG heading, a bodyMD secondary hint, and cards with labelLG title and labelMD group label', async () => {
-    await open('friends');
-    expect(screen.getByRole('header', { name: 'Kto leci z Tobą?' })).toHaveStyle({ ...styles.headingLG, color: lightTheme.text.primary });
-    expect(screen.getByText('Zaznacz, co lubią — plan dnia to uwzględni.')).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.secondary });
-
-    const card = screen.getByTestId('friend-1');
-    expect(card).toHaveStyle({
-      backgroundColor: lightTheme.surface.primary,
-      borderRadius: tokens.components.card.radius,
-      borderColor: lightTheme.border.subtle,
-    });
-    expect(within(card).getByText('Znajomy 1')).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
-    expect(within(card).getByText('Co lubi?')).toHaveStyle({ ...styles.labelMD, color: lightTheme.text.primary });
-  });
-
-  it('draws the hint in text.secondary and the card in the dark theme', async () => {
-    mockScheme = 'dark';
-    await open('friends');
-    expect(screen.getByText('Zaznacz, co lubią — plan dnia to uwzględni.')).toHaveStyle({ color: darkTheme.text.secondary });
-    expect(screen.getByTestId('friend-1')).toHaveStyle({ backgroundColor: darkTheme.surface.primary });
-  });
-
-  it('shows the code check as a bodySM text.secondary line while the code is being checked', async () => {
-    const base = await repositoryWithProfile(createInMemoryProfileRepository({}));
-    setAppProfileRepository({ ...base, findByFriendCode: () => new Promise(() => {}) });
-    await open('friends');
-    await fireEvent.changeText(within(screen.getByTestId('friend-1')).getByLabelText(/Kod znajomego/), '5ZMRX8');
-    const row = await within(screen.getByTestId('friend-1')).findByTestId('friend-code-checking');
-    expect(within(row).getByText('Sprawdzam kod…', { includeHiddenElements: true })).toHaveStyle({ ...styles.bodySM, color: lightTheme.text.secondary });
-  });
-});
-
-describe('Budget step look', () => {
-  it('has a headingLG heading, a bodyMD secondary hint, a labelMD currency label and bodyMD totals', async () => {
-    await open('budget');
-    expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toHaveStyle({ ...styles.headingLG, color: lightTheme.text.primary });
-    expect(screen.getByText(/^Bez lotów/)).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.secondary });
-    // The label above the segmented control (the control itself is a radiogroup with the same name).
-    expect(screen.getByText('Waluta')).toHaveStyle({ ...styles.labelMD, color: lightTheme.text.primary });
-    await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '3000');
-    expect(screen.getByText(/^Razem dla 3 osób/)).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.primary });
-    expect(screen.getByText(/na osobę na podróż$/)).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.secondary });
-  });
-
-  it('draws the texts in the dark theme', async () => {
-    mockScheme = 'dark';
-    await open('budget');
-    expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toHaveStyle({ color: darkTheme.text.primary });
-    await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '3000');
-    expect(screen.getByText(/na osobę na podróż$/)).toHaveStyle({ color: darkTheme.text.secondary });
-  });
-});
-
-describe('Summary step look', () => {
-  const section = (name: string) => within(screen.getByTestId(`summary-${name}`));
-
-  it('has a headingLG heading and cards with a headingSM destination, labelLG titles, labelMD groups and bodyMD lines', async () => {
-    await open('summary');
-    expect(screen.getByRole('header', { name: 'Sprawdź podróż' })).toHaveStyle({ ...styles.headingLG, color: lightTheme.text.primary });
-
-    for (const id of ['summary-details', 'summary-trip', 'summary-travellers', 'summary-budget']) {
-      expect(screen.getByTestId(id)).toHaveStyle({
-        backgroundColor: lightTheme.surface.primary,
-        borderRadius: tokens.components.card.radius,
-        borderColor: lightTheme.border.subtle,
-      });
-    }
-    expect(within(screen.getByTestId('summary-details')).getByRole('header', { name: 'Nazwa i zdjęcie' })).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
-    expect(section('trip').getAllByRole('header')[0]).toHaveStyle({ ...styles.headingSM, color: lightTheme.text.primary });
-    expect(section('travellers').getByRole('header', { name: 'Podróżni · 3 osoby' })).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
-    expect(section('budget').getByRole('header', { name: 'Budżet' })).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
-
-    expect(section('trip').getByText('Lot tam')).toHaveStyle({ ...styles.labelMD, color: lightTheme.text.primary, marginTop: tokens.spacing[2] });
-    expect(section('trip').getByText('Powrót')).toHaveStyle({ ...styles.labelMD, color: lightTheme.text.primary });
-    expect(section('trip').getByText(/dni$|dzień$|dnia$/)).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.secondary });
-    expect(section('trip').getByText(/^WAW /)).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.primary });
-    expect(section('travellers').getByText('Ty')).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.primary });
-    expect(section('budget').getByText('dziennie na osobę')).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.secondary });
-  });
-
-  it('shows the budget amount in moneyLG', async () => {
-    await open('summary');
-    const amount = formatMoney({ amountMinor: 300000, currency: 'THB' }, 'pl');
-    expect(section('budget').getByText(amount)).toHaveStyle({ ...styles.moneyLG, color: lightTheme.text.primary });
-  });
-
-  it('draws the cards and texts in the dark theme', async () => {
-    mockScheme = 'dark';
-    await open('summary');
-    expect(screen.getByTestId('summary-budget')).toHaveStyle({ backgroundColor: darkTheme.surface.primary });
-    expect(section('travellers').getByText('Ty')).toHaveStyle({ color: darkTheme.text.primary });
-    expect(section('budget').getByText('dziennie na osobę')).toHaveStyle({ color: darkTheme.text.secondary });
+    await fireEvent.press(screen.getByRole('button', { name: 'Dodaj przesiadkę' }));
+    const title = within(screen.getByTestId('Lot tam-Odcinek 2')).getByText('Odcinek 2');
+    expect(title).toHaveStyle({ ...scale.bodyMedium, color: lightTheme.textPrimary });
+    expect(title.parent).toHaveStyle({ minHeight: tokens.layout.touchTarget });
+    expect(within(screen.getByTestId('Lot tam-Odcinek 1')).getByText('Odcinek 1')).toBeTruthy();
   });
 });

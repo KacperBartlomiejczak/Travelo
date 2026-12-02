@@ -121,7 +121,7 @@ function Body({ onClose, onScan, onImported, busy, setBusy }: Omit<Props, 'visib
     router.push('/legal/privacy');
   }
 
-  const bodyText = [tokens.typography.styles.bodyMD, { color: theme.text.secondary }];
+  const bodyText = [tokens.typography.scale.body, { color: theme.textSecondary }];
 
   if (busy) {
     return (
@@ -134,8 +134,8 @@ function Body({ onClose, onScan, onImported, busy, setBusy }: Omit<Props, 'visib
           paddingVertical: tokens.spacing[6],
         }}
       >
-        <ActivityIndicator color={theme.brand.primary} />
-        <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.primary }]}>{t('newTrip.flights.import.loading')}</Text>
+        <ActivityIndicator color={theme.primary} />
+        <Text style={[tokens.typography.scale.body, { color: theme.textPrimary }]}>{t('newTrip.flights.import.loading')}</Text>
       </View>
     );
   }
@@ -150,8 +150,8 @@ function Body({ onClose, onScan, onImported, busy, setBusy }: Omit<Props, 'visib
           paddingVertical: tokens.spacing[4],
         }}
       >
-        <TicketX size={tokens.iconography.size.lg} strokeWidth={tokens.iconography.strokeWidth} color={theme.text.secondary} aria-hidden />
-        <Text accessibilityRole="header" style={[tokens.typography.styles.headingSM, { color: theme.text.primary, textAlign: 'center' }]}>
+        <TicketX size={tokens.iconography.size.lg} strokeWidth={tokens.iconography.strokeWidth} color={theme.textSecondary} aria-hidden />
+        <Text accessibilityRole="header" style={[tokens.typography.scale.h4, { color: theme.textPrimary, textAlign: 'center' }]}>
           {t('newTrip.flights.import.notTicketTitle')}
         </Text>
         <Text style={[...bodyText, { textAlign: 'center' }]}>{t('newTrip.flights.import.notTicketBody')}</Text>

@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 import { colors, screenMetrics } from '../theme/tokens';
@@ -6,7 +6,7 @@ import { colors, screenMetrics } from '../theme/tokens';
 const root = join(__dirname, '..', '..');
 const read = (path: string) => readFileSync(join(root, path));
 
-// kit splash-icon.png (512x512): the symbol spans y 64-432
+// kit splash-icon.png (Alpine variant has the same geometry) (512x512): the symbol spans y 64-432
 const SYMBOL_HEIGHT_RATIO_IN_IMAGE = 368 / 512;
 // kit symbol height in its 256-unit space: sun top y 32 -> t bottom y 216
 const KIT_SYMBOL_HEIGHT = 184;
@@ -19,7 +19,11 @@ type SplashOptions = {
 };
 
 const appJson = JSON.parse(read('app.json').toString('utf8')) as {
-  expo: { plugins: (string | [string, SplashOptions])[] };
+  expo: {
+    plugins: (string | [string, SplashOptions])[];
+    android: { adaptiveIcon: Record<string, string> };
+    ios: { icon: string };
+  };
 };
 const splash = (
   appJson.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen') as [string, SplashOptions]
@@ -60,12 +64,12 @@ describe('camera permission config', () => {
 });
 
 describe('expo-splash-screen config', () => {
-  it('uses the light canvas colour as background', () => {
-    expect(splash.backgroundColor).toBe(colors.light.background.canvas);
+  it('uses the Alpine light background as background (D57)', () => {
+    expect(splash.backgroundColor).toBe(colors.light.background);
   });
 
-  it('uses the dark canvas colour as dark background', () => {
-    expect(splash.dark?.backgroundColor).toBe(colors.dark.background.canvas);
+  it('uses the Alpine dark background as dark background (D57)', () => {
+    expect(splash.dark?.backgroundColor).toBe(colors.dark.background);
   });
 
   it('points image and dark.image at existing 512x512 PNGs', () => {
@@ -73,9 +77,9 @@ describe('expo-splash-screen config', () => {
     expect(pngSize(read(splash.dark.image))).toEqual({ width: 512, height: 512 });
   });
 
-  it('uses the kit splash icons byte for byte', () => {
-    expect(read(splash.image).equals(read('design/logo/kit/expo/splash-icon.png'))).toBe(true);
-    expect(read(splash.dark.image).equals(read('design/logo/kit/expo/splash-icon-dark.png'))).toBe(true);
+  it('uses the Alpine kit splash icons byte for byte (D56)', () => {
+    expect(read(splash.image).equals(read('design/logo/kit/alpine/splash-icon.png'))).toBe(true);
+    expect(read(splash.dark.image).equals(read('design/logo/kit/alpine/splash-icon-dark.png'))).toBe(true);
   });
 
   it('matches the symbol height of the Lottie splash frame 0 within 1 dp', () => {
@@ -86,5 +90,39 @@ describe('expo-splash-screen config', () => {
 
   it('no longer uses the Expo template colour', () => {
     expect(JSON.stringify(splash).toUpperCase()).not.toContain('#208AEF');
+  });
+});
+
+describe('app icons (D58)', () => {
+  const adaptive = appJson.expo.android.adaptiveIcon;
+
+  it('uses the Alpine light background behind the Android adaptive icon', () => {
+    expect(adaptive.backgroundColor).toBe(colors.light.background);
+  });
+
+  it('no longer uses the Expo template icon colour', () => {
+    expect(JSON.stringify(appJson).toUpperCase()).not.toContain('#E6F4FE');
+  });
+
+  it('uses the Alpine kit icon PNGs byte for byte, at the template sizes', () => {
+    const pairs: [string, string, number][] = [
+      ['assets/images/icon.png', 'icon.png', 1024],
+      [adaptive.foregroundImage, 'android-icon-foreground.png', 512],
+      [adaptive.backgroundImage, 'android-icon-background.png', 512],
+      [adaptive.monochromeImage, 'android-icon-monochrome.png', 432],
+      ['assets/images/favicon.png', 'favicon.png', 48],
+    ];
+    for (const [asset, kit, size] of pairs) {
+      expect(pngSize(read(asset))).toEqual({ width: size, height: size });
+      expect(read(asset).equals(read(`design/logo/kit/alpine/${kit}`))).toBe(true);
+    }
+  });
+
+  it('uses the Alpine Icon Composer bundle on iOS instead of the Expo template', () => {
+    const bundle = appJson.expo.ios.icon;
+    for (const file of ['icon.json', 'Assets/t-body.svg', 'Assets/t-sun.svg']) {
+      expect(read(`${bundle}/${file}`).equals(read(`design/logo/kit/alpine/travelo.icon/${file}`))).toBe(true);
+    }
+    expect(existsSync(join(root, bundle, 'Assets', 'expo-symbol 2.svg'))).toBe(false);
   });
 });

@@ -113,9 +113,10 @@ describe('Create trip wizard', () => {
     expect(headerTitles(container)).toContain('New trip');
   });
 
-  it('labels the step-1 back button with the trips list title, not the route name (trips-empty-state D7)', async () => {
+  it('leaves step 1 with an X button labelled "Zamknij" (alpine-redesign 2A), not a back button', async () => {
     await openWizard();
-    expect(screen.getByRole('button', { name: 'Twoje podróże' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Zamknij' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Twoje podróże' })).toBeNull();
   });
 
   it('labels the in-wizard back button "Wstecz" on later steps', async () => {

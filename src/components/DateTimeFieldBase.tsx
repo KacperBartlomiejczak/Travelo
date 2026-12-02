@@ -49,7 +49,7 @@ export function DateTimeFieldBase({
         onBlur={() => setFocused(false)}
         style={[inputBoxStyle(theme, { focused: focused || open, error: Boolean(error) }), { justifyContent: 'center' }]}
       >
-        <Text style={[tokens.typography.styles.bodyLG, { color: value ? theme.text.primary : theme.text.tertiary }]}>
+        <Text style={[tokens.typography.scale.bodyLarge, { color: value ? theme.textPrimary : theme.textTertiary }]}>
           {value ? formatLocalDateTime(value, i18n.language) : t('dateTimeField.placeholder')}
         </Text>
       </Pressable>

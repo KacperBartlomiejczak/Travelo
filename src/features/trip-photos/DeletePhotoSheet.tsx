@@ -7,7 +7,7 @@ import { TextButton } from '@/components/TextButton';
 import { useDeleteTripPhoto } from '@/hooks/useTripPhotos';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { ShownTripPhoto } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = { photo: ShownTripPhoto; onClose: () => void; onDeleted: () => void };
@@ -31,7 +31,7 @@ export function DeletePhotoSheet({ photo, onClose, onDeleted }: Props) {
 
   return (
     <BottomSheet visible title={t('deletePhoto.title')} onClose={onClose} dismissible={!pending}>
-      <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('deletePhoto.body')}</Text>
+      <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('deletePhoto.body')}</Text>
       {remove.isError && (
         // Announced by the call in `confirm`; a live region as well would read it twice.
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1] }}>
@@ -39,15 +39,15 @@ export function DeletePhotoSheet({ photo, onClose, onDeleted }: Props) {
             testID="delete-photo-error-icon"
             size={tokens.iconography.size.xs}
             strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.semantic.error.foreground}
+            color={semantic.error[theme.mode]}
             aria-hidden
           />
-          <Text style={[tokens.typography.styles.bodySM, { color: theme.semantic.error.foreground, flexShrink: 1 }]}>
+          <Text style={[tokens.typography.scale.body, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
             {t('deletePhoto.error')}
           </Text>
         </View>
       )}
-      {offline && <Text style={[tokens.typography.styles.bodySM, { color: theme.text.secondary }]}>{t('tripPhotos.offlineHint')}</Text>}
+      {offline && <Text style={[tokens.typography.scale.label, { color: theme.textSecondary }]}>{t('tripPhotos.offlineHint')}</Text>}
       {/* TextButton has no loading state, so while deleting both buttons are disabled (greyed, not pressable). */}
       <View testID="delete-photo-actions" style={{ gap: tokens.spacing[4] }}>
         <TextButton variant="destructive" label={t('deletePhoto.confirm')} onPress={confirm} disabled={offline || pending} />

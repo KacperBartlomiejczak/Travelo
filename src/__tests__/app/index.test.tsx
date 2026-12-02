@@ -9,8 +9,7 @@ import RootLayout from '@/app/_layout';
 import FlightsStep from '@/app/trips/new/index';
 import NewTripLayout from '@/app/trips/new/_layout';
 import i18n from '@/i18n';
-import { darkTheme, lightTheme } from '@/theme/legacy/theme';
-import { tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/tokens';
 
 let mockScheme: 'light' | 'dark' | null = 'light';
 let mockWindowWidth = 375;
@@ -54,8 +53,8 @@ describe('Trips screen — empty state', () => {
   it('shows the Polish title, empty-state copy and create button', async () => {
     await renderTrips();
     expect(screen.getByRole('header', { name: 'Twoje podróże' })).toBeTruthy();
-    expect(screen.getByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
-    expect(screen.getByText('Zaplanuj pierwszą i zaproś znajomych.')).toBeTruthy();
+    expect(screen.getByText('Czas zaplanować coś dobrego')).toBeTruthy();
+    expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeTruthy();
   });
 
@@ -63,8 +62,8 @@ describe('Trips screen — empty state', () => {
     await i18n.changeLanguage('en');
     await renderTrips();
     expect(screen.getByRole('header', { name: 'Your trips' })).toBeTruthy();
-    expect(screen.getByText("You don't have any trips yet.")).toBeTruthy();
-    expect(screen.getByText('Plan your first one and invite your friends.')).toBeTruthy();
+    expect(screen.getByText("Time to plan something good")).toBeTruthy();
+    expect(screen.getByText('Add your first trip and keep the plan in one place.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Create trip' })).toBeTruthy();
   });
 
@@ -101,25 +100,34 @@ describe('Trips screen — empty state', () => {
     expect(drawing.props.width).toBe(tokens.components.emptyState.illustrationSize); // §8.20: 96 × 96
   });
 
+  it.each(['light', 'dark'] as const)('sets the Alpine title, heading and description styles in %s (D30, DESIGN §11.2)', async (scheme) => {
+    mockScheme = scheme;
+    await renderTrips();
+    const theme = colors[scheme];
+    expect(screen.getByRole('header', { name: 'Twoje podróże' })).toHaveStyle({ ...tokens.typography.scale.h1, color: theme.textPrimary });
+    expect(screen.getByText('Czas zaplanować coś dobrego')).toHaveStyle({ ...tokens.typography.scale.h2, color: theme.textPrimary });
+    expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toHaveStyle({ ...tokens.typography.scale.body, color: theme.textSecondary });
+  });
+
   it('uses the light background token in light mode', async () => {
     await renderTrips();
-    expect(screen.getByTestId('trips-screen')).toHaveStyle({ backgroundColor: lightTheme.colors.background });
+    expect(screen.getByTestId('trips-screen')).toHaveStyle({ backgroundColor: colors.light.background });
   });
 
   it('uses the dark background token in dark mode', async () => {
     mockScheme = 'dark';
     await renderTrips();
-    expect(screen.getByTestId('trips-screen')).toHaveStyle({ backgroundColor: darkTheme.colors.background });
+    expect(screen.getByTestId('trips-screen')).toHaveStyle({ backgroundColor: colors.dark.background });
   });
 
   it('uses the standard 20dp side padding on standard phones', async () => {
     await renderTrips();
-    expect(screen.getByTestId('trips-screen')).toHaveStyle({ paddingHorizontal: lightTheme.spacing[5] });
+    expect(screen.getByTestId('trips-screen')).toHaveStyle({ paddingHorizontal: tokens.layout.screenGutter });
   });
 
   it('reduces the side padding to 16dp on compact screens (§18)', async () => {
     mockWindowWidth = 320;
     await renderTrips();
-    expect(screen.getByTestId('trips-screen')).toHaveStyle({ paddingHorizontal: lightTheme.spacing[4] });
+    expect(screen.getByTestId('trips-screen')).toHaveStyle({ paddingHorizontal: tokens.layout.compactGutter });
   });
 });

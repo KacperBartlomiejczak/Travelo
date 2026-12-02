@@ -5,15 +5,14 @@ import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 const VIEWBOX = 160; // the drawing's own coordinates
-const SIZE = tokens.components.emptyState.illustrationSize; // §8.20: illustration target 96 × 96
+const SIZE = tokens.components.emptyState.illustrationSize; // 96 × 96 (Appendix A.5)
 
-// Empty-state illustration per design-context §6.2 and §8.20: a suitcase with a luggage tag, one brand color
-// (suitcase), one secondary thematic color (`accent.sea`, tag) and neutrals (outline).
-// Coordinates are drawing data on a 160×160 canvas; colors and stroke come from the theme.
+// Empty-state illustration (DESIGN §6.1, §8.16): a suitcase with a luggage tag in Alpine roles —
+// `primary` body, `primarySoft` tag and `icon` outline at a 2 dp screen stroke.
 export function TripsEmptyIllustration() {
   const theme = useTheme();
-  const outline = theme.icon.primary;
-  // The stroke is 1.75 dp on the screen, so it is given in drawing units: the canvas is scaled down to SIZE.
+  const outline = theme.icon;
+  // The stroke is 2 dp on the screen, so it is given in drawing units: the canvas is scaled down to SIZE.
   const stroke = {
     stroke: outline,
     strokeWidth: (tokens.iconography.strokeWidth * VIEWBOX) / SIZE,
@@ -28,7 +27,7 @@ export function TripsEmptyIllustration() {
         {/* Handle */}
         <Path d="M64 52 V40 a6 6 0 0 1 6 -6 h20 a6 6 0 0 1 6 6 V52" fill="none" {...stroke} />
         {/* Body */}
-        <Rect testID="illustration-body" x={32} y={52} width={96} height={76} rx={tokens.radii.sm} fill={theme.brand.primary} {...stroke} />
+        <Rect testID="illustration-body" x={32} y={52} width={96} height={76} rx={tokens.radii.sm} fill={theme.primary} {...stroke} />
         {/* Straps */}
         <Line x1={56} y1={52} x2={56} y2={128} {...stroke} />
         <Line x1={104} y1={52} x2={104} y2={128} {...stroke} />
@@ -37,7 +36,7 @@ export function TripsEmptyIllustration() {
         <Circle cx={112} cy={136} r={6} fill={outline} />
         {/* Luggage tag */}
         <Line x1={104} y1={62} x2={114} y2={76} {...stroke} />
-        <Rect testID="illustration-tag" x={110} y={76} width={30} height={18} rx={4} fill={theme.accent.sea} {...stroke} />
+        <Rect testID="illustration-tag" x={110} y={76} width={30} height={18} rx={4} fill={theme.primarySoft} {...stroke} />
         <Circle cx={117} cy={85} r={2} fill={outline} />
       </Svg>
     </View>

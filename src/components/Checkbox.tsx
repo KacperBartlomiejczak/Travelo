@@ -3,15 +3,14 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { tokens } from '@/theme/tokens';
+import { components, focusRing, iconography, layout, radii, semantic, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { usePressScale } from './usePressScale';
 
 type Props = { checked: boolean; onChange: (checked: boolean) => void; label: ReactNode; disabled?: boolean; testID?: string };
 
-const { focusRing } = tokens.components;
-const boxSize = tokens.iconography.size.md;
+const boxSize = iconography.size.md;
 
 // Controlled checkbox with a label that may hold a link. The check mark makes the state visible without colour.
 export function Checkbox({ checked, onChange, label, disabled = false, testID }: Props) {
@@ -30,16 +29,29 @@ export function Checkbox({ checked, onChange, label, disabled = false, testID }:
         onPressOut={press.onPressOut}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3], minHeight: tokens.layout.touchTarget }}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing[3],
+          minHeight: layout.touchTarget,
+          ...(focused && !disabled
+            ? {
+                outlineStyle: 'solid' as const,
+                outlineWidth: focusRing.width,
+                outlineOffset: focusRing.offset,
+                outlineColor: semantic[focusRing.color][theme.mode],
+              }
+            : {}),
+        }}
       >
         <View
           style={{
             width: boxSize,
             height: boxSize,
-            borderRadius: tokens.radii.xs,
-            borderWidth: focused && !disabled ? focusRing.width : 1,
-            borderColor: disabled ? theme.disabled.background : focused ? theme.border.focus : checked ? theme.brand.primary : theme.border.default,
-            backgroundColor: disabled ? theme.disabled.background : checked ? theme.brand.primary : theme.surface.primary,
+            borderRadius: radii.xs,
+            borderWidth: components.input.borderWidth,
+            borderColor: disabled ? theme.border : checked ? theme.primary : theme.border,
+            backgroundColor: disabled ? theme.surfaceSecondary : checked ? theme.primary : theme.surface,
             alignItems: 'center',
             justifyContent: 'center',
           }}
@@ -47,15 +59,15 @@ export function Checkbox({ checked, onChange, label, disabled = false, testID }:
           {checked && (
             <Check
               testID="checkbox-check"
-              size={tokens.iconography.size.xs}
-              strokeWidth={tokens.iconography.strokeWidth}
-              color={disabled ? theme.disabled.foreground : theme.brand.onBrand}
+              size={iconography.size.xs}
+              strokeWidth={iconography.strokeWidth}
+              color={disabled ? theme.textTertiary : theme.onPrimary}
               aria-hidden
             />
           )}
         </View>
         <View style={{ flex: 1 }}>
-          {typeof label === 'string' ? <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.primary }]}>{label}</Text> : label}
+          {typeof label === 'string' ? <Text style={[typography.scale.body, { color: disabled ? theme.textTertiary : theme.textPrimary }]}>{label}</Text> : label}
         </View>
       </Pressable>
     </Animated.View>

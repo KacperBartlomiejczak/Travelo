@@ -34,7 +34,7 @@ function renderSheet(visible = true) {
   ).then(() => onClose);
 }
 
-describe('BottomSheet (design-context §10.12)', () => {
+describe('BottomSheet (DESIGN §8.10)', () => {
   it('shows its title as a header and its content when visible', async () => {
     await renderSheet();
     expect(screen.getByRole('header', { name: 'Ile chcecie wydać na osobę?' })).toBeTruthy();
@@ -46,37 +46,50 @@ describe('BottomSheet (design-context §10.12)', () => {
     expect(screen.queryByText('content')).toBeNull();
   });
 
-  it('has the 36 × 4 handle 10dp from the top and 28dp top corners, on the overlay surface (§8.13)', async () => {
+  it('has the 36 × 4 neutral400 handle, 24dp top corners, 20dp content padding, 12dp top padding, max 90 % high, on surfaceElevated at level 3', async () => {
     await renderSheet();
     const { bottomSheet } = tokens.components;
     expect(screen.getByTestId('bottom-sheet-handle', { includeHiddenElements: true })).toHaveStyle({
       width: bottomSheet.handleWidth,
       height: bottomSheet.handleHeight,
       borderRadius: tokens.radii.pill,
-      backgroundColor: lightTheme.border.default,
+      backgroundColor: tokens.neutral[400],
     });
-    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet-handle', { includeHiddenElements: true }).parent?.props.style).paddingTop).toBe(
-      bottomSheet.handleTopMargin,
-    );
+    expect([bottomSheet.handleWidth, bottomSheet.handleHeight, bottomSheet.radius]).toEqual([36, 4, 24]);
     expect(screen.getByTestId('bottom-sheet')).toHaveStyle({
       borderTopLeftRadius: bottomSheet.radius,
       borderTopRightRadius: bottomSheet.radius,
-      maxHeight: '92%',
-      paddingHorizontal: bottomSheet.horizontalPadding,
-      backgroundColor: lightTheme.surface.overlay,
-      ...lightTheme.elevation.level2, // §5.2: level 2 is for bottom sheets
+      maxHeight: '90%',
+      paddingTop: bottomSheet.topPadding,
+      paddingHorizontal: bottomSheet.contentPadding,
+      backgroundColor: lightTheme.surfaceElevated,
+      ...lightTheme.elevation.level3,
     });
-    expect(bottomSheet.radius).toBe(28);
-    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).paddingBottom).toBe(34 + bottomSheet.footerPaddingBottom);
-    expect(screen.getByTestId('bottom-sheet-header')).toHaveStyle({ gap: bottomSheet.contentTopPadding });
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).paddingBottom).toBe(34 + tokens.spacing[4]);
   });
 
-  it('draws the title as headingSM in the primary text color', async () => {
+  it('draws the title as h4 in textPrimary', async () => {
     await renderSheet();
     expect(screen.getByRole('header', { name: 'Ile chcecie wydać na osobę?' })).toHaveStyle({
-      ...tokens.typography.styles.headingSM,
-      color: lightTheme.text.primary,
+      ...tokens.typography.scale.h4,
+      color: lightTheme.textPrimary,
     });
+  });
+
+  it('can show a leading element and a subtitle in the title row, next to the close button', async () => {
+    const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <BottomSheet visible title="Warsaw → Bangkok" subtitle="3–15 lis · 13 dni" leading={<View testID="lead" />} onClose={jest.fn()}>
+          <Text>content</Text>
+        </BottomSheet>
+      </SafeAreaProvider>,
+    );
+    const row = screen.getByTestId('bottom-sheet-title-row');
+    expect(within(row).getByTestId('lead')).toBeTruthy();
+    expect(within(row).getByRole('header', { name: 'Warsaw → Bangkok' })).toBeTruthy();
+    expect(within(row).getByText('3–15 lis · 13 dni')).toHaveStyle({ ...tokens.typography.scale.caption, color: lightTheme.textSecondary });
+    expect(within(row).getByRole('button', { name: 'Zamknij' })).toBeTruthy();
   });
 
   it('uses the dark theme in dark mode', async () => {
@@ -88,21 +101,39 @@ describe('BottomSheet (design-context §10.12)', () => {
       </SafeAreaProvider>,
       { wrapper: DarkThemeScope },
     );
-    // Dark mode: a border instead of a shadow (§5.2).
-    expect(screen.getByTestId('bottom-sheet')).toHaveStyle({ backgroundColor: darkTheme.surface.overlay, ...darkTheme.elevation.level2 });
+    // Dark mode: a border instead of a shadow (DESIGN §5).
+    expect(screen.getByTestId('bottom-sheet')).toHaveStyle({ backgroundColor: darkTheme.surfaceElevated, ...darkTheme.elevation.level3 });
     expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).shadowOpacity).toBe(0);
-    expect(screen.getByTestId('bottom-sheet-handle', { includeHiddenElements: true })).toHaveStyle({ backgroundColor: darkTheme.border.default });
-    expect(screen.getByRole('header', { name: 'Tytuł' })).toHaveStyle({ color: darkTheme.text.primary });
+    expect(screen.getByRole('header', { name: 'Tytuł' })).toHaveStyle({ color: darkTheme.textPrimary });
   });
 
-  it('closes on a backdrop tap; the backdrop is black at the 0.48 token opacity (§8.13, A6)', async () => {
+  it('has a 48dp close button in the title row that calls onClose; the scrim is then hidden from screen readers', async () => {
     const onClose = await renderSheet();
-    const backdrop = screen.getByRole('button', { name: 'Zamknij' });
-    expect(StyleSheet.flatten(backdrop.props.style)).toMatchObject({
-      backgroundColor: tokens.primitives.pure.black,
-      opacity: tokens.components.bottomSheet.backdropOpacity,
-    });
-    expect(tokens.components.bottomSheet.backdropOpacity).toBe(0.48);
+    const close = screen.getByRole('button', { name: 'Zamknij' });
+    expect(StyleSheet.flatten(close.props.style).minHeight ?? StyleSheet.flatten(close.props.style).height).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
+    await fireEvent.press(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true })).toHaveLength(2);
+  });
+
+  it('dismissible={false}: no close button, the scrim stays the (inert) labelled button', async () => {
+    const onClose = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }}>
+        <BottomSheet visible title="Tytuł" onClose={onClose} dismissible={false}>
+          <Text>content</Text>
+        </BottomSheet>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getAllByRole('button', { name: 'Zamknij' })).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes on a backdrop tap; the scrim is the sheetScrim colour of the mode', async () => {
+    const onClose = await renderSheet();
+    const backdrop = screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true })[0];
+    expect(StyleSheet.flatten(backdrop.props.style)).toMatchObject({ backgroundColor: lightTheme.sheetScrim });
     await fireEvent.press(backdrop);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -118,16 +149,16 @@ describe('BottomSheet (design-context §10.12)', () => {
       return frame.children.indexOf(node as Element);
     };
 
-    it('fills the whole modal, behind the sheet, black at the backdrop opacity (not a flex block above the sheet)', async () => {
+    it('fills the whole modal, behind the sheet, in the sheetScrim colour (not a flex block above the sheet)', async () => {
       await renderSheet();
-      const style = StyleSheet.flatten(screen.getByRole('button', { name: 'Zamknij' }).props.style);
-      expect(style).toMatchObject({ ...StyleSheet.flatten(StyleSheet.absoluteFill), backgroundColor: tokens.primitives.pure.black, opacity: tokens.components.bottomSheet.backdropOpacity });
+      const style = StyleSheet.flatten(screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true })[0].props.style);
+      expect(style).toMatchObject({ ...StyleSheet.flatten(StyleSheet.absoluteFill), backgroundColor: lightTheme.sheetScrim });
       expect(style.flex).toBeUndefined();
     });
 
     it('is rendered before the sheet, so it is under it', async () => {
       await renderSheet();
-      const scrim = slot(screen.getByRole('button', { name: 'Zamknij' }));
+      const scrim = slot(screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true })[0]);
       const sheet = slot(screen.getByTestId('bottom-sheet'));
       expect(scrim).toBeGreaterThanOrEqual(0);
       expect(sheet).toBeGreaterThan(scrim);
@@ -154,18 +185,56 @@ describe('BottomSheet (design-context §10.12)', () => {
     });
   });
 
-  it('slides in, and appears without movement when the system asks to reduce motion (§9.4)', async () => {
-    await renderSheet();
-    expect(screen.getByTestId('bottom-sheet-modal').props.animationType).toBe('slide');
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+  it('slides over motion.sheet.open / close, and appears without movement when the system asks to reduce motion (DESIGN §7.3)', async () => {
+    const timing = jest.spyOn(Animated, 'timing');
     await renderSheet();
     expect(screen.getByTestId('bottom-sheet-modal').props.animationType).toBe('none');
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: tokens.motion.sheet.open }));
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    timing.mockClear();
+    await renderSheet();
+    await act(async () => {});
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform).toEqual([{ translateY: 0 }, { translateY: 0 }]);
+    // DESIGN §8.10 / §7.3: reduced motion fades the sheet in over at most reducedMaxDuration, with no vertical travel.
+    const fadeIn = timing.mock.calls.filter(([, config]) => config.toValue === 1);
+    expect(fadeIn.length).toBeGreaterThan(0);
+    expect(fadeIn[fadeIn.length - 1][1].duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style)).toHaveProperty('opacity');
   });
 
-  it('when the system cannot say whether to reduce motion, it shows without animation', async () => {
+  it('with reduced motion it fades out over at most reducedMaxDuration and then goes', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const timing = jest.spyOn(Animated, 'timing');
+    const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+    const sheet = (visible: boolean) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <BottomSheet visible={visible} title="Tytuł" onClose={jest.fn()}>
+          <Text>content</Text>
+        </BottomSheet>
+      </SafeAreaProvider>
+    );
+    const view = await render(sheet(true));
+    await act(async () => {});
+    timing.mockClear();
+    await view.rerender(sheet(false));
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0 }));
+    expect(timing.mock.calls[timing.mock.calls.length - 1][1].duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+    await waitFor(() => expect(screen.queryByText('content')).toBeNull());
+  });
+
+  it('is edge to edge with 20dp content padding, like the 1C trip menu mockup (no side inset)', async () => {
+    await renderSheet();
+    const style = StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style);
+    expect(style).toMatchObject({ width: '100%', paddingHorizontal: tokens.components.bottomSheet.contentPadding });
+    expect(tokens.components.bottomSheet.contentPadding).toBe(20);
+    expect(style.margin ?? style.marginHorizontal ?? 0).toBe(0);
+  });
+
+  it('when the system cannot say whether to reduce motion, it still opens at rest', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(new Error('no native module'));
     await renderSheet();
-    expect(screen.getByTestId('bottom-sheet-modal').props.animationType).toBe('none');
+    await act(async () => {});
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform).toEqual([{ translateY: 0 }, { translateY: 0 }]);
   });
 
   it('closes on the system back button', async () => {
@@ -468,14 +537,14 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('stays open and goes back to its place over 180 ms when released before 60dp', async () => {
+  it('stays open and goes back to its place over motion.sheet.open when released before 60dp', async () => {
     const timing = jest.spyOn(Animated, 'timing');
     const onClose = await open();
     const f = await drag(title, 50);
     expect(translateY()).toBe(50);
     await f.up();
     expect(onClose).not.toHaveBeenCalled();
-    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: 180 }));
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: tokens.motion.sheet.open }));
     expect(translateY()).toBe(50); // animating, not jumping
     await act(async () => {
       jest.advanceTimersByTime(tokens.motion.duration.standard + 50);

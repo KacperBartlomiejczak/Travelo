@@ -1,7 +1,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { act, fireEvent, isHiddenFromAccessibility, render, screen, waitFor, within } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import type { TripRepository } from '@/data/trip-repository';
@@ -11,11 +11,10 @@ import { AppProviders } from '@/providers/AppProviders';
 import { DEFAULT_COVER, type CurrentTrip, type TripListItem } from '@/schemas';
 import { setNetwork } from '@/test/mock-network';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 
-const { drawer, listRow, skeleton } = tokens.components;
-const { styles } = tokens.typography;
-const { duration, minOpacity } = tokens.motion.microinteraction.skeletonPulse;
+const { drawer } = tokens.components;
+const styles = tokens.typography.scale;
 
 let mockScheme: 'light' | 'dark' = 'light';
 // useColorScheme reads Appearance through an internal import, so it is mocked at its module path.
@@ -40,6 +39,7 @@ const ROME: TripListItem = {
   flights: [],
   startDate: '2026-10-05',
   endDate: '2026-10-12',
+  travellerCount: 3,
 };
 const BANGKOK: TripListItem = { id: '00000000-0000-4000-8000-0000000000a4', name: 'Warsaw → Bangkok', coverImageUri: DEFAULT_COVER, destination: 'BCN', flights: [], startDate: '2026-11-03', endDate: '2026-11-15' };
 
@@ -152,13 +152,16 @@ describe('TripsDrawer (trips-drawer D4)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Oslo, 10 sie – 14 sie 2026' })).toBeSelected());
     const rome = await screen.findByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' });
     expect(within(rome).getByText('Rzym')).toBeTruthy();
-    expect(within(rome).getByText('5 paź – 12 paź 2026')).toBeTruthy();
+    // Meta line: dates and the people count, the organizer included.
+    expect(within(rome).getByText('5 paź – 12 paź 2026 · 3 osoby')).toBeTruthy();
+    // A copy kept from before has no count: dates only.
+    expect(within(screen.getByRole('button', { name: 'Lizbona, 1 maj – 8 maj 2026' })).getByText('1 maj – 8 maj 2026')).toBeTruthy();
     const cover = within(rome).getByTestId('trip-row-cover', { includeHiddenElements: true });
     expect(cover.props.source).toEqual([{ uri: 'bundled/bali_thumb.jpg' }]); // expo-image normalises to a list
     expect(cover).toHaveStyle({ width: drawer.thumbnailSize, height: drawer.thumbnailSize, borderRadius: tokens.radii.sm });
-    expect([drawer.thumbnailSize, tokens.radii.sm]).toEqual([48, 12]);
+    expect([drawer.thumbnailSize, tokens.radii.sm]).toEqual([56, 12]);
     // The placeholder surface sits behind the cover while it loads.
-    expect(cover).toHaveStyle({ backgroundColor: lightTheme.background.sunken });
+    expect(cover).toHaveStyle({ backgroundColor: lightTheme.surfaceSecondary });
     // Every trip has a cover (trip-covers D1): no row is drawn without one.
     expect(screen.getAllByTestId('trip-row-cover', { includeHiddenElements: true })).toHaveLength(4);
     expect(screen.queryByTestId('trip-row-placeholder', { includeHiddenElements: true })).toBeNull();
@@ -181,67 +184,70 @@ describe('TripsDrawer (trips-drawer D4)', () => {
     expect(isHiddenFromAccessibility(cover)).toBe(true);
   });
 
-  it('rows are list rows (§8.8): 56dp minimum, 16/12 padding, no fill by default, background.sunken while pressed', async () => {
+  it('rows match the mockup (D5): 8dp padding, radius md, 4dp apart, the list inset 16 from the panel edge, surfaceSecondary while pressed', async () => {
     await setup().rendered;
-    expect(await screen.findByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' })).toHaveStyle({
-      minHeight: listRow.minHeight,
-      paddingHorizontal: listRow.horizontalPadding,
-      paddingVertical: listRow.verticalPadding,
-    });
-    expect([listRow.minHeight, listRow.horizontalPadding, listRow.verticalPadding]).toEqual([56, 16, 12]);
+    const rome = await screen.findByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' });
+    expect(rome).toHaveStyle({ padding: tokens.spacing[2], borderRadius: tokens.radii.md, gap: tokens.spacing[3] });
+    expect([tokens.spacing[2], tokens.radii.md]).toEqual([8, 16]);
+    expect(screen.getByTestId('drawer-list-upcoming')).toHaveStyle({ paddingHorizontal: tokens.spacing[4], gap: tokens.spacing[1] });
     const oslo = screen.getByRole('button', { name: 'Oslo, 10 sie – 14 sie 2026' });
     expect(StyleSheet.flatten(oslo.props.style).backgroundColor).toBeUndefined();
     await fireEvent(oslo, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
-    expect(oslo).toHaveStyle({ backgroundColor: lightTheme.background.sunken });
+    expect(oslo).toHaveStyle({ backgroundColor: lightTheme.surfaceSecondary });
   });
 
-  it('shows a focused row with a 2dp inset border.focus that does not move the text (§8.8)', async () => {
+  it('shows a focused row with a 2dp inset focus ring (info) that does not move the text', async () => {
     await setup().rendered;
     const oslo = await screen.findByRole('button', { name: 'Oslo, 10 sie – 14 sie 2026' });
     await fireEvent(oslo, 'focus');
     expect(oslo).toHaveStyle({
-      borderWidth: tokens.components.focusRing.width,
-      borderColor: lightTheme.border.focus,
-      paddingHorizontal: listRow.horizontalPadding - tokens.components.focusRing.width,
-      paddingVertical: listRow.verticalPadding - tokens.components.focusRing.width,
+      borderWidth: tokens.focusRing.width,
+      borderColor: semantic.info.light,
+      padding: tokens.spacing[2] - tokens.focusRing.width,
     });
     await fireEvent(oslo, 'blur');
-    expect(oslo).not.toHaveStyle({ borderColor: lightTheme.border.focus });
+    expect(oslo).not.toHaveStyle({ borderColor: semantic.info.light });
   });
 
-  it('draws the row text as labelLG over bodySM, and dividers from the text column, between rows of a section only', async () => {
+  it('draws the row text as bodyMedium over a textSecondary caption, with no dividers', async () => {
     await setup().rendered;
     const rome = await screen.findByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' });
-    expect(within(rome).getByText('Rzym')).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
-    expect(within(rome).getByText('5 paź – 12 paź 2026')).toHaveStyle({ ...styles.bodySM, color: lightTheme.text.secondary });
-    // Rome is the first upcoming row: no divider above it. Bangkok, the second, has one.
-    expect(within(rome).queryByTestId('drawer-trip-divider')).toBeNull();
-    const bangkok = screen.getByRole('button', { name: 'Warsaw → Bangkok, 3 lis – 15 lis 2026' });
-    expect(within(bangkok).getByTestId('drawer-trip-divider')).toHaveStyle({
-      position: 'absolute',
-      top: 0,
-      left: listRow.horizontalPadding + drawer.thumbnailSize + tokens.spacing[3],
-      right: 0,
-      height: 1,
-      backgroundColor: lightTheme.border.subtle,
-    });
-    expect(bangkok).not.toHaveStyle({ borderTopWidth: 1 });
-    expect(screen.getAllByTestId('drawer-trip-divider')).toHaveLength(2); // one per section: Bangkok and Lizbona
+    expect(within(rome).getByText('Rzym')).toHaveStyle({ ...styles.bodyMedium, color: lightTheme.textPrimary });
+    expect(within(rome).getByText('5 paź – 12 paź 2026 · 3 osoby')).toHaveStyle({ ...styles.caption, color: lightTheme.textSecondary });
+    expect(within(rome).getByText('Rzym').parent).toHaveStyle({ gap: drawer.textGap });
+    expect(screen.queryAllByTestId('drawer-trip-divider', { includeHiddenElements: true })).toHaveLength(0);
   });
 
-  it('draws the title as a headingLG header and the section headers as secondary captions', async () => {
+  it('draws the title as an h1 header and the section headers as secondary labels', async () => {
     await setup().rendered;
-    expect(await screen.findByRole('header', { name: 'Twoje podróże' })).toHaveStyle({ ...styles.headingLG, color: lightTheme.text.primary });
-    expect(await screen.findByRole('header', { name: 'Nadchodzące' })).toHaveStyle({ ...styles.caption, color: lightTheme.text.secondary });
+    expect(await screen.findByRole('header', { name: 'Twoje podróże' })).toHaveStyle({ ...styles.h1, color: lightTheme.textPrimary });
+    expect(await screen.findByRole('header', { name: 'Nadchodzące' })).toHaveStyle({
+      ...styles.label,
+      color: lightTheme.textSecondary,
+      paddingTop: tokens.spacing[5],
+      paddingBottom: tokens.spacing[2],
+      paddingHorizontal: tokens.spacing[1],
+    });
+  });
+
+  it('closes from the 48dp close button next to the title', async () => {
+    const { onClose, rendered } = setup();
+    await rendered;
+    const close = await screen.findByRole('button', { name: 'Zamknij' });
+    expect(close).toHaveStyle({ width: tokens.components.iconButton.size, height: tokens.components.iconButton.size });
+    await fireEvent.press(close);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('marks the open trip with a background and a check, never colour alone, and no other row (§15)', async () => {
     await setup().rendered;
     await waitFor(() => expect(screen.getByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' })).toBeSelected());
     const rome = screen.getByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' });
-    expect(rome).toHaveStyle({ backgroundColor: lightTheme.brand.tint });
+    expect(rome).toHaveStyle({ backgroundColor: lightTheme.primarySoft });
     const check = within(rome).getByTestId('trip-row-check', { includeHiddenElements: true });
-    expect(check.props.stroke).toBe(lightTheme.text.brand);
+    expect(check.props.stroke).toBe(lightTheme.primary);
+    expect(rome).toHaveStyle({ borderRadius: tokens.radii.md });
+    expect(check).toHaveStyle({ marginRight: drawer.checkInset });
     expect(check.props.width).toBe(tokens.iconography.size.sm);
     expect(check.props.strokeWidth).toBe(tokens.iconography.strokeWidth);
     for (const name of ['Warsaw → Bangkok, 3 lis – 15 lis 2026', 'Oslo, 10 sie – 14 sie 2026', 'Lizbona, 1 maj – 8 maj 2026']) {
@@ -285,80 +291,34 @@ describe('TripsDrawer (trips-drawer D4)', () => {
     expect(screen.getByRole('button', { name: 'Nowa podróż' })).toBeTruthy();
   });
 
-  it("draws skeleton rows with a list row's geometry in skeleton.base (§8.19)", async () => {
+  it("draws skeleton rows with a list row's geometry from Alpine skeleton blocks (surfaceSecondary)", async () => {
     await setup({ list: () => new Promise(() => {}) }).rendered;
-    const rows = screen.getAllByTestId('drawer-skeleton-row');
+    const rows = screen.getAllByTestId('drawer-skeleton-row', { includeHiddenElements: true });
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toHaveStyle({
-      minHeight: listRow.minHeight,
-      paddingHorizontal: listRow.horizontalPadding,
-      paddingVertical: listRow.verticalPadding,
-    });
-    expect(within(rows[0]).getByTestId('drawer-skeleton-thumbnail')).toHaveStyle({
+    expect(rows[0]).toHaveStyle({ padding: tokens.spacing[2], gap: tokens.spacing[3] });
+    expect(screen.getByTestId('drawer-loading')).toHaveStyle({ paddingHorizontal: tokens.spacing[4], gap: tokens.spacing[1] });
+    const inRow = within(rows[0]);
+    expect(inRow.getByTestId('drawer-skeleton-thumbnail', { includeHiddenElements: true })).toHaveStyle({
       width: drawer.thumbnailSize,
       height: drawer.thumbnailSize,
       borderRadius: tokens.radii.sm,
-      backgroundColor: lightTheme.skeleton.base,
+      backgroundColor: lightTheme.surfaceSecondary,
     });
-    expect(within(rows[0]).getByTestId('drawer-skeleton-title')).toHaveStyle({
-      height: skeleton.titleHeight,
-      borderRadius: skeleton.radius,
-      backgroundColor: lightTheme.skeleton.base,
+    expect(inRow.getByTestId('drawer-skeleton-title', { includeHiddenElements: true })).toHaveStyle({
+      height: tokens.components.skeleton.titleHeight,
+      backgroundColor: lightTheme.surfaceSecondary,
     });
-    expect(within(rows[0]).getByTestId('drawer-skeleton-line')).toHaveStyle({
-      height: skeleton.lineHeight,
-      borderRadius: skeleton.radius,
-      backgroundColor: lightTheme.skeleton.base,
+    expect(inRow.getByTestId('drawer-skeleton-line', { includeHiddenElements: true })).toHaveStyle({
+      height: tokens.components.skeleton.lineHeight,
+      backgroundColor: lightTheme.surfaceSecondary,
     });
-    expect([skeleton.titleHeight, skeleton.lineHeight, skeleton.radius]).toEqual([22, 14, 12]);
   });
 
   it('uses the dark skeleton color in dark mode', async () => {
     mockScheme = 'dark';
     await setup({ list: () => new Promise(() => {}) }).rendered;
-    expect(within(screen.getAllByTestId('drawer-skeleton-row')[0]).getByTestId('drawer-skeleton-thumbnail')).toHaveStyle({
-      backgroundColor: darkTheme.skeleton.base,
-    });
-  });
-
-  describe('skeleton pulse (sunline-redesign D5, D19)', () => {
-    const opacity = () => StyleSheet.flatten(screen.getByTestId('drawer-loading').props.style).opacity as number;
-    const pass = (ms: number) =>
-      act(async () => {
-        jest.advanceTimersByTime(ms);
-      });
-
-    // The outer clock also follows real time (advanceTimers), which shifts Animated's Date.now() progress by the test's own run time.
-    beforeEach(() => {
-      jest.useFakeTimers({ now: NOW });
-    });
-    afterEach(() => jest.restoreAllMocks());
-
-    it('pulses 1 → 0.5 → 1 over 1200 ms once the system has said motion is fine', async () => {
-      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-      await setup({ list: () => new Promise(() => {}) }).rendered;
-      await act(async () => {}); // the reduce-motion answer arrives
-      expect([duration, minOpacity]).toEqual([1200, 0.5]);
-      expect(opacity()).toBeCloseTo(1, 1);
-      await pass(duration / 2);
-      expect(opacity()).toBeCloseTo(minOpacity, 1);
-      await pass(duration / 2);
-      expect(opacity()).toBeCloseTo(1, 1);
-    });
-
-    it('stays static when the system asks to reduce motion', async () => {
-      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-      await setup({ list: () => new Promise(() => {}) }).rendered;
-      await act(async () => {});
-      await pass(duration);
-      expect(opacity()).toBe(1);
-    });
-
-    it('stays static while the system has not answered yet', async () => {
-      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
-      await setup({ list: () => new Promise(() => {}) }).rendered;
-      await pass(duration / 2);
-      expect(opacity()).toBe(1);
+    expect(screen.getAllByTestId('drawer-skeleton-thumbnail', { includeHiddenElements: true })[0]).toHaveStyle({
+      backgroundColor: darkTheme.surfaceSecondary,
     });
   });
 
@@ -368,9 +328,9 @@ describe('TripsDrawer (trips-drawer D4)', () => {
     expect(await screen.findByText('Nie udało się wczytać podróży.')).toBeTruthy();
     // Error colour + icon + text, never colour alone (§10.3).
     const errorIcon = screen.getByTestId('drawer-error-icon', { includeHiddenElements: true });
-    expect(errorIcon.props.stroke).toBe(lightTheme.semantic.error.foreground);
+    expect(errorIcon.props.stroke).toBe(semantic.error.light);
     expect(errorIcon.props.width).toBe(tokens.iconography.size.sm);
-    expect(screen.getByText('Nie udało się wczytać podróży.')).toHaveStyle({ ...styles.bodyMD, color: lightTheme.text.primary });
+    expect(screen.getByText('Nie udało się wczytać podróży.')).toHaveStyle({ ...styles.body, color: lightTheme.textPrimary });
     fail = false;
     await fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
     expect(await screen.findByRole('button', { name: 'Warsaw → Bangkok, 3 lis – 15 lis 2026' })).toBeTruthy();
@@ -414,18 +374,18 @@ describe("TripsDrawer — thumbnail on the open trip's row (trips-drawer D8)", (
   it.each([
     ['light', lightTheme],
     ['dark', darkTheme],
-  ] as const)("puts the open trip's thumbnail on the panel surface, the others on the sunken surface, so it stays visible on the tint (%s)", async (scheme, theme) => {
+  ] as const)("puts the open trip's thumbnail on the panel surface, the others on surfaceSecondary, so it stays visible on the tint (%s)", async (scheme, theme) => {
     mockScheme = scheme;
     await setup({ currentId: BANGKOK.id }).rendered;
     const bangkok = await screen.findByRole('button', { name: 'Warsaw → Bangkok, 3 lis – 15 lis 2026' });
     await waitFor(() => expect(bangkok).toBeSelected());
-    expect(bangkok).toHaveStyle({ backgroundColor: theme.brand.tint });
+    expect(bangkok).toHaveStyle({ backgroundColor: theme.primarySoft });
     expect(within(bangkok).getByTestId('trip-row-cover', { includeHiddenElements: true })).toHaveStyle({
-      backgroundColor: theme.surface.elevated,
+      backgroundColor: theme.surfaceElevated,
     });
     const oslo = screen.getByRole('button', { name: 'Oslo, 10 sie – 14 sie 2026' });
     expect(within(oslo).getByTestId('trip-row-cover', { includeHiddenElements: true })).toHaveStyle({
-      backgroundColor: theme.background.sunken,
+      backgroundColor: theme.surfaceSecondary,
     });
   });
 
@@ -434,35 +394,35 @@ describe("TripsDrawer — thumbnail on the open trip's row (trips-drawer D8)", (
     const rome = await screen.findByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' });
     await waitFor(() => expect(rome).toBeSelected());
     expect(within(rome).getByTestId('trip-row-cover', { includeHiddenElements: true })).toHaveStyle({
-      backgroundColor: lightTheme.surface.elevated,
+      backgroundColor: lightTheme.surfaceElevated,
     });
   });
 
-  it('shows a pressed open row as background.sunken', async () => {
+  it('shows a pressed open row as surfaceSecondary', async () => {
     await setup().rendered;
     const rome = await screen.findByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' });
     await waitFor(() => expect(rome).toBeSelected());
     await fireEvent(rome, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
-    expect(rome).toHaveStyle({ backgroundColor: lightTheme.background.sunken });
+    expect(rome).toHaveStyle({ backgroundColor: lightTheme.surfaceSecondary });
   });
 });
 
 describe('TripsDrawer — no trips (trips-drawer D5)', () => {
   it('says there are no trips yet above "Nowa podróż", never an empty panel', async () => {
     await setup({ list: async () => [], currentId: null }).rendered;
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.queryByText('Nadchodzące')).toBeNull();
     expect(screen.queryByText('Minione')).toBeNull();
     expect(screen.getByRole('button', { name: 'Nowa podróż' })).toBeTruthy();
-    expect(textsInOrder()).toEqual(['Twoje podróże', 'Nie masz jeszcze żadnej podróży.', 'Zaplanuj pierwszą i zaproś znajomych.', 'Nowa podróż']);
-    expect(screen.getByText('Nie masz jeszcze żadnej podróży.')).toHaveStyle({ ...styles.labelLG, color: lightTheme.text.primary });
-    expect(screen.getByText('Zaplanuj pierwszą i zaproś znajomych.')).toHaveStyle({ ...styles.bodySM, color: lightTheme.text.secondary });
+    expect(textsInOrder()).toEqual(['Twoje podróże', 'Czas zaplanować coś dobrego', 'Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.', 'Nowa podróż']);
+    expect(screen.getByText('Czas zaplanować coś dobrego')).toHaveStyle({ ...styles.bodyMedium, color: lightTheme.textPrimary });
+    expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toHaveStyle({ ...styles.body, color: lightTheme.textSecondary });
   });
 
   it('says the same offline with an empty copy of the list, with the banner', async () => {
     setNetwork({ isConnected: false, isInternetReachable: false });
     await setup({ list: async () => [], currentId: null }).rendered;
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.getByText('Jesteś offline. Zmiany zapiszą się po połączeniu.')).toBeTruthy();
   });
 });

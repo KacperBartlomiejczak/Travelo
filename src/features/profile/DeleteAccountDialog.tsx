@@ -6,7 +6,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { TextField } from '@/components/TextField';
 import { useDeleteAccount } from '@/hooks/useDeleteAccount';
 import { useMyProfile } from '@/hooks/useProfile';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = { visible: boolean; onClose: () => void };
@@ -59,7 +59,7 @@ export function DeleteAccountDialog({ visible, onClose }: Props) {
           error={error === 'mismatch' ? t('settings.delete.mismatch') : undefined}
         />
         {error === 'failed' && (
-          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[tokens.typography.styles.bodySM, { color: theme.semantic.error.foreground }]}>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[tokens.typography.scale.body, { color: semantic.error[theme.mode] }]}>
             {t('settings.delete.failed')}
           </Text>
         )}

@@ -16,8 +16,7 @@ import { travelStats } from '@/lib/travel-stats';
 import type { TripListItem } from '@/schemas';
 import { setAppProfileRepository, withMyProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { darkTheme, lightTheme } from '@/theme/legacy/theme';
-import { colors, tokens } from '@/theme/tokens';
+import { colors as alpineColors, tokens as alpine } from '@/theme/tokens';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -155,7 +154,7 @@ describe('Profile screen — header (profile-screen D6, D10)', () => {
   it('has a gear button labelled "Ustawienia", at least 44dp, that opens /settings', async () => {
     const rendered = await renderProfile();
     const gear = screen.getByRole('button', { name: 'Ustawienia' });
-    expect(gear).toHaveStyle({ width: lightTheme.size.touchTarget, height: lightTheme.size.touchTarget });
+    expect(gear).toHaveStyle({ width: alpine.layout.touchTarget, height: alpine.layout.touchTarget });
     await fireEvent.press(gear);
     await waitFor(() => expect(rendered.getPathname()).toBe('/settings'));
   });
@@ -179,9 +178,9 @@ describe('Profile screen — photo and nick (A3)', () => {
     const photo = await screen.findByTestId('profile-photo', { includeHiddenElements: true });
     expect(photo.props.source).toEqual([{ uri: expect.stringMatching(/^https:\/\/avatars\.invalid\//) }]);
     expect(style(photo)).toMatchObject({
-      width: lightTheme.size.avatarSetup,
-      height: lightTheme.size.avatarSetup,
-      borderRadius: lightTheme.radius.full,
+      width: alpine.components.avatar.lg,
+      height: alpine.components.avatar.lg,
+      borderRadius: alpine.radii.pill,
     });
     expect(screen.queryByTestId('profile-photo-placeholder', { includeHiddenElements: true })).toBeNull();
   });
@@ -191,9 +190,9 @@ describe('Profile screen — photo and nick (A3)', () => {
     await screen.findByText('kacper');
     const placeholder = screen.getByTestId('profile-photo-placeholder', { includeHiddenElements: true });
     expect(style(placeholder)).toMatchObject({
-      width: lightTheme.size.avatarSetup,
-      height: lightTheme.size.avatarSetup,
-      borderRadius: lightTheme.radius.full,
+      width: alpine.components.avatar.lg,
+      height: alpine.components.avatar.lg,
+      borderRadius: alpine.radii.pill,
     });
     expect(screen.queryByTestId('profile-photo', { includeHiddenElements: true })).toBeNull();
   });
@@ -419,10 +418,10 @@ describe('Profile screen — photo and nick (A3)', () => {
       const initial = photoInitial();
       expect(initial).toBeTruthy();
       expect(style(initial!)).toMatchObject({
-        width: lightTheme.size.avatarSetup,
-        height: lightTheme.size.avatarSetup,
-        borderRadius: lightTheme.radius.full,
-        backgroundColor: colors.light.background.sunken,
+        width: alpine.components.avatar.lg,
+        height: alpine.components.avatar.lg,
+        borderRadius: alpine.radii.pill,
+        backgroundColor: alpineColors.light.surfaceTertiary,
       });
       expect(within(initial!).getByText('K', { includeHiddenElements: true })).toBeTruthy();
       expect(photoSkeleton()).toBeNull();
@@ -435,7 +434,7 @@ describe('Profile screen — photo and nick (A3)', () => {
       await renderProfile();
       await fireEvent(await findPhoto(), 'error', errorEvent());
       const letter = within(photoInitial()!).getByText('K', { includeHiddenElements: true });
-      expect(style(letter)).toMatchObject({ fontSize: tokens.typography.styles.labelLG.fontSize, fontWeight: tokens.typography.styles.labelLG.fontWeight });
+      expect(style(letter)).toMatchObject({ fontSize: alpine.typography.scale.h3.fontSize, fontWeight: alpine.typography.scale.h3.fontWeight });
       expect(isHiddenFromAccessibility(photoInitial()!)).toBe(true);
       expect(screen.getByRole('button', { name: 'Otwórz zdjęcie profilowe' })).toBeDisabled();
     });
@@ -468,7 +467,7 @@ describe('Profile screen — photo and nick (A3)', () => {
       setAppProfileRepository(await profileWithPhoto());
       await renderProfile();
       const shown = await findPhoto();
-      const circle = { width: lightTheme.size.avatarSetup, height: lightTheme.size.avatarSetup, borderRadius: lightTheme.radius.full };
+      const circle = { width: alpine.components.avatar.lg, height: alpine.components.avatar.lg, borderRadius: alpine.radii.pill };
       expect(style(shown)).toMatchObject(circle);
       expect(style(theSkeleton())).toMatchObject(circle);
       // Both sit in one 96dp box, so the row (and the nick next to it) has the same size before and after the load.
@@ -480,16 +479,16 @@ describe('Profile screen — photo and nick (A3)', () => {
 
     // The skeleton pulses over the Image; a backdrop of the skeleton's own colour behind it would hide the pulse (6h).
     it.each([
-      ['light', lightTheme],
-      ['dark', darkTheme],
-    ] as const)('%s: the Image under the skeleton has no backdrop, so the skeleton pulses on the page', async (scheme, theme) => {
+      ['light'],
+      ['dark'],
+    ] as const)('%s: the Image under the skeleton has no backdrop, so the skeleton pulses on the page', async (scheme) => {
       mockScheme = scheme;
       setAppProfileRepository(await profileWithPhoto());
       await renderProfile();
       const shown = await findPhoto();
       expect(photoSkeleton()).toBeTruthy();
       expect(style(shown).backgroundColor).toBeUndefined();
-      expect(style(theSkeleton()).backgroundColor).toBe(colors[scheme].skeleton.base);
+      expect(style(theSkeleton()).backgroundColor).toBe(alpineColors[scheme].surfaceSecondary);
     });
 
     it('a photo that cannot load is the skeleton, not the placeholder', async () => {
@@ -543,7 +542,7 @@ describe('Profile screen — photo and nick (A3)', () => {
     const urlOfPhoto = () => (photo()?.props.source as { uri: string }[] | undefined)?.[0]?.uri;
     const afterFade = () =>
       act(async () => {
-        jest.advanceTimersByTime(lightTheme.duration.small);
+        jest.advanceTimersByTime(alpine.motion.duration.fast);
       });
     // Shows the photo (loaded, fade over), runs `beforeReconnect`, goes offline and online again, and waits for the new url.
     async function showPhotoThenReconnect(beforeReconnect: () => void = () => {}) {
@@ -782,7 +781,8 @@ describe('Profile screen — photo and nick (A3)', () => {
     });
 
     describe('the skeleton fades out when the photo has loaded (D22)', () => {
-      const fadeCalls = () => withTimingSpy.mock.calls.filter(([toValue]) => toValue === 0);
+      // The shimmer's own second leg also ends at 0 (700 ms, with an easing); the fade is the 0 over duration.small.
+      const fadeCalls = () => withTimingSpy.mock.calls.filter(([toValue, config]) => toValue === 0 && config?.duration === alpine.motion.duration.fast);
       // The Reanimated mock makes a whole pulse (`withSequence`) 0, which is also where the fade ends. Give the pulse its own
       // value, so that an opacity of 0 can only come from the fade, and 1 (before the load) only from the wrapper at rest.
       const PULSE = 0.77;
@@ -801,18 +801,22 @@ describe('Profile screen — photo and nick (A3)', () => {
         await renderProfile();
         const shown = await findPhoto();
         await act(async () => {});
+        // Nothing fades before the load: no fade animation has started (checked before the spy is cleared, so a fade started
+        // by the first render would show) and the wrapper is fully opaque.
+        expect(fadeCalls()).toHaveLength(0);
         withTimingSpy.mockClear();
-        // At rest: the wrapper is at 1 and the pulses at PULSE; nothing is at 0.
+        // At rest: the wrapper is at 1 and the shimmer highlights at PULSE. (The highlight's first render starts at 0 before its
+        // effect runs; a 0 that can only come from the fade is checked after the load, on the cleared spy.)
         expect(opacities().map((result) => result.opacity)).toContain(1);
         expect(opacities().map((result) => result.opacity)).toContain(PULSE);
-        expect(opacities().map((result) => result.opacity)).not.toContain(0);
+        expect(style(screen.getByTestId('profile-photo-fade', { includeHiddenElements: true })).opacity).toBe(1);
 
         // From here only the styles of the components rendered after the load (those still on the screen).
         useAnimatedStyleSpy.mockClear();
         await fireEvent(shown, 'load', loadEvent());
         expect(fadeCalls()).toHaveLength(1);
-        expect(fadeCalls()[0][1]).toMatchObject({ duration: lightTheme.duration.small });
-        expect(lightTheme.duration.small).toBe(180);
+        expect(fadeCalls()[0][1]).toMatchObject({ duration: alpine.motion.duration.fast });
+        expect(alpine.motion.duration.fast).toBe(160);
         // Still there while it fades (the photo is under it). What fades is the wrapper around the skeleton: it is driven
         // by opacity alone and never scales (§9.4).
         expect(theSkeleton()).toBeTruthy();
@@ -828,7 +832,7 @@ describe('Profile screen — photo and nick (A3)', () => {
         opacities().forEach((result) => expect(Object.keys(result)).toEqual(['opacity']));
 
         await act(async () => {
-          jest.advanceTimersByTime(lightTheme.duration.small - 1);
+          jest.advanceTimersByTime(alpine.motion.duration.fast - 1);
         });
         expect(photoSkeleton()).toBeTruthy();
         await act(async () => {
@@ -882,7 +886,7 @@ describe('Profile screen — photo and nick (A3)', () => {
         await fireEvent(photo() as NonNullable<ReturnType<typeof photo>>, 'load', loadEvent());
         // Past the moment the first photo's timer would have fired (180 ms after its load), before the second one's end.
         await act(async () => {
-          jest.advanceTimersByTime(lightTheme.duration.small - 40);
+          jest.advanceTimersByTime(alpine.motion.duration.fast - 40);
         });
         expect(photoSkeleton()).toBeTruthy();
         await act(async () => {
@@ -938,8 +942,8 @@ describe('Profile screen — photo and nick (A3)', () => {
       expect(withRepeatSpy).toHaveBeenCalledTimes(1);
       expect(withRepeatSpy).toHaveBeenCalledWith(expect.anything(), -1);
       const legs = withTimingSpy.mock.calls.map(([toValue, config]) => ({ toValue, duration: config?.duration ?? 0 }));
-      expect(legs.map((leg) => leg.toValue)).toEqual([lightTheme.opacity.skeletonPulseMin, 1]);
-      expect(legs.reduce((sum, leg) => sum + leg.duration, 0)).toBe(lightTheme.duration.skeletonPulse);
+      expect(legs.map((leg) => leg.toValue)).toEqual([1, 0]);
+      expect(legs.reduce((sum, leg) => sum + leg.duration, 0)).toBe(alpine.motion.skeletonShimmer);
     });
 
     it('reduced motion on: it stays still', async () => {
@@ -947,7 +951,8 @@ describe('Profile screen — photo and nick (A3)', () => {
       const skeleton = await skeletonAppears();
       expect(withRepeatSpy).not.toHaveBeenCalled();
       expect(withTimingSpy).not.toHaveBeenCalled();
-      expect(style(skeleton).opacity).toBe(1);
+      // Static two-tone (D22): the highlight sits at the reduced-motion token.
+      expect(style(within(skeleton).getByTestId('profile-photo-skeleton-highlight', { includeHiddenElements: true })).opacity).toBe(alpine.components.skeleton.reducedHighlightOpacity);
     });
   });
 
@@ -982,7 +987,7 @@ describe('Profile screen — stats (D2, D7, A6)', () => {
 
   it('formats the distance for the language: a space in Polish, a comma in English', async () => {
     await renderProfile();
-    await screen.findByLabelText(/Przelecone km$/);
+    await screen.findByLabelText(/Przelecone km · ok. [0-9,]+× wokół Ziemi$/);
     const km = travelStats(TRIPS, '2026-10-20', AIRPORTS).km;
     expect(within(screen.getByTestId('stat-km')).getByText(fmt(km, 'pl'))).toBeTruthy();
     expect(fmt(km, 'pl')).toMatch(/^\d{2}\s\d{3}$/);
@@ -990,7 +995,7 @@ describe('Profile screen — stats (D2, D7, A6)', () => {
     await act(async () => {
       await i18n.changeLanguage('en');
     });
-    expect(await screen.findByLabelText(`${fmt(km, 'en')} Km flown`)).toBeTruthy();
+    expect(await screen.findByLabelText(`${fmt(km, 'en')} Km flown · about 0.5× around the Earth`)).toBeTruthy();
     expect(fmt(km, 'en')).toMatch(/^\d{2},\d{3}$/);
   });
 
@@ -1001,7 +1006,7 @@ describe('Profile screen — stats (D2, D7, A6)', () => {
     expect(screen.getByLabelText('2 Kraje')).toBe(screen.getByTestId('stat-countries'));
     expect(screen.getByLabelText('10 Dni w podróży')).toBe(screen.getByTestId('stat-days'));
     expect(screen.getByLabelText('5 Loty')).toBe(screen.getByTestId('stat-flights'));
-    expect(screen.getByLabelText(`${fmt(km, 'pl')} Przelecone km`)).toBe(screen.getByTestId('stat-km'));
+    expect(screen.getByLabelText(`${fmt(km, 'pl')} Przelecone km · ok. 0,5× wokół Ziemi`)).toBe(screen.getByTestId('stat-km'));
   });
 
   it('has the card title "Twoje podróże"', async () => {
@@ -1064,22 +1069,26 @@ describe('Profile screen — offline (§12)', () => {
 describe('Profile screen — theme and layout', () => {
   it('uses the light background in light mode', async () => {
     await renderProfile();
-    expect(screen.getByTestId('profile-screen')).toHaveStyle({ backgroundColor: lightTheme.colors.background });
+    expect(screen.getByTestId('profile-screen')).toHaveStyle({ backgroundColor: alpineColors.light.background });
+    expect(style(screen.getByRole('header', { name: 'Profil' }))).toMatchObject({
+      color: alpineColors.light.textPrimary,
+      fontSize: alpine.typography.scale.h1.fontSize,
+    });
   });
 
   it('uses the dark tokens in dark mode: background, title and skeleton', async () => {
     mockScheme = 'dark';
     mockList = () => new Promise(() => {});
     await renderProfile({ settle: false });
-    expect(screen.getByTestId('profile-screen')).toHaveStyle({ backgroundColor: darkTheme.colors.background });
-    expect(style(screen.getByRole('header', { name: 'Profil' })).color).toBe(darkTheme.colors.text.primary);
+    expect(screen.getByTestId('profile-screen')).toHaveStyle({ backgroundColor: alpineColors.dark.background });
+    expect(style(screen.getByRole('header', { name: 'Profil' })).color).toBe(alpineColors.dark.textPrimary);
     const [skeleton] = await screen.findAllByTestId('stat-skeleton', { includeHiddenElements: true });
-    expect(style(skeleton).backgroundColor).toBe(colors.dark.skeleton.base);
+    expect(style(skeleton).backgroundColor).toBe(alpineColors.dark.surfaceSecondary);
   });
 
   it('standard side padding of 20dp', async () => {
     await renderProfile();
-    expect(screen.getByTestId('profile-screen')).toHaveStyle({ paddingHorizontal: lightTheme.spacing[5] });
+    expect(screen.getByTestId('profile-screen')).toHaveStyle({ paddingHorizontal: alpine.layout.screenGutter });
   });
 
   it('large Dynamic Type: the stats become one column and the screen scrolls', async () => {

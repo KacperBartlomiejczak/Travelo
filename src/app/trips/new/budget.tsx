@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Wallet } from 'lucide-react-native';
 import { AccessibilityInfo, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { AmountField } from '@/components/AmountField';
+import { Chip } from '@/components/Chip';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { budgetCurrency, budgetCurrencyOptions, toCreateTripInput } from '@/features/trip-create/draft';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
@@ -13,6 +15,9 @@ import { deriveTripDates } from '@/lib/trip-dates';
 import { BudgetStepInputSchema } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+
+const { scale } = tokens.typography;
+const { card, iconCircle } = tokens.components;
 
 // Step 3 — daily budget per person, without flights: one amount for everyone or one per person (daily-budget B1, B2, B4).
 export default function BudgetStep() {
@@ -78,10 +83,10 @@ export default function BudgetStep() {
   return (
     <WizardScreen step="budget" scrollRef={scrollRef} action={{ label: t('newTrip.next'), onPress: next }}>
       <View style={{ gap: tokens.spacing[2] }}>
-        <Text accessibilityRole="header" style={[tokens.typography.styles.headingLG, { color: theme.text.primary }]}>
+        <Text accessibilityRole="header" style={[scale.h2, { color: theme.textPrimary }]}>
           {t(solo ? 'newTrip.budget.headingSolo' : 'newTrip.budget.heading')}
         </Text>
-        <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('newTrip.budget.hint')}</Text>
+        <Text style={[scale.body, { color: theme.textSecondary }]}>{t('newTrip.budget.hint')}</Text>
       </View>
       {!solo && (
         <SegmentedControl
@@ -118,33 +123,45 @@ export default function BudgetStep() {
           onChangeText={(text) => setBudget({ amountText: text, friendAmountTexts: draft.friends.map(() => text) })}
         />
       )}
-      <View style={{ gap: tokens.spacing[1] }}>
-        <Text style={[tokens.typography.styles.labelMD, { color: theme.text.primary }]}>{t('newTrip.budget.currency')}</Text>
-        <SegmentedControl
-          label={t('newTrip.budget.currency')}
-          options={currencies.map((code) => ({ value: code, label: code }))}
-          value={currency}
-          onChange={(code) => setBudget({ currency: code })}
-        />
+      <View style={{ gap: tokens.spacing[2] }}>
+        <Text style={[scale.label, { color: theme.textSecondary }]}>{t('newTrip.budget.currency')}</Text>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t('newTrip.budget.currency')} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tokens.spacing[2] }}>
+          {currencies.map((code) => (
+            <Chip key={code} role="radio" label={code} selected={code === currency} onToggle={() => setBudget({ currency: code })} />
+          ))}
+        </View>
       </View>
       {result.success && (
-        <View style={{ gap: tokens.spacing[1] }}>
-          {travellers > 1 && (
-            <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.primary }]}>
-              {t('newTrip.budget.groupTotal', { count: travellers, total: money(dailyMinor.reduce((sum, amount) => sum + amount, 0) * days) })}
+        <View
+          testID="budget-summary"
+          style={{ backgroundColor: theme.surfaceSecondary, borderRadius: card.radius, padding: card.padding, gap: tokens.spacing[2] }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] }}>
+            <View
+              testID="budget-summary-icon"
+              style={{ width: iconCircle.size, height: iconCircle.size, borderRadius: iconCircle.radius, backgroundColor: theme.primarySoft, alignItems: 'center', justifyContent: 'center' }}
+            >
+              <Wallet aria-hidden size={iconCircle.iconSize} strokeWidth={tokens.iconography.strokeWidth} color={theme.primary} />
+            </View>
+            <Text style={[scale.label, { color: theme.textSecondary }]}>{t('newTrip.budget.travellers', { count: travellers })}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: tokens.spacing[2] }}>
+            <Text testID="budget-summary-total" style={[scale.numericLarge, { color: theme.textPrimary }]}>
+              {money(dailyMinor.reduce((sum, amount) => sum + amount, 0) * days)}
+            </Text>
+            <Text style={[scale.body, { color: theme.textSecondary }]}>{t('newTrip.budget.forTrip')}</Text>
+          </View>
+          {!individual && (
+            <Text testID="budget-summary-breakdown" style={[scale.caption, { color: theme.textSecondary, fontVariant: ['tabular-nums'] }]}>
+              {t('newTrip.budget.breakdown', { amount: money(input.organizerDailyMinor), travellers, days: t('newTrip.summary.days', { count: days }) })}
             </Text>
           )}
-          {individual ? (
+          {individual &&
             [t('newTrip.budget.you'), ...friendNames].map((name, i) => (
-              <Text key={i} style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>
+              <Text key={i} style={[scale.body, { color: theme.textSecondary }]}>
                 {t('newTrip.budget.personTotal', { name, total: money(dailyMinor[i] * days) })}
               </Text>
-            ))
-          ) : (
-            <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>
-              {t(solo ? 'newTrip.summary.soloTotal' : 'newTrip.budget.tripTotal', { total: money(input.organizerDailyMinor * days) })}
-            </Text>
-          )}
+            ))}
         </View>
       )}
     </WizardScreen>

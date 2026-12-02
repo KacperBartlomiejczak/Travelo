@@ -15,7 +15,6 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }));
 
 const metrics = { frame: { x: 0, y: 0, width: 400, height: 812 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
-const { layout } = tokens;
 
 const inProvider = (ui: React.ReactElement) => <SafeAreaProvider initialMetrics={metrics}>{ui}</SafeAreaProvider>;
 // The pinned layer is the button's parent.
@@ -38,14 +37,15 @@ describe.each([
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
-  it('is pinned under the status bar with the screen gutter on its side', async () => {
+  // Main.dc.html: both floating buttons sit 16 from the edges, on every width.
+  it.each([400, tokens.layout.compactBreakpoint - 1])('is pinned under the status bar, 16 from its side, at %i dp', async (width) => {
+    mockWindowWidth = width;
     await render(inProvider(<Button onPress={jest.fn()} />));
-    expect(layer(label)).toMatchObject({ position: 'absolute', top: 47 + tokens.spacing[2], [side]: layout.screenGutter });
+    expect(layer(label)).toMatchObject({ position: 'absolute', top: 47 + tokens.spacing[2], [side]: tokens.spacing[4] });
   });
 
-  it('uses the compact gutter on a narrow screen', async () => {
-    mockWindowWidth = layout.compactBreakpoint - 1;
+  it('is a floating icon button (light circle, level 2)', async () => {
     await render(inProvider(<Button onPress={jest.fn()} />));
-    expect(layer(label)).toMatchObject({ [side]: layout.screenGutterCompact });
+    expect(screen.getByRole('button', { name: label })).toHaveStyle({ borderRadius: tokens.components.iconButton.floatingRadius });
   });
 });

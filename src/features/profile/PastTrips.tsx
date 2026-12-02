@@ -1,43 +1,43 @@
-import { useId } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { CoverImage } from '@/components/CoverImage';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
+import { TextButton } from '@/components/TextButton';
 import { usePressScale } from '@/components/usePressScale';
 import { findAirport } from '@/lib/airport-search';
 import type { TripListItem } from '@/schemas';
-import { radii, tokens } from '@/theme/tokens';
+import { imageScrims, neutral, radii, scrimInk, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 const { spacing, typography } = tokens;
-const cardHeight = tokens.components.card.tripImageHeight;
-
-// react-native-svg ignores the alpha in a stop colour, so the token's rgb and alpha go in separately (D20).
-function splitRgba(color: string): { rgb: string; alpha: number } {
-  const [r, g, b, a = '1'] = color.match(/[\d.]+/g) ?? [];
-  return { rgb: `rgb(${r}, ${g}, ${b})`, alpha: Number(a) };
-}
+const { pastTripCard } = tokens.components;
+const DAY_MS = 86_400_000;
 
 type Props = {
   /** The past trips, already filtered and in display order. */
   trips: TripListItem[];
   state: 'loading' | 'error' | 'ready';
   onOpen: (tripId: string) => void;
+  /** "See all": opens the full trip list (D34). */
+  onSeeAll?: () => void;
 };
 
 function PastTripCard({ trip, onOpen }: { trip: TripListItem; onOpen: (tripId: string) => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const gradientId = useId();
   const { style: motionStyle, ...pressHandlers } = usePressScale();
-  const scrim = splitRgba(theme.hero.scrim);
   const place = findAirport(trip.destination)?.city ?? trip.destination;
   const friendCount = trip.travellerCount === undefined ? undefined : trip.travellerCount - 1;
   const friends = friendCount === undefined ? undefined : friendCount === 0 ? t('profile.pastSolo') : t('profile.pastFriends', { count: friendCount });
+  // Dates are plain YYYY-MM-DD; read as UTC so the month never shifts with the time zone. Days count both ends.
+  const date = new Intl.DateTimeFormat(i18n.language, { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(trip.startDate));
+  const days = Math.round((Date.parse(trip.endDate) - Date.parse(trip.startDate)) / DAY_MS) + 1;
+  const meta = t('profile.pastTripMeta', { date, days: t('newTrip.summary.days', { count: days }) });
   const label = [trip.name, place, friends].filter(Boolean).join(', ');
+  const onPhoto = { color: neutral[0] };
 
   return (
     <Animated.View style={motionStyle}>
@@ -48,64 +48,58 @@ function PastTripCard({ trip, onOpen }: { trip: TripListItem; onOpen: (tripId: s
         accessibilityHint={t('profile.pastTripHint')}
         onPress={() => onOpen(trip.id)}
         {...pressHandlers}
-        style={{ minHeight: cardHeight, borderRadius: radii.lg, overflow: 'hidden' }}
+        style={{
+          width: pastTripCard.width,
+          minHeight: pastTripCard.height,
+          borderRadius: pastTripCard.radius,
+          overflow: 'hidden',
+          backgroundColor: theme.surfaceSecondary,
+        }}
       >
         <View aria-hidden style={StyleSheet.absoluteFill}>
           <CoverImage cover={trip.coverImageUri} urls={trip.coverUrls} variant="full" style={StyleSheet.absoluteFill} />
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-            <Defs>
-              <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <Stop offset={0} stopColor={scrim.rgb} stopOpacity={0} />
-                <Stop offset={0.5} stopColor={scrim.rgb} stopOpacity={scrim.alpha} />
-                <Stop offset={1} stopColor={scrim.rgb} stopOpacity={scrim.alpha} />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
-          </Svg>
+          <LinearGradient testID="past-trip-scrim" {...imageScrims.hero} style={StyleSheet.absoluteFill} />
         </View>
         {/* In flow, not absolute: the card grows when a 2-line title needs the room (D21). flex 1 is the spacer. */}
         <View testID="past-trip-pill-row" style={{ flex: 1, alignItems: 'flex-end', padding: spacing[3] }}>
           <View
             testID="past-trip-pill"
-            style={{
-              borderRadius: radii.pill,
-              paddingHorizontal: spacing[3],
-              paddingVertical: spacing[1],
-              backgroundColor: theme.hero.controlBackground,
-              borderWidth: tokens.components.button.borderWidth,
-              borderColor: theme.hero.controlBorder,
-            }}
+            style={{ borderRadius: radii.pill, paddingHorizontal: spacing[2], paddingVertical: spacing[1], backgroundColor: scrimInk }}
           >
-            <Text style={[typography.styles.labelSM, { color: theme.hero.text }]}>{place}</Text>
+            <Text style={[typography.scale.caption, onPhoto]}>{place}</Text>
           </View>
         </View>
-        <View style={{ padding: spacing[4], gap: spacing[1] }}>
-          <Text numberOfLines={2} style={[typography.styles.headingMD, { color: theme.hero.text }]}>
+        <View style={{ padding: spacing[3] }}>
+          <Text numberOfLines={2} style={[typography.scale.h4, onPhoto]}>
             {trip.name}
           </Text>
-          {friends ? <Text style={[typography.styles.bodySM, { color: theme.hero.text }]}>{friends}</Text> : null}
+          {friends ? <Text style={[typography.scale.caption, onPhoto]}>{friends}</Text> : null}
+          <Text style={[typography.scale.caption, onPhoto, { fontVariant: ['tabular-nums'] }]}>{meta}</Text>
         </View>
       </Pressable>
     </Animated.View>
   );
 }
 
-// Past-trips section of the profile (profile-upgrade D1): presentational, the list is filtered by the caller.
-export function PastTrips({ trips, state, onOpen }: Props) {
+// Past-trips section of the profile (profile-upgrade D1, 5A): presentational, the list is filtered by the caller.
+export function PastTrips({ trips, state, onOpen, onSeeAll }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const message = (key: string) => <Text style={[typography.styles.bodyMD, { color: theme.text.secondary }]}>{t(key)}</Text>;
+  const message = (key: string) => <Text style={[typography.scale.body, { color: theme.textSecondary }]}>{t(key)}</Text>;
 
   return (
-    <View style={{ gap: spacing[3] }}>
-      <Text accessibilityRole="header" style={[typography.styles.headingMD, { color: theme.text.primary }]}>
-        {t('profile.pastTitle')}
-      </Text>
+    <View style={{ gap: spacing[1] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
+        <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary, flexShrink: 1 }]}>
+          {t('profile.pastTitle')}
+        </Text>
+        {onSeeAll && <TextButton variant="ghost" label={t('profile.pastSeeAll')} onPress={onSeeAll} />}
+      </View>
       {state === 'loading' ? (
-        <View accessible accessibilityLabel={t('profile.pastLoading')} accessibilityState={{ busy: true }} style={{ gap: spacing[3] }}>
+        <View accessible accessibilityLabel={t('profile.pastLoading')} accessibilityState={{ busy: true }} style={{ flexDirection: 'row', gap: spacing[3] }}>
           {[0, 1].map((i) => (
             <View key={i} testID="past-trip-skeleton">
-              <SkeletonBlock width="100%" height={cardHeight} radius={radii.lg} />
+              <SkeletonBlock width={pastTripCard.width} height={pastTripCard.height} radius={pastTripCard.radius} />
             </View>
           ))}
         </View>
@@ -114,7 +108,11 @@ export function PastTrips({ trips, state, onOpen }: Props) {
       ) : trips.length === 0 ? (
         message('profile.pastEmpty')
       ) : (
-        trips.map((trip) => <PastTripCard key={trip.id} trip={trip} onOpen={onOpen} />)
+        <ScrollView testID="past-trips-scroll" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing[3] }}>
+          {trips.map((trip) => (
+            <PastTripCard key={trip.id} trip={trip} onOpen={onOpen} />
+          ))}
+        </ScrollView>
       )}
     </View>
   );

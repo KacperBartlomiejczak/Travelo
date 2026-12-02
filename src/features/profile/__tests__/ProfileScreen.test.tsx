@@ -3,6 +3,8 @@ import { AccessibilityInfo, Share } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/i18n';
+import { lightTheme } from '@/theme/theme';
+import { tokens } from '@/theme/tokens';
 
 import { ProfileScreen } from '../ProfileScreen';
 
@@ -26,7 +28,12 @@ jest.mock('@/hooks/useTrips', () => ({
   useSelectTrip: () => ({ mutate: mockSelect }),
   useCurrentTrip: () => ({ data: mockCurrentId ? { overview: { trip: { id: mockCurrentId } } } : undefined }),
 }));
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn(), navigate: mockNavigate }) }));
+const mockPush = jest.fn();
+const mockOpenDrawer = jest.fn();
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
+  useNavigation: () => ({ openDrawer: mockOpenDrawer }),
+}));
 
 const METRICS = { frame: { x: 0, y: 0, width: 375, height: 812 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
@@ -46,6 +53,8 @@ beforeEach(async () => {
   mockCurrentId = undefined;
   mockSelect.mockReset();
   mockNavigate.mockReset();
+  mockPush.mockReset();
+  mockOpenDrawer.mockReset();
   jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
   await i18n.changeLanguage('pl');
 });
@@ -221,5 +230,28 @@ describe('ProfileScreen — past trips, the rules', () => {
     expect(screen.getByText('ABC234')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Udostępnij kod znajomego' }));
     expect(share).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ProfileScreen — 5A interests and past trips (step 19)', () => {
+  it('shows the interests as read-only chips with an Edit link to the profile editor', async () => {
+    mockProfile = { profile: { username: 'kacper', avatarId: null, friendCode: 'ABC234', interests: ['museums', 'mountains_hiking'] } };
+    await renderScreen();
+    expect(screen.getByRole('header', { name: 'Twoje zainteresowania' })).toHaveStyle({
+      fontSize: tokens.typography.scale.h4.fontSize,
+      color: lightTheme.textPrimary,
+    });
+    expect(screen.getByText('kacper')).toHaveStyle({ fontSize: tokens.typography.scale.h3.fontSize, color: lightTheme.textPrimary });
+    expect(screen.getByText(i18n.t('interests.museums'))).toBeTruthy();
+    expect(screen.getByText(i18n.t('interests.mountains_hiking'))).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Edytuj' }));
+    expect(mockPush).toHaveBeenCalledWith('/edit-profile');
+  });
+
+  it('opens the trips drawer from "See all" (D34)', async () => {
+    await renderScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Zobacz wszystkie' }));
+    expect(mockOpenDrawer).toHaveBeenCalled();
   });
 });

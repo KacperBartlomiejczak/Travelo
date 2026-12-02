@@ -4,6 +4,19 @@ import { BackHandler, StyleSheet } from 'react-native';
 import { PlanWizard } from '@/features/plan/PlanWizard';
 import i18n from '@/i18n';
 import { findAirport } from '@/lib/airport-search';
+import { colors, components, focusRing, layout, semantic, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
+
+// WCAG relative-luminance contrast, as in src/__tests__/app/home.test.tsx (D42).
+const channel = (hex: string, start: number) => {
+  const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 const TRIP_ID = '11111111-1111-4111-8111-111111111111';
 const destination = findAirport('BCN')!;
@@ -40,11 +53,82 @@ describe('PlanWizard', () => {
     expect(screen.queryByText(/Krok .* z /)).toBeNull();
   });
 
-  it('is vertically centered, and the section titles are centered', async () => {
+  it('is top- and left-aligned for titles, hints, chip rows, and scroll content (D31)', async () => {
     await setup();
-    const style = StyleSheet.flatten(screen.getByTestId('plan-wizard').props.contentContainerStyle);
-    expect(style).toEqual(expect.objectContaining({ flexGrow: 1, justifyContent: 'center' }));
-    expect(StyleSheet.flatten(screen.getByText('Gdzie zwiedzamy?').props.style).textAlign).toBe('center');
+    await addCity('madrid', /Madrid · MAD/);
+    const scrollStyle = StyleSheet.flatten(screen.getByTestId('plan-wizard').props.contentContainerStyle);
+    expect(scrollStyle).toEqual(expect.objectContaining({ flexGrow: 1, justifyContent: 'flex-start' }));
+
+    for (const heading of ['Gdzie zwiedzamy?', 'Własne miasta', 'Jakiego planu chcesz?']) {
+      const headingStyle = StyleSheet.flatten(screen.getByRole('header', { name: heading }).props.style);
+      expect(headingStyle).toMatchObject({ ...tokens.typography.scale.h3, color: colors.light.textPrimary, textAlign: 'left' });
+    }
+
+    const hintStyle = StyleSheet.flatten(screen.getByText('Opcjonalnie, do 2. Dodaj miasta, które chcesz uwzględnić.').props.style);
+    expect(hintStyle).toMatchObject({ ...tokens.typography.scale.body, color: colors.light.textSecondary, textAlign: 'left' });
+
+    const prefHintStyle = StyleSheet.flatten(screen.getByText('Opcjonalnie, możesz wybrać kilka.').props.style);
+    expect(prefHintStyle).toMatchObject({ ...tokens.typography.scale.body, color: colors.light.textSecondary, textAlign: 'left' });
+
+    expect(StyleSheet.flatten(screen.getByTestId('plan-wizard-cities-chips').props.style)).toMatchObject({
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'flex-start',
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('plan-wizard-preferences-chips').props.style)).toMatchObject({
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'flex-start',
+    });
+  });
+
+  it('styles CityTag with Alpine Chip tokens, >= 48 dp touch target, and info focusRing in Light and Dark themes', async () => {
+    const assertTheme = async (mode: 'light' | 'dark') => {
+      const ui = <PlanWizard tripId={TRIP_ID} destination={destination} onSubmit={jest.fn()} onCancel={jest.fn()} />;
+      await render(mode === 'dark' ? <DarkThemeScope>{ui}</DarkThemeScope> : ui);
+      await addCity('madrid', /Madrid · MAD/);
+
+      expect(StyleSheet.flatten(screen.getByRole('header', { name: 'Gdzie zwiedzamy?' }).props.style)).toMatchObject({
+        ...tokens.typography.scale.h3,
+        color: colors[mode].textPrimary,
+      });
+      expect(StyleSheet.flatten(screen.getByText('Opcjonalnie, możesz wybrać kilka.').props.style)).toMatchObject({
+        ...tokens.typography.scale.body,
+        color: colors[mode].textSecondary,
+      });
+
+      const tag = screen.getByRole('button', { name: 'Usuń miasto, Madrid' });
+      const tagStyle = StyleSheet.flatten(tag.props.style);
+      const hitSlop = tag.props.hitSlop as { top: number; bottom: number };
+      expect(tagStyle).toMatchObject({
+        minHeight: components.chip.visualHeight,
+        minWidth: layout.touchTarget,
+        borderRadius: components.chip.radius,
+        borderColor: colors[mode].primary,
+        backgroundColor: colors[mode].primarySoft,
+      });
+      expect(contrast(colors[mode].primary, colors[mode].primarySoft)).toBeGreaterThanOrEqual(3);
+      expect(contrast(colors[mode].primary, colors[mode].surface)).toBeGreaterThanOrEqual(3);
+      expect(tagStyle.minHeight + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(layout.touchTarget);
+
+      const tagLabel = screen.getByText('Madrid');
+      expect(StyleSheet.flatten(tagLabel.props.style)).toMatchObject({
+        ...tokens.typography.scale.label,
+        color: colors[mode].primary,
+      });
+
+      await fireEvent(tag, 'focus');
+      expect(StyleSheet.flatten(tag.props.style)).toMatchObject({
+        outlineStyle: 'solid',
+        outlineWidth: focusRing.width,
+        outlineOffset: focusRing.offset,
+        outlineColor: semantic.info[mode],
+      });
+    };
+
+    await assertTheme('light');
+    await screen.unmount();
+    await assertTheme('dark');
   });
 
   it('shows the radius only after "Też inne miasta", instantly, with 100 km checked', async () => {

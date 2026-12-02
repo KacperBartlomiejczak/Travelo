@@ -10,7 +10,7 @@ import type { OAuthProvider } from '@/data/auth';
 import { useSignIn } from '@/hooks/useSignIn';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { LegalDoc } from '@/schemas/legal';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { DiscordButton } from './DiscordButton';
@@ -70,7 +70,7 @@ export function SignInSheet({ onClose }: Props) {
         />
         <TextButton variant="secondary" label={t('auth.signIn.email')} icon={Mail} onPress={chooseEmail} disabled={offline || pending} />
       </View>
-      <Text style={[tokens.typography.styles.bodySM, { color: theme.text.secondary }]}>
+      <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>
         {t('auth.signIn.legal')}
       </Text>
       <View testID="sign-in-legal-links" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: tokens.spacing[2] }}>
@@ -84,10 +84,10 @@ export function SignInSheet({ onClose }: Props) {
             testID="sign-in-error-icon"
             size={tokens.iconography.size.xs}
             strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.semantic.error.foreground}
+            color={semantic.error[theme.mode]}
             aria-hidden
           />
-          <Text style={[tokens.typography.styles.bodySM, { color: theme.semantic.error.foreground, flexShrink: 1 }]}>{errorCopy[tapped]}</Text>
+          <Text style={[tokens.typography.scale.body, { color: semantic.error[theme.mode], flexShrink: 1 }]}>{errorCopy[tapped]}</Text>
         </View>
       )}
     </BottomSheet>

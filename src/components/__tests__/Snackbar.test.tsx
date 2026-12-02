@@ -29,28 +29,28 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('Snackbar (design-context §10.16, trip-edit-menu D11, D14)', () => {
-  it('shows the message on the inverse surface in light mode, 16 × 12 padding, 16dp corners (§8.17)', async () => {
+describe('Snackbar (DESIGN §8.13)', () => {
+  it('shows the message on the inverse surface in light mode, 16 × 12 padding, 12dp corners', async () => {
     await render(ui('Podróż usunięta.'));
-    expect(screen.getByText('Podróż usunięta.')).toHaveStyle({ ...tokens.typography.styles.bodyMD, color: lightTheme.text.inverse });
+    expect(screen.getByText('Podróż usunięta.')).toHaveStyle({ ...tokens.typography.scale.bodyMedium, color: tokens.neutral[0] });
     expect(screen.getByTestId('snackbar')).toHaveStyle({
-      backgroundColor: lightTheme.surface.inverse,
+      backgroundColor: lightTheme.snackbarBackground,
       borderRadius: snackbar.radius,
       paddingHorizontal: snackbar.horizontalPadding,
-      paddingVertical: snackbar.verticalPadding,
     });
+    expect(snackbar.radius).toBe(12);
   });
 
   it('uses the inverse colours in dark mode', async () => {
     await render(ui('Podróż usunięta.'), { wrapper: DarkThemeScope });
-    expect(screen.getByText('Podróż usunięta.')).toHaveStyle({ color: darkTheme.text.inverse });
-    expect(screen.getByTestId('snackbar')).toHaveStyle({ backgroundColor: darkTheme.surface.inverse });
+    expect(screen.getByText('Podróż usunięta.')).toHaveStyle({ color: tokens.neutral[0] });
+    expect(screen.getByTestId('snackbar')).toHaveStyle({ backgroundColor: darkTheme.snackbarBackground });
   });
 
-  it('is at least 48dp high and at most 520dp wide, 20dp from the sides and 16dp above the safe area at the bottom', async () => {
+  it('is at least 48dp high and at most 560dp wide, 20dp from the sides and 16dp above the safe area at the bottom', async () => {
     await render(ui('Podróż usunięta.'));
-    expect(screen.getByTestId('snackbar')).toHaveStyle({ minHeight: snackbar.minHeight, maxWidth: snackbar.maxWidth });
-    expect([snackbar.minHeight, snackbar.maxWidth]).toEqual([48, 520]);
+    expect(screen.getByTestId('snackbar')).toHaveStyle({ minHeight: snackbar.minHeight, maxWidth: tokens.layout.maxContentWidth });
+    expect([snackbar.minHeight, tokens.layout.maxContentWidth]).toEqual([48, 560]);
     expect(screen.getByTestId('snackbar-container')).toHaveStyle({
       position: 'absolute',
       bottom: metrics.insets.bottom + tokens.spacing[4],
@@ -84,11 +84,11 @@ describe('Snackbar (design-context §10.16, trip-edit-menu D11, D14)', () => {
     expect(screen.getByTestId('snackbar').props.accessibilityLiveRegion).toBeUndefined();
   });
 
-  it('calls onHide after 3500 ms, and not before', async () => {
+  it('calls onHide after 3000 ms, and not before', async () => {
     const onHide = jest.fn();
     await render(ui('Podróż usunięta.', onHide));
     await act(async () => {
-      jest.advanceTimersByTime(3499);
+      jest.advanceTimersByTime(2999);
     });
     expect(onHide).not.toHaveBeenCalled();
     await act(async () => {
@@ -120,21 +120,21 @@ describe('Snackbar (design-context §10.16, trip-edit-menu D11, D14)', () => {
       });
     }
 
-    it('is gone after 3500 ms and the fade-out', async () => {
+    it('is gone after 3000 ms and the fade-out', async () => {
       await render(<Owner />);
       await show('show');
       expect(screen.getByText('Podróż usunięta.')).toBeTruthy();
-      await pass(3500);
+      await pass(3000);
       expect(screen.getByText('Podróż usunięta.')).toBeTruthy(); // keeps its text while it fades out
       await pass(tokens.motion.duration.standard + 50);
       expect(screen.queryByText('Podróż usunięta.')).toBeNull();
     });
 
-    it('is gone at once after 3500 ms when the system asks to reduce motion', async () => {
+    it('is gone at once after 3000 ms when the system asks to reduce motion', async () => {
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValueOnce(true);
       await render(<Owner />);
       await show('show');
-      await pass(3500);
+      await pass(3000);
       expect(screen.queryByText('Podróż usunięta.')).toBeNull();
     });
 
@@ -143,7 +143,7 @@ describe('Snackbar (design-context §10.16, trip-edit-menu D11, D14)', () => {
       announce.mockClear();
       await render(<Owner />);
       await show('show');
-      await pass(3500);
+      await pass(3000);
       await pass(tokens.motion.duration.standard + 50);
       expect(screen.queryByText('Podróż usunięta.')).toBeNull();
       await show('show');
@@ -159,7 +159,7 @@ describe('Snackbar (design-context §10.16, trip-edit-menu D11, D14)', () => {
     it('shows a different message after it was hidden', async () => {
       await render(<Owner />);
       await show('show');
-      await pass(3500);
+      await pass(3000);
       await pass(tokens.motion.duration.standard + 50);
       await show('show other');
       expect(screen.getByText('Inna wiadomość.')).toBeTruthy();
@@ -170,12 +170,12 @@ describe('Snackbar (design-context §10.16, trip-edit-menu D11, D14)', () => {
     const onHide = jest.fn();
     const view = await render(ui('Pierwsza.', onHide));
     await act(async () => {
-      jest.advanceTimersByTime(3000);
+      jest.advanceTimersByTime(2500);
     });
     await view.rerender(ui('Druga.', onHide));
     expect(screen.getByText('Druga.')).toBeTruthy();
     await act(async () => {
-      jest.advanceTimersByTime(3000);
+      jest.advanceTimersByTime(2500);
     });
     expect(onHide).not.toHaveBeenCalled();
     await act(async () => {
@@ -204,7 +204,7 @@ describe('Snackbar (design-context §10.16, trip-edit-menu D11, D14)', () => {
     expect(screen.queryByText('Podróż usunięta.')).toBeNull();
   });
 
-  it('appears at full opacity at once when the system asks to reduce motion (§9.4)', async () => {
+  it('appears at full opacity at once when the system asks to reduce motion (DESIGN §7.3)', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValueOnce(true);
     await render(ui('Podróż usunięta.'));
     expect(screen.getByTestId('snackbar-container')).toHaveStyle({ opacity: 1 });
@@ -216,10 +216,10 @@ describe('Snackbar (design-context §10.16, trip-edit-menu D11, D14)', () => {
     expect(screen.getByTestId('snackbar-container')).toHaveStyle({ opacity: 1 });
   });
 
-  it('fades in over 180 ms when motion is allowed (§9.1 small transition, D14)', async () => {
+  it('fades in over the standard duration when motion is allowed (§9.1 small transition, D14)', async () => {
     const timing = jest.spyOn(Animated, 'timing');
     await render(ui('Podróż usunięta.'));
-    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: 180 }));
+    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: tokens.motion.duration.standard }));
     await act(async () => {
       jest.advanceTimersByTime(tokens.motion.duration.standard + 50);
     });

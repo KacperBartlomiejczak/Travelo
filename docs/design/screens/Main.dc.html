@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trip overview</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./alpine.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv tv-{{theme}}" style="width:390px;height:1320px;background:var(--background);font-family:Inter,sans-serif">
+
+<div class="photo" style="position:absolute;left:0;top:0;width:390px;height:268px">
+<img src="/_blob/c65891f4d094fc27791f253851d37fd1" alt="Jakarta skyline at dusk">
+<div class="scrim" style="background:var(--header-scrim)"></div>
+</div>
+<div style="position:absolute;top:50px;left:16px;right:16px;display:flex;justify-content:space-between">
+<a href="Drawer.dc.html" class="icon-btn-float" aria-label="Your trips"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></a>
+<a href="TripMenu.dc.html" class="icon-btn-float" aria-label="Trip options"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></a>
+</div>
+<div style="position:absolute;left:20px;right:20px;top:176px;display:flex;flex-direction:column;gap:4px">
+<h1 class="t-h1 cw">Warsaw → Jakarta</h1>
+<p class="t-body-m cw num" style="display:flex;align-items:center;gap:6px"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>Jul 14 – Aug 9, 2027 · 27 days</p>
+</div>
+
+<main style="position:absolute;left:0;right:0;top:244px;bottom:0;background:var(--background);border-radius:24px 24px 0 0;padding:20px 20px 136px;display:flex;flex-direction:column;gap:12px">
+
+<section aria-label="Trip summary" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<div class="card" style="padding:12px;display:flex;flex-direction:column;gap:4px;box-shadow:none">
+<span class="t-caption c2" style="display:flex;align-items:center;gap:4px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Duration</span>
+<span class="t-stitle num">27 days</span>
+</div>
+<div class="card" style="padding:12px;display:flex;flex-direction:column;gap:4px;box-shadow:none">
+<span class="t-caption c2" style="display:flex;align-items:center;gap:4px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Travellers</span>
+<span class="t-stitle num">2 people</span>
+</div>
+<div class="card" style="padding:12px;display:flex;flex-direction:column;gap:4px;box-shadow:none">
+<span class="t-caption c2" style="display:flex;align-items:center;gap:4px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Daily budget</span>
+<span class="t-stitle num">100 PLN</span>
+</div>
+</section>
+
+<a href="#add-photos" style="display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 14px;border:1.5px dashed var(--icon-muted);border-radius:16px;background:var(--surface)">
+<span class="ico" style="background:var(--primary-soft);color:var(--primary)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h6"/><path d="M19 2v6"/><path d="M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/><circle cx="9" cy="9" r="2"/></svg></span>
+<span style="flex:1;display:flex;flex-direction:column"><span class="t-body-m">Add photos from this trip</span><span class="t-caption c2">Choose from your gallery or take one now</span></span>
+<svg class="i c3" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+</a>
+
+<section class="card" aria-label="Flights" style="margin-top:12px;padding:16px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:8px;color:var(--icon)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg><h2 class="t-h4 c1" style="flex:1">Flights</h2><span class="t-caption c2">2 legs · 1 stop each</span></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span class="t-label c2">Outbound · Wed, Jul 14</span><span class="t-label c2 num">QR 260 · QR 956</span></div>
+<div style="display:flex;align-items:center;gap:10px">
+<div style="display:flex;flex-direction:column"><span class="t-h2">WAW</span><span class="t-time">15:25</span></div>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+<div style="width:100%;display:flex;align-items:center;gap:6px;color:var(--pine)"><span style="flex:1;border-top:2px dashed var(--border)"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(45deg)"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg><span style="flex:1;border-top:2px dashed var(--border)"></span></div>
+<span class="t-caption c2 num">17h 00m · via DOH</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end"><span class="t-h2">CGK</span><span class="t-time">13:25 <span class="t-caption c2">+1</span></span></div>
+</div>
+</div>
+<div class="hr"></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;justify-content:space-between"><span class="t-label c2">Return · Mon, Aug 9</span><span class="t-label c2 num">QR 957 · QR 259</span></div>
+<div style="display:flex;align-items:center;gap:10px">
+<div style="display:flex;flex-direction:column"><span class="t-h2">CGK</span><span class="t-time">00:20</span></div>
+<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px">
+<div style="width:100%;display:flex;align-items:center;gap:6px;color:var(--pine)"><span style="flex:1;border-top:2px dashed var(--border)"></span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(45deg)"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg><span style="flex:1;border-top:2px dashed var(--border)"></span></div>
+<span class="t-caption c2 num">17h 00m · via DOH</span>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end"><span class="t-h2">WAW</span><span class="t-time">12:20</span></div>
+</div>
+</div>
+</section>
+
+<section class="card" aria-label="Travellers" style="padding:8px 16px 16px;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:8px;min-height:48px;color:var(--icon)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><h2 class="t-h4 c1" style="flex:1">Travellers <span class="t-body-m c2">· 2 people</span></h2><a href="#add-friend" class="btn btn-ghost" style="padding:0 8px;margin-right:-8px;gap:4px"><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add friend</a></div>
+<div style="display:flex;gap:12px;padding:12px 0;align-items:flex-start">
+<span class="av">AK</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="font:600 15px/20px Inter,sans-serif">Anna Kowalska <span class="t-caption c2">· You</span></span>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><span class="chip chip-sm food"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>Food</span><span class="chip chip-sm culture"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M12 2 20 7H4z"/></svg>Culture</span><span class="chip chip-sm nature"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"/><path d="M7 16v6"/><path d="M13 19v3"/><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"/></svg>Nature</span></div>
+</div>
+<button class="icon-btn" aria-label="Options for Anna" style="margin:-4px -12px 0 0"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+</div>
+<div class="hr"></div>
+<div style="display:flex;gap:12px;padding:12px 0;align-items:flex-start">
+<span class="av">MN</span>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px"><span style="font:600 15px/20px Inter,sans-serif">Marek Nowak</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px"><span class="chip chip-sm food"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>Food</span><span class="chip chip-sm nightlife"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>Nightlife</span><span class="chip chip-sm adventure"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>Adventure</span></div>
+</div>
+<button class="icon-btn" aria-label="Options for Marek" style="margin:-4px -12px 0 0"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></button>
+</div>
+<div class="hr"></div>
+<div style="padding-top:12px;display:flex;flex-direction:column;gap:8px">
+<div aria-hidden="true" style="display:flex;height:8px;border-radius:999px;overflow:hidden;gap:2px"><span style="flex:2;background:var(--interest-food-border)"></span><span style="flex:1;background:var(--interest-culture-border)"></span><span style="flex:1;background:var(--interest-nature-border)"></span><span style="flex:1;background:var(--interest-nightlife-border)"></span><span style="flex:1;background:var(--interest-adventure-border)"></span></div>
+<p class="t-label">Food · 2 of 2 travellers</p>
+<p class="t-caption c2" style="margin-top:-4px">Culture, Nature, Nightlife, Adventure · 1 of 2 each</p>
+</div>
+</section>
+
+<section class="card" aria-label="Budget" style="padding:8px 16px 16px;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:8px;min-height:48px;color:var(--icon)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg><h2 class="t-h4 c1" style="flex:1">Budget</h2><a href="NewTrip2.dc.html" class="btn btn-secondary btn-sm">Change</a></div>
+<div style="display:flex;align-items:baseline;gap:8px;padding-top:4px"><span class="t-num">100 PLN</span><span class="t-body c2">per day per person</span></div>
+<div class="hr" style="margin:12px 0"></div>
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span class="t-body c2">Total trip budget</span><span class="t-stitle num">5,400 PLN</span></div>
+<p class="t-caption c2 num" style="margin-top:4px">200 PLN a day for the group · unspent money rolls over</p>
+</section>
+</main>
+
+<div style="position:absolute;left:0;bottom:0;width:390px;height:112px">
+<dc-import name="TabBar" theme="{{theme}}" active="trip" hint-size="390px,112px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1320}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'light' };
+  }
+}
+</script>
+</body>
+</html>

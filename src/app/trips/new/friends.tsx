@@ -41,11 +41,11 @@ export default function FriendsStep() {
 
   return (
     <WizardScreen step="friends" scrollRef={scrollRef} action={{ label: t('newTrip.next'), onPress: next }}>
-      <View style={{ gap: tokens.spacing[2] }}>
-        <Text accessibilityRole="header" style={[tokens.typography.styles.headingLG, { color: theme.text.primary }]}>
+      <View style={{ gap: tokens.spacing[1] }}>
+        <Text accessibilityRole="header" style={[tokens.typography.scale.h2, { color: theme.textPrimary }]}>
           {t('newTrip.friends.heading')}
         </Text>
-        <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('newTrip.friends.hint')}</Text>
+        <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('newTrip.friends.hint')}</Text>
       </View>
       {draft.friends.map((friend, index) => {
         const nameError = errors[`friends.${index}.displayName`];

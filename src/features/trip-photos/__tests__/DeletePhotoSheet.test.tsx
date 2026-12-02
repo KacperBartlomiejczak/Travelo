@@ -9,8 +9,8 @@ import { AppProviders } from '@/providers/AppProviders';
 import type { ShownTripPhoto, TripPhoto } from '@/schemas';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
+import { semantic, tokens } from '@/theme/tokens';
 import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const TRIP_ID = '0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a01';
@@ -60,14 +60,14 @@ describe('DeletePhotoSheet (trip-photos P5, D8)', () => {
     await setup();
     expect(screen.getByRole('header', { name: 'Usunąć to zdjęcie?' })).toBeTruthy();
     expect(screen.getByText('Zniknie z tej podróży. Tego nie da się cofnąć.')).toHaveStyle({
-      ...tokens.typography.styles.bodyMD,
-      color: lightTheme.text.secondary,
+      ...tokens.typography.scale.body,
+      color: lightTheme.textSecondary,
     });
   });
 
   it('puts the destructive "Usuń zdjęcie" above "Anuluj", full width and 16dp apart, never adjacent (trip-edit-menu D19)', async () => {
     await setup();
-    expect(screen.getByText('Usuń zdjęcie')).toHaveStyle({ color: lightTheme.semantic.error.foreground });
+    expect(screen.getByText('Usuń zdjęcie')).toHaveStyle({ color: lightTheme.onError });
     const actions = screen.getByTestId('delete-photo-actions');
     expect(actions).toHaveStyle({ gap: tokens.spacing[4] });
     expect(within(actions).getAllByRole('button').map((button) => button.props.accessibilityLabel)).toEqual(['Usuń zdjęcie', 'Anuluj']);
@@ -112,10 +112,10 @@ describe('DeletePhotoSheet (trip-photos P5, D8)', () => {
     deletePhoto.mockRejectedValueOnce(new Error('photo-not-deletable'));
     const { onClose, onDeleted } = await setup(deletePhoto);
     await fireEvent.press(confirm());
-    expect(await screen.findByText(ERROR)).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+    expect(await screen.findByText(ERROR)).toHaveStyle({ ...tokens.typography.scale.body, color: semantic.error.light });
     // CircleAlert at 16dp in the error colour next to the text, never colour alone (§8.0 error, D28).
     const icon = screen.getByTestId('delete-photo-error-icon', { includeHiddenElements: true });
-    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: semantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
     expect(drawsCircleAlert(icon)).toBe(true);
     // Announced once, by the call; a live region on the text would read it a second time.
     expect(announce).toHaveBeenCalledTimes(1);
@@ -156,7 +156,7 @@ describe('DeletePhotoSheet (trip-photos P5, D8)', () => {
     const { deletePhoto } = await setup();
     expect(screen.queryByText(OFFLINE_HINT)).toBeNull();
     await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
-    expect(screen.getByText(OFFLINE_HINT)).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.text.secondary });
+    expect(screen.getByText(OFFLINE_HINT)).toHaveStyle({ ...tokens.typography.scale.label, color: lightTheme.textSecondary });
     expect(confirm()).toBeDisabled();
     await fireEvent.press(confirm());
     expect(deletePhoto).not.toHaveBeenCalled();

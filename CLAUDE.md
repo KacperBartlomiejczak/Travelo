@@ -39,7 +39,8 @@ Stack: React Native + Expo (expo-router), TypeScript strict, TanStack Query, SQL
 | Branches, commits, code rules | [`docs/development/git-workflow.md`](docs/development/git-workflow.md) |
 | Commands, Expo rules, tooling, dependencies | [`docs/development/commands.md`](docs/development/commands.md) |
 | **Other** | |
-| Product scope / visual system ("Sunline") | [`context/app-context.md`](context/app-context.md), [`context/design-context.md`](context/design-context.md) |
+| Product scope / visual system ("Alpine Origin") | [`context/app-context.md`](context/app-context.md), [`context/design-context.md`](context/design-context.md) |
+| Design handoff: screens, PNGs, CSS, token export | [`docs/design/README.md`](docs/design/README.md) |
 | History of a concrete change | `prompts/<feature-name>/plan.md` |
 
 When a task changes the architecture, update the matching `docs/architecture/` file before reporting it as done (see the workflow file). If a doc and the code disagree, the code wins and the doc gets fixed.

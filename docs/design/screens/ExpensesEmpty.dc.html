@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Expenses · empty</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./alpine.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv tv-{{theme}}" style="width:390px;height:844px;background:var(--background);font-family:Inter,sans-serif">
+<header style="position:absolute;top:47px;left:12px;right:12px;height:48px;display:flex;align-items:center">
+<a href="Drawer.dc.html" aria-label="Switch trip, current: Warsaw to Jakarta" style="display:flex;align-items:center;gap:6px;height:48px;padding:0 8px;border-radius:12px"><span class="t-h3">Warsaw → Jakarta</span><svg class="i c2" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></a>
+</header>
+
+<main style="position:absolute;top:107px;left:20px;right:20px;display:flex;flex-direction:column;gap:24px">
+<div class="seg" role="tablist" aria-label="Whose expenses">
+<button class="on" role="tab" aria-selected="true"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Group</button>
+<button role="tab" aria-selected="false"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Me</button>
+</div>
+
+<section aria-label="Budget left" style="display:flex;flex-direction:column;gap:4px">
+<span class="t-label c2">Group budget</span>
+<p style="display:flex;align-items:baseline;gap:8px"><span class="num" style="font:700 32px/38px Inter,sans-serif;letter-spacing:-.4px">5,400</span><span class="t-h4 c2">PLN left</span></p>
+<div aria-hidden="true" style="height:8px;border-radius:999px;background:var(--pine);margin-top:8px"></div>
+<p class="t-caption c2 num" style="margin-top:4px">Nothing spent yet · 200 PLN a day for the group</p>
+</section>
+
+<section class="card" style="box-shadow:none;padding:28px 24px 24px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px">
+<span style="width:56px;height:56px;border-radius:999px;background:var(--primary-soft);color:var(--primary);display:flex;align-items:center;justify-content:center;margin-bottom:8px"><svg class="i" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></span>
+<h2 class="t-h3">No expenses yet</h2>
+<p class="t-body c2" style="max-width:260px">Add the first expense. It only takes a few seconds.</p>
+<a href="ExpensesList.dc.html" class="btn btn-primary" style="width:100%;margin-top:12px"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add expense</a>
+</section>
+</main>
+
+<div style="position:absolute;left:0;bottom:0;width:390px;height:112px">
+<dc-import name="TabBar" theme="{{theme}}" active="expenses" hint-size="390px,112px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'light' };
+  }
+}
+</script>
+</body>
+</html>

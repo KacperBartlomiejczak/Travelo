@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import React from 'react';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { QueryClient } from '@tanstack/react-query';
-import { Linking, StyleSheet } from 'react-native';
+import { Linking, processColor, StyleSheet } from 'react-native';
 
 import { PlacesError } from '@/data/places';
 import i18n from '@/i18n';
@@ -10,7 +10,7 @@ import { AppProviders } from '@/providers/AppProviders';
 import type { RecommendPlacesRequest, RecommendPlacesResponse } from '@/schemas';
 import { setAppProfileRepository, repositoryWithProfile, withMyProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { tokens } from '@/theme/tokens';
+import { aiGradients, brand, tokens } from '@/theme/tokens';
 
 import { DiscoverScreen } from '../DiscoverScreen';
 
@@ -110,13 +110,31 @@ describe('DiscoverScreen', () => {
     expect(fetcher).toHaveBeenCalledWith({ city: 'Kraków', latitude: 50.0777, longitude: 19.7848, interests: ['museums'], locale: 'pl' });
   });
 
-  it('shows a loading state while searching', async () => {
+  it('shows a loading state while searching and keeps the AI button gradient', async () => {
     await open(() => new Promise(() => {}));
     await pickCity();
     await fireEvent.press(searchButton());
     await waitFor(() => expect(screen.getByTestId('discover-loading')).toBeTruthy());
     expect(screen.getAllByTestId('place-card-skeleton')).toHaveLength(2);
     expect(screen.getByLabelText('Szukamy miejsc')).toBeTruthy();
+    expect(screen.getByTestId('ai-button-gradient')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Myślę…' })).toBeBusy();
+  });
+
+  it('uses the AI button for Find places and centers remaining searches with a 14 px Info icon and tabular-nums', async () => {
+    await open(() => Promise.resolve(answer()));
+    await pickCity();
+    const gradient = screen.getByTestId('ai-button-gradient');
+    expect(gradient.props.locations).toEqual(aiGradients.button.locations);
+    expect(gradient.props.colors).toEqual(aiGradients.button.colors.map(processColor));
+    expect(StyleSheet.flatten(screen.getByTestId('ai-button-core').props.style).backgroundColor).toBe(brand.evergreen);
+
+    await fireEvent.press(searchButton());
+    await waitFor(() => expect(screen.getByText('Zostało dziś wyszukiwań: 4')).toBeTruthy());
+    const remainingRow = StyleSheet.flatten(screen.getByTestId('discover-remaining').props.style);
+    expect(remainingRow).toMatchObject({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' });
+    expect(screen.getByTestId('discover-remaining-icon', { includeHiddenElements: true }).props.width).toBe(tokens.iconography.size.xxs);
+    expect(StyleSheet.flatten(screen.getByText('Zostało dziś wyszukiwań: 4').props.style).fontVariant).toEqual(['tabular-nums']);
   });
 
   it('lists the places with address, reason, attribution and remaining searches, and opens Google Maps', async () => {
@@ -131,6 +149,16 @@ describe('DiscoverScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: /Otwórz w Mapach Google/ }));
     expect(Linking.openURL).toHaveBeenCalledWith('https://maps.google.com/?cid=1');
+  });
+
+  it('marks every place as an AI suggestion and labels the card with its position', async () => {
+    await open(() => Promise.resolve(answer([place(), place({ placeId: 'p2', name: 'Wawel' })])));
+    await pickCity();
+    await fireEvent.press(searchButton());
+    await waitFor(() => expect(screen.getByText('Wawel')).toBeTruthy());
+    expect(screen.getAllByText('Propozycja AI')).toHaveLength(2);
+    expect(screen.getByLabelText('Propozycja AI 1 z 2: Muzeum Narodowe')).toBeTruthy();
+    expect(screen.getByLabelText('Propozycja AI 2 z 2: Wawel')).toBeTruthy();
   });
 
   it('hides the reason when there is none', async () => {

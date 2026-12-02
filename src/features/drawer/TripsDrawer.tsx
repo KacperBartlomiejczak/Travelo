@@ -1,33 +1,35 @@
-import { Check, CircleAlert, Plus } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { Check, CircleAlert, Plus, X } from 'lucide-react-native';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoverImage } from '@/components/CoverImage';
+import { IconButton } from '@/components/IconButton';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { TextButton } from '@/components/TextButton';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useCurrentTrip, useSelectTrip, useTripList } from '@/hooks/useTrips';
 import { formatDateRange } from '@/lib/date-time';
 import { deviceToday, tripSections } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { TripListItem } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = { onClose: () => void; onCreate: () => void };
 
 const SKELETON_ROWS = 3;
 
-const { drawer, listRow, skeleton, focusRing } = tokens.components;
-const { styles } = tokens.typography;
-const { spacing } = tokens;
-const { duration: pulseDuration, minOpacity } = tokens.motion.microinteraction.skeletonPulse;
+const { drawer, skeleton } = tokens.components;
+const { focusRing, spacing } = tokens;
+const styles = tokens.typography.scale;
+// The rows sit inset from the panel edge and 4dp apart (D5, Drawer.dc.html).
+const listInset = { paddingHorizontal: spacing[4], gap: spacing[1] };
 
-// The side panel (trips-drawer D4, P1): every trip in "Nadchodzące" / "Minione", the open one marked,
-// "Nowa podróż" pinned at the bottom. Follows the system theme (A7).
+// The side panel (trips-drawer D4, P1; Alpine "Your trips" drawer): every trip in "Nadchodzące" / "Minione", the open
+// one marked, "Nowa podróż" pinned at the bottom. Follows the system theme (A7).
 export function TripsDrawer({ onClose, onCreate }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -49,8 +51,8 @@ export function TripsDrawer({ onClose, onCreate }: Props) {
     // No trips is never an empty panel (D5).
     body = (
       <View style={{ paddingHorizontal: spacing[4], paddingTop: spacing[4], gap: spacing[1] }}>
-        <Text style={[styles.labelLG, { color: theme.text.primary }]}>{t('trips.empty.heading')}</Text>
-        <Text style={[styles.bodySM, { color: theme.text.secondary }]}>{t('trips.empty.description')}</Text>
+        <Text style={[styles.bodyMedium, { color: theme.textPrimary }]}>{t('trips.empty.heading')}</Text>
+        <Text style={[styles.body, { color: theme.textSecondary }]}>{t('trips.empty.description')}</Text>
       </View>
     );
   } else if (trips.data) {
@@ -69,10 +71,10 @@ export function TripsDrawer({ onClose, onCreate }: Props) {
             testID="drawer-error-icon"
             size={tokens.iconography.size.sm}
             strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.semantic.error.foreground}
+            color={semantic.error[theme.mode]}
             aria-hidden
           />
-          <Text style={[styles.bodyMD, { color: theme.text.primary, flexShrink: 1 }]}>{t('trips.loadError')}</Text>
+          <Text style={[styles.body, { color: theme.textPrimary, flexShrink: 1 }]}>{t('trips.loadError')}</Text>
         </View>
         <TextButton variant="secondary" label={t('trips.retry')} onPress={() => trips.refetch()} />
       </View>
@@ -83,9 +85,12 @@ export function TripsDrawer({ onClose, onCreate }: Props) {
 
   return (
     <View testID="trips-drawer" style={{ flex: 1, paddingTop: insets.top + spacing[4] }}>
-      <Text accessibilityRole="header" style={[styles.headingLG, { color: theme.text.primary, paddingHorizontal: spacing[4] }]}>
-        {t('trips.title')}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: spacing[5], paddingRight: spacing[4] }}>
+        <Text accessibilityRole="header" style={[styles.h1, { color: theme.textPrimary, flexShrink: 1 }]}>
+          {t('trips.title')}
+        </Text>
+        <IconButton icon={X} label={t('common.close')} onPress={onClose} />
+      </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: spacing[2] }}>
         {body}
       </ScrollView>
@@ -115,35 +120,38 @@ function Section({ id, title, trips, currentId, onOpen }: SectionProps) {
     <View testID={`drawer-section-${id}`}>
       <Text
         accessibilityRole="header"
-        style={[styles.caption, { color: theme.text.secondary, paddingHorizontal: spacing[4], paddingTop: spacing[4], paddingBottom: spacing[2] }]}
+        style={[styles.label, { color: theme.textSecondary, marginHorizontal: spacing[4], paddingHorizontal: spacing[1], paddingTop: spacing[5], paddingBottom: spacing[2] }]}
       >
         {title}
       </Text>
-      {trips.map((trip, index) => (
-        <TripRow key={trip.id} trip={trip} selected={trip.id === currentId} divider={index > 0} onPress={() => onOpen(trip.id)} />
-      ))}
+      <View testID={`drawer-list-${id}`} style={listInset}>
+        {trips.map((trip) => (
+          <TripRow key={trip.id} trip={trip} selected={trip.id === currentId} onPress={() => onOpen(trip.id)} />
+        ))}
+      </View>
     </View>
   );
 }
 
-type RowProps = { trip: TripListItem; selected: boolean; divider: boolean; onPress: () => void };
+type RowProps = { trip: TripListItem; selected: boolean; onPress: () => void };
 
-// List row (§8.8): thumbnail, name and dates, a check on the open trip. The open trip is marked by the brand tint and the
-// check, never colour alone (§1.3); pressed is `background.sunken`, focused a 2dp inset `border.focus` paid for by the
-// padding so the text stays put; the divider above starts at the text column.
-function TripRow({ trip, selected, divider, onPress }: RowProps) {
+// Trip row as in the mockup (D5): a rounded 8dp-padded row, thumbnail, name over a "dates · people" caption, a check on
+// the open trip. The open trip is marked by the `primarySoft` tint and the check, never colour alone; pressed is
+// `surfaceSecondary`, focused a 2dp inset focus ring paid for by the padding so the text stays put.
+function TripRow({ trip, selected, onPress }: RowProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const dates = formatDateRange(trip.startDate, trip.endDate, i18n.language);
-  // The placeholder surface sits behind the cover while it loads; a cover that fails to load falls back to the default
-  // preset in `CoverImage`, so the thumbnail is never a hole.
-  // On the selected row (tinted) it takes the panel's surface instead, so it stays visible (D8).
+  // A copy kept from before has no count (profile-upgrade D1): dates only.
+  const meta = trip.travellerCount === undefined ? dates : `${dates} · ${t('drawer.people', { count: trip.travellerCount })}`;
+  // The placeholder surface sits behind the cover while it loads; on the selected (tinted) row it takes the panel's
+  // surface instead, so it stays visible (D8).
   const thumbnail = {
     width: drawer.thumbnailSize,
     height: drawer.thumbnailSize,
     borderRadius: tokens.radii.sm,
-    backgroundColor: selected ? theme.surface.elevated : theme.background.sunken,
+    backgroundColor: selected ? theme.surfaceElevated : theme.surfaceSecondary,
   };
   return (
     <Pressable
@@ -154,35 +162,21 @@ function TripRow({ trip, selected, divider, onPress }: RowProps) {
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={({ pressed }) => ({
-        minHeight: listRow.minHeight,
         flexDirection: 'row',
         alignItems: 'center',
         gap: spacing[3],
-        paddingHorizontal: listRow.horizontalPadding - (focused ? focusRing.width : 0),
-        paddingVertical: listRow.verticalPadding - (focused ? focusRing.width : 0),
-        backgroundColor: pressed ? theme.background.sunken : selected ? theme.brand.tint : undefined,
-        ...(focused ? { borderWidth: focusRing.width, borderColor: theme.border.focus } : {}),
+        padding: spacing[2] - (focused ? focusRing.width : 0),
+        borderRadius: tokens.radii.md,
+        backgroundColor: pressed ? theme.surfaceSecondary : selected ? theme.primarySoft : undefined,
+        ...(focused ? { borderWidth: focusRing.width, borderColor: semantic[focusRing.color][theme.mode] } : {}),
       })}
     >
-      {divider && (
-        <View
-          testID="drawer-trip-divider"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: listRow.horizontalPadding + drawer.thumbnailSize + spacing[3],
-            right: 0,
-            height: tokens.components.card.borderWidth,
-            backgroundColor: theme.border.subtle,
-          }}
-        />
-      )}
       <CoverImage testID="trip-row-cover" cover={trip.coverImageUri} urls={trip.coverUrls} variant="thumbnail" style={thumbnail} />
-      <View style={{ flex: 1, gap: spacing[1] }}>
-        <Text numberOfLines={2} style={[styles.labelLG, { color: theme.text.primary }]}>
+      <View style={{ flex: 1, gap: drawer.textGap }}>
+        <Text numberOfLines={2} style={[styles.bodyMedium, { color: theme.textPrimary }]}>
           {trip.name}
         </Text>
-        <Text style={[styles.bodySM, { color: theme.text.secondary }]}>{dates}</Text>
+        <Text style={[styles.caption, { color: theme.textSecondary }]}>{meta}</Text>
       </View>
       {selected && (
         <Check
@@ -190,59 +184,33 @@ function TripRow({ trip, selected, divider, onPress }: RowProps) {
           aria-hidden
           size={tokens.iconography.size.sm}
           strokeWidth={tokens.iconography.strokeWidth}
-          color={theme.text.brand}
+          color={theme.primary}
+          style={{ marginRight: drawer.checkInset }}
         />
       )}
     </Pressable>
   );
 }
 
-// Placeholder rows with a list row's geometry while the list loads (§8.19, §10.1). They pulse their opacity 1 → minOpacity → 1
-// over `pulseDuration` (sunline-redesign D5, D19) and are static under reduce motion and until the system has answered.
+// Placeholder rows with a list row's geometry while the list loads. SkeletonBlock shimmers, and is a static two-tone
+// under reduce motion (D22).
 function SkeletonRows() {
   const { t } = useTranslation();
-  const theme = useTheme();
-  const pulses = useReduceMotion() === false;
-  const [opacity] = useState(() => new Animated.Value(1));
-  useEffect(() => {
-    if (!pulses) {
-      opacity.setValue(1);
-      return;
-    }
-    // JS driver: the native driver does not update the rendered style under Jest.
-    const step = (toValue: number) =>
-      Animated.timing(opacity, { toValue, duration: pulseDuration / 2, easing: Easing.bezier(...tokens.motion.easing.linear), useNativeDriver: false });
-    const pulse = Animated.loop(Animated.sequence([step(minOpacity), step(1)]));
-    pulse.start();
-    return () => pulse.stop();
-  }, [pulses, opacity]);
-
-  const bar = { borderRadius: skeleton.radius, backgroundColor: theme.skeleton.base };
   return (
-    <Animated.View testID="drawer-loading" accessible accessibilityLabel={t('trips.loading')} accessibilityState={{ busy: true }} style={{ opacity }}>
+    <View testID="drawer-loading" accessible accessibilityLabel={t('trips.loading')} accessibilityState={{ busy: true }} style={listInset}>
       {Array.from({ length: SKELETON_ROWS }, (_, index) => (
         <View
           key={index}
           testID="drawer-skeleton-row"
-          style={{
-            minHeight: listRow.minHeight,
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing[3],
-            paddingHorizontal: listRow.horizontalPadding,
-            paddingVertical: listRow.verticalPadding,
-          }}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3], padding: spacing[2] }}
         >
-          <View
-            testID="drawer-skeleton-thumbnail"
-            style={{ width: drawer.thumbnailSize, height: drawer.thumbnailSize, borderRadius: tokens.radii.sm, backgroundColor: theme.skeleton.base }}
-          />
+          <SkeletonBlock testID="drawer-skeleton-thumbnail" width={drawer.thumbnailSize} height={drawer.thumbnailSize} radius={tokens.radii.sm} />
           <View style={{ flex: 1, gap: spacing[2] }}>
-            <View testID="drawer-skeleton-title" style={[bar, { height: skeleton.titleHeight, width: '70%' }]} />
-            <View testID="drawer-skeleton-line" style={[bar, { height: skeleton.lineHeight, width: '45%' }]} />
+            <SkeletonBlock testID="drawer-skeleton-title" width="70%" height={skeleton.titleHeight} />
+            <SkeletonBlock testID="drawer-skeleton-line" width="45%" height={skeleton.lineHeight} />
           </View>
         </View>
       ))}
-    </Animated.View>
+    </View>
   );
 }
