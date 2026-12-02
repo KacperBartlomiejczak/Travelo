@@ -260,10 +260,20 @@ describe('Summary step', () => {
     ['trip', 'Zmień: Bangkok', '/trips/new'],
     ['travellers', 'Zmień: Podróżni · 3 osoby', '/trips/new/friends'],
     ['budget', 'Zmień: Budżet', '/trips/new/budget'],
-  ])('"Zmień" in %s (read as "%s") goes back to that step', async (name, label, path) => {
+  ])('the chevron in %s (read as "%s") goes back to that step, with no repeated "Zmień" text link (R11)', async (name, label, path) => {
     const app = await openSummary();
-    expect(section(name).getByText('Zmień')).toBeTruthy();
+    expect(section(name).queryByText('Zmień')).toBeNull();
+    expect(within(section(name).getByRole('button', { name: label })).getByTestId('icon-button-icon', { includeHiddenElements: true })).toBeTruthy();
     await fireEvent.press(section(name).getByRole('button', { name: label }));
+    expect(app.getPathname()).toBe(path);
+  });
+
+  it.each([
+    ['trip', '/trips/new'],
+    ['budget', '/trips/new/budget'],
+  ])('pressing anywhere on the %s tile goes back to that step', async (name, path) => {
+    const app = await openSummary();
+    await fireEvent.press(screen.getByTestId(`summary-${name}`));
     expect(app.getPathname()).toBe(path);
   });
 

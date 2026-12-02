@@ -129,8 +129,12 @@ describe('PlaceCard as an AI card', () => {
     expect(screen.getByText('AI suggestion')).toBeTruthy();
   });
 
-  it('keeps the Google Maps link', async () => {
+  it('opens Google Maps from an arrow icon button, not a text link, and the card itself is not pressable (P6)', async () => {
     await render(<PlaceCard place={place()} index={0} total={1} />);
+    expect(screen.queryByText('Otwórz w Mapach Google')).toBeNull();
+    expect(screen.getByTestId('place-card-maps-icon', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('place-card').props.onPress).toBeUndefined();
+    expect(screen.getByTestId('place-card').props.onClick).toBeUndefined();
     await fireEvent.press(screen.getByRole('button', { name: 'Otwórz w Mapach Google, Muzeum Narodowe' }));
     expect(Linking.openURL).toHaveBeenCalledWith('https://maps.google.com/?cid=1');
   });

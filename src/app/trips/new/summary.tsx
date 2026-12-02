@@ -1,14 +1,14 @@
 import { Redirect, useRouter } from 'expo-router';
-import { Plane, Plus, Users, Wallet, type LucideIcon } from 'lucide-react-native';
+import { ChevronRight, Plane, Plus, Users, Wallet, type LucideIcon } from 'lucide-react-native';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { CoverPicker } from '@/components/CoverPicker';
+import { IconButton } from '@/components/IconButton';
 import { LayoverLabel } from '@/components/LayoverLabel';
-import { TextButton } from '@/components/TextButton';
 import { TextField } from '@/components/TextField';
 import { FriendAlreadyAddedError, OwnFriendCodeError, UnknownFriendCodeError } from '@/data/errors';
 import { toCreateTripInput, tripName, type SegmentDraft } from '@/features/trip-create/draft';
@@ -242,26 +242,24 @@ function SummaryCard({
   const { t } = useTranslation();
   const theme = useTheme();
   return (
-    <Card testID={testID}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.spacing[2] }}>
-        <Icon
-          testID="section-icon"
-          size={tokens.iconography.size.sm}
-          strokeWidth={tokens.iconography.strokeWidth}
-          color={theme.icon}
-          aria-hidden
-        />
-        <Text accessibilityRole="header" style={[heading ? scale.h3 : scale.h4, { color: theme.textPrimary, flex: 1 }]}>
-          {title}
-        </Text>
-        <TextButton
-          variant="ghost"
-          label={t('newTrip.summary.change')}
-          accessibilityLabel={t('newTrip.summary.changeSection', { section: title })}
-          onPress={onChange}
-        />
-      </View>
-      {children}
-    </Card>
+    // The whole tile edits its step (R11); screen readers use the chevron button, so the tile itself is not an element.
+    <Pressable accessible={false} onPress={onChange}>
+      <Card testID={testID}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.spacing[2] }}>
+          <Icon
+            testID="section-icon"
+            size={tokens.iconography.size.sm}
+            strokeWidth={tokens.iconography.strokeWidth}
+            color={theme.icon}
+            aria-hidden
+          />
+          <Text accessibilityRole="header" style={[heading ? scale.h3 : scale.h4, { color: theme.textPrimary, flex: 1 }]}>
+            {title}
+          </Text>
+          <IconButton icon={ChevronRight} label={t('newTrip.summary.changeSection', { section: title })} onPress={onChange} />
+        </View>
+        {children}
+      </Card>
+    </Pressable>
   );
 }

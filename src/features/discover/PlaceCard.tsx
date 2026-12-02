@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MapPin, Star } from 'lucide-react-native';
+import { ArrowUpRight, MapPin, Star } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -17,8 +17,8 @@ import {
 
 import { AIBadge } from '@/components/AIBadge';
 import { AICardFrame } from '@/components/AICardFrame';
+import { IconButton } from '@/components/IconButton';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
-import { TextButton } from '@/components/TextButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PlacePhoto, PlaceRecommendation } from '@/schemas';
 import { imageScrims, neutral, scrimInk, tokens } from '@/theme/tokens';
@@ -56,12 +56,15 @@ export function PlaceCard({ place, index, total }: { place: PlaceRecommendation;
         )}
       </View>
       {place.reason && <Text style={[scale.body, { color: theme.textPrimary }]}>{place.reason}</Text>}
-      <TextButton
-        variant="secondary"
-        label={t('discover.openMaps')}
-        accessibilityLabel={`${t('discover.openMaps')}, ${place.name}`}
-        onPress={() => void Linking.openURL(place.googleMapsUri).catch(() => {})}
-      />
+      {/* Bottom-right arrow, not a text link (R11); the card stays non-pressable because it has other actions (P6). */}
+      <View style={{ alignSelf: 'flex-end' }}>
+        <IconButton
+          icon={ArrowUpRight}
+          iconTestID="place-card-maps-icon"
+          label={`${t('discover.openMaps')}, ${place.name}`}
+          onPress={() => void Linking.openURL(place.googleMapsUri).catch(() => {})}
+        />
+      </View>
     </AICardFrame>
   );
 }

@@ -177,7 +177,7 @@ describe('Summary step look', () => {
       ['travellers', 'Zmień: Podróżni · 3 osoby'],
       ['budget', 'Zmień: Budżet'],
     ] as const) {
-      expect(section(name).getByRole('button', { name: label })).toHaveStyle({ minHeight: tokens.layout.touchTarget });
+      expect(section(name).getByRole('button', { name: label })).toHaveStyle({ height: tokens.components.iconButton.size });
     }
   });
 });
