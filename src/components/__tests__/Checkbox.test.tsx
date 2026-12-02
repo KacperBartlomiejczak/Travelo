@@ -1,10 +1,20 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 
 import { Checkbox } from '@/components/Checkbox';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { components, focusRing, layout, semantic } from '@/theme/tokens';
+import { components, focusRing, layout, motion, semantic } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+// Records timing configs (the Reanimated mock turns animations into their target values).
+const mockWithTiming = jest.fn((toValue: unknown, _config?: { duration?: number; easing?: unknown }) => toValue);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: unknown, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
+}));
+const fastCalls = () => mockWithTiming.mock.calls.filter(([, config]) => config?.duration === motion.duration.fast);
+afterEach(() => jest.restoreAllMocks());
 
 const modes = [
   ['light', lightTheme, undefined],
@@ -78,5 +88,32 @@ describe('Checkbox', () => {
     expect(screen.getByText('terms')).toBeTruthy();
     expect(screen.getByRole('checkbox')).toBeTruthy();
     expect(screen.getByTestId('terms')).toBeTruthy();
+  });
+});
+
+describe('Checkbox check motion (M4)', () => {
+  const checkStyle = () => StyleSheet.flatten(screen.getByTestId('checkbox-check-motion', { includeHiddenElements: true }).props.style);
+
+  it('eases the box colour and fades + scales the check in over motion.duration.fast with easeOutStrong', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const bezier = jest.spyOn(Easing, 'bezier');
+    const view = await render(<Checkbox checked={false} onChange={() => {}} label="I agree" />);
+    expect(checkStyle()).toMatchObject({ opacity: 0, transform: [{ scale: motion.enterScale }] });
+    mockWithTiming.mockClear();
+    await view.rerender(<Checkbox checked onChange={() => {}} label="I agree" />);
+    expect(fastCalls().map(([value]) => value)).toEqual(expect.arrayContaining([lightTheme.primary, 1]));
+    expect(bezier).toHaveBeenCalledWith(...motion.easing.easeOutStrong);
+    expect(checkStyle()).toMatchObject({ opacity: 1, transform: [{ scale: 1 }] });
+  });
+
+  it('under reduced motion: no timing and no scale on the check', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const view = await render(<Checkbox checked={false} onChange={() => {}} label="I agree" />);
+    mockWithTiming.mockClear();
+    await view.rerender(<Checkbox checked onChange={() => {}} label="I agree" />);
+    expect(fastCalls()).toHaveLength(0);
+    expect(boxOf()).toMatchObject({ backgroundColor: lightTheme.primary });
+    expect(checkStyle().opacity).toBe(1);
+    expect(checkStyle().transform).toBeUndefined();
   });
 });

@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, Text } from 'react-native';
+import { Pressable } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTheme } from '@/theme/useTheme';
@@ -19,6 +20,14 @@ type Props = {
 };
 
 const { chip } = components;
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const [x1, y1, x2, y2] = motion.easing.easeOutStrong;
+
+// Runs inside useAnimatedStyle (UI thread), hence 'worklet'. The first render starts at the target, so nothing plays on mount.
+function ease<T extends number | string>(value: T, duration: number, reduceMotion: boolean) {
+  'worklet';
+  return reduceMotion ? value : withTiming(value, { duration, easing: Easing.bezier(x1, y1, x2, y2) });
+}
 
 // Selectable chip (DESIGN §8.6, alpine.css .chip / .chip.on / .chip-sm). Selected adds a check mark, so the state is not
 // shown by colour alone. The width is the same selected and unselected: an unselected chip keeps the room of the check
@@ -27,6 +36,7 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
   const theme = useTheme();
   const reduceMotion = useReduceMotion() === true;
   const [focused, setFocused] = useState(false);
+  const [pressed, setPressed] = useState(false);
   const compact = size === 'sm';
   const height = compact ? chip.compactHeight : chip.visualHeight;
   const gap = compact ? chip.compactIconGap : chip.iconGap;
@@ -39,9 +49,17 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
   const fill = selected && !disabled ? (palette ? palette.background : theme.primarySoft) : theme.surfaceSecondary;
   const contentColor = disabled ? theme.textTertiary : selected ? (palette ? palette.foreground : theme.primary) : theme.textSecondary;
   const borderColor = selected && !disabled ? (palette ? palette.border : theme.primary) : 'transparent';
+  // M4, by cause: selection colours ease over `fast`; the pressed colour is a separate layer over `instant` (press feedback).
+  const { fast, instant } = motion.duration;
+  const colors = useAnimatedStyle(() => ({
+    backgroundColor: ease(fill, fast, reduceMotion),
+    borderColor: ease(borderColor, fast, reduceMotion),
+  }));
+  const textColor = useAnimatedStyle(() => ({ color: ease(contentColor, fast, reduceMotion) }));
+  const pressedLayer = useAnimatedStyle(() => ({ opacity: ease(pressed && !disabled && !selected ? 1 : 0, instant, reduceMotion) }));
 
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole={role}
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled }}
@@ -51,7 +69,10 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
       onPress={onToggle}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[
+        {
         minHeight: height,
         maxWidth: '100%',
         paddingLeft: padding,
@@ -62,8 +83,6 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
         alignItems: 'center',
         gap,
         borderWidth: chip.borderWidth,
-        borderColor,
-        backgroundColor: pressed && !disabled && !selected ? theme.surfaceTertiary : fill,
         ...(pressed && !disabled && !reduceMotion ? { transform: [{ scale: motion.press.chip }] } : {}),
         ...(focused && !disabled
           ? {
@@ -73,8 +92,27 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
               outlineColor: semantic[focusRing.color][theme.mode],
             }
           : {}),
-      })}
+        },
+        colors,
+      ]}
     >
+      <Animated.View
+        testID="chip-press-overlay"
+        pointerEvents="none"
+        aria-hidden
+        style={[
+          {
+            position: 'absolute',
+            top: -chip.borderWidth,
+            bottom: -chip.borderWidth,
+            left: -chip.borderWidth,
+            right: -chip.borderWidth,
+            borderRadius: chip.radius,
+            backgroundColor: theme.surfaceTertiary,
+          },
+          pressedLayer,
+        ]}
+      />
       {selected && (
         <Check
           testID="chip-check"
@@ -84,7 +122,7 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
           aria-hidden
         />
       )}
-      <Text style={[typography.scale.label, { color: contentColor, flexShrink: 1 }]}>{label}</Text>
-    </Pressable>
+      <Animated.Text style={[typography.scale.label, { flexShrink: 1 }, textColor]}>{label}</Animated.Text>
+    </AnimatedPressable>
   );
 }

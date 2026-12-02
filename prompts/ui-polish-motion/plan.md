@@ -74,7 +74,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - [x] M1b. [frontend] (P14) Token `motion.enterScale = 0.9`; użycie w M4/M5/M9 wchodzi w ich commity — verifier PASS.
 - [x] M2. [frontend] Press feedback tam, gdzie go brak: `SegmentedControl`, `PillNav`, wiersze `TripsDrawer`, `AISuggestionCard`, wiersze Ustawień — `usePressScale` z `press.*` — skill: animate, emil-design-eng — verifier.
 - [ ] M3. [frontend] PillTabBar + PillNav: aktywny element „rośnie” (decyzja `decisions.md:69-70`, dziś niezrealizowana): scale/opacity etykiety 220 ms easeOut, wskaźnik przez `transform` — verifier.
-- [ ] M4. [frontend] Chip i Checkbox: płynna zmiana stanu (`interpolateColor` 160 ms, ptaszek scale 0.9→1 + opacity) — verifier.
+- [x] M4. [frontend] Chip i Checkbox: płynna zmiana stanu (`interpolateColor` 160 ms, ptaszek scale 0.9→1 + opacity) — verifier.
 - [ ] M5. [frontend] StepIndicator/Stepper: postęp przez `scaleX` z `transformOrigin` po lewej, 220 ms — verifier.
 - [ ] M6. [frontend] Dodawanie/usuwanie wierszy (wydatki, przyjaciele w kreatorze, segmenty lotu): `entering` fade + `addRowOffset` 8 dp, 220 ms; `exiting` tą samą drogą; `layout` dla sąsiadów. Pierwszy render listy bez animacji — verifier.
 - [ ] M7. [frontend] BottomSheet: przejście z JS-drivera na Reanimated (UI thread), zamykanie na `sheet.close` 180 ms, puszczenie po dragu na springu bez bounce — verifier.
@@ -134,6 +134,7 @@ Zamknięcie:
 - 2026-12-03: M8 gotowe (Snackbar na Reanimated: wjazd/wyjazd o własną wysokość + opacity, `standard` + `easeOutStrong`; reduce motion natychmiast; poprawka wyścigu `clearIfHidden`). Verifier PASS z 2 uwagami minor → M8b.
 - 2026-12-03: M2 gotowe (press scale: SegmentedControl + PillNav `press.chip`, TripRow/SettingsRow/kafel podsumowania `press.card`, AISuggestionCard `press.ai`; komentarz „Zmień” w `summary.tsx` poprawiony). Pierwszy verifier FAIL (flex: 1 w kolumnie → zapaść wysokości segmentu, re-indent), po poprawce PASS. Tester: wysokość segmentów 44 dp.
 - 2026-12-03: M8b gotowe (wejście startuje dopiero po `onLayout` z wysokością > 0; testy przypinają translateY = wysokość). Verifier PASS. M4 i M6: verifier FAIL, poprawki u agentów (M4: heurystyka czasu + worklet; M6: wewnętrzne `skipExiting` wyłączało wyjście wiersza).
+- 2026-12-03: M4 gotowe po poprawce (zaznaczenie zawsze `duration.fast`; wciśnięcie = osobna warstwa `surfaceTertiary` na `duration.instant`; `ease` jako `worklet`; ptaszek `enterScale`→1). Verifier PASS. Tester: brak crasha UI-thread przy chipach/checkboxach, etykieta chipa nad warstwą wciśnięcia.
 - 2026-12-03: fala 2 — gotowe do weryfikacji: M2, M4, M5, M6, M8, M9. M4: kolory przez `withTiming` zamiast `interpolateColor` (akceptowane); wciśnięcie chipa ma iść na `duration.instant` (poprawka w toku). M6: test ExpenseTimeline napisany po kodzie — agent dowodzi red na starym kodzie. M6/P13: karty przyjaciół animują się tylko, gdy licznik zmienia się przy zamontowanym ekranie przyjaciół (licznik jest na kroku lotów) — do sprawdzenia przez testera.
 
 ## Ryzyka i otwarte pytania
