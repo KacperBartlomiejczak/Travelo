@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Snackbar } from '@/components/Snackbar';
@@ -9,6 +10,38 @@ import { tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
 const { snackbar } = tokens.components;
+const { duration, easing } = tokens.motion;
+
+// Records every timing config while keeping the real (UI-thread in the app, JS timers in Jest) animation.
+const mockWithTiming = jest.fn();
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated');
+  return {
+    ...actual,
+    __esModule: true,
+    default: actual.default,
+    withTiming: (...args: unknown[]) => {
+      mockWithTiming(...args);
+      return actual.withTiming(...args);
+    },
+  };
+});
+
+const HEIGHT = 60;
+// Reanimated's Jest build keeps the live animated values in `jestAnimatedStyle`, next to the static `style`.
+const containerStyle = () => {
+  const { style, jestAnimatedStyle } = screen.getByTestId('snackbar-container').props;
+  return { ...StyleSheet.flatten(style), ...jestAnimatedStyle?.value } as { opacity?: number; transform?: { translateY?: number }[] };
+};
+const translateY = () => containerStyle().transform?.find((entry) => 'translateY' in entry)?.translateY ?? 0;
+const layout = async () => fireEvent(screen.getByTestId('snackbar-container'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 350, height: HEIGHT } } });
+// One display frame: Reanimated applies even a plain (non-animated) shared value assignment on the next frame.
+const FRAME = 16;
+const advance = async (ms: number) => {
+  await act(async () => {
+    jest.advanceTimersByTime(ms);
+  });
+};
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 
@@ -22,6 +55,7 @@ function ui(message: string | null, onHide: () => void = () => {}) {
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockWithTiming.mockClear();
 });
 
 afterEach(() => {
@@ -207,22 +241,61 @@ describe('Snackbar (DESIGN §8.13)', () => {
   it('appears at full opacity at once when the system asks to reduce motion (DESIGN §7.3)', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValueOnce(true);
     await render(ui('Podróż usunięta.'));
-    expect(screen.getByTestId('snackbar-container')).toHaveStyle({ opacity: 1 });
+    await advance(FRAME);
+    expect(containerStyle().opacity).toBe(1);
   });
 
   it('when the system cannot say whether to reduce motion, it shows without animation', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(new Error('no native module'));
     await render(ui('Podróż usunięta.'));
-    expect(screen.getByTestId('snackbar-container')).toHaveStyle({ opacity: 1 });
+    await advance(FRAME);
+    expect(containerStyle().opacity).toBe(1);
   });
 
-  it('fades in over the standard duration when motion is allowed (§9.1 small transition, D14)', async () => {
-    const timing = jest.spyOn(Animated, 'timing');
+  it('fades in over the standard duration with the strong ease-out when motion is allowed (§9.1 small transition, D14, M8)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const bezier = jest.spyOn(Easing, 'bezier');
     await render(ui('Podróż usunięta.'));
-    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: tokens.motion.duration.standard }));
-    await act(async () => {
-      jest.advanceTimersByTime(tokens.motion.duration.standard + 50);
-    });
-    expect(screen.getByTestId('snackbar-container')).toHaveStyle({ opacity: 1 });
+    expect(mockWithTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: duration.standard }), expect.any(Function));
+    expect(bezier).toHaveBeenCalledWith(...easing.easeOutStrong);
+    await advance(duration.standard + 50);
+    expect(containerStyle().opacity).toBe(1);
+  });
+
+  it('slides up from below by its own height on enter (M8)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(ui('Podróż usunięta.'));
+    await layout();
+    await advance(duration.standard / 4);
+    expect(translateY()).toBeGreaterThan(0);
+    expect(translateY()).toBeLessThanOrEqual(HEIGHT);
+    expect(containerStyle().opacity).toBeLessThan(1);
+    await advance(duration.standard);
+    expect(translateY()).toBe(0);
+  });
+
+  it('slides back down by its own height and fades on exit (M8)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const view = await render(ui('Podróż usunięta.'));
+    await layout();
+    await advance(duration.standard + 50);
+    mockWithTiming.mockClear();
+    await view.rerender(ui(null));
+    expect(mockWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: duration.standard }), expect.any(Function));
+    await advance(duration.standard / 2);
+    expect(translateY()).toBeGreaterThan(0);
+    expect(translateY()).toBeLessThanOrEqual(HEIGHT);
+    expect(containerStyle().opacity).toBeLessThan(1);
+    await advance(duration.standard);
+    expect(screen.queryByTestId('snackbar-container')).toBeNull();
+  });
+
+  it('does not slide under reduced motion: shown at once, opacity only (DESIGN §7.3, M8)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await render(ui('Podróż usunięta.'));
+    await layout();
+    await advance(FRAME);
+    expect(translateY()).toBe(0);
+    expect(containerStyle().opacity).toBe(1);
   });
 });
