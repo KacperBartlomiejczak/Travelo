@@ -46,7 +46,7 @@ function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disa
         alignItems: 'center',
         gap: spacing[3],
         paddingHorizontal: components.listRow.horizontalPadding,
-        backgroundColor: pressed ? theme.surfaceSecondary : undefined,
+        backgroundColor: pressed ? theme.surfaceTertiary : undefined,
       }}
     >
       <Icon aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={disabled ? theme.textTertiary : theme.icon} />
@@ -158,11 +158,10 @@ function SettingsGroup({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
     <View
+      testID="settings-group"
       style={{
-        backgroundColor: theme.surface,
+        backgroundColor: theme.surfaceSecondary,
         borderRadius: components.card.radius,
-        borderWidth: components.card.borderWidth,
-        borderColor: theme.border,
         overflow: 'hidden',
       }}
     >

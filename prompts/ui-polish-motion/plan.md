@@ -65,7 +65,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - [x] U1c. [frontend] Plan bez wycieczki: przycisk menu (`IconButton` Menu, `trips.openList`) otwierający szufladę jak w pustych Wydatkach (P9). Usunięcie martwego kodu po U1b: `EmptyScreen` + test, klucz `nav.comingSoon` (P10) — verifier.
 - [x] U2. [frontend] Welcome: body i linia „konto usunięte” na zdjęciu w `neutral[0]` (`WelcomeScreen.tsx:138,145`). R18/F3 — skill: ui-design-critic — testy: kolor tekstu — verifier.
 - [x] U3. [frontend] Wydatki bez wycieczki: `TripsEmptyIllustration` jak na Home (`ExpensesScreen.tsx:70-77`), a pusta lista jako `Card grouped` bez ramki (`:184-187`). R23/R10 — skill: ui-design-critic — verifier.
-- [ ] U4. [frontend] Ustawienia: `SettingsGroup` → `Card variant="grouped"` (`SettingsScreen.tsx:160-167`). R10 — verifier.
+- [x] U4. [frontend] Ustawienia: `SettingsGroup` → `Card variant="grouped"` (`SettingsScreen.tsx:160-167`). R10 — verifier.
 - [x] U5. [frontend] Powtarzane linki: „Zmień” ×3 na podsumowaniu kreatora (`summary.tsx:257-262`) → chevron `IconButton`, cały kafel pressable. „Otwórz mapy” w `PlaceCard.tsx:59-64` → ikona strzałki w prawym dolnym rogu (P6). R11/E3 — verifier.
 - [ ] U6. [frontend] Kwoty tabularne: `CurrentTrip.tsx:728`, `summary.tsx:206`. Surowe `borderWidth: 1` → token (`ProfileScreen.tsx:240`). C4/R19 — verifier.
 
@@ -119,6 +119,7 @@ Zamknięcie:
 - 2026-12-02: U3 poprawione (wewnętrzny `View` bez paddingu, wcięcie = `card.padding`). Verifier PASS.
 - 2026-12-02: U1b gotowe (Plan bez wycieczki = pusty stan jak w Wydatkach, `PrimaryButton` → `/trips/new`). Verifier PASS. Skutek: `EmptyScreen` i `nav.comingSoon` są martwym kodem po naszej zmianie → do usunięcia (U1c).
 - 2026-12-02: U1c gotowe (menu w pustym Planie → `openDrawer()`; usunięte `EmptyScreen` + test i `nav.comingSoon`). Verifier PASS.
+- 2026-12-02: U4 gotowe wg P7 (`SettingsGroup` = `surfaceSecondary`, bez ramki, `card.radius`, `overflow: hidden`; wciśnięty wiersz `surfaceTertiary`). Verifier PASS. Do testera: dzielnik w jasnym motywie słabo widoczny na nowym tle (#E6ECE7 na #EEF2ED); w ciemnym dzielnik = kolor wciśniętego wiersza.
 
 ## Ryzyka i otwarte pytania
 - **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.

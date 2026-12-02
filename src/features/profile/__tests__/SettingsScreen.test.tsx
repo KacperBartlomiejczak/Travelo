@@ -477,3 +477,28 @@ describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
     expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: darkTheme.background });
   });
 });
+
+describe('Settings groups as grouped cards (ui-polish-motion U4)', () => {
+  it('draws every group on surfaceSecondary with no border and the card radius', async () => {
+    await renderSettings();
+    const groups = await screen.findAllByTestId('settings-group', hidden);
+    expect(groups.length).toBeGreaterThan(0);
+    for (const group of groups) {
+      const style = StyleSheet.flatten(group.props.style);
+      expect(style.backgroundColor).toBe(lightTheme.surfaceSecondary);
+      expect(style.borderWidth ?? 0).toBe(0);
+      expect(style.borderRadius).toBe(tokens.components.card.radius);
+      expect(style.overflow).toBe('hidden');
+    }
+  });
+
+  it('shows a pressed row on surfaceTertiary', async () => {
+    await renderSettings();
+    const button = (await screen.findAllByRole('button')).find((b) => within(b).queryByTestId('settings-row') !== null);
+    if (!button) throw new Error('no pressable settings row');
+    // Pressable keeps `pressed` in Pressability, which reacts to responder events, not to an onPressIn prop.
+    await fireEvent(button, 'responderGrant', { nativeEvent: { timestamp: 0, pageX: 0, pageY: 0, touches: [], changedTouches: [] }, persist: jest.fn() });
+    const pressed = within(button).getByTestId('settings-row');
+    expect(StyleSheet.flatten(pressed.props.style).backgroundColor).toBe(lightTheme.surfaceTertiary);
+  });
+});
