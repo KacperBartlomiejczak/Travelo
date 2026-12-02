@@ -1,12 +1,14 @@
 import { ExternalLink, MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { AIBadge } from './AIBadge';
 import { AICardFrame } from './AICardFrame';
+import { usePressScale } from './usePressScale';
 
 type Props = {
   title: string;
@@ -24,6 +26,7 @@ type Props = {
 export function AISuggestionCard({ title, reason, address, matches = [], onOpenMaps }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { style: motionStyle, ...pressHandlers } = usePressScale(tokens.motion.press.ai);
   return (
     <AICardFrame>
         <AIBadge />
@@ -49,25 +52,28 @@ export function AISuggestionCard({ title, reason, address, matches = [], onOpenM
           </Text>
         ))}
         {onOpenMaps ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('plan.result.openMapsLabel', { place: title })}
-          onPress={onOpenMaps}
-          style={({ pressed }) => [
-            styles.action,
-            { minHeight: tokens.layout.touchTarget, gap: tokens.spacing[2] },
-            pressed && { opacity: tokens.motion.pressedOpacityAI },
-          ]}
-        >
-          <ExternalLink
-            testID="ai-card-maps-icon"
-            size={tokens.iconography.size.xs}
-            strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.primary}
-            aria-hidden
-          />
-          <Text style={[tokens.typography.scale.buttonSmall, { color: theme.primary, flexShrink: 1 }]}>{t('plan.result.openMaps')}</Text>
-        </Pressable>
+        <Animated.View style={motionStyle}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('plan.result.openMapsLabel', { place: title })}
+            onPress={onOpenMaps}
+            {...pressHandlers}
+            style={({ pressed }) => [
+              styles.action,
+              { minHeight: tokens.layout.touchTarget, gap: tokens.spacing[2] },
+              pressed && { opacity: tokens.motion.pressedOpacityAI },
+            ]}
+          >
+            <ExternalLink
+              testID="ai-card-maps-icon"
+              size={tokens.iconography.size.xs}
+              strokeWidth={tokens.iconography.strokeWidth}
+              color={theme.primary}
+              aria-hidden
+            />
+            <Text style={[tokens.typography.scale.buttonSmall, { color: theme.primary, flexShrink: 1 }]}>{t('plan.result.openMaps')}</Text>
+          </Pressable>
+        </Animated.View>
         ) : null}
     </AICardFrame>
   );

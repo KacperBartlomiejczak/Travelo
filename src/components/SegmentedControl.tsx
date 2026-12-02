@@ -1,8 +1,11 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
-import { components, focusRing, layout, semantic, typography } from '@/theme/tokens';
+import { components, focusRing, layout, motion, semantic, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+
+import { usePressScale } from './usePressScale';
 
 type Props<T extends string> = {
   label: string;
@@ -29,49 +32,65 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
         backgroundColor: theme.surfaceSecondary,
       }}
     >
-      {options.map((option) => {
-        const selected = option.value === value;
-        const focused = option.value === focusedValue;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="radio"
-            accessibilityLabel={option.label}
-            accessibilityState={{ checked: selected }}
-            aria-checked={selected}
-            // 44 dp segment + 2 + 2 = the 48 dp touch target.
-            hitSlop={{ top: (layout.touchTarget - segmented.height) / 2, bottom: (layout.touchTarget - segmented.height) / 2 }}
-            onPress={() => !selected && onChange(option.value)}
-            onFocus={() => setFocusedValue(option.value)}
-            onBlur={() => setFocusedValue(null)}
-            style={({ pressed }) => ({
-              flex: 1,
-              height: segmented.height,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: segmented.segmentRadius,
-              backgroundColor: selected ? theme.surface : pressed ? theme.surfaceTertiary : undefined,
-              ...(selected ? theme.elevation.level1 : {}),
-              ...(focused
-                ? {
-                    outlineStyle: 'solid' as const,
-                    outlineWidth: focusRing.width,
-                    outlineOffset: focusRing.offset,
-                    outlineColor: semantic[focusRing.color][theme.mode],
-                  }
-                : {}),
-            })}
-          >
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={[typography.scale.bodyMedium, { color: selected ? theme.textPrimary : theme.textSecondary }]}
-            >
-              {option.label}
-            </Text>
-          </Pressable>
-        );
-      })}
+      {options.map((option) => (
+        <Segment
+          key={option.value}
+          label={option.label}
+          selected={option.value === value}
+          focused={option.value === focusedValue}
+          onPress={() => option.value !== value && onChange(option.value)}
+          onFocus={() => setFocusedValue(option.value)}
+          onBlur={() => setFocusedValue(null)}
+        />
+      ))}
     </View>
+  );
+}
+
+type SegmentProps = { label: string; selected: boolean; focused: boolean; onPress: () => void; onFocus: () => void; onBlur: () => void };
+
+function Segment({ label, selected, focused, onPress, onFocus, onBlur }: SegmentProps) {
+  const theme = useTheme();
+  const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.chip);
+  return (
+    // The wrapper takes the row's width share; the segment inside keeps its explicit height (no flex, it is a column).
+    <Animated.View testID="segment-motion" style={[{ flex: 1 }, motionStyle]}>
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityLabel={label}
+        accessibilityState={{ checked: selected }}
+        aria-checked={selected}
+        // 44 dp segment + 2 + 2 = the 48 dp touch target.
+        hitSlop={{ top: (layout.touchTarget - segmented.height) / 2, bottom: (layout.touchTarget - segmented.height) / 2 }}
+        onPress={onPress}
+        onFocus={onFocus}
+        onBlur={onBlur}
+        {...pressHandlers}
+        style={({ pressed }) => ({
+          height: segmented.height,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderRadius: segmented.segmentRadius,
+          backgroundColor: selected ? theme.surface : pressed ? theme.surfaceTertiary : undefined,
+          ...(selected ? theme.elevation.level1 : {}),
+          ...(focused
+            ? {
+                outlineStyle: 'solid' as const,
+                outlineWidth: focusRing.width,
+                outlineOffset: focusRing.offset,
+                outlineColor: semantic[focusRing.color][theme.mode],
+              }
+            : {}),
+        })}
+      >
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[typography.scale.bodyMedium, { color: selected ? theme.textPrimary : theme.textSecondary }]}
+        >
+          {label}
+        </Text>
+      </Pressable>
+    </Animated.View>
   );
 }

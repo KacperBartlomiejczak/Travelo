@@ -1,10 +1,13 @@
 import type { LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 import { usePillBottomOffset } from "@/features/nav/usePillClearance";
-import { components, focusRing, iconography, layout, radii, semantic, spacing, typography } from "@/theme/tokens";
+import { components, focusRing, iconography, layout, motion, radii, semantic, spacing, typography } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
+
+import { usePressScale } from "./usePressScale";
 
 export type PillNavItem = { key: string; label: string; Icon: LucideIcon };
 
@@ -60,57 +63,61 @@ function PillNavTab({ item, selected, onPress }: TabProps) {
   const { Icon, label, key } = item;
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
+  const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.chip);
   const color = selected ? theme.primary : theme.textTertiary;
   return (
-    <Pressable
-      accessibilityRole="tab"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={{
-        flex: 1,
-        // The pill's height minus its padding and border: the tab fills it, so the hit area is far above 48 dp.
-        minHeight: layout.touchTarget,
-        alignSelf: "stretch",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: labelGap,
-        borderRadius: radii.pill,
-        ...(focused && {
-          outlineStyle: "solid",
-          outlineWidth: focusRing.width,
-          outlineColor: semantic[focusRing.color][theme.mode],
-          outlineOffset: -focusRing.width,
-        }),
-      }}
-    >
-      {({ pressed }) => (
-        <>
-          <View
-            testID={`pill-nav-area-${key}`}
-            style={{
-              width: iconAreaWidth,
-              height: iconAreaHeight,
-              borderRadius: radii.pill,
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: selected ? theme.primarySoft : pressed ? theme.surfaceSecondary : "transparent",
-            }}
-          >
-            <Icon
-              testID={`pill-nav-icon-${key}`}
-              size={iconSize}
-              strokeWidth={iconography.strokeWidth}
-              color={color}
-            />
-          </View>
-          <Text numberOfLines={1} style={[typography.component.tabLabel, { color }]}>
-            {label}
-          </Text>
-        </>
-      )}
-    </Pressable>
+    <Animated.View style={[{ flex: 1, alignSelf: "stretch" }, motionStyle]}>
+      <Pressable
+        accessibilityRole="tab"
+        accessibilityLabel={label}
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        {...pressHandlers}
+        style={{
+          flex: 1,
+          // The pill's height minus its padding and border: the tab fills it, so the hit area is far above 48 dp.
+          minHeight: layout.touchTarget,
+          alignSelf: "stretch",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: labelGap,
+          borderRadius: radii.pill,
+          ...(focused && {
+            outlineStyle: "solid",
+            outlineWidth: focusRing.width,
+            outlineColor: semantic[focusRing.color][theme.mode],
+            outlineOffset: -focusRing.width,
+          }),
+        }}
+      >
+        {({ pressed }) => (
+          <>
+            <View
+              testID={`pill-nav-area-${key}`}
+              style={{
+                width: iconAreaWidth,
+                height: iconAreaHeight,
+                borderRadius: radii.pill,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: selected ? theme.primarySoft : pressed ? theme.surfaceSecondary : "transparent",
+              }}
+            >
+              <Icon
+                testID={`pill-nav-icon-${key}`}
+                size={iconSize}
+                strokeWidth={iconography.strokeWidth}
+                color={color}
+              />
+            </View>
+            <Text numberOfLines={1} style={[typography.component.tabLabel, { color }]}>
+              {label}
+            </Text>
+          </>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }

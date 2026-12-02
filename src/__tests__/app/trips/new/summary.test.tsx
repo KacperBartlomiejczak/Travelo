@@ -21,6 +21,18 @@ import i18n from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import { tokens } from '@/theme/tokens';
 
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
+
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
 // jest-expo's native mock returns undefined; ids must be real UUIDs.
@@ -544,5 +556,13 @@ describe('Summary step', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
       expect(await screen.findByText('Nie udało się zapisać podróży. Spróbuj ponownie.')).toBeTruthy();
     });
+  });
+});
+
+describe('Summary tile press motion (ui-polish-motion M2)', () => {
+  it('scales a pressed tile by motion.press.card', async () => {
+    await openSummary();
+    await fireEvent(screen.getByTestId('summary-trip'), 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.card);
   });
 });

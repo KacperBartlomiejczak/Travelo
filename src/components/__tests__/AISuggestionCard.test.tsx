@@ -5,6 +5,18 @@ import { AISuggestionCard } from '@/components/AISuggestionCard';
 import i18n from '@/i18n';
 import { aiGradients, tokens } from '@/theme/tokens';
 
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
+
 type RenderedNode = { type: unknown; children: (RenderedNode | string)[] };
 const countTypes = (node: RenderedNode, target: string): number =>
   (node.type === target ? 1 : 0) +
@@ -62,5 +74,14 @@ describe('AISuggestionCard', () => {
     // ExternalLink draws three paths and no circle (MapPin draws one path and one circle).
     expect(countTypes(icon as unknown as RenderedNode, 'RNSVGPath')).toBe(3);
     expect(countTypes(icon as unknown as RenderedNode, 'RNSVGCircle')).toBe(0);
+  });
+});
+
+describe('AISuggestionCard press motion (ui-polish-motion M2)', () => {
+  it('scales the pressed Maps action by motion.press.ai', async () => {
+    await i18n.changeLanguage('pl');
+    await render(<AISuggestionCard title="Wat Pho" reason="r" onOpenMaps={jest.fn()} />);
+    await fireEvent(screen.getByRole('button', { name: 'Otwórz w Mapach Google, Wat Pho' }), 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.ai);
   });
 });

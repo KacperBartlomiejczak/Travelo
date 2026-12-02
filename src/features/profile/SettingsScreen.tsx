@@ -6,6 +6,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AICardFrame } from '@/components/AICardFrame';
@@ -16,6 +17,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
+import { usePressScale } from '@/components/usePressScale';
 import { DeleteAccountDialog } from '@/features/profile/DeleteAccountDialog';
 import { useAccountEmail } from '@/hooks/useAccountEmail';
 import { usePreferences } from '@/hooks/usePreferences';
@@ -37,6 +39,7 @@ type RowProps = { icon: LucideIcon; label: string; value?: string; caption?: str
 function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disabled }: RowProps) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.card);
   const body = (pressed: boolean) => (
     <View
       testID="settings-row"
@@ -69,9 +72,11 @@ function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disa
   return (
     <>
       {onPress ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={value === undefined ? label : t('settings.rowValue', { label, value })} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress}>
-          {({ pressed }) => body(pressed)}
-        </Pressable>
+        <Animated.View style={motionStyle}>
+          <Pressable accessibilityRole="button" accessibilityLabel={value === undefined ? label : t('settings.rowValue', { label, value })} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress} {...pressHandlers}>
+            {({ pressed }) => body(pressed)}
+          </Pressable>
+        </Animated.View>
       ) : (
         // A row without an action: an info row (Version) or a greyed "coming soon" row (D45), never pressable.
         <View accessible accessibilityLabel={`${label}, ${caption ?? value ?? ''}`} accessibilityState={disabled ? { disabled: true } : undefined}>

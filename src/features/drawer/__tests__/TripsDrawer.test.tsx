@@ -13,6 +13,18 @@ import { setNetwork } from '@/test/mock-network';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { semantic, tokens } from '@/theme/tokens';
 
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
+
 const { drawer } = tokens.components;
 const styles = tokens.typography.scale;
 
@@ -424,5 +436,13 @@ describe('TripsDrawer — no trips (trips-drawer D5)', () => {
     await setup({ list: async () => [], currentId: null }).rendered;
     expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.getByText('Jesteś offline. Zmiany zapiszą się po połączeniu.')).toBeTruthy();
+  });
+});
+
+describe('TripsDrawer press motion (ui-polish-motion M2)', () => {
+  it('scales a pressed trip row by motion.press.card', async () => {
+    await setup().rendered;
+    await fireEvent(await screen.findByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' }), 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.card);
   });
 });

@@ -3,8 +3,20 @@ import { StyleSheet } from 'react-native';
 
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { components, focusRing, layout, semantic, typography } from '@/theme/tokens';
+import { components, focusRing, layout, semantic, tokens, typography } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
 
 const { segmentedControl: segmented } = components;
 const flat = (element: ReturnType<typeof screen.getByRole>) => StyleSheet.flatten(element.props.style);
@@ -96,5 +108,23 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: 'THB' })).toHaveStyle({ outlineWidth: focusRing.width, outlineColor: semantic.info.light });
     await fireEvent(screen.getByRole('radio', { name: 'THB' }), 'blur');
     expect(flat(screen.getByRole('radio', { name: 'THB' })).outlineWidth).toBeUndefined();
+  });
+});
+
+describe('SegmentedControl press motion (ui-polish-motion M2)', () => {
+  it('scales a pressed segment by motion.press.chip', async () => {
+    await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />);
+    await fireEvent(screen.getByRole('radio', { name: 'PLN' }), 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.chip);
+  });
+});
+
+describe('SegmentedControl segment layout (ui-polish-motion M2)', () => {
+  it('gives the row share to the motion wrapper and keeps the segment at its explicit height', async () => {
+    await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />);
+    const segment = StyleSheet.flatten(screen.getByRole('radio', { name: 'PLN' }).props.style);
+    expect(segment.flex).toBeUndefined();
+    expect(segment.height).toBe(components.segmentedControl.height);
+    for (const wrapper of screen.getAllByTestId('segment-motion')) expect(StyleSheet.flatten(wrapper.props.style).flex).toBe(1);
   });
 });

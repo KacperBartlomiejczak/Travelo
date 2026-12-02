@@ -6,8 +6,20 @@ import { PillNav } from '@/components/PillNav';
 import { NAV_TABS } from '@/features/nav/tabs';
 import i18n from '@/i18n';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { components, focusRing, layout, radii, semantic, spacing, typography } from '@/theme/tokens';
+import { components, focusRing, layout, motion, radii, semantic, spacing, typography } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => 'light' }));
 
@@ -136,5 +148,13 @@ describe('PillNav (DESIGN §8.11, handoff README decision 2, D13)', () => {
     expect(tab('Plan')).toHaveStyle({ outlineWidth: focusRing.width, outlineColor: semantic.info.light });
     await fireEvent(tab('Plan'), 'blur');
     expect(tab('Plan')).not.toHaveStyle({ outlineWidth: focusRing.width });
+  });
+});
+
+describe('PillNav press motion (ui-polish-motion M2)', () => {
+  it('scales a pressed tab by motion.press.chip', async () => {
+    await render(ui());
+    await fireEvent(tab('Plan'), 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(motion.press.chip);
   });
 });

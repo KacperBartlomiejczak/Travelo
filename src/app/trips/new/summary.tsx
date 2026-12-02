@@ -3,6 +3,7 @@ import { ChevronRight, Plane, Plus, Users, Wallet, type LucideIcon } from 'lucid
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
@@ -10,6 +11,7 @@ import { CoverPicker } from '@/components/CoverPicker';
 import { IconButton } from '@/components/IconButton';
 import { LayoverLabel } from '@/components/LayoverLabel';
 import { TextField } from '@/components/TextField';
+import { usePressScale } from '@/components/usePressScale';
 import { FriendAlreadyAddedError, OwnFriendCodeError, UnknownFriendCodeError } from '@/data/errors';
 import { toCreateTripInput, tripName, type SegmentDraft } from '@/features/trip-create/draft';
 import { stepRoute, type WizardStep } from '@/features/trip-create/steps';
@@ -85,7 +87,7 @@ function Summary() {
   const goTo = (step: WizardStep) => router.dismissTo(stepRoute(step));
 
   // When the server refuses a friend code, the text says which one of the friends' problems it is (friend-invite D14);
-  // the organizer fixes it through "Zmień" on the travellers card. Anything else is the general save error.
+  // the organizer fixes it through the change button on the travellers card. Anything else is the general save error.
   function saveErrorText(error: unknown): string {
     if (error instanceof OwnFriendCodeError) return t('newTrip.friends.codeOwn');
     if (error instanceof UnknownFriendCodeError) return t('newTrip.friends.codeUnknown');
@@ -241,25 +243,28 @@ function SummaryCard({
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { style: motionStyle, ...pressHandlers } = usePressScale(tokens.motion.press.card);
   return (
     // The whole tile edits its step (R11); screen readers use the chevron button, so the tile itself is not an element.
-    <Pressable accessible={false} onPress={onChange}>
-      <Card testID={testID}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.spacing[2] }}>
-          <Icon
-            testID="section-icon"
-            size={tokens.iconography.size.sm}
-            strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.icon}
-            aria-hidden
-          />
-          <Text accessibilityRole="header" style={[heading ? scale.h3 : scale.h4, { color: theme.textPrimary, flex: 1 }]}>
-            {title}
-          </Text>
-          <IconButton icon={ChevronRight} label={t('newTrip.summary.changeSection', { section: title })} onPress={onChange} />
-        </View>
-        {children}
-      </Card>
-    </Pressable>
+    <Animated.View style={motionStyle}>
+      <Pressable accessible={false} onPress={onChange} {...pressHandlers}>
+        <Card testID={testID}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: tokens.spacing[2] }}>
+            <Icon
+              testID="section-icon"
+              size={tokens.iconography.size.sm}
+              strokeWidth={tokens.iconography.strokeWidth}
+              color={theme.icon}
+              aria-hidden
+            />
+            <Text accessibilityRole="header" style={[heading ? scale.h3 : scale.h4, { color: theme.textPrimary, flex: 1 }]}>
+              {title}
+            </Text>
+            <IconButton icon={ChevronRight} label={t('newTrip.summary.changeSection', { section: title })} onPress={onChange} />
+          </View>
+          {children}
+        </Card>
+      </Pressable>
+    </Animated.View>
   );
 }

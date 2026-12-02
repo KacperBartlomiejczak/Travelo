@@ -72,7 +72,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 Ścieżka M (ruch):
 - [x] M1. [frontend] Tokeny ruchu: tylko jeśli P1 = tak, dodać mocniejszy `easing.easeOutStrong` `[0.23,1,0.32,1]` i `spring.gentle` do `motion` (rozszerzamy, nie tworzymy równoległego systemu) — skill: animate — testy: kształt tokenów — verifier.
 - [x] M1b. [frontend] (P14) Token `motion.enterScale = 0.9`; użycie w M4/M5/M9 wchodzi w ich commity — verifier PASS.
-- [ ] M2. [frontend] Press feedback tam, gdzie go brak: `SegmentedControl`, `PillNav`, wiersze `TripsDrawer`, `AISuggestionCard`, wiersze Ustawień — `usePressScale` z `press.*` — skill: animate, emil-design-eng — verifier.
+- [x] M2. [frontend] Press feedback tam, gdzie go brak: `SegmentedControl`, `PillNav`, wiersze `TripsDrawer`, `AISuggestionCard`, wiersze Ustawień — `usePressScale` z `press.*` — skill: animate, emil-design-eng — verifier.
 - [ ] M3. [frontend] PillTabBar + PillNav: aktywny element „rośnie” (decyzja `decisions.md:69-70`, dziś niezrealizowana): scale/opacity etykiety 220 ms easeOut, wskaźnik przez `transform` — verifier.
 - [ ] M4. [frontend] Chip i Checkbox: płynna zmiana stanu (`interpolateColor` 160 ms, ptaszek scale 0.9→1 + opacity) — verifier.
 - [ ] M5. [frontend] StepIndicator/Stepper: postęp przez `scaleX` z `transformOrigin` po lewej, 220 ms — verifier.
@@ -132,6 +132,7 @@ Zamknięcie:
 - 2026-12-03: P14 (Kacper): nowy token `motion.enterScale = 0.9` (krok M1b) dla wejść skalą w M4 (ptaszek), M5 (kółko), M9 (ikona po skopiowaniu; agent dał 0.8 → ujednolicamy do tokenu).
 - 2026-12-03: P15 (Kacper): M9 dostaje też widoczny toast wg designu (krok M9b).
 - 2026-12-03: M8 gotowe (Snackbar na Reanimated: wjazd/wyjazd o własną wysokość + opacity, `standard` + `easeOutStrong`; reduce motion natychmiast; poprawka wyścigu `clearIfHidden`). Verifier PASS z 2 uwagami minor → M8b.
+- 2026-12-03: M2 gotowe (press scale: SegmentedControl + PillNav `press.chip`, TripRow/SettingsRow/kafel podsumowania `press.card`, AISuggestionCard `press.ai`; komentarz „Zmień” w `summary.tsx` poprawiony). Pierwszy verifier FAIL (flex: 1 w kolumnie → zapaść wysokości segmentu, re-indent), po poprawce PASS. Tester: wysokość segmentów 44 dp.
 - 2026-12-03: fala 2 — gotowe do weryfikacji: M2, M4, M5, M6, M8, M9. M4: kolory przez `withTiming` zamiast `interpolateColor` (akceptowane); wciśnięcie chipa ma iść na `duration.instant` (poprawka w toku). M6: test ExpenseTimeline napisany po kodzie — agent dowodzi red na starym kodzie. M6/P13: karty przyjaciół animują się tylko, gdy licznik zmienia się przy zamontowanym ekranie przyjaciół (licznik jest na kroku lotów) — do sprawdzenia przez testera.
 
 ## Ryzyka i otwarte pytania

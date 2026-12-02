@@ -15,6 +15,18 @@ import { aiGradients, semantic, tokens } from '@/theme/tokens';
 
 import { SettingsScreen } from '../SettingsScreen';
 
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
+
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' } } }));
 let mockScheme: 'light' | 'dark' = 'light';
@@ -500,5 +512,15 @@ describe('Settings groups as grouped cards (ui-polish-motion U4)', () => {
     await fireEvent(button, 'responderGrant', { nativeEvent: { timestamp: 0, pageX: 0, pageY: 0, touches: [], changedTouches: [] }, persist: jest.fn() });
     const pressed = within(button).getByTestId('settings-row');
     expect(StyleSheet.flatten(pressed.props.style).backgroundColor).toBe(lightTheme.surfaceTertiary);
+  });
+});
+
+describe('Settings press motion (ui-polish-motion M2)', () => {
+  it('scales a pressed settings row by motion.press.card', async () => {
+    await renderSettings();
+    const button = (await screen.findAllByRole('button')).find((b) => within(b).queryByTestId('settings-row') !== null);
+    if (!button) throw new Error('no pressable settings row');
+    await fireEvent(button, 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.card);
   });
 });
