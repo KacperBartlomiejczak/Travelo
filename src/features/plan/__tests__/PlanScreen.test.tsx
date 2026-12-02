@@ -21,7 +21,12 @@ let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
 const mockPush = jest.fn();
 // A real push would persist in the router store into the next tests.
-jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useRouter: () => ({ push: mockPush }) }));
+const mockOpenDrawer = jest.fn();
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useRouter: () => ({ push: mockPush }),
+  useNavigation: () => ({ openDrawer: mockOpenDrawer }),
+}));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
 jest.mock('@/data/app-trip-plan', () => ({
@@ -72,6 +77,11 @@ describe('PlanScreen without a current trip (D3)', () => {
     expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: /Utwórz podróż/ }));
     expect(mockPush).toHaveBeenCalledWith('/trips/new');
+  });
+  it('with no trips has the trips-list menu button that opens the drawer (U1c)', async () => {
+    await open({ data: null });
+    fireEvent.press(screen.getByRole('button', { name: 'Otwórz listę podróży' }));
+    expect(mockOpenDrawer).toHaveBeenCalledTimes(1);
   });
   it('while loading shows the title and a skeleton, never the coming-soon text or a switch', async () => {
     await open({ isPending: true, data: undefined });

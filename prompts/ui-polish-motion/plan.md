@@ -62,7 +62,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 Ścieżka U (poprawki z audytu, kolejność wg wagi):
 - [x] U1. [frontend] Plan tab: prawdziwy loading (skeleton) i error z retry zamiast „This screen is coming soon.” (`PlanScreen.tsx:39`). R23 — skill: ui-design-critic — najpierw testy: stany loading/error — weryfikacja: verifier.
 - [x] U1b. [frontend] Plan bez żadnej wycieczki: zamiast „coming soon” pusty stan jak w Wydatkach (`TripsEmptyIllustration` + istniejące teksty + akcja utworzenia wycieczki). R23 (P8) — verifier.
-- [ ] U1c. [frontend] Plan bez wycieczki: przycisk menu (`IconButton` Menu, `trips.openList`) otwierający szufladę jak w pustych Wydatkach (P9). Usunięcie martwego kodu po U1b: `EmptyScreen` + test, klucz `nav.comingSoon` (P10) — verifier.
+- [x] U1c. [frontend] Plan bez wycieczki: przycisk menu (`IconButton` Menu, `trips.openList`) otwierający szufladę jak w pustych Wydatkach (P9). Usunięcie martwego kodu po U1b: `EmptyScreen` + test, klucz `nav.comingSoon` (P10) — verifier.
 - [x] U2. [frontend] Welcome: body i linia „konto usunięte” na zdjęciu w `neutral[0]` (`WelcomeScreen.tsx:138,145`). R18/F3 — skill: ui-design-critic — testy: kolor tekstu — verifier.
 - [x] U3. [frontend] Wydatki bez wycieczki: `TripsEmptyIllustration` jak na Home (`ExpensesScreen.tsx:70-77`), a pusta lista jako `Card grouped` bez ramki (`:184-187`). R23/R10 — skill: ui-design-critic — verifier.
 - [ ] U4. [frontend] Ustawienia: `SettingsGroup` → `Card variant="grouped"` (`SettingsScreen.tsx:160-167`). R10 — verifier.
@@ -118,6 +118,7 @@ Zamknięcie:
 - 2026-12-02: U3 — verifier FAIL (podwójny padding w `Card grouped`: 16 + 12 dp, B2). Odesłane do poprawki.
 - 2026-12-02: U3 poprawione (wewnętrzny `View` bez paddingu, wcięcie = `card.padding`). Verifier PASS.
 - 2026-12-02: U1b gotowe (Plan bez wycieczki = pusty stan jak w Wydatkach, `PrimaryButton` → `/trips/new`). Verifier PASS. Skutek: `EmptyScreen` i `nav.comingSoon` są martwym kodem po naszej zmianie → do usunięcia (U1c).
+- 2026-12-02: U1c gotowe (menu w pustym Planie → `openDrawer()`; usunięte `EmptyScreen` + test i `nav.comingSoon`). Verifier PASS.
 
 ## Ryzyka i otwarte pytania
 - **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.

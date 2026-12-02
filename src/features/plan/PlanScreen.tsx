@@ -1,11 +1,13 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useRouter } from 'expo-router';
-import { Plus } from 'lucide-react-native';
+import { useNavigation, useRouter } from 'expo-router';
+import type { DrawerNavigationProp } from 'expo-router/drawer';
+import { Menu, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { IconButton } from '@/components/IconButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
@@ -28,6 +30,7 @@ export function PlanScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
+  const navigation = useNavigation<DrawerNavigationProp<Record<string, object | undefined>>>();
   const insets = useSafeAreaInsets();
   const clearance = usePillClearance();
   const { width } = useWindowDimensions();
@@ -37,7 +40,7 @@ export function PlanScreen() {
   const gutter = width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter;
   const column = { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' } as const;
 
-  // Without a current trip (loading, error, none) there is no switch (D3);.
+  // Without a current trip (loading, error, none) there is no switch (D3).
   // Exception (D8): a reload after the first load (trip switch) keeps the tree so Discover state survives.
   const [hadTrip, setHadTrip] = useState(false);
   const show = !!trips.data || (hadTrip && trips.isPending);
@@ -47,6 +50,12 @@ export function PlanScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top + spacing[4], paddingHorizontal: gutter }}>
         <View style={[column, { gap: spacing[4] }]}>
+          {/* U1c: like Expenses without a trip, the trips panel stays one tap away (only with no trip at all). */}
+          {!trips.isPending && !trips.isError && (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <IconButton icon={Menu} label={t('trips.openList')} onPress={() => navigation.openDrawer()} />
+            </View>
+          )}
           <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary }]}>
             {t('nav.plan')}
           </Text>
