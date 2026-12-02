@@ -1,5 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Share, StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
+import { AccessibilityInfo, Share, StyleSheet } from 'react-native';
 
 import i18n from '@/i18n';
 
@@ -8,7 +9,20 @@ import { darkTheme, lightTheme } from '@/theme/theme';
 import { tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
-afterEach(() => jest.restoreAllMocks());
+// expo-clipboard is a native module; record calls locally.
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
+// Records the timing config of the copied-icon entrance (the Reanimated mock turns animations into plain numbers).
+const mockWithTiming = jest.fn((toValue: number, _config?: { duration?: number }) => toValue);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: number, config?: { duration?: number }) => mockWithTiming(toValue, config),
+}));
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.clearAllMocks();
+  jest.useRealTimers();
+});
 
 describe('FriendCodeBox (D25, DESIGN §8.12)', () => {
   it('shows the label, the code as given, the status line, and reads the code char by char', async () => {
@@ -75,5 +89,83 @@ describe('FriendCodeBox (D25, DESIGN §8.12)', () => {
     await fireEvent.press(screen.getByLabelText('Share friend code'));
     expect(share).toHaveBeenCalledTimes(1);
     expect(screen.getByText('AB12CD')).toBeTruthy();
+  });
+
+  describe('copy (P11, DESIGN §7 / §8.12)', () => {
+    it.each([
+      ['pl', 'Kopiuj kod', 'Skopiowano kod'],
+      ['en', 'Copy code', 'Code copied'],
+    ])('copies the code, swaps to the check over motion.duration.fast, announces, and returns after copyFeedback (%s)', async (lng, label, copied) => {
+      await i18n.changeLanguage(lng);
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+      jest.useFakeTimers();
+      await render(<FriendCodeBox code="AB12CD" />);
+      expect(screen.getByTestId('friend-code-copy-icon', { includeHiddenElements: true })).toBeTruthy();
+      await fireEvent.press(screen.getByLabelText(label));
+      expect(Clipboard.setStringAsync).toHaveBeenCalledWith('AB12CD');
+      expect(announce).toHaveBeenCalledWith(copied);
+      expect(screen.getByTestId('friend-code-check-icon', { includeHiddenElements: true })).toBeTruthy();
+      expect(mockWithTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: tokens.motion.duration.fast }));
+      await act(() => jest.advanceTimersByTime(tokens.motion.copyFeedback - 1));
+      expect(screen.getByTestId('friend-code-check-icon', { includeHiddenElements: true })).toBeTruthy();
+      await act(() => jest.advanceTimersByTime(1));
+      expect(screen.getByTestId('friend-code-copy-icon', { includeHiddenElements: true })).toBeTruthy();
+    });
+
+    it('with reduce motion swaps the icon at once: no timing, no scale', async () => {
+      await i18n.changeLanguage('en');
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+      await render(<FriendCodeBox code="AB12CD" />);
+      await act(async () => {});
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      expect(screen.getByTestId('friend-code-check-icon', { includeHiddenElements: true })).toBeTruthy();
+      expect(mockWithTiming).not.toHaveBeenCalled();
+      const style = StyleSheet.flatten(screen.getByTestId('friend-code-copy-anim').props.style);
+      expect(style.opacity).toBe(1);
+      expect(style.transform).toEqual([{ scale: 1 }]);
+    });
+
+    it('re-arms the revert timer on every copy: two taps 2000 ms apart keep the check until 4200 ms', async () => {
+      await i18n.changeLanguage('en');
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      jest.useFakeTimers();
+      await render(<FriendCodeBox code="AB12CD" />);
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      await act(() => jest.advanceTimersByTime(2000));
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      await act(() => jest.advanceTimersByTime(300));
+      expect(screen.getByTestId('friend-code-check-icon', { includeHiddenElements: true })).toBeTruthy();
+      await act(() => jest.advanceTimersByTime(tokens.motion.copyFeedback - 300));
+      expect(screen.getByTestId('friend-code-copy-icon', { includeHiddenElements: true })).toBeTruthy();
+    });
+
+    it('shows no check and announces nothing when the clipboard write fails', async () => {
+      await i18n.changeLanguage('en');
+      jest.mocked(Clipboard.setStringAsync).mockRejectedValueOnce(new Error('denied'));
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+      await render(<FriendCodeBox code="AB12CD" />);
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      await act(async () => {});
+      expect(screen.getByTestId('friend-code-copy-icon', { includeHiddenElements: true })).toBeTruthy();
+      expect(announce).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when the clipboard write resolves after unmount: no announce, no pending timer', async () => {
+      await i18n.changeLanguage('en');
+      let resolveWrite: (v: boolean) => void = () => {};
+      jest.mocked(Clipboard.setStringAsync).mockReturnValueOnce(new Promise<boolean>((r) => (resolveWrite = r)));
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+      jest.useFakeTimers();
+      const { unmount } = await render(<FriendCodeBox code="AB12CD" />);
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      await unmount();
+      jest.clearAllTimers();
+      resolveWrite(true);
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(announce).not.toHaveBeenCalled();
+      expect(jest.getTimerCount()).toBe(0);
+    });
   });
 });

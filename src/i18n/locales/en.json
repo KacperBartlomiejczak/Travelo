@@ -533,6 +533,8 @@
     "pastTripHint": "Opens the trip",
     "friendCode": "Your friend code",
     "friendCodeSpoken": "Your friend code: {{code}}",
+    "copyCode": "Copy code",
+    "codeCopied": "Code copied",
     "shareCode": "Share friend code",
     "shareMessage": "Add me to your trip in Travelo. My friend code: {{code}}",
     "pro": "PRO",

@@ -533,6 +533,8 @@
     "pastTripHint": "Otwiera podróż",
     "friendCode": "Twój kod znajomego",
     "friendCodeSpoken": "Twój kod znajomego: {{code}}",
+    "copyCode": "Kopiuj kod",
+    "codeCopied": "Skopiowano kod",
     "shareCode": "Udostępnij kod znajomego",
     "shareMessage": "Dodaj mnie do podróży w Travelo. Mój kod znajomego: {{code}}",
     "pro": "PRO",
