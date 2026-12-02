@@ -1,5 +1,5 @@
 # Zadanie: Redesign UI na Alpine Origin
-Status: czeka na akceptację
+Status: zrobione (PR)
 
 Źródło: handoff z Claude Design w `docs/design/` (`DESIGN.md`, `tokens.json`, `alpine.css`, `README.md`,
 `screens/*.dc.html`, `screensImage/*.png`, `images/`), prompt `docs/design/CLAUDE_CODE_PROMPT.md` („rule” od Kacpra,
@@ -496,7 +496,7 @@ Zasady dla każdego kroku z kodem (Jest + RNTL, `--maxWorkers=2`):
 - [x] 25. [cve-auditor] Pełny audyt (opus 5.5, low). EXISTS albo UNKNOWN oznacza pytanie do Kacpra.
 - [x] 26. [tester] Scenariusze ręczne (niżej) na emulatorze, w Light i Dark.
 - [x] 26a. [frontend] Hero 1A: tytuł nie może wjeżdżać pod okrągłe przyciski przy przewijaniu (D41) — test najpierw — verifier — ponowny tester tylko tego scenariusza. (zaakceptowany 2026-12-02)
-- [ ] 27. [orchestrator] Dokumentacja (`docs/architecture/frontend.md`, `decisions.md`, `known-limitations.md`,
+- [x] 27. [orchestrator] Dokumentacja (`docs/architecture/frontend.md`, `decisions.md`, `known-limitations.md`,
   „Notatki projektu”), potem verifier końcowy całej gałęzi + CodeRabbit.
 
 ## Fale
@@ -844,6 +844,11 @@ Plan był pisany na `715f997`. Od tego czasu do `main` weszły plan-timeline, im
     z otwartymi drobnymi punktami (→ `known-limitations.md`).
   · Krok 27 (orchestrator): `frontend.md` (fade tytułu hero, D41), `known-limitations.md` (drobne punkty z kroku 26 i
     scenariusze nieprzetestowane). Następnie verifier końcowy gałęzi + CodeRabbit.
+  · Verifier końcowy (Sonnet 5.5, medium): typecheck ✓ · lint ✓ · 265/5496 ✓ · reguły CLAUDE.md ✓. CodeRabbit odmówił
+    całej gałęzi (305 plików > 150) → za zgodą Kacpra 15 przebiegów po katalogach: 35 uwag, 0 krytycznych, 0
+    potwierdzonych major → **PASS**. Drobne potwierdzone (do decyzji): a11y `PastTrips` (meta poza etykietą),
+    `StepIndicator` (nazwy kroków ukryte przed czytnikiem), obcięty pierścień fokusu w `CoverPicker`, timing
+    `onDismissed` w `BottomSheet` na Androidzie, słaby regex w `no-hex.test.ts`, drobiazgi w docs/design.
 
 ## Ryzyka i otwarte pytania
 - **R1. README kontra DESIGN.md:** zakładki Trip | Expenses | Plan | Profile i pływający tab bar są już w aplikacji,
