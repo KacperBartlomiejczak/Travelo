@@ -1,0 +1,118 @@
+# Zadanie: ui-polish-motion — poprawki UI wg `ui-design-critic` + animacje wg `animate`
+Status: w realizacji — gałąź `feature/ui-polish-motion` z `origin/main` (P0 spełnione: #57 zmergowany 2026-12-02)
+
+## Zrozumienie i założenia
+- Kacper (2026-12-02): „oceń nasze UI wg /ui-design-critic i /animate, zrób plan naprawy i animacji — aplikacja ma trochę ożyć”.
+- Źródła: dwa raporty explorera (audyt ekranów wg R1–R23, inwentarz ruchu). Kod nie był zmieniany.
+- Stan wyjściowy ruchu: Reanimated 4.7.1, Lottie (tylko splash), core `Animated`. Brak `expo-haptics`, `moti`, `@gorhom/bottom-sheet`. Tokeny `motion` w `src/theme/tokens.ts:373-395` istnieją, część nieużywana (`addRowOffset`, `reorderLift`, `sheet.close`, `copyFeedback`, `aiIconRotation`, `imageTransition`, `duration.emphasis`).
+- Stan wyjściowy UI: brak R1, R3–R7, R12, R14, R15, R21. Realne problemy są punktowe (lista „UI” niżej).
+- `animate` jest pisany pod web (CSS/Motion). Jego reguły tłumaczymy na Reanimated. Siostrzany skill `animate-expo` (RN) nie jest zainstalowany.
+- Pierwszeństwo: Kacper → `CLAUDE.md` → `context/design-context.md` (§7 ruch, §7.3 reduce motion) → skille. Konflikty skilli z designem są niżej; tam, gdzie się kłócą, wygrywa design.
+- Każda animacja przechodzi bramkę `animate`: częstotliwość → cel (feedback / spójność przestrzenna / stan / zapobieganie skokowi / radość) → tylko `transform` + `opacity` → easeOut na wejście/wyjście → reduce motion w tym samym kroku.
+
+### Konflikty skill ↔ design (wygrywa design, nie naprawiamy)
+- Karta `outlined` = surface + border 1 (design A.4, §8.8). To nie jest R10. Naprawiamy tylko `grouped` (alpine `.group` nie ma bordera).
+- Licznik „X z 4” obok paska w `StepIndicator` zostaje (design wizard), mimo R17.
+- Tytuł ekranu h1 > imię na Profilu zostaje (design §3.2), mimo R22.
+- Baner Go PRO z gradientem AI zostaje (D43).
+
+## Podejście
+Dwie ścieżki niezależne plikowo: **U** (poprawki UI z audytu) i **M** (ruch). Wszystko to frontend, bez zmian w Zod i backendzie. Ruch w Reanimated (`useSharedValue`/`withTiming`/`withSpring`, `entering`/`exiting`/`layout`), wartości tylko z tokenów `motion`, reduce motion przez `useReduceMotion` zgodnie z §7.3.
+
+Bramka `animate` dla każdego kroku M (częstotliwość · cel):
+| Krok | Częstotliwość | Cel | Decyzja |
+|---|---|---|---|
+| M2 press feedback na brakujących elementach | dziesiątki/dzień | feedback | subtelnie: `press.*`, 100 ms |
+| M3 PillTabBar/PillNav aktywny element rośnie | dziesiątki/dzień | stan | szybko: 160–220 ms, easeOut, bez bounce |
+| M4 Chip/Checkbox zmiana stanu | dziesiątki/dzień | feedback/stan | kolor 160 ms, ptaszek scale 0.9→1 + opacity |
+| M5 StepIndicator/Stepper | okazjonalnie | stan | `scaleX`, nie `width`; 220 ms |
+| M6 wejście/wyjście **dodanego** wiersza (wydatek, przyjaciel, segment lotu) | okazjonalnie | spójność przestrzenna | fade + 8 dp (`addRowOffset`), 220 ms; **nie** animujemy pierwszego renderu listy |
+| M7 BottomSheet | okazjonalnie | spójność przestrzenna | open 220 / close 180 (`sheet.*`), Reanimated na UI thread, puszczenie po dragu na springu |
+| M8 Snackbar | okazjonalnie | stan | wjazd od dołu + opacity, wyjazd tą samą drogą |
+| M9 kopiowanie kodu znajomego (ikona → ptaszek) | rzadko | feedback | crossfade 160 ms, powrót po `copyFeedback` |
+| M10 „Wycieczka utworzona” (koniec kreatora) | rzadko / pierwszy raz | radość | jedyny budżet na „delight”, patrz pytanie P5 |
+| — skróty / akcje 100+/dzień | — | — | brak animacji |
+| — przełącznik Plan/Discover, formularz planu AI | — | — | brak animacji (decyzje 2026-11-07 i 2026-11-19) |
+
+## Struktury danych (Zod)
+Brak zmian. Zadanie dotyczy tylko UI.
+
+## Testy
+Testy przed kodem (Jest, `--maxWorkers=2`):
+- U1: `PlanScreen` w stanie loading pokazuje skeleton, a w stanie error tekst błędu i przycisk „Spróbuj ponownie”. Nigdy „coming soon”.
+- U2: tekst Welcome na zdjęciu ma kolor `textInverse`/`neutral[0]`.
+- U3/U4/U5: snapshot-free asercje struktury (ilustracja w empty state, `Card variant="grouped"`, brak ramki).
+- U5: na podsumowaniu kreatora i w `PlaceCard` nie ma tekstowego linku powtarzanego w każdym wierszu. Jest `IconButton` z zachowanym `accessibilityLabel`, a cały wiersz jest pressable.
+- U6: kwoty mają `fontVariant: ['tabular-nums']`.
+- M*: przy `reduceMotion=true` komponent nie ustawia translacji/skali (tylko opacity ≤ `reducedMaxDuration` lub natychmiast). Przy `false` używa wartości z tokenów `motion`, bez liczb wpisanych w kod. Reanimated jest zmockowany w Jest, więc testujemy przekazane konfiguracje i propsy (`entering`, `layout`), a nie klatki.
+- Istniejący test „no-hex/no-raw-number” musi zostać zielony.
+
+## Pliki
+- U: `src/features/plan/PlanScreen.tsx`, `src/features/nav/EmptyScreen.tsx` (tylko jeśli trzeba), `src/features/auth/WelcomeScreen.tsx`, `src/features/expenses/ExpensesScreen.tsx`, `src/features/profile/SettingsScreen.tsx`, `src/app/trips/new/summary.tsx`, `src/features/discover/PlaceCard.tsx`, `src/features/home/CurrentTrip.tsx`, `src/features/profile/ProfileScreen.tsx`, `src/i18n/*` (nowe klucze PL/EN).
+- M: `src/theme/tokens.ts` (tylko jeśli P1 = tak), `src/components/{usePressScale,SegmentedControl,PillNav,Chip,Checkbox,StepIndicator,Stepper,BottomSheet,Snackbar,FriendCodeBox}.tsx`, `src/app/(drawer)/(tabs)/_layout.tsx` (PillTabBar), `src/features/drawer/TripsDrawer.tsx`, listy wydatków/przyjaciół/segmentów, ekran końca kreatora.
+- Docs (ostatni krok): `docs/architecture/frontend.md` (rozjazdy: Snackbar `duration.small`/3500, ConfirmDialog `duration.dialog`, SegmentedControl D7), `docs/architecture/decisions.md`.
+
+## Skille
+- `ui-design-critic`: kroki U1–U6 (audyt → poprawka) oraz review każdego kroku przez verifier.
+- `animate`: kroki M1–M11 (bramka, właściwości, easing, reduce motion). Tłumaczony na Reanimated.
+- `emil-design-eng`: M2–M4 (detale press/stanów).
+- `test-driven-development`: wszystkie kroki.
+
+## Kroki
+Ścieżka U (poprawki z audytu, kolejność wg wagi):
+- [ ] U1. [frontend] Plan tab: prawdziwy loading (skeleton) i error z retry zamiast „This screen is coming soon.” (`PlanScreen.tsx:39`). R23 — skill: ui-design-critic — najpierw testy: stany loading/error — weryfikacja: verifier.
+- [ ] U2. [frontend] Welcome: body i linia „konto usunięte” na zdjęciu w `neutral[0]` (`WelcomeScreen.tsx:138,145`). R18/F3 — skill: ui-design-critic — testy: kolor tekstu — verifier.
+- [ ] U3. [frontend] Wydatki bez wycieczki: `TripsEmptyIllustration` jak na Home (`ExpensesScreen.tsx:70-77`), a pusta lista jako `Card grouped` bez ramki (`:184-187`). R23/R10 — skill: ui-design-critic — verifier.
+- [ ] U4. [frontend] Ustawienia: `SettingsGroup` → `Card variant="grouped"` (`SettingsScreen.tsx:160-167`). R10 — verifier.
+- [ ] U5. [frontend] Powtarzane linki: „Zmień” ×3 na podsumowaniu kreatora (`summary.tsx:257-262`) → chevron `IconButton`, cały kafel pressable. „Otwórz mapy” w `PlaceCard.tsx:59-64` → ikona strzałki w prawym dolnym rogu (P6). R11/E3 — verifier.
+- [ ] U6. [frontend] Kwoty tabularne: `CurrentTrip.tsx:728`, `summary.tsx:206`. Surowe `borderWidth: 1` → token (`ProfileScreen.tsx:240`). C4/R19 — verifier.
+
+Ścieżka M (ruch):
+- [ ] M1. [frontend] Tokeny ruchu: tylko jeśli P1 = tak, dodać mocniejszy `easing.easeOutStrong` `[0.23,1,0.32,1]` i `spring.gentle` do `motion` (rozszerzamy, nie tworzymy równoległego systemu) — skill: animate — testy: kształt tokenów — verifier.
+- [ ] M2. [frontend] Press feedback tam, gdzie go brak: `SegmentedControl`, `PillNav`, wiersze `TripsDrawer`, `AISuggestionCard`, wiersze Ustawień — `usePressScale` z `press.*` — skill: animate, emil-design-eng — verifier.
+- [ ] M3. [frontend] PillTabBar + PillNav: aktywny element „rośnie” (decyzja `decisions.md:69-70`, dziś niezrealizowana): scale/opacity etykiety 220 ms easeOut, wskaźnik przez `transform` — verifier.
+- [ ] M4. [frontend] Chip i Checkbox: płynna zmiana stanu (`interpolateColor` 160 ms, ptaszek scale 0.9→1 + opacity) — verifier.
+- [ ] M5. [frontend] StepIndicator/Stepper: postęp przez `scaleX` z `transformOrigin` po lewej, 220 ms — verifier.
+- [ ] M6. [frontend] Dodawanie/usuwanie wierszy (wydatki, przyjaciele w kreatorze, segmenty lotu): `entering` fade + `addRowOffset` 8 dp, 220 ms; `exiting` tą samą drogą; `layout` dla sąsiadów. Pierwszy render listy bez animacji — verifier.
+- [ ] M7. [frontend] BottomSheet: przejście z JS-drivera na Reanimated (UI thread), zamykanie na `sheet.close` 180 ms, puszczenie po dragu na springu bez bounce — verifier.
+- [ ] M8. [frontend] Snackbar: wjazd od dołu (translateY własnej wysokości + opacity) i wyjazd tą samą drogą; reduce motion = sama opacity ≤120 ms — verifier.
+- [ ] M9. [frontend] FriendCodeBox: ikona kopiuj → ptaszek crossfade 160 ms, powrót po `copyFeedback` — verifier.
+- [ ] M10. [frontend] (zależne od P5) Moment „wycieczka utworzona” — jedyne miejsce na delight — verifier.
+- [ ] M11. [frontend] (zależne od P2) Haptyka: wybór chipa, sukces (utworzenie wycieczki, dodanie wydatku), potwierdzenie akcji destrukcyjnej — verifier.
+
+Zamknięcie:
+- [ ] Z1. Docs: `frontend.md` (rozjazdy doc↔kod), `decisions.md` (nowe decyzje ruchu).
+- [ ] Z2. cve-auditor (pełny audyt; nowa zależność, jeśli P2 = tak) → tester na emulatorze (scenariusze ręczne: każdy krok M przy reduce motion on/off) → verifier całej gałęzi z CodeRabbit.
+
+### Fale (task-planner, 2026-12-02)
+- **Fala 1:** U1 (+ jedyny właściciel `src/i18n/*` w tej fali), U2, U3, U4 (+ `Card.tsx`, jeśli `grouped` rysuje ramkę), U5, M1 (jedyny właściciel `tokens.ts` w całym zadaniu). Jeśli P1 = nie, M1 odpada, a M4, M5, M7, M8 i M9 wchodzą do fali 1.
+- **Fala 2:** U6 (po U5: `summary.tsx`), M2 (po U4: `SettingsScreen.tsx`), M4, M5, M7 (po M1), M6 (po U3: `ExpensesScreen.tsx`), M8, M9 (właściciel `i18n` w tej fali).
+- **Fala 3:** M3 (po M2: `PillNav.tsx`), M10 (po P5; właściciel `i18n`).
+- **Fala 4:** M11 (po P2; `expo-haptics` tylko tutaj).
+- **Fala 5:** Z1 → Z2.
+- Przed briefami fal 2–4 explorer ustala brakujące ścieżki: wiersz wydatku, lista przyjaciół i segmentów w kreatorze, ekran końca kreatora, `AISuggestionCard`, wiersze Ustawień. Sprawdza też, czy `Card grouped` ma dziś ramkę i czy U1/U5 potrzebują nowych kluczy i18n.
+- Testy ruchu mockują `useReduceMotion` lokalnie. Jeśli potrzebny będzie wspólny helper w `src/test/`, dochodzi mały krok backend w fali 1.
+
+## Decyzje Kacpra (2026-12-02, „Akceptuję z rekomendacjami”)
+- P0: najpierw merge `feature/alpine-redesign` do main, potem `feature/ui-polish-motion` z `origin/main`.
+- P1: tak, nowy token `easing.easeOutStrong` `[0.23,1,0.32,1]` (M1).
+- P2: tak, `expo-haptics` (M11).
+- P3: zakaz fade’u ze skeletonu w treść (D3) zostaje.
+- P4: SegmentedControl bez animacji wskaźnika; `frontend.md:60` do poprawy w Z1.
+- P5: tak, jedna animacja radości po utworzeniu wycieczki (M10). Asset do ustalenia z Kacprem przed falą 3.
+- P6: `PlaceCard` dostaje ikonę-strzałkę zamiast „Otwórz mapy”, karta nie staje się przyciskiem.
+
+## Dziennik postępu
+- 2026-12-02: audyt UI i inwentarz ruchu (explorer ×2). Plan szkicowy.
+- 2026-12-02: #57 zmergowany, gałąź `feature/ui-polish-motion` z `origin/main`. `Card grouped` już nie ma ramki — U4 nie rusza `Card.tsx`. Start fali 1 (U1–U5, M1).
+
+## Ryzyka i otwarte pytania
+- **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.
+- **P1 easing:** obecny `easing.easeOut` `[0,0,0.58,1]` to słaby CSS ease-out. `animate` wymaga mocniejszego `[0.23,1,0.32,1]`. Dodać nowy token (M1) czy zostać przy obecnych? Rekomendacja: dodać.
+- **P2 haptyka:** `expo-haptics` to nowa zależność (design §7.2 wspomina haptykę przy chipach). Dodać? Rekomendacja: tak; to najtańszy sposób, żeby apka „ożyła”.
+- **P3 skeleton → treść:** decyzja D3 (`decisions.md:41`) zakazuje fade’u z skeletonu w treść. `animate` zaleca tu crossfade (zapobieganie skokowi). Zostawić zakaz czy zmienić decyzję? Rekomendacja: zostawić.
+- **P4 SegmentedControl:** `frontend.md:60` (D7) opisuje przesuwany wskaźnik, a decyzja 2026-11-07 mówi „przełącznik Plan/Discover bez animacji”. Która wersja obowiązuje? Rekomendacja: bez animacji (nowsza decyzja), poprawić `frontend.md`.
+- **P5 delight:** czy chcesz jeden moment „radości” (np. Lottie/konfetti po utworzeniu wycieczki)? Jeśli tak, potrzebny jest asset. Rekomendacja: tak, tylko tam.
+- **P6 PlaceCard:** karta ma już inne akcje, więc „cała karta pressable” może kolidować. Rekomendacja: ikona-strzałka zamiast tekstowego linku, bez robienia z całej karty przycisku.
+- Ryzyko: Reanimated jest zmockowany w Jest, więc testy sprawdzają konfigurację, nie odczucie. Odczucie weryfikuje tester na urządzeniu.
+- Ryzyko: audyt nie przeczytał w całości ok. 20 plików (sheety, `FriendCard`, `TimelineRow`, `PillTabBar`…). Mogą wyjść dodatkowe znaleziska; dopisuję je do planu, nie poszerzam zakresu bez pytania.
