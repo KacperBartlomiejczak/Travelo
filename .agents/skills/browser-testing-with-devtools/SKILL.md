@@ -25,7 +25,7 @@ Use Chrome DevTools MCP to give your agent eyes into the browser. This bridges t
 
 ### Installation
 
-Add the following to your project's `.mcp.json` or Codex settings:
+Add the following to your project's `.agents/mcp_config.json` (Antigravity) or `.mcp.json` (in Antigravity, you can also delegate interactive browser testing to the built-in `browser` subagent when Chrome DevTools MCP is not configured):
 
 ```json
 {

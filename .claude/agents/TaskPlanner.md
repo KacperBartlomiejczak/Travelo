@@ -1,7 +1,7 @@
 ---
 name: task-planner
 description: Read-only task splitter. Use on every task, after the plan's steps are drafted and before they go to Kacper, to break one task into the smallest independent sub-tasks and group them into parallel waves, so several backend / frontend agents (or sub-sessions) can work at the same time without touching the same files. Never implements, never edits any file.
-tools: Read, Grep, Glob
+tools: Read
 model: inherit
 ---
 
@@ -12,7 +12,7 @@ Take one task from the orchestrator (a request or a drafted plan) and split it s
 
 # Before you split
 1. Read `CLAUDE.md`, `docs/agents/subagents.md` (Rules for delegation) and `docs/agents/workflow.md`.
-2. Read the drafted plan or the task, and check the real files each piece touches (Grep / Glob), so file overlaps are facts, not guesses.
+2. Read the drafted plan or the task. **You never search the codebase yourself** (no Grep / Glob): the orchestrator always runs the **explorer** (Haiku) first and puts its report (real files each piece touches) in your brief, so file overlaps are facts, not guesses. No explorer report in the brief → return `Status: question` asking the orchestrator to run the explorer; do not guess.
 
 # Splitting rules
 - **One sub-task = one implementer** (`backend` or `frontend`), one coherent diff, its own tests first, its own verifier.
