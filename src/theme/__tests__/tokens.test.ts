@@ -209,6 +209,7 @@ describe('app mapping tokens and exclusions', () => {
 
   it('has the ui-polish-motion M1 tokens', () => {
     expect(tokens.motion.easing.easeOutStrong).toEqual([0.23, 1, 0.32, 1]);
+    expect(tokens.motion.enterScale).toBe(0.9); // M1b / P14
     const { damping, stiffness, mass, overshootClamping } = tokens.motion.spring.gentle;
     expect(overshootClamping).toBe(true);
     // no bounce: at least critically damped

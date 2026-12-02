@@ -71,6 +71,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 
 Ścieżka M (ruch):
 - [x] M1. [frontend] Tokeny ruchu: tylko jeśli P1 = tak, dodać mocniejszy `easing.easeOutStrong` `[0.23,1,0.32,1]` i `spring.gentle` do `motion` (rozszerzamy, nie tworzymy równoległego systemu) — skill: animate — testy: kształt tokenów — verifier.
+- [x] M1b. [frontend] (P14) Token `motion.enterScale = 0.9`; użycie w M4/M5/M9 wchodzi w ich commity — verifier PASS.
 - [ ] M2. [frontend] Press feedback tam, gdzie go brak: `SegmentedControl`, `PillNav`, wiersze `TripsDrawer`, `AISuggestionCard`, wiersze Ustawień — `usePressScale` z `press.*` — skill: animate, emil-design-eng — verifier.
 - [ ] M3. [frontend] PillTabBar + PillNav: aktywny element „rośnie” (decyzja `decisions.md:69-70`, dziś niezrealizowana): scale/opacity etykiety 220 ms easeOut, wskaźnik przez `transform` — verifier.
 - [ ] M4. [frontend] Chip i Checkbox: płynna zmiana stanu (`interpolateColor` 160 ms, ptaszek scale 0.9→1 + opacity) — verifier.

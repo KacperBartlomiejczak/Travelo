@@ -382,6 +382,7 @@ export const motion = {
   // Reanimated withSpring configs. gentle: slightly overdamped (critical = 2*sqrt(180) ≈ 26.8), no overshoot; sheet release.
   spring: { gentle: { damping: 28, stiffness: 180, mass: 1, overshootClamping: true } },
   reducedMaxDuration: 120,
+  enterScale: 0.9, // P14: shared start scale for small pop-in elements (step node, checkbox check, copy icon)
   press: { button: 0.985, chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99, heroImage: 1.015 },
   pressedOpacityAI: 0.88,
   aiPulseMinOpacity: 0.88,
