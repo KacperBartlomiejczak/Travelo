@@ -237,7 +237,7 @@ function ProfilePhoto({ username, uri, avatarId, offline, adding, onAdd, onOpen 
         aria-hidden
         style={[
           circle,
-          { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface },
+          { alignItems: 'center', justifyContent: 'center', borderWidth: components.card.borderWidth, borderColor: theme.border, backgroundColor: theme.surface },
         ]}
       >
         <User size={iconography.size.lg} strokeWidth={iconography.strokeWidth} color={theme.iconMuted} aria-hidden />

@@ -67,7 +67,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - [x] U3. [frontend] Wydatki bez wycieczki: `TripsEmptyIllustration` jak na Home (`ExpensesScreen.tsx:70-77`), a pusta lista jako `Card grouped` bez ramki (`:184-187`). R23/R10 — skill: ui-design-critic — verifier.
 - [x] U4. [frontend] Ustawienia: `SettingsGroup` → `Card variant="grouped"` (`SettingsScreen.tsx:160-167`). R10 — verifier.
 - [x] U5. [frontend] Powtarzane linki: „Zmień” ×3 na podsumowaniu kreatora (`summary.tsx:257-262`) → chevron `IconButton`, cały kafel pressable. „Otwórz mapy” w `PlaceCard.tsx:59-64` → ikona strzałki w prawym dolnym rogu (P6). R11/E3 — verifier.
-- [ ] U6. [frontend] Kwoty tabularne: `CurrentTrip.tsx:728`, `summary.tsx:206`. Surowe `borderWidth: 1` → token (`ProfileScreen.tsx:240`). C4/R19 — verifier.
+- [x] U6. [frontend] Kwoty tabularne: `CurrentTrip.tsx:728`, `summary.tsx:206`. Surowe `borderWidth: 1` → token (`ProfileScreen.tsx:240`). C4/R19 — verifier.
 
 Ścieżka M (ruch):
 - [x] M1. [frontend] Tokeny ruchu: tylko jeśli P1 = tak, dodać mocniejszy `easing.easeOutStrong` `[0.23,1,0.32,1]` i `spring.gentle` do `motion` (rozszerzamy, nie tworzymy równoległego systemu) — skill: animate — testy: kształt tokenów — verifier.
@@ -125,6 +125,8 @@ Zamknięcie:
 - 2026-12-02: U1c gotowe (menu w pustym Planie → `openDrawer()`; usunięte `EmptyScreen` + test i `nav.comingSoon`). Verifier PASS.
 - 2026-12-02: U4 gotowe wg P7 (`SettingsGroup` = `surfaceSecondary`, bez ramki, `card.radius`, `overflow: hidden`; wciśnięty wiersz `surfaceTertiary`). Verifier PASS. Do testera: dzielnik w jasnym motywie słabo widoczny na nowym tle (#E6ECE7 na #EEF2ED); w ciemnym dzielnik = kolor wciśniętego wiersza.
 - 2026-12-03: domknięcie fali 1 — `tabs.test.tsx` (2 testy) zaktualizowane do P8 (pusty stan zamiast „coming soon”, plus asercja braku starego zdania). Pełna bramka: jest 264/264 suite, 5502/5502 testów, typecheck i lint zielone. Verifier PASS. Fala 1 zamknięta.
+- 2026-12-03: U6 gotowe (`ProfileScreen.tsx:240` → `components.card.borderWidth`, test czyta źródło, bo wartość tokenu = 1). Verifier PASS. Uwaga: globalnego testu „no-raw-number” nie ma, jest tylko `no-hex.test.ts` (kolory) — sformułowanie w sekcji Testy do poprawy w Z1.
+- 2026-12-03: P14 (Kacper): nowy token `motion.enterScale = 0.9` (krok M1b) dla wejść skalą w M4 (ptaszek), M5 (kółko), M9 (ikona po skopiowaniu; agent dał 0.8 → ujednolicamy do tokenu).
 
 ## Ryzyka i otwarte pytania
 - **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.

@@ -255,3 +255,16 @@ describe('ProfileScreen — 5A interests and past trips (step 19)', () => {
     expect(mockOpenDrawer).toHaveBeenCalled();
   });
 });
+
+describe('ProfileScreen — border token (U6, R19)', () => {
+  it('uses components.card.borderWidth for the photo placeholder, not a literal', () => {
+    // The token value is 1 too, so only the source can tell a literal from the token.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { readFileSync } = require('fs') as typeof import('fs');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { join } = require('path') as typeof import('path');
+    const source = readFileSync(join(__dirname, '..', 'ProfileScreen.tsx'), 'utf8');
+    expect(source).not.toMatch(/borderWidth:\s*\d/);
+    expect(source).toContain('borderWidth: components.card.borderWidth');
+  });
+});
