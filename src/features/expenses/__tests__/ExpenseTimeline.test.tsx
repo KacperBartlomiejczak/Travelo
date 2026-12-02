@@ -1,3 +1,4 @@
+import * as Reanimated from 'react-native-reanimated';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import i18n from '@/i18n';
@@ -161,5 +162,30 @@ describe('ExpenseTimeline (expenses step 9, D12)', () => {
         backgroundColor: tokens.interestColors.chill.light.background,
       });
     });
+  });
+
+  it('animates added and removed rows and day cards, but not on the first render (M6)', async () => {
+    const layoutConfig = jest.spyOn(Reanimated, 'LayoutAnimationConfig');
+    layoutConfig.mockClear(); // a spy from an earlier test is reused, with its calls
+    const [first, second] = [expense(), expense()];
+    await setup([first, second]);
+    for (const id of [`expense-item-${first.id}`, `expense-item-${second.id}`, 'expense-day-2026-11-03']) {
+      const row = screen.getByTestId(id);
+      expect(row.props.entering).toEqual(expect.any(Function));
+      expect(row.props.exiting).toEqual(expect.any(Function));
+      expect(row.props.layout).toBeDefined();
+    }
+    const [[outer], [inner]] = layoutConfig.mock.calls;
+    expect(outer.skipEntering).toBe(true);
+    // A new day card brings its rows with it; its rows do not animate on their own. Exits are not skipped (one removed row animates out).
+    expect(inner.skipEntering).toBe(true);
+    expect(inner.skipExiting).toBeUndefined();
+  });
+
+  it('the only row of a day has no exit of its own: the day card carries it out (M6)', async () => {
+    const only = expense();
+    await setup([only]);
+    expect(screen.getByTestId(`expense-item-${only.id}`).props.exiting).toBeUndefined();
+    expect(screen.getByTestId('expense-day-2026-11-03').props.exiting).toEqual(expect.any(Function));
   });
 });

@@ -1,10 +1,12 @@
 import { Plus, Upload } from 'lucide-react-native';
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, Text, View, type ScrollViewInstance } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { LayoverLabel } from '@/components/LayoverLabel';
+import { useRowMotion } from '@/components/rowMotion';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { Snackbar } from '@/components/Snackbar';
 import { Stepper } from '@/components/Stepper';
@@ -45,6 +47,7 @@ export default function FlightsStep() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const sectionY = useRef(0);
   const cardY = useRef<Record<string, number>>({});
+  const rowMotion = useRowMotion();
   // A card on the other tab is measured only once it is shown; scroll when it is (D5).
   const scrollPending = useRef<string | null>(null);
 
@@ -124,19 +127,18 @@ export default function FlightsStep() {
         onLayout={(event) => (sectionY.current = event.nativeEvent.layout.y)}
         style={{ gap: tokens.layout.cardGap }}
       >
-        {segments.map((segment, index) => {
-          const previous = segments[index - 1];
-          const layover = previous ? layoverMinutes(previous, segment) : null;
-          const cardTitle = t('newTrip.flights.segment', { number: index + 1 });
-          return (
-            <Fragment key={segment.key}>
-              {previous && layover !== null && <LayoverLabel minutes={layover} airportIata={previous.toIata} inset />}
-              <SegmentCard
-                testID={`${title}-${cardTitle}`}
-                // A single flight is bare fields; titles appear once there are layovers (mockup 2A).
-                title={segments.length > 1 ? cardTitle : undefined}
-                segment={segment}
-                suggestedDeparture={previous?.arriveAt || undefined}
+        {/* M6: segments added or removed animate; the ones a direction opens with do not (keyed, so switching tabs counts as opening). */}
+        <LayoutAnimationConfig key={direction} skipEntering>
+          {segments.map((segment, index) => {
+            const previous = segments[index - 1];
+            const layover = previous ? layoverMinutes(previous, segment) : null;
+            const cardTitle = t('newTrip.flights.segment', { number: index + 1 });
+            return (
+              <Animated.View
+                key={segment.key}
+                testID={`${title}-${cardTitle}-row`}
+                style={{ gap: tokens.layout.cardGap }}
+                // The row (with the layover label above the card) is what scrolls into view.
                 onLayout={(event) => {
                   cardY.current[segment.key] = event.nativeEvent.layout.y;
                   if (scrollPending.current === segment.key) {
@@ -144,19 +146,29 @@ export default function FlightsStep() {
                     scrollToCard(segment.key);
                   }
                 }}
-                errors={{
-                  from: errorFor(direction, index, 'fromIata', 'departTz'),
-                  to: errorFor(direction, index, 'toIata', 'arriveTz'),
-                  departAt: errorFor(direction, index, 'departAt'),
-                  arriveAt: errorFor(direction, index, 'arriveAt'),
-                  flightNumber: errorFor(direction, index, 'flightNumber'),
-                }}
-                onChange={(changed) => setSegments(direction, segments.map((s, i) => (i === index ? changed : s)))}
-                onRemove={index > 0 ? () => setSegments(direction, segments.filter((_, i) => i !== index)) : undefined}
-              />
-            </Fragment>
-          );
-        })}
+                {...rowMotion}
+              >
+                {previous && layover !== null && <LayoverLabel minutes={layover} airportIata={previous.toIata} inset />}
+                <SegmentCard
+                  testID={`${title}-${cardTitle}`}
+                  // A single flight is bare fields; titles appear once there are layovers (mockup 2A).
+                  title={segments.length > 1 ? cardTitle : undefined}
+                  segment={segment}
+                  suggestedDeparture={previous?.arriveAt || undefined}
+                  errors={{
+                    from: errorFor(direction, index, 'fromIata', 'departTz'),
+                    to: errorFor(direction, index, 'toIata', 'arriveTz'),
+                    departAt: errorFor(direction, index, 'departAt'),
+                    arriveAt: errorFor(direction, index, 'arriveAt'),
+                    flightNumber: errorFor(direction, index, 'flightNumber'),
+                  }}
+                  onChange={(changed) => setSegments(direction, segments.map((s, i) => (i === index ? changed : s)))}
+                  onRemove={index > 0 ? () => setSegments(direction, segments.filter((_, i) => i !== index)) : undefined}
+                />
+              </Animated.View>
+            );
+          })}
+        </LayoutAnimationConfig>
         <View style={{ alignItems: 'flex-start' }}>
           <TextButton
             variant="ghost"

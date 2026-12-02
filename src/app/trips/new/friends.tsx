@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Text, View, type ScrollViewInstance } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 
+import { useRowMotion } from '@/components/rowMotion';
 import { hasUnresolvedCode } from '@/features/trip-create/draft';
 import { fieldErrors } from '@/features/trip-create/field-errors';
 import { FriendCard } from '@/features/trip-create/FriendCard';
@@ -22,6 +24,7 @@ export default function FriendsStep() {
   const errors = submitted ? fieldErrors(FriendsStepInputSchema.safeParse(input)) : {};
   const scrollRef = useRef<ScrollViewInstance>(null);
   const cardY = useRef<Record<number, number>>({});
+  const rowMotion = useRowMotion();
 
   function next() {
     setSubmitted(true);
@@ -47,28 +50,36 @@ export default function FriendsStep() {
         </Text>
         <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('newTrip.friends.hint')}</Text>
       </View>
-      {draft.friends.map((friend, index) => {
-        const nameError = errors[`friends.${index}.displayName`];
-        const codeError = errors[`friends.${index}.friendCode`];
-        const takenCodes = draft.friends.flatMap((other, i) => (i !== index && other.friendCode ? [other.friendCode] : []));
-        return (
-          // Friends are only added/removed at the end (D10), so the index is a stable key.
-          <FriendCard
-            key={index}
-            testID={`friend-${index + 1}`}
-            title={t('newTrip.friends.card', { number: index + 1 })}
-            friend={friend}
-            nameError={nameError ? t(nameError, { max: DISPLAY_NAME_MAX_LENGTH }) : undefined}
-            codeError={codeError ? t(codeError) : undefined}
-            takenCodes={takenCodes}
-            submitted={submitted}
-            onLayout={(event) => (cardY.current[index] = event.nativeEvent.layout.y)}
-            onChange={(changed) =>
-              setDraft((current) => ({ ...current, friends: current.friends.map((f, i) => (i === index ? changed : f)) }))
-            }
-          />
-        );
-      })}
+      {/* M6, P13: cards added or removed by the companion count animate; the cards the screen opens with do not. */}
+      <LayoutAnimationConfig skipEntering>
+        {draft.friends.map((friend, index) => {
+          const nameError = errors[`friends.${index}.displayName`];
+          const codeError = errors[`friends.${index}.friendCode`];
+          const takenCodes = draft.friends.flatMap((other, i) => (i !== index && other.friendCode ? [other.friendCode] : []));
+          return (
+            // Friends are only added/removed at the end (D10), so the index is a stable key.
+            <Animated.View
+              key={index}
+              testID={`friend-row-${index + 1}`}
+              onLayout={(event) => (cardY.current[index] = event.nativeEvent.layout.y)}
+              {...rowMotion}
+            >
+              <FriendCard
+                testID={`friend-${index + 1}`}
+                title={t('newTrip.friends.card', { number: index + 1 })}
+                friend={friend}
+                nameError={nameError ? t(nameError, { max: DISPLAY_NAME_MAX_LENGTH }) : undefined}
+                codeError={codeError ? t(codeError) : undefined}
+                takenCodes={takenCodes}
+                submitted={submitted}
+                onChange={(changed) =>
+                  setDraft((current) => ({ ...current, friends: current.friends.map((f, i) => (i === index ? changed : f)) }))
+                }
+              />
+            </Animated.View>
+          );
+        })}
+      </LayoutAnimationConfig>
     </WizardScreen>
   );
 }
