@@ -79,7 +79,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - [ ] M6. [frontend] Dodawanie/usuwanie wierszy (wydatki, przyjaciele w kreatorze, segmenty lotu): `entering` fade + `addRowOffset` 8 dp, 220 ms; `exiting` tą samą drogą; `layout` dla sąsiadów. Pierwszy render listy bez animacji — verifier.
 - [ ] M7. [frontend] BottomSheet: przejście z JS-drivera na Reanimated (UI thread), zamykanie na `sheet.close` 180 ms, puszczenie po dragu na springu bez bounce — verifier.
 - [x] M8. [frontend] Snackbar: wjazd od dołu (translateY własnej wysokości + opacity) i wyjazd tą samą drogą; reduce motion = sama opacity ≤120 ms — verifier.
-- [ ] M8b. [frontend] Domknięcie M8 (uwagi verifiera, minor): trzymać opacity 0, dopóki `onLayout` nie da wysokości (bez skoku w 1. klatce); test przypina translateY = własna wysokość w t=0 — verifier.
+- [x] M8b. [frontend] Domknięcie M8 (uwagi verifiera, minor): trzymać opacity 0, dopóki `onLayout` nie da wysokości (bez skoku w 1. klatce); test przypina translateY = własna wysokość w t=0 — verifier.
 - [ ] M9. [frontend] FriendCodeBox: ikona kopiuj → ptaszek crossfade 160 ms, powrót po `copyFeedback` — verifier.
 - [ ] M9b. [frontend] (P15) Toast „Skopiowano kod” wg design §7/§8.12: `FriendCodeBox` dostaje `onCopied`, `ProfileScreen` pokazuje `Snackbar` na `components.snackbar.copyDuration` (2200 ms), `Snackbar` dostaje opcjonalny czas wyświetlania. Po M1b i M8 (te same pliki) — verifier.
 - [ ] M10. [frontend] (zależne od P5) Moment „wycieczka utworzona” — jedyne miejsce na delight — verifier.
@@ -133,6 +133,7 @@ Zamknięcie:
 - 2026-12-03: P15 (Kacper): M9 dostaje też widoczny toast wg designu (krok M9b).
 - 2026-12-03: M8 gotowe (Snackbar na Reanimated: wjazd/wyjazd o własną wysokość + opacity, `standard` + `easeOutStrong`; reduce motion natychmiast; poprawka wyścigu `clearIfHidden`). Verifier PASS z 2 uwagami minor → M8b.
 - 2026-12-03: M2 gotowe (press scale: SegmentedControl + PillNav `press.chip`, TripRow/SettingsRow/kafel podsumowania `press.card`, AISuggestionCard `press.ai`; komentarz „Zmień” w `summary.tsx` poprawiony). Pierwszy verifier FAIL (flex: 1 w kolumnie → zapaść wysokości segmentu, re-indent), po poprawce PASS. Tester: wysokość segmentów 44 dp.
+- 2026-12-03: M8b gotowe (wejście startuje dopiero po `onLayout` z wysokością > 0; testy przypinają translateY = wysokość). Verifier PASS. M4 i M6: verifier FAIL, poprawki u agentów (M4: heurystyka czasu + worklet; M6: wewnętrzne `skipExiting` wyłączało wyjście wiersza).
 - 2026-12-03: fala 2 — gotowe do weryfikacji: M2, M4, M5, M6, M8, M9. M4: kolory przez `withTiming` zamiast `interpolateColor` (akceptowane); wciśnięcie chipa ma iść na `duration.instant` (poprawka w toku). M6: test ExpenseTimeline napisany po kodzie — agent dowodzi red na starym kodzie. M6/P13: karty przyjaciół animują się tylko, gdy licznik zmienia się przy zamontowanym ekranie przyjaciół (licznik jest na kroku lotów) — do sprawdzenia przez testera.
 
 ## Ryzyka i otwarte pytania

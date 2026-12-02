@@ -27,6 +27,8 @@ export function Snackbar({ message, onHide, bottomOffset = 0 }: Props) {
   const insets = useSafeAreaInsets();
   const progress = useSharedValue(0); // 0 = hidden below its place, 1 = shown
   const height = useSharedValue(0);
+  // The enter waits for the first layout, so it starts exactly one own height below instead of jumping mid-slide.
+  const [measured, setMeasured] = useState(false);
   const onHideRef = useRef(onHide);
   useEffect(() => {
     onHideRef.current = onHide;
@@ -48,6 +50,7 @@ export function Snackbar({ message, onHide, bottomOffset = 0 }: Props) {
       progress.value = visible ? 1 : 0;
       return;
     }
+    if (visible && !measured) return;
     progress.value = withTiming(
       visible ? 1 : 0,
       { duration: tokens.motion.duration.standard, easing: Easing.bezier(x1, y1, x2, y2) },
@@ -55,7 +58,7 @@ export function Snackbar({ message, onHide, bottomOffset = 0 }: Props) {
         if (finished && !visible) scheduleOnRN(clearIfHidden);
       },
     );
-  }, [visible, reduceMotion, progress]);
+  }, [visible, reduceMotion, measured, progress]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
@@ -76,6 +79,7 @@ export function Snackbar({ message, onHide, bottomOffset = 0 }: Props) {
       pointerEvents="box-none"
       onLayout={(event) => {
         height.value = event.nativeEvent.layout.height;
+        if (event.nativeEvent.layout.height > 0) setMeasured(true);
       }}
       style={[
         {

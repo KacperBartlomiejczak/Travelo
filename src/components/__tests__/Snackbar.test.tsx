@@ -256,6 +256,7 @@ describe('Snackbar (DESIGN §8.13)', () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     const bezier = jest.spyOn(Easing, 'bezier');
     await render(ui('Podróż usunięta.'));
+    await layout();
     expect(mockWithTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: duration.standard }), expect.any(Function));
     expect(bezier).toHaveBeenCalledWith(...easing.easeOutStrong);
     await advance(duration.standard + 50);
@@ -265,7 +266,9 @@ describe('Snackbar (DESIGN §8.13)', () => {
   it('slides up from below by its own height on enter (M8)', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     await render(ui('Podróż usunięta.'));
+    await advance(FRAME); // the layout arrives a frame after mount, as on a device
     await layout();
+    expect(translateY()).toBe(HEIGHT); // t = 0 of the enter: starts exactly one own height below its place
     await advance(duration.standard / 4);
     expect(translateY()).toBeGreaterThan(0);
     expect(translateY()).toBeLessThanOrEqual(HEIGHT);
@@ -286,8 +289,26 @@ describe('Snackbar (DESIGN §8.13)', () => {
     expect(translateY()).toBeGreaterThan(0);
     expect(translateY()).toBeLessThanOrEqual(HEIGHT);
     expect(containerStyle().opacity).toBeLessThan(1);
-    await advance(duration.standard);
+    // Last frame before removal: back exactly one own height down, fully faded.
+    const ends: { translateY: number; opacity?: number }[] = [];
+    for (let t = 0; t < duration.standard && screen.queryByTestId('snackbar-container'); t += FRAME) {
+      ends.push({ translateY: translateY(), opacity: containerStyle().opacity });
+      await advance(FRAME);
+    }
+    // The frame that reaches exactly 0 also removes it, so the last rendered frame is within a hair of the end.
+    expect(ends.at(-1)?.translateY).toBeCloseTo(HEIGHT, 1);
+    expect(ends.at(-1)?.opacity).toBeCloseTo(0, 3);
     expect(screen.queryByTestId('snackbar-container')).toBeNull();
+  });
+
+  it('stays invisible and does not start the enter until it knows its height (first-frame guard, M8b)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(ui('Podróż usunięta.'));
+    await advance(duration.standard + 50);
+    expect(containerStyle().opacity ?? 0).toBe(0);
+    expect(mockWithTiming).not.toHaveBeenCalledWith(1, expect.anything(), expect.anything());
+    await layout();
+    expect(translateY()).toBe(HEIGHT);
   });
 
   it('does not slide under reduced motion: shown at once, opacity only (DESIGN §7.3, M8)', async () => {
