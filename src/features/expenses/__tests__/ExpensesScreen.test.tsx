@@ -159,6 +159,22 @@ describe('ExpensesScreen (expenses step 7)', () => {
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeOnTheScreen();
   });
 
+  it('no trip: shows the trips empty illustration like Home (U3)', async () => {
+    await setup({ trip: { data: null } });
+    expect(screen.getByTestId('trips-empty-illustration', { includeHiddenElements: true })).toBeOnTheScreen();
+  });
+
+  it('no expenses: the empty state is a grouped card, surfaceSecondary with no border (U3, R10)', async () => {
+    await setup();
+    const style = screen.getByTestId('expenses-empty').props.style;
+    expect(style.backgroundColor).toBe(tokens.colors.light.surfaceSecondary);
+    expect(style.borderWidth).toBeUndefined();
+    // B2: only the Card pads (spacing[4]); the content wrapper adds none.
+    const content = screen.getByTestId('expenses-empty').children[0];
+    if (typeof content === 'string') throw new Error('expected the content wrapper, got text');
+    expect(content.props.style.padding).toBeUndefined();
+  });
+
   it('loading: a labelled skeleton, no budget', async () => {
     await setup({ trip: { data: undefined, isPending: true } });
     expect(screen.getByLabelText('Wczytywanie podróży')).toBeOnTheScreen();

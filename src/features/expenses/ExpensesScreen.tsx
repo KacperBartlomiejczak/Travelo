@@ -14,6 +14,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
+import { TripsEmptyIllustration } from '@/components/TripsEmptyIllustration';
 import { usePillClearance } from '@/features/nav/usePillClearance';
 import { useCanEditExpense, useExpenses } from '@/hooks/useExpenses';
 import { useIsTripOwner, useMyProfileId } from '@/hooks/useProfile';
@@ -69,7 +70,8 @@ export function ExpensesScreen() {
   } else {
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[2] }}>
-        <Text style={[typography.scale.h3, { color: theme.textPrimary, textAlign: 'center' }]}>{t('trips.empty.heading')}</Text>
+        <TripsEmptyIllustration />
+        <Text style={[typography.scale.h3, { marginTop: spacing[4] }, { color: theme.textPrimary, textAlign: 'center' }]}>{t('trips.empty.heading')}</Text>
         <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('trips.empty.description')}</Text>
         <View style={{ marginTop: spacing[4], alignSelf: 'stretch' }}>
           <PrimaryButton label={t('trips.create')} icon={Plus} onPress={() => router.push('/trips/new')} />
@@ -175,40 +177,31 @@ function TripExpenses({ overview, onOpenMenu, offline }: TripProps) {
             <BudgetHero testID="budget-hero" group={budget.group} me={me} solo={members.length === 0} currency={trip.baseCurrency} day={day} days={days} />
             {list && list.length > 0 && <SpendByPersonChart people={budget.people} currency={trip.baseCurrency} />}
             {list && list.length === 0 ? (
-              <View
-                testID="expenses-empty"
-                style={{
-                  alignItems: 'center',
-                  gap: spacing[2],
-                  padding: spacing[6],
-                  borderRadius: tokens.components.card.radius,
-                  borderWidth: tokens.components.card.borderWidth,
-                  borderColor: theme.border,
-                  backgroundColor: theme.surface,
-                }}
-              >
-                {/* 56 like the FAB: ExpensesEmpty.dc.html has no own token for this circle. */}
-                <View
-                  style={{
-                    width: fab.size,
-                    height: fab.size,
-                    borderRadius: tokens.radii.pill,
-                    backgroundColor: theme.primarySoft,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: spacing[2],
-                  }}
-                >
-                  <Receipt aria-hidden size={tokens.iconography.size.lg} strokeWidth={tokens.iconography.strokeWidth} color={theme.primary} />
+              <Card testID="expenses-empty" variant="grouped">
+                <View style={{ alignItems: 'center', gap: spacing[2] }}>
+                  {/* 56 like the FAB: ExpensesEmpty.dc.html has no own token for this circle. */}
+                  <View
+                    style={{
+                      width: fab.size,
+                      height: fab.size,
+                      borderRadius: tokens.radii.pill,
+                      backgroundColor: theme.primarySoft,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginBottom: spacing[2],
+                    }}
+                  >
+                    <Receipt aria-hidden size={tokens.iconography.size.lg} strokeWidth={tokens.iconography.strokeWidth} color={theme.primary} />
+                  </View>
+                  <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary, textAlign: 'center' }]}>
+                    {t('empty.expenses.title')}
+                  </Text>
+                  <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('empty.expenses.body')}</Text>
+                  <View style={{ marginTop: spacing[3], alignSelf: 'stretch' }}>
+                    <PrimaryButton label={t('empty.expenses.action')} icon={Plus} onPress={() => openSheet(null)} />
+                  </View>
                 </View>
-                <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary, textAlign: 'center' }]}>
-                  {t('empty.expenses.title')}
-                </Text>
-                <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('empty.expenses.body')}</Text>
-                <View style={{ marginTop: spacing[3], alignSelf: 'stretch' }}>
-                  <PrimaryButton label={t('empty.expenses.action')} icon={Plus} onPress={() => openSheet(null)} />
-                </View>
-              </View>
+              </Card>
             ) : null}
             {list && list.length > 0 && (
               <ExpenseTimeline expenses={list} people={budget.people} currency={trip.baseCurrency} today={today} canEdit={canEdit} onEditExpense={openSheet} />
