@@ -1,6 +1,6 @@
-import { CircleAlert } from 'lucide-react-native';
+import { CircleAlert, Trash2 } from 'lucide-react-native';
 import { DateTimePicker } from '@expo/ui/community/datetime-picker';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -9,8 +9,8 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { Chip } from '@/components/Chip';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Field, inputBoxStyle } from '@/components/Field';
+import { IconButton } from '@/components/IconButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { TextButton } from '@/components/TextButton';
 import { TextField } from '@/components/TextField';
 import * as haptics from '@/hooks/haptics';
 import { useDeleteExpense, useExpenseWriter, useSaveExpense } from '@/hooks/useExpenses';
@@ -23,12 +23,14 @@ import { useTheme } from '@/theme/useTheme';
 import { CATEGORY_META } from './category-meta';
 
 type Props = {
+  visible: boolean;
   overview: TripOverview;
   /** The expense being edited; null = a new one. */
   expense: LocalExpense | null;
   /** Default date of a new expense: today at the destination. */
   today: string;
   onClose: () => void;
+  onDismissed?: () => void;
   /** Called with the confirmation text when the expense is saved on the device. */
   onSaved: (message: string) => void;
 };
@@ -37,7 +39,7 @@ const { spacing, typography } = tokens;
 
 // Quick-add and edit of an expense (expenses D13, D15, D21; design-context §9.3): amount (focused), category, name, payer, date.
 // Saved on the phone first, so it never waits for the network; the sheet closes once the local write is done.
-export function ExpenseSheet({ overview, expense, today, onClose, onSaved }: Props) {
+export function ExpenseSheet({ visible, overview, expense, today, onClose, onDismissed, onSaved }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const offline = useIsOffline();
@@ -57,6 +59,23 @@ export function ExpenseSheet({ overview, expense, today, onClose, onSaved }: Pro
   const [confirmDelete, setConfirmDelete] = useState(false);
   // A second tap lands before the mutation's pending state renders, so the guard is a ref.
   const writing = useRef(false);
+
+  // Reset form state each time the sheet opens (stays mounted across close so BottomSheet's 180ms slide-out plays).
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (visible && !wasVisible.current) {
+      setMemberId(expense ? expense.memberId : writer.isOwner ? null : writer.ownMemberId);
+      setAmountText(expense ? formatAmountInput(expense.amount.amountMinor, currency, i18n.language) : '');
+      setCategory(expense?.category ?? null);
+      setName(expense?.name ?? '');
+      setSpentOn(expense?.spentOn ?? today);
+      setSubmitted(false);
+      setFailed(null);
+      setConfirmDelete(false);
+      writing.current = false;
+    }
+    wasVisible.current = visible;
+  }, [visible, expense, writer.isOwner, writer.ownMemberId, currency, i18n.language, today]);
 
   const amountMinor = parseAmountToMinor(amountText, currency, i18n.language);
   const amount = ExpenseSchema.shape.amount.safeParse({ amountMinor, currency });
@@ -117,7 +136,26 @@ export function ExpenseSheet({ overview, expense, today, onClose, onSaved }: Pro
 
   const busy = save.isPending || remove.isPending;
   return (
-    <BottomSheet visible title={t(expense ? 'expenses.sheet.editTitle' : 'expenses.sheet.addTitle')} onClose={onClose} dismissible={!busy}>
+    <BottomSheet
+      visible={visible}
+      title={t(expense ? 'expenses.sheet.editTitle' : 'expenses.sheet.addTitle')}
+      onClose={onClose}
+      onDismissed={onDismissed}
+      dismissible={!busy}
+    >
+      {/* Q3=(a): destructive delete sits in the top-right header area, away from the primary Save CTA in the thumb zone. */}
+      {expense && (
+        <View testID="expense-sheet-header-actions" style={{ alignSelf: 'flex-end' }}>
+          <IconButton
+            icon={Trash2}
+            iconTestID="expense-sheet-delete-icon"
+            label={t('expenses.sheet.delete')}
+            onPress={() => setConfirmDelete(true)}
+            disabled={busy}
+            loading={remove.isPending}
+          />
+        </View>
+      )}
       {/* The fields scroll when the keyboard leaves little room; Save stays below them, above the keyboard. */}
       <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[4] }}>
         <AmountField
@@ -159,7 +197,6 @@ export function ExpenseSheet({ overview, expense, today, onClose, onSaved }: Pro
         </Field>
         )}
         <DateField label={t('expenses.sheet.date')} value={spentOn} onChange={setSpentOn} />
-        {expense && <TextButton variant="destructive" label={t('expenses.sheet.delete')} onPress={() => setConfirmDelete(true)} disabled={busy} />}
       </ScrollView>
       {failed && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>

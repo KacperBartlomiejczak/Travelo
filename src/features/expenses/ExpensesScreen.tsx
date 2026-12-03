@@ -46,6 +46,7 @@ export function ExpensesScreen() {
   const router = useRouter();
   const navigation = useNavigation<DrawerNavigationProp<Record<string, object | undefined>>>();
   const insets = useSafeAreaInsets();
+  const clearance = usePillClearance();
   const { width } = useWindowDimensions();
   const trips = useCurrentTrip();
   const offline = useIsOffline();
@@ -69,14 +70,24 @@ export function ExpensesScreen() {
     body = <ErrorView message={t('trips.loadError')} onRetry={() => trips.refetch()} />;
   } else {
     body = (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[2] }}>
+      <ScrollView
+        testID="expenses-no-trip-scroll"
+        style={{ flex: 1 }}
+        contentContainerStyle={{
+          flexGrow: 1,
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: spacing[2],
+          paddingBottom: clearance + layout.scrollBottomExtra,
+        }}
+      >
         <TripsEmptyIllustration />
         <Text style={[typography.scale.h3, { marginTop: spacing[4] }, { color: theme.textPrimary, textAlign: 'center' }]}>{t('trips.empty.heading')}</Text>
         <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('trips.empty.description')}</Text>
         <View style={{ marginTop: spacing[4], alignSelf: 'stretch' }}>
           <PrimaryButton label={t('trips.create')} icon={Plus} onPress={() => router.push('/trips/new')} />
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -110,17 +121,21 @@ function TripExpenses({ overview, onOpenMenu, offline }: TripProps) {
   const theme = useTheme();
   const clearance = usePillClearance();
   const insets = useSafeAreaInsets();
-  // The add / edit sheet: `null` = closed, `{ expense: null }` = adding.
-  const [sheet, setSheet] = useState<{ expense: LocalExpense | null } | null>(null);
+  // The add / edit sheet stays mounted so BottomSheet's 180ms slide-out plays; `sheetPayload` keeps the last mode/expense until dismissed.
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetPayload, setSheetPayload] = useState<{ expense: LocalExpense | null }>({ expense: null });
   const [snackbar, setSnackbar] = useState<string | null>(null);
-  // The sheet's closing animation outlives its unmount; a late second tap on Save would land on the FAB or a row beneath it.
+  // The sheet's closing animation outlives its trigger; a late second tap on Save would land on the FAB or a row beneath it.
   const closedAt = useRef(0);
   const openSheet = (expense: LocalExpense | null) => {
-    if (Date.now() - closedAt.current >= tokens.motion.duration.slow) setSheet({ expense });
+    if (Date.now() - closedAt.current >= tokens.motion.duration.slow) {
+      setSheetPayload({ expense });
+      setSheetOpen(true);
+    }
   };
   const closeSheet = () => {
     closedAt.current = Date.now();
-    setSheet(null);
+    setSheetOpen(false);
   };
   const [bannerHeight, setBannerHeight] = useState<number | null>(null);
   const { trip, members } = overview;
@@ -220,7 +235,17 @@ function TripExpenses({ overview, onOpenMenu, offline }: TripProps) {
           <OfflineBanner />
         </View>
       )}
-      {sheet && <ExpenseSheet overview={overview} expense={sheet.expense} today={today} onClose={closeSheet} onSaved={setSnackbar} />}
+      <ExpenseSheet
+        visible={sheetOpen}
+        overview={overview}
+        expense={sheetPayload.expense}
+        today={today}
+        onClose={closeSheet}
+        onDismissed={() => {
+          if (!sheetOpen) setSheetPayload({ expense: null });
+        }}
+        onSaved={setSnackbar}
+      />
       <Snackbar message={snackbar} onHide={() => setSnackbar(null)} bottomOffset={clearance - insets.bottom + fab.size + spacing[2]} />
     </>
   );
