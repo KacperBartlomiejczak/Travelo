@@ -45,7 +45,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - U5: na podsumowaniu kreatora i w `PlaceCard` nie ma tekstowego linku powtarzanego w każdym wierszu. Jest `IconButton` z zachowanym `accessibilityLabel`, a cały wiersz jest pressable.
 - U6: kwoty mają `fontVariant: ['tabular-nums']`.
 - M*: przy `reduceMotion=true` komponent nie ustawia translacji/skali (tylko opacity ≤ `reducedMaxDuration` lub natychmiast). Przy `false` używa wartości z tokenów `motion`, bez liczb wpisanych w kod. Reanimated jest zmockowany w Jest, więc testujemy przekazane konfiguracje i propsy (`entering`, `layout`), a nie klatki.
-- Istniejący test „no-hex/no-raw-number” musi zostać zielony.
+- Istniejący test `src/theme/__tests__/no-hex.test.ts` (kolory spoza tokenów) musi zostać zielony; globalnego testu „no-raw-number” nie ma — surowe liczby w stylach sprawdza verifier (R19).
 
 ## Pliki
 - U: `src/features/plan/PlanScreen.tsx`, `src/features/nav/EmptyScreen.tsx` (tylko jeśli trzeba), `src/features/auth/WelcomeScreen.tsx`, `src/features/expenses/ExpensesScreen.tsx`, `src/features/profile/SettingsScreen.tsx`, `src/app/trips/new/summary.tsx`, `src/features/discover/PlaceCard.tsx`, `src/features/home/CurrentTrip.tsx`, `src/features/profile/ProfileScreen.tsx`, `src/i18n/*` (nowe klucze PL/EN).
@@ -86,7 +86,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - [x] M11. [frontend] (zależne od P2) Haptyka: wybór chipa, sukces (utworzenie wycieczki, dodanie wydatku), potwierdzenie akcji destrukcyjnej — verifier.
 
 Zamknięcie:
-- [ ] Z1. Docs: `frontend.md` (rozjazdy doc↔kod), `decisions.md` (nowe decyzje ruchu).
+- [x] Z1. Docs: `frontend.md` (rozjazdy doc↔kod), `decisions.md` (nowe decyzje ruchu).
 - [ ] Z2. cve-auditor (pełny audyt; nowa zależność, jeśli P2 = tak) → tester na emulatorze (scenariusze ręczne: każdy krok M przy reduce motion on/off) → verifier całej gałęzi z CodeRabbit.
 
 ### Fale (task-planner, 2026-12-02)
@@ -154,6 +154,9 @@ Zamknięcie:
 - 2026-12-03: M10 gotowe (PASS): `TripCreatedOverlay` w `Modal` (zasłania nagłówek, blokuje wstecz — inaczej cofnięcie w trakcie przerywało zamknięcie i groziło duplikatem wycieczki); kółko `enterScale`→1, rysowany ptaszek (`react-native-svg`, już w projekcie), 8 kropek `primary`, napis `newTrip.summary.created`; po `motion.tripCreatedHold` (1000, nowy token) `dismissTo` jak wcześniej z `coverUploadFailed`; reduce motion (true/null): samo przenikanie; ogłoszenie raz. Ruch ~580 ms (akceptuję jako „ok. 600”). Tester: blokada wstecz/swipe na urządzeniu, wyśrodkowanie kropek, brak duplikatu przy szybkim podwójnym tapnięciu. Przed PR: porównać `package.json` z `origin/main` (verifier widział różnice względem lokalnego `main`).
 - 2026-12-03: fala 3 zamknięta — pełna bramka zielona: jest 268/268 zestawów, 5566/5566 testów; typecheck i lint exit 0. Fala 4 (M11): najpierw cve-auditor dla `expo-haptics`.
 - 2026-12-03: M11 gotowe (PASS): `expo-haptics ~58.0.8` (cve-auditor czysty dla wszystkich wersji, bez zależności przechodnich; mock w `jest.setup.ts`); `src/hooks/haptics.ts` (`selection`/`success`/`warning`, fire-and-forget, odrzucenia połykane); haptyka: przełączenie chipa (selection), utworzenie wycieczki i dodanie nowego wydatku (success; edycja bez haptyki), potwierdzenie destrukcyjne (warning). Tester: przebudowa dev builda; fizyczny telefon (emulator nie wibruje).
+- 2026-12-03: Z2 — cve-auditor pełny audyt: CLEAN dla runtime (0 EXISTS/UNKNOWN; `expo-clipboard` i `expo-haptics` bez zgłoszeń). 30 zgłoszeń tylko w narzędziach dev/build (Expo CLI, Metro, Jest: cross-spawn, ws, node-forge, terser, glob, minimatch) — NOT AFFECTED; uwaga: przy testach na urządzeniu Metro w zaufanej sieci, bez `--tunnel`.
+- 2026-12-03: Z1 gotowe: `frontend.md` (PillNav przepisany wg kodu — bez przesuwanego wskaźnika, etykiety zawsze widoczne, wzrost M3; Snackbar, BottomSheet, ConfirmDialog `duration.standard`, Chip, StepIndicator, FriendCodeBox, nowy punkt o helperach ruchu/haptyce/`TripCreatedOverlay`; ekran Plan bez trip), `overview.md` (EmptyScreen usunięty, mock `expo-haptics`, nowe moduły natywne, `TripCreatedOverlay`), `flows/features/pill-navigation.md`, `commands.md` (zależności), `decisions.md` (wpis ui-polish-motion P0–P19). Poprawione sformułowanie o teście no-hex w sekcji Testy. Nie ruszane (przed tą gałęzią, poza zakresem): `frontend.md` nadal podaje nieistniejący token `motion.microinteraction.skeletonPulse` dla `SkeletonBlock`.
+- 2026-12-03: Z2 — tester: jedyne urządzenie to telefon Kacpra (CPH2699, Android 16, Expo Go, Metro w sieci lokalnej); zatrzymany na logowaniu — sprawdzony tylko U2 (tekst na zdjęciu czytelny), w logcat brak crashy. Jedno stuknięcie otworzyło wybór konta Google — zamknięte wstecz, nic nie wybrano. P19 (Kacper): loguje się sam na telefonie, tester kontynuuje tam (też haptyka M11); tester może włączyć „Usuń animacje” na rundę reduce motion i potem przywrócić.
 - 2026-12-03: fala 2 — gotowe do weryfikacji: M2, M4, M5, M6, M8, M9. M4: kolory przez `withTiming` zamiast `interpolateColor` (akceptowane); wciśnięcie chipa ma iść na `duration.instant` (poprawka w toku). M6: test ExpenseTimeline napisany po kodzie — agent dowodzi red na starym kodzie. M6/P13: karty przyjaciół animują się tylko, gdy licznik zmienia się przy zamontowanym ekranie przyjaciół (licznik jest na kroku lotów) — do sprawdzenia przez testera.
 
 ## Ryzyka i otwarte pytania
