@@ -320,6 +320,7 @@ export const layout = {
   tabBarHeight: 60,
   timeColumnWidth: 68,
   scrollBottomExtra: 24,
+  tightGap: 2, // P3-a: stacked label/value text and bar segments (Profile.dc.html, Main.dc.html:99); below the 4 dp spacing scale
 } as const;
 
 // DESIGN §5: iOS values from the table, Android elevation 1/3/6/12. Dark mode is tonal: no shadow, a visible border.

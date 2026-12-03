@@ -144,7 +144,7 @@ describe('Summary step look', () => {
         fontVariant: ['tabular-nums'],
       });
 
-      expect(section('travellers').getByText('Ty')).toHaveStyle({ ...scale.body, color: theme.textPrimary });
+      expect(section('travellers').getByText('Ty')).toHaveStyle({ ...scale.bodyMedium, color: theme.textPrimary });
       expect(section('travellers').getByRole('image', { name: 'Ty' })).toHaveStyle({
         width: tokens.components.avatar.md,
         height: tokens.components.avatar.md,

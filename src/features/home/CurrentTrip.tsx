@@ -74,7 +74,6 @@ import { TripSpendChart } from './TripSpendChart';
 
 const { spacing, layout, typography, components, radii, elevation, iconography, screenMetrics } = tokens;
 const BUDGET_SKELETON_HEIGHT = 2 * spacing[16] + spacing[4]; // 144 dp, matching TripSpendChart
-const SHARED_BAR_GAP = 2; // Main.dc.html:99; the spacing scale starts at 4
 
 // D6: map app interest groups to Alpine interest categories.
 const GROUP_CATEGORY: Record<InterestGroup, InterestCategory> = {
@@ -602,7 +601,7 @@ function TravellersCard({
                 height: components.progress.trackHeight,
                 borderRadius: radii.pill,
                 overflow: 'hidden',
-                gap: SHARED_BAR_GAP,
+                gap: layout.tightGap,
               }}
             >
               {shared.map(({ group, count }) => (

@@ -6,6 +6,7 @@ import { AccessibilityInfo, Share, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { IconButton } from '@/components/IconButton';
+import * as haptics from '@/hooks/haptics';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -49,6 +50,7 @@ export function FriendCodeBox({ code, testID, onCopied }: Props) {
       .then(() => {
         // The write can resolve after the screen is gone: no announce, no state, no timer then.
         if (!mounted.current) return;
+        haptics.selection();
         AccessibilityInfo.announceForAccessibility(t('profile.codeCopied'));
         setCopied(true);
         onCopied?.();
@@ -78,8 +80,7 @@ export function FriendCodeBox({ code, testID, onCopied }: Props) {
           testID="friend-code-text"
           accessible
           accessibilityLabel={t('profile.friendCodeSpoken', { code: code.split('').join(' ') })}
-          // Profile.dc.html gives a 2 px gap; the spacing scale has no 2-step.
-          style={{ flex: 1, gap: 2 }}
+          style={{ flex: 1, gap: tokens.layout.tightGap }}
         >
           <Text style={[tokens.typography.scale.label, { color: theme.textSecondary }]}>{t('profile.friendCode')}</Text>
           <Text style={[tokens.typography.component.friendCode, { color: theme.textPrimary }]}>{code}</Text>

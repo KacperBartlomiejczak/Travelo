@@ -79,6 +79,18 @@ describe('PastTrips (profile-upgrade step 3)', () => {
     expect(screen.getByLabelText('Old, Rome')).toBeTruthy();
   });
 
+  it('puts friends and meta on one caption line under the title, 4dp apart (P3-a)', async () => {
+    await render(<PastTrips trips={[TRIPS[0]!]} state="ready" onOpen={jest.fn()} />);
+    const title = screen.getByText('Summer');
+    expect(title.parent).toHaveStyle({ gap: tokens.spacing[1] });
+    expect(title.parent?.children).toHaveLength(2);
+    const friends = screen.getByText('2 znajomych');
+    const line = friends.parent;
+    expect(line).toHaveStyle({ flexDirection: 'row' });
+    expect(line).toContainElement(screen.getByText(/^cze 2025 · /));
+    expect(friends).toHaveStyle({ color: neutral[0], fontSize: tokens.typography.scale.caption.fontSize });
+  });
+
   it('draws the Alpine hero scrim over the cover', async () => {
     await render(<PastTrips trips={[TRIPS[0]!]} state="ready" onOpen={jest.fn()} />);
     const scrim = screen.getByTestId('past-trip-scrim', { includeHiddenElements: true });

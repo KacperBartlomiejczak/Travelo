@@ -55,9 +55,8 @@ export function DeleteTripSheet({ visible, trip, onClose, onDismissed, onDeleted
         </View>
       )}
       {offline && <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('tripMenu.offlineHint')}</Text>}
-      {/* TextButton has no loading state, so while deleting both buttons are disabled (greyed, not pressable). */}
       <View testID="delete-trip-actions" style={{ gap: tokens.spacing[4] }}>
-        <TextButton variant="destructive" label={t('deleteTrip.confirm')} onPress={confirm} disabled={offline || pending} />
+        <TextButton variant="destructive" label={t('deleteTrip.confirm')} onPress={confirm} disabled={offline || pending} loading={pending} />
         <TextButton variant="secondary" label={t('deleteTrip.cancel')} onPress={onClose} disabled={pending} />
       </View>
     </BottomSheet>

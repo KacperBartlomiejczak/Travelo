@@ -54,6 +54,10 @@ const WELCOME = 'Witaj w Travelo';
 const SHORT_MESSAGE = 'Wylogujesz się z tego telefonu.';
 const WARNING_MESSAGE = 'Wylogujesz się z tego telefonu. Niewysłane zmiany budżetu przepadną.';
 const OFFLINE_MESSAGE = 'Połącz się z internetem, żeby się wylogować.';
+// P3-a: every offline reason is one line of the screen's single offline banner.
+const bannerLine = (line: string) =>
+  within(screen.getByTestId('offline-banner')).getByText(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'), { normalizer: (text) => text });
+
 
 // Opens the app on the profile and takes the gear to Settings, like a user does. The gate must show the app first.
 async function openSettings() {
@@ -315,9 +319,10 @@ describe('Settings — offline (D8)', () => {
   it('disables the button and says why, with the offline banner', async () => {
     await openSettings();
     expect(signOutButton()).toBeDisabled();
-    expect(screen.getByText(OFFLINE_MESSAGE)).toBeTruthy();
-    expect(screen.getByTestId('offline-banner')).toBeTruthy();
-    expect(screen.getByText('Jesteś offline. Ustawienia konta wymagają internetu.')).toBeTruthy();
+    expect(screen.getAllByTestId('offline-banner')).toHaveLength(1);
+    expect(bannerLine(OFFLINE_MESSAGE)).toBeTruthy();
+    expect(bannerLine('Jesteś offline. Ustawienia konta wymagają internetu.')).toBeTruthy();
+    expect(bannerLine('Połącz się z internetem, żeby usunąć konto.')).toBeTruthy();
     expect(screen.queryByText(/Zmiany zapiszą się po połączeniu/)).toBeNull();
   });
 
@@ -325,7 +330,8 @@ describe('Settings — offline (D8)', () => {
     await i18n.changeLanguage('en');
     await renderRouter(ROUTES, { initialUrl: '/profile' });
     await fireEvent.press(await screen.findByRole('button', { name: 'Settings' }));
-    expect(await screen.findByText('Connect to the internet to sign out.')).toBeTruthy();
+    await screen.findByTestId('offline-banner');
+    expect(bannerLine('Connect to the internet to sign out.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeDisabled();
   });
 

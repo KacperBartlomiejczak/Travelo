@@ -328,11 +328,6 @@ export function SettingsScreen() {
             if (result === PAYWALL_RESULT.PURCHASED) router.push('/pro-welcome');
             return result === PAYWALL_RESULT.ERROR;
           }, 'settings.pro.error')} />}
-          {!isPro && offline && (
-            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('settings.pro.offline')}
-            </Text>
-          )}
           <View style={{ gap: spacing[2] }}>
             <SectionLabel>{t('settings.section.preferences')}</SectionLabel>
             <SettingsGroup>
@@ -372,11 +367,6 @@ export function SettingsScreen() {
               <SettingsRow icon={MapIcon} label={t('settings.offlineMaps.title')} caption={t('settings.offlineMaps.soon')} disabled />
             </SettingsGroup>
           </View>
-          {isPro && offline && (
-            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('settings.subscription.offline')}
-            </Text>
-          )}
           <View style={{ gap: spacing[2] }}>
             <SectionLabel>{t('settings.section.legal')}</SectionLabel>
             <SettingsGroup>
@@ -387,16 +377,16 @@ export function SettingsScreen() {
           </View>
         </View>
         <View testID="settings-bottom" style={{ marginTop: 'auto', gap: spacing[6] }}>
-          {offline && <OfflineBanner text={t('settings.offline')} />}
+          {/* P3-a: one banner holds every offline reason, one per line. */}
           {offline && (
-            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('settings.signOutOffline')}
-            </Text>
-          )}
-          {offline && (
-            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('settings.deleteAccountOffline')}
-            </Text>
+            <OfflineBanner
+              text={[
+                t('settings.offline'),
+                t(isPro ? 'settings.subscription.offline' : 'settings.pro.offline'),
+                t('settings.signOutOffline'),
+                t('settings.deleteAccountOffline'),
+              ].join('\n')}
+            />
           )}
           <TextButton variant="secondary" icon={LogOut} label={t('settings.signOut')} onPress={() => void ask()} disabled={offline || checking || pending} />
           <View style={{ gap: spacing[2] }}>

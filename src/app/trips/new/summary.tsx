@@ -184,16 +184,17 @@ function Summary() {
           icon={Users}
           onChange={() => goTo(draft.companionCount > 0 ? 'friends' : 'flights')}
         >
-          <Person name={t('newTrip.summary.you')}>{t('newTrip.summary.you')}</Person>
+          <Person name={t('newTrip.summary.you')} />
           {draft.friends.map((friend, index) => (
-            <Person key={index} name={friend.displayName.trim()}>
-              {friend.interests.length > 0
-                ? t('newTrip.summary.friendInterests', {
-                    name: friend.displayName.trim(),
-                    interests: friend.interests.map((interest) => t(`interests.${interest}`)).join(', '),
-                  })
-                : t('newTrip.summary.friendNoInterests', { name: friend.displayName.trim() })}
-            </Person>
+            <Person
+              key={index}
+              name={friend.displayName.trim()}
+              meta={
+                friend.interests.length > 0
+                  ? friend.interests.map((interest) => t(`interests.${interest}`)).join(', ')
+                  : t('newTrip.summary.noInterests')
+              }
+            />
           ))}
         </SummaryCard>
 
@@ -218,13 +219,16 @@ function Summary() {
   );
 }
 
-// One traveller row: avatar with the initial, then the name (and interests) as body text (mockup 2C).
-function Person({ name, children }: { name: string; children: ReactNode }) {
+// One traveller row: avatar with the initial, then the name over the interests (mockup 2C; P3-a two-level hierarchy).
+function Person({ name, meta }: { name: string; meta?: string }) {
   const theme = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] }}>
       <Avatar name={name} initial={initialOf(name)} size="md" />
-      <Text style={[scale.body, { color: theme.textPrimary, flexShrink: 1 }]}>{children}</Text>
+      <View style={{ flexShrink: 1, gap: tokens.spacing[1] }}>
+        <Text style={[scale.bodyMedium, { color: theme.textPrimary }]}>{name}</Text>
+        {meta ? <Text style={[scale.caption, { color: theme.textSecondary }]}>{meta}</Text> : null}
+      </View>
     </View>
   );
 }

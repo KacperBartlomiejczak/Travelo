@@ -19,6 +19,7 @@ import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/money';
+import { lightTheme } from '@/theme/theme';
 import { tokens } from '@/theme/tokens';
 
 // Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
@@ -201,15 +202,27 @@ describe('Summary step', () => {
     expect(people.getByRole('image', { name: 'Kasia' })).toBeTruthy();
     expect(people.getByRole('image', { name: 'Ola' })).toBeTruthy();
     expect(people.getByText('Ty')).toBeTruthy();
-    expect(people.getByText('Kasia — Plaże, Imprezy i nocne życie')).toBeTruthy();
-    expect(people.getByText('Ola — bez zainteresowań')).toBeTruthy();
+    expect(people.getByText('Kasia')).toBeTruthy();
+    expect(people.getByText('Plaże, Imprezy i nocne życie')).toBeTruthy();
+    expect(people.getByText('Ola')).toBeTruthy();
+    expect(people.getByText('Bez zainteresowań')).toBeTruthy();
+  });
+
+  it('gives each friend row two levels: the name in bodyMedium, the interests in caption textSecondary, 4dp apart (P3-a)', async () => {
+    await openSummary();
+    const people = section('travellers');
+    const { scale } = tokens.typography;
+    expect(people.getByText('Kasia')).toHaveStyle({ ...scale.bodyMedium, color: lightTheme.textPrimary });
+    expect(people.getByText('Plaże, Imprezy i nocne życie')).toHaveStyle({ ...scale.caption, color: lightTheme.textSecondary });
+    expect(people.getByText('Kasia').parent).toHaveStyle({ gap: tokens.spacing[1] });
   });
 
   it('lists a friend linked by a code by the nick, like any friend (friend-invite D6)', async () => {
     await openSummary(2, TripsProbe, true);
     const people = section('travellers');
-    expect(people.getByText('ola_b — Muzea')).toBeTruthy();
-    expect(people.getByText('Ola — bez zainteresowań')).toBeTruthy();
+    expect(people.getByText('ola_b')).toBeTruthy();
+    expect(people.getByText('Muzea')).toBeTruthy();
+    expect(people.getByText('Bez zainteresowań')).toBeTruthy();
   });
 
   it('sends the friend code of a linked friend to the repository, and no typed code text (friend-invite)', async () => {
@@ -568,7 +581,7 @@ describe('Summary step', () => {
       expect(announce).toHaveBeenCalledWith(message);
       expect(app.getPathname()).toBe('/trips/new/summary');
       expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeEnabled();
-      expect(section('travellers').getByText('ola_b — Muzea')).toBeTruthy();
+      expect(section('travellers').getByText('ola_b')).toBeTruthy();
     });
 
     it('reads in English', async () => {

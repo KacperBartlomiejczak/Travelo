@@ -110,6 +110,8 @@ describe('DeleteTripSheet (trip-edit-menu D7, D8, D10, D19)', () => {
     // The mutation reports "pending" a tick after the press.
     await waitFor(() => expect(confirm()).toBeDisabled());
     expect(cancel()).toBeDisabled();
+    expect(within(confirm()).getByTestId('text-button-spinner')).toBeTruthy();
+    expect(confirm().props.accessibilityState).toMatchObject({ busy: true });
     await fireEvent.press(confirm());
     expect(deleteTrip).toHaveBeenCalledTimes(1);
     expect(onDeleted).not.toHaveBeenCalled();

@@ -70,12 +70,20 @@ function PastTripCard({ trip, onOpen }: { trip: TripListItem; onOpen: (tripId: s
             <Text style={[typography.scale.caption, onPhoto]}>{place}</Text>
           </View>
         </View>
-        <View style={{ padding: spacing[3] }}>
+        <View style={{ padding: spacing[3], gap: spacing[1] }}>
           <Text numberOfLines={2} style={[typography.scale.h4, onPhoto]}>
             {trip.name}
           </Text>
-          {friends ? <Text style={[typography.scale.caption, onPhoto]}>{friends}</Text> : null}
-          <Text style={[typography.scale.caption, onPhoto, { fontVariant: ['tabular-nums'] }]}>{meta}</Text>
+          {/* P3-a: friends and meta share one line, so the overlay is two lines over the scrim. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] }}>
+            {friends ? (
+              <>
+                <Text style={[typography.scale.caption, onPhoto]}>{friends}</Text>
+                <Text style={[typography.scale.caption, onPhoto]}>·</Text>
+              </>
+            ) : null}
+            <Text style={[typography.scale.caption, onPhoto, { fontVariant: ['tabular-nums'] }]}>{meta}</Text>
+          </View>
         </View>
       </Pressable>
     </Animated.View>

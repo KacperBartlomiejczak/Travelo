@@ -114,6 +114,10 @@ describe('spacing, radii, layout', () => {
     expect((layout as Record<string, number>)[camel(name)]).toBe(value);
   });
 
+  it('has a 2 dp tight gap for stacked label/value text (P3-a)', () => {
+    expect(layout.tightGap).toBe(2);
+  });
+
   it('uses the 360 dp compact breakpoint of DESIGN §4.2', () => {
     expect(layout.compactBreakpoint).toBe(360);
   });

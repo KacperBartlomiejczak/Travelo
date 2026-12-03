@@ -15,6 +15,11 @@ import { aiGradients, semantic, tokens } from '@/theme/tokens';
 
 import { SettingsScreen } from '../SettingsScreen';
 
+// P3-a: every offline reason is one line of the screen's single offline banner.
+const findBannerLine = async (line: string) =>
+  within(await screen.findByTestId('offline-banner')).getByText(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'), { normalizer: (text) => text });
+
+
 // Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
 const mockPressIn = jest.fn();
 jest.mock('@/components/usePressScale', () => {
@@ -276,7 +281,7 @@ describe('Settings PRO banner (settings-redesign step 6)', () => {
     await renderSettings();
     const banner = await screen.findByRole('button', { name: LABEL.pl });
     expect(banner.props.accessibilityState).toMatchObject({ disabled: true });
-    expect(await screen.findByText('Połącz się z internetem, żeby przejść na PRO.')).toBeTruthy();
+    expect(await findBannerLine('Połącz się z internetem, żeby przejść na PRO.')).toBeTruthy();
     await fireEvent.press(banner);
     expect(purchasesUiMock.presentPaywall).not.toHaveBeenCalled();
   });
@@ -360,7 +365,7 @@ describe('Settings subscription row for PRO (revenuecat step 4)', () => {
     await renderSettings();
     const row = await screen.findByRole('button', { name: ROW.pl });
     expect(row.props.accessibilityState).toMatchObject({ disabled: true });
-    expect(await screen.findByText('Połącz się z internetem, żeby zarządzać subskrypcją.')).toBeTruthy();
+    expect(await findBannerLine('Połącz się z internetem, żeby zarządzać subskrypcją.')).toBeTruthy();
     await fireEvent.press(row);
     expect(purchasesUiMock.presentCustomerCenter).not.toHaveBeenCalled();
   });
@@ -379,7 +384,7 @@ describe('Settings subscription row for PRO (revenuecat step 4)', () => {
     await i18n.changeLanguage('en');
     setNetwork({ isConnected: false, isInternetReachable: false });
     await renderSettings();
-    expect(await screen.findByText('Connect to the internet to manage your subscription.')).toBeTruthy();
+    expect(await findBannerLine('Connect to the internet to manage your subscription.')).toBeTruthy();
   });
 });
 

@@ -3,6 +3,7 @@ import * as Clipboard from 'expo-clipboard';
 import { StrictMode } from 'react';
 import { AccessibilityInfo, Share, StyleSheet } from 'react-native';
 
+import * as haptics from '@/hooks/haptics';
 import i18n from '@/i18n';
 
 import { FriendCodeBox } from '@/components/FriendCodeBox';
@@ -67,7 +68,7 @@ describe('FriendCodeBox (D25, DESIGN §8.12)', () => {
       borderRadius: 12,
       backgroundColor: lightTheme.surface,
     });
-    expect(StyleSheet.flatten(screen.getByTestId('friend-code-text').props.style)).toMatchObject({ gap: 2 });
+    expect(StyleSheet.flatten(screen.getByTestId('friend-code-text').props.style)).toMatchObject({ gap: tokens.layout.tightGap });
     expect(StyleSheet.flatten(screen.getByText('AB12CD').props.style).lineHeight).toBe(26);
   });
 
@@ -139,6 +140,20 @@ describe('FriendCodeBox (D25, DESIGN §8.12)', () => {
       expect(screen.getByTestId('friend-code-check-icon', { includeHiddenElements: true })).toBeTruthy();
       await act(() => jest.advanceTimersByTime(tokens.motion.copyFeedback - 300));
       expect(screen.getByTestId('friend-code-copy-icon', { includeHiddenElements: true })).toBeTruthy();
+    });
+
+    it('gives selection haptics after a successful copy, never when it fails (P3-a)', async () => {
+      await i18n.changeLanguage('en');
+      const selection = jest.spyOn(haptics, 'selection');
+      await render(<FriendCodeBox code="AB12CD" />);
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      await act(async () => {});
+      expect(selection).toHaveBeenCalledTimes(1);
+      jest.mocked(Clipboard.setStringAsync).mockRejectedValueOnce(new Error('denied'));
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      await act(async () => {});
+      expect(selection).toHaveBeenCalledTimes(1);
+      selection.mockRestore();
     });
 
     it('calls onCopied once after a successful write, never when it fails', async () => {
