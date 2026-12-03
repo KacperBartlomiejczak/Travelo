@@ -64,13 +64,18 @@ describe('PlanGenerating', () => {
     expect(screen.getByText('Układam dni…')).toBeOnTheScreen();
   });
 
-  it('fills the bar with the brand colour, moving or static', async () => {
-    const brand = tokens.colors.light.primary;
+  it('uses AI visual contract (AICardFrame, AI signature gradient bar, Sparkles strokeWidth + aria-hidden) and treats null reduceMotion as reduced', async () => {
     const view = await render(<PlanGenerating />);
-    expect(screen.getByTestId('plan-generating-segment')).toHaveStyle({ backgroundColor: brand });
-    mockReduceMotion.mockReturnValue(true);
+    expect(screen.getByTestId('ai-card-border')).toBeTruthy();
+    expect(screen.getByTestId('plan-generating-bar-gradient')).toBeTruthy();
+    const icon = screen.getByTestId('plan-generating-icon', { includeHiddenElements: true });
+    expect(icon.props.strokeWidth).toBe(tokens.iconography.strokeWidth);
+    expect(icon.props['aria-hidden']).toBe(true);
+
+    mockReduceMotion.mockReturnValue(null);
     await view.rerender(<PlanGenerating />);
-    expect(screen.getByTestId('plan-generating-static')).toHaveStyle({ backgroundColor: brand });
+    expect(screen.queryByTestId('plan-generating-segment')).toBeNull();
+    expect(screen.getByTestId('plan-generating-static')).toBeOnTheScreen();
   });
 
   it('sweeps the segment across the measured track in one skeleton shimmer, linearly; no sweep under reduced motion', async () => {

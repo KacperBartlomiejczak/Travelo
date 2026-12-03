@@ -110,10 +110,20 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     });
   });
 
-  it('shows skeletons while the plan loads', async () => {
+  it('shows accessible busy skeletons while the plan loads', async () => {
     jest.mocked(fetchAppTripPlan).mockReturnValue(new Promise(() => {}));
     await open();
-    expect(screen.getByLabelText('Wczytuję plan')).toBeTruthy();
+    const skeleton = screen.getByTestId('plan-side-loading-skeleton', { includeHiddenElements: true });
+    expect(skeleton.props.accessible).toBe(true);
+    expect(skeleton.props.accessibilityLabel).toBe('Wczytuję plan');
+    expect(skeleton.props.accessibilityState).toEqual({ busy: true });
+  });
+
+  it('uses AIButton, visual anchor icon, and descriptive copy in the empty state (R13, §2.6)', async () => {
+    await ownerReady();
+    expect(screen.getByTestId('ai-button-gradient')).toBeTruthy();
+    expect(screen.getByTestId('plan-side-empty-icon', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(/AI ułoży plan dzień po dniu/)).toBeTruthy();
   });
 
   it('shows an error with retry when the plan fails to load', async () => {
@@ -358,8 +368,12 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
 
     it('can be dismissed', async () => {
       await regenerateWith('no_places');
-      await fireEvent.press(await screen.findByRole('button', { name: 'Anuluj' }));
-      expect(screen.queryByText('Nie znaleźliśmy wystarczającej liczby pasujących miejsc. Zmień zainteresowania albo zakres dnia.')).toBeNull();
+      await screen.findByText('Nie znaleźliśmy wystarczającej liczby pasujących miejsc. Zmień zainteresowania albo zakres dnia.');
+      const cancelButtons = await screen.findAllByRole('button', { name: 'Anuluj' });
+      await fireEvent.press(cancelButtons[0]);
+      await waitFor(() =>
+        expect(screen.queryByText('Nie znaleźliśmy wystarczającej liczby pasujących miejsc. Zmień zainteresowania albo zakres dnia.')).toBeNull(),
+      );
       expect(await screen.findByText('Alfama')).toBeTruthy();
     });
 

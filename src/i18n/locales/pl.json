@@ -251,6 +251,7 @@
       "retry": "Spróbuj ponownie",
       "needsInternet": "Plan wymaga internetu.",
       "emptyTitle": "Nie masz jeszcze planu podróży",
+      "emptyDescription": "AI ułoży plan dzień po dniu na podstawie zainteresowań grupy i wybranego zakresu.",
       "emptyAction": "Ułóż plan z AI",
       "friendEmpty": "Organizator nie ułożył jeszcze planu.",
       "replaceTitle": "Zastąpić obecny plan?",

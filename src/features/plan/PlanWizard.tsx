@@ -1,13 +1,13 @@
-import { X } from 'lucide-react-native';
+import { ArrowLeft, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackHandler, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { AIButton } from '@/components/AIButton';
 import { AirportField } from '@/components/AirportField';
 import { Chip } from '@/components/Chip';
-import { PrimaryButton } from '@/components/PrimaryButton';
+import { IconButton } from '@/components/IconButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
-import { TextButton } from '@/components/TextButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import {
   type Airport,
@@ -153,70 +153,75 @@ export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive
   const chipRow = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: spacing[2] } as const;
 
   return (
-    <ScrollView
-      testID="plan-wizard"
-      keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-start', gap: spacing[6] }}
-    >
-      <View style={section}>
-        {title(t('plan.wizard.scope.title'))}
-        <SegmentedControl
-          label={t('plan.wizard.scope.label')}
-          options={[
-            { value: 'city_only', label: t('plan.wizard.scope.only', { city: destination.city }) },
-            { value: 'nearby', label: t('plan.wizard.scope.nearby') },
-          ]}
-          value={scope}
-          onChange={setScope}
-        />
+    <View style={{ flex: 1 }}>
+      <View testID="plan-wizard-header" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2], paddingBottom: spacing[2] }}>
+        <IconButton icon={ArrowLeft} label={t('plan.wizard.cancel')} onPress={onCancel} />
+        <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary, flex: 1 }]}>
+          {t('plan.side.emptyAction')}
+        </Text>
       </View>
-      {scope === 'nearby' && (
+      <ScrollView
+        testID="plan-wizard"
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-start', gap: spacing[6] }}
+      >
         <View style={section}>
-          {title(t('plan.wizard.radius.title'))}
+          {title(t('plan.wizard.scope.title'))}
           <SegmentedControl
-            label={t('plan.wizard.radius.label')}
-            options={PLAN_RADII_KM.map((km) => ({ value: String(km), label: t('plan.wizard.radius.option', { km }) }))}
-            value={String(radiusKm)}
-            onChange={(value) => setRadiusKm(Number(value) as Radius)}
+            label={t('plan.wizard.scope.label')}
+            options={[
+              { value: 'city_only', label: t('plan.wizard.scope.only', { city: destination.city }) },
+              { value: 'nearby', label: t('plan.wizard.scope.nearby') },
+            ]}
+            value={scope}
+            onChange={setScope}
           />
         </View>
-      )}
-      <View style={section}>
-        {title(t('plan.wizard.cities.title'))}
-        {hint(t('plan.wizard.cities.hint', { max: MAX_EXTRA_CITIES }))}
-        {cities.length > 0 && (
-          <View testID="plan-wizard-cities-chips" style={chipRow}>
-            {cities.map((airport) => (
-              <CityTag
-                key={airport.iata}
-                airport={airport}
-                onRemove={() => setCities(cities.filter((c) => c.iata !== airport.iata))}
+        {scope === 'nearby' && (
+          <View style={section}>
+            {title(t('plan.wizard.radius.title'))}
+            <SegmentedControl
+              label={t('plan.wizard.radius.label')}
+              options={PLAN_RADII_KM.map((km) => ({ value: String(km), label: t('plan.wizard.radius.option', { km }) }))}
+              value={String(radiusKm)}
+              onChange={(value) => setRadiusKm(Number(value) as Radius)}
+            />
+          </View>
+        )}
+        <View style={section}>
+          {title(t('plan.wizard.cities.title'))}
+          {hint(t('plan.wizard.cities.hint', { max: MAX_EXTRA_CITIES }))}
+          {cities.length > 0 && (
+            <View testID="plan-wizard-cities-chips" style={chipRow}>
+              {cities.map((airport) => (
+                <CityTag
+                  key={airport.iata}
+                  airport={airport}
+                  onRemove={() => setCities(cities.filter((c) => c.iata !== airport.iata))}
+                />
+              ))}
+            </View>
+          )}
+          {cities.length < MAX_EXTRA_CITIES && (
+            <AirportField label={t('plan.wizard.cities.field')} iata="" onSelect={addCity} error={cityError} onQueryChange={() => setCityError(undefined)} />
+          )}
+        </View>
+        <View style={section}>
+          {title(t('plan.wizard.preferences.title'))}
+          {hint(t('plan.wizard.preferences.hint'))}
+          <View testID="plan-wizard-preferences-chips" style={chipRow}>
+            {PREFERENCES.map(({ value, key }) => (
+              <Chip
+                key={value}
+                label={t(`plan.wizard.preferences.${key}`)}
+                selected={preferences.includes(value)}
+                onToggle={() => togglePreference(value)}
               />
             ))}
           </View>
-        )}
-        {cities.length < MAX_EXTRA_CITIES && (
-          <AirportField label={t('plan.wizard.cities.field')} iata="" onSelect={addCity} error={cityError} onQueryChange={() => setCityError(undefined)} />
-        )}
-      </View>
-      <View style={section}>
-        {title(t('plan.wizard.preferences.title'))}
-        {hint(t('plan.wizard.preferences.hint'))}
-        <View testID="plan-wizard-preferences-chips" style={chipRow}>
-          {PREFERENCES.map(({ value, key }) => (
-            <Chip
-              key={value}
-              label={t(`plan.wizard.preferences.${key}`)}
-              selected={preferences.includes(value)}
-              onToggle={() => togglePreference(value)}
-            />
-          ))}
         </View>
-      </View>
-      <View style={{ gap: spacing[2] }}>
-        <PrimaryButton label={t('plan.wizard.submit')} onPress={submit} />
-        <TextButton variant="ghost" label={t('plan.wizard.cancel')} onPress={onCancel} />
-      </View>
-    </ScrollView>
+        <AIButton label={t('plan.wizard.submit')} onPress={submit} />
+      </ScrollView>
+    </View>
   );
 }

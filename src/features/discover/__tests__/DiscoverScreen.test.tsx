@@ -64,6 +64,17 @@ beforeEach(async () => {
 });
 
 describe('DiscoverScreen', () => {
+  it('omits its own header when embedded inside the Plan tab, keeping the hint and form', async () => {
+    setAppProfileRepository(await repositoryWithProfile());
+    await renderRouter(
+      { _layout: Layout, discover: () => <DiscoverScreen embedded fetcher={jest.fn()} /> },
+      { initialUrl: '/discover' },
+    );
+    await waitFor(() => expect(screen.queryByTestId('discover-loading')).toBeNull());
+    expect(screen.queryByRole('header')).toBeNull();
+    expect(screen.getByLabelText('Miasto')).toBeTruthy();
+  });
+
   it('shows the form without interest chips and no results', async () => {
     await open(jest.fn());
     expect(screen.queryByText('Zainteresowania')).toBeNull();

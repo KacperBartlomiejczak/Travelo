@@ -251,6 +251,7 @@
       "retry": "Try again",
       "needsInternet": "The plan needs an internet connection.",
       "emptyTitle": "No trip plan yet",
+      "emptyDescription": "AI will build a day-by-day plan based on your group's interests and chosen area.",
       "emptyAction": "Plan with AI",
       "friendEmpty": "The organizer hasn't built a plan yet.",
       "replaceTitle": "Replace the current plan?",

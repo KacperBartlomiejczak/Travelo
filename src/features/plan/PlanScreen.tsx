@@ -1,10 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation, useRouter } from 'expo-router';
 import type { DrawerNavigationProp } from 'expo-router/drawer';
-import { Menu, Plus } from 'lucide-react-native';
+import { CircleAlert, Menu, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { IconButton } from '@/components/IconButton';
@@ -49,7 +49,7 @@ export function PlanScreen() {
   if (!show) {
     return (
       <View style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top + spacing[4], paddingHorizontal: gutter }}>
-        <View style={[column, { gap: spacing[4] }]}>
+        <View style={[column, { flex: 1, gap: spacing[4] }]}>
           {/* U1c: like Expenses without a trip, the trips panel stays one tap away (only with no trip at all). */}
           {!trips.isPending && !trips.isError && (
             <View style={{ alignSelf: 'flex-start' }}>
@@ -60,24 +60,47 @@ export function PlanScreen() {
             {t('nav.plan')}
           </Text>
           {trips.isError ? (
-            <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
-              <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('trips.loadError')}</Text>
+            <View testID="plan-error" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingBottom: clearance + layout.scrollBottomExtra }}>
+              <CircleAlert
+                testID="plan-error-icon"
+                size={tokens.iconography.size.lg}
+                strokeWidth={tokens.iconography.strokeWidth}
+                color={tokens.semantic.error[theme.mode]}
+                aria-hidden
+              />
+              <Text style={[typography.scale.body, { color: theme.textPrimary, textAlign: 'center' }]}>{t('trips.loadError')}</Text>
               <TextButton variant="secondary" label={t('trips.retry')} onPress={() => void trips.refetch()} />
             </View>
           ) : trips.isPending ? (
-            <View testID="plan-loading-skeleton" accessibilityLabel={t('plan.side.loading')} style={{ gap: spacing[3] }}>
+            <View
+              testID="plan-loading-skeleton"
+              accessible
+              accessibilityLabel={t('plan.side.loading')}
+              accessibilityState={{ busy: true }}
+              style={{ gap: spacing[3] }}
+            >
               <SkeletonBlock width="100%" height={spacing[10]} />
               <SkeletonBlock width="100%" height={spacing[10]} />
             </View>
           ) : (
-            <View style={{ alignItems: 'center', gap: spacing[2] }}>
+            <ScrollView
+              testID="plan-no-trip-scroll"
+              style={{ flex: 1 }}
+              contentContainerStyle={{
+                flexGrow: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: spacing[2],
+                paddingBottom: clearance + layout.scrollBottomExtra,
+              }}
+            >
               <TripsEmptyIllustration />
               <Text style={[typography.scale.h3, { marginTop: spacing[4], color: theme.textPrimary, textAlign: 'center' }]}>{t('trips.empty.heading')}</Text>
               <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('trips.empty.description')}</Text>
               <View style={{ marginTop: spacing[4], alignSelf: 'stretch' }}>
                 <PrimaryButton label={t('trips.create')} icon={Plus} onPress={() => router.push('/trips/new')} />
               </View>
-            </View>
+            </ScrollView>
           )}
         </View>
       </View>
@@ -130,7 +153,7 @@ export function PlanScreen() {
           </View>
         </View>
       ) : (
-        <DiscoverScreen bottomInset={clearance} destination={trips.data?.overview.trip.destination} />
+        <DiscoverScreen embedded bottomInset={clearance} destination={trips.data?.overview.trip.destination} />
       )}
       {showHeader && (
         // D55: content scrolling up fades out under the switch instead of a hard edge; height matches the content's top padding.
