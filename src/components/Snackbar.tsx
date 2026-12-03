@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Text, View } from 'react-native';
+import { AccessibilityInfo, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -31,6 +31,8 @@ const [x1, y1, x2, y2] = tokens.motion.easing.easeOutStrong;
 export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackbar.duration, announce = true, restartKey }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const gutter = width < tokens.layout.compactBreakpoint ? tokens.layout.compactGutter : tokens.layout.screenGutter;
   const progress = useSharedValue(0); // 0 = hidden below its place, 1 = shown
   const height = useSharedValue(0);
   // The enter waits for the first layout, so it starts exactly one own height below instead of jumping mid-slide.
@@ -58,9 +60,10 @@ export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackba
       return;
     }
     if (visible && !measured) return;
+    const timingDuration = visible ? tokens.motion.duration.standard : tokens.motion.duration.fast;
     progress.value = withTiming(
       visible ? 1 : 0,
-      { duration: tokens.motion.duration.standard, easing: Easing.bezier(x1, y1, x2, y2) },
+      { duration: timingDuration, easing: Easing.bezier(x1, y1, x2, y2) },
       (finished) => {
         if (finished && !visible) scheduleOnRN(clearIfHidden);
       },
@@ -92,8 +95,8 @@ export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackba
       style={[
         {
           position: 'absolute',
-          left: tokens.layout.screenGutter,
-          right: tokens.layout.screenGutter,
+          left: gutter,
+          right: gutter,
           bottom: insets.bottom + tokens.spacing[4] + bottomOffset,
           alignItems: 'center',
         },

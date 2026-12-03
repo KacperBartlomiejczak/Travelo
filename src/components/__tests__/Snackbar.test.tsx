@@ -12,6 +12,12 @@ import { DarkThemeScope } from '@/theme/useTheme';
 const { snackbar } = tokens.components;
 const { duration, easing } = tokens.motion;
 
+let mockWidth = 390;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: mockWidth, height: 844, scale: 2, fontScale: 1 }),
+}));
+
 // Records every timing config while keeping the real (UI-thread in the app, JS timers in Jest) animation.
 const mockWithTiming = jest.fn();
 jest.mock('react-native-reanimated', () => {
@@ -55,6 +61,7 @@ function ui(message: string | null, onHide: () => void = () => {}) {
 
 beforeEach(() => {
   jest.useFakeTimers();
+  mockWidth = 390;
   mockWithTiming.mockClear();
 });
 
@@ -91,6 +98,15 @@ describe('Snackbar (DESIGN §8.13)', () => {
       left: tokens.layout.screenGutter,
       right: tokens.layout.screenGutter,
     });
+  });
+
+  it.each([
+    [tokens.layout.compactBreakpoint - 1, tokens.layout.compactGutter],
+    [tokens.layout.compactBreakpoint, tokens.layout.screenGutter],
+  ])('uses responsive horizontal gutter (%s dp -> %s dp) (DESIGN §4.2)', async (width, gutter) => {
+    mockWidth = width;
+    await render(ui('Podróż usunięta.'));
+    expect(screen.getByTestId('snackbar-container')).toHaveStyle({ left: gutter, right: gutter });
   });
 
   it('sits above what is pinned at the bottom when given a bottomOffset (§10.16, trip-edit-menu D21)', async () => {
@@ -325,21 +341,24 @@ describe('Snackbar (DESIGN §8.13)', () => {
     expect(translateY()).toBe(0);
   });
 
-  it('slides back down by its own height and fades on exit (M8)', async () => {
+  it('slides back down by its own height and fades on exit faster over fast duration (160 ms) (M8)', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const bezier = jest.spyOn(Easing, 'bezier');
     const view = await render(ui('Podróż usunięta.'));
     await layout();
     await advance(duration.standard + 50);
     mockWithTiming.mockClear();
+    bezier.mockClear();
     await view.rerender(ui(null));
-    expect(mockWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: duration.standard }), expect.any(Function));
-    await advance(duration.standard / 2);
+    expect(mockWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: duration.fast }), expect.any(Function));
+    expect(bezier).toHaveBeenCalledWith(...easing.easeOutStrong);
+    await advance(duration.fast / 2);
     expect(translateY()).toBeGreaterThan(0);
     expect(translateY()).toBeLessThanOrEqual(HEIGHT);
     expect(containerStyle().opacity).toBeLessThan(1);
     // Last frame before removal: back exactly one own height down, fully faded.
     const ends: { translateY: number; opacity?: number }[] = [];
-    for (let t = 0; t < duration.standard && screen.queryByTestId('snackbar-container'); t += FRAME) {
+    for (let t = 0; t < duration.fast && screen.queryByTestId('snackbar-container'); t += FRAME) {
       ends.push({ translateY: translateY(), opacity: containerStyle().opacity });
       await advance(FRAME);
     }
