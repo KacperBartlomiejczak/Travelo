@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from 'expo-router';
 import { ChevronRight, Plane, Plus, Users, Wallet, type LucideIcon } from 'lucide-react-native';
-import { Fragment, useEffect, useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -15,6 +15,7 @@ import { usePressScale } from '@/components/usePressScale';
 import { FriendAlreadyAddedError, OwnFriendCodeError, UnknownFriendCodeError } from '@/data/errors';
 import { toCreateTripInput, tripName, type SegmentDraft } from '@/features/trip-create/draft';
 import { stepRoute, type WizardStep } from '@/features/trip-create/steps';
+import { TripCreatedOverlay } from '@/features/trip-create/TripCreatedOverlay';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { WizardScreen } from '@/features/trip-create/WizardScreen';
 import { useCreateTrip } from '@/hooks/useTrips';
@@ -61,12 +62,11 @@ function Summary() {
   // A gallery photo that could not be sent leaves the trip on a preset (trip-covers Q1); home says so.
   const [coverUploadFailed, setCoverUploadFailed] = useState(false);
 
-  // Leave only after the guard knows the trip was saved (D38: no discard question).
-  useEffect(() => {
-    if (!isComplete) return;
+  // Leave only after the guard knows the trip was saved (D38: no discard question), once the overlay has had its time (M10).
+  function leave() {
     if (coverUploadFailed) router.dismissTo({ pathname: '/', params: { coverUploadFailed: '1' } });
     else router.dismissTo('/');
-  }, [isComplete, coverUploadFailed, router]);
+  }
 
   const destination = draft.outbound[draft.outbound.length - 1].toIata;
   const { startDate, endDate } = deriveTripDates(draft);
@@ -132,86 +132,89 @@ function Summary() {
   }
 
   return (
-    <WizardScreen
-      step="summary"
-      action={{
-        label: t('newTrip.summary.create'),
-        icon: Plus,
-        onPress: save,
-        loading: createTrip.isPending,
-        error: createTrip.isError ? saveErrorText(createTrip.error) : undefined,
-      }}
-    >
-      <Text accessibilityRole="header" style={[scale.h2, { color: theme.textPrimary }]}>
-        {t('newTrip.summary.heading')}
-      </Text>
-
-      <Card testID="summary-details">
-        <Text accessibilityRole="header" style={[scale.h4, { color: theme.textPrimary }]}>
-          {t('newTrip.summary.detailsTitle')}
-        </Text>
-        <TextField
-          label={t('newTrip.summary.name')}
-          value={tripName(draft)}
-          onChangeText={(name) => setDraft((current) => ({ ...current, name }))}
-          maxLength={TRIP_NAME_MAX_LENGTH}
-          error={nameError ? t(nameError, { max: TRIP_NAME_MAX_LENGTH }) : undefined}
-        />
-        <CoverPicker value={draft.coverImageUri} onChange={(coverImageUri) => setDraft((current) => ({ ...current, coverImageUri }))} />
-      </Card>
-
-      <SummaryCard testID="summary-trip" title={destinationName(destination)} icon={Plane} heading onChange={() => goTo('flights')}>
-        <Text style={[scale.bodyMedium, { color: theme.textPrimary }]}>
-          {t('newTrip.summary.routeReturn', { from: draft.outbound[0].fromIata, to: destination })}
-        </Text>
-        <Text style={[text('secondary'), tabular]}>
-          {t('newTrip.summary.dateLine', {
-            range: formatDateRange(startDate, endDate, locale),
-            days: t('newTrip.summary.days', { count: days }),
-          })}
-        </Text>
-        {/* Extra space above each direction so outbound and return read as separate groups. */}
-        <Text style={directionLabel}>{t('newTrip.flights.outbound')}</Text>
-        {segmentLines(draft.outbound)}
-        <Text style={directionLabel}>{t('newTrip.flights.return')}</Text>
-        {segmentLines(draft.return)}
-      </SummaryCard>
-
-      <SummaryCard
-        testID="summary-travellers"
-        title={t('newTrip.summary.travellers', { count: travellers })}
-        icon={Users}
-        onChange={() => goTo(draft.companionCount > 0 ? 'friends' : 'flights')}
+    <View style={{ flex: 1 }}>
+      <WizardScreen
+        step="summary"
+        action={{
+          label: t('newTrip.summary.create'),
+          icon: Plus,
+          onPress: save,
+          loading: createTrip.isPending,
+          error: createTrip.isError ? saveErrorText(createTrip.error) : undefined,
+        }}
       >
-        <Person name={t('newTrip.summary.you')}>{t('newTrip.summary.you')}</Person>
-        {draft.friends.map((friend, index) => (
-          <Person key={index} name={friend.displayName.trim()}>
-            {friend.interests.length > 0
-              ? t('newTrip.summary.friendInterests', {
-                  name: friend.displayName.trim(),
-                  interests: friend.interests.map((interest) => t(`interests.${interest}`)).join(', '),
-                })
-              : t('newTrip.summary.friendNoInterests', { name: friend.displayName.trim() })}
-          </Person>
-        ))}
-      </SummaryCard>
+        <Text accessibilityRole="header" style={[scale.h2, { color: theme.textPrimary }]}>
+          {t('newTrip.summary.heading')}
+        </Text>
 
-      <SummaryCard testID="summary-budget" title={t('newTrip.summary.budgetTitle')} icon={Wallet} onChange={() => goTo('budget')}>
-        {individualBudget ? (
-          dailyMinor.map((amount, i) => (
-            <Text key={i} style={text('primary')}>
-              {t('newTrip.summary.personDaily', { name: names[i], amount: money(amount) })}
-            </Text>
-          ))
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: tokens.spacing[2] }}>
-            <Text style={[scale.numericLarge, { color: theme.textPrimary }]}>{money(budget.organizerDailyMinor)}</Text>
-            <Text style={text('secondary')}>{t(travellers > 1 ? 'newTrip.summary.perPerson' : 'newTrip.summary.perDay')}</Text>
-          </View>
-        )}
-        <Text style={[text('secondary'), tabular]}>{t(travellers > 1 ? 'newTrip.summary.totals' : 'newTrip.summary.soloTotal', { total })}</Text>
-      </SummaryCard>
-    </WizardScreen>
+        <Card testID="summary-details">
+          <Text accessibilityRole="header" style={[scale.h4, { color: theme.textPrimary }]}>
+            {t('newTrip.summary.detailsTitle')}
+          </Text>
+          <TextField
+            label={t('newTrip.summary.name')}
+            value={tripName(draft)}
+            onChangeText={(name) => setDraft((current) => ({ ...current, name }))}
+            maxLength={TRIP_NAME_MAX_LENGTH}
+            error={nameError ? t(nameError, { max: TRIP_NAME_MAX_LENGTH }) : undefined}
+          />
+          <CoverPicker value={draft.coverImageUri} onChange={(coverImageUri) => setDraft((current) => ({ ...current, coverImageUri }))} />
+        </Card>
+
+        <SummaryCard testID="summary-trip" title={destinationName(destination)} icon={Plane} heading onChange={() => goTo('flights')}>
+          <Text style={[scale.bodyMedium, { color: theme.textPrimary }]}>
+            {t('newTrip.summary.routeReturn', { from: draft.outbound[0].fromIata, to: destination })}
+          </Text>
+          <Text style={[text('secondary'), tabular]}>
+            {t('newTrip.summary.dateLine', {
+              range: formatDateRange(startDate, endDate, locale),
+              days: t('newTrip.summary.days', { count: days }),
+            })}
+          </Text>
+          {/* Extra space above each direction so outbound and return read as separate groups. */}
+          <Text style={directionLabel}>{t('newTrip.flights.outbound')}</Text>
+          {segmentLines(draft.outbound)}
+          <Text style={directionLabel}>{t('newTrip.flights.return')}</Text>
+          {segmentLines(draft.return)}
+        </SummaryCard>
+
+        <SummaryCard
+          testID="summary-travellers"
+          title={t('newTrip.summary.travellers', { count: travellers })}
+          icon={Users}
+          onChange={() => goTo(draft.companionCount > 0 ? 'friends' : 'flights')}
+        >
+          <Person name={t('newTrip.summary.you')}>{t('newTrip.summary.you')}</Person>
+          {draft.friends.map((friend, index) => (
+            <Person key={index} name={friend.displayName.trim()}>
+              {friend.interests.length > 0
+                ? t('newTrip.summary.friendInterests', {
+                    name: friend.displayName.trim(),
+                    interests: friend.interests.map((interest) => t(`interests.${interest}`)).join(', '),
+                  })
+                : t('newTrip.summary.friendNoInterests', { name: friend.displayName.trim() })}
+            </Person>
+          ))}
+        </SummaryCard>
+
+        <SummaryCard testID="summary-budget" title={t('newTrip.summary.budgetTitle')} icon={Wallet} onChange={() => goTo('budget')}>
+          {individualBudget ? (
+            dailyMinor.map((amount, i) => (
+              <Text key={i} style={text('primary')}>
+                {t('newTrip.summary.personDaily', { name: names[i], amount: money(amount) })}
+              </Text>
+            ))
+          ) : (
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: tokens.spacing[2] }}>
+              <Text style={[scale.numericLarge, { color: theme.textPrimary }]}>{money(budget.organizerDailyMinor)}</Text>
+              <Text style={text('secondary')}>{t(travellers > 1 ? 'newTrip.summary.perPerson' : 'newTrip.summary.perDay')}</Text>
+            </View>
+          )}
+          <Text style={[text('secondary'), tabular]}>{t(travellers > 1 ? 'newTrip.summary.totals' : 'newTrip.summary.soloTotal', { total })}</Text>
+        </SummaryCard>
+      </WizardScreen>
+      {isComplete && <TripCreatedOverlay onDone={leave} />}
+    </View>
   );
 }
 

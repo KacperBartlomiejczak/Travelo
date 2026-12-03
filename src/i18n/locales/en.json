@@ -157,6 +157,7 @@
       "totals": "Total {{total}} for the trip",
       "perDay": "per day",
       "create": "Create trip",
+      "created": "Trip created",
       "saveError": "Couldn't save the trip. Try again.",
       "coverUploadFailed": "Couldn't upload the cover photo. Change it in “Name and photo”.",
       "budgetTitle": "Budget",

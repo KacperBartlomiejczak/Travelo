@@ -157,6 +157,7 @@
       "totals": "Razem {{total}} na podróż",
       "perDay": "dziennie",
       "create": "Utwórz podróż",
+      "created": "Podróż utworzona",
       "saveError": "Nie udało się zapisać podróży. Spróbuj ponownie.",
       "coverUploadFailed": "Nie udało się wysłać zdjęcia okładki. Zmień je w „Nazwa i zdjęcie”.",
       "budgetTitle": "Budżet",

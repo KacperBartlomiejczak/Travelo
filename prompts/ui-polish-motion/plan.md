@@ -82,7 +82,7 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - [x] M8b. [frontend] Domknięcie M8 (uwagi verifiera, minor): trzymać opacity 0, dopóki `onLayout` nie da wysokości (bez skoku w 1. klatce); test przypina translateY = własna wysokość w t=0 — verifier.
 - [x] M9. [frontend] FriendCodeBox: ikona kopiuj → ptaszek crossfade 160 ms, powrót po `copyFeedback` — verifier.
 - [x] M9b. [frontend] (P15) Toast „Skopiowano kod” wg design §7/§8.12: `FriendCodeBox` dostaje `onCopied`, `ProfileScreen` pokazuje `Snackbar` na `components.snackbar.copyDuration` (2200 ms), `Snackbar` dostaje opcjonalny czas wyświetlania. Po M1b i M8 (te same pliki) — verifier.
-- [ ] M10. [frontend] (zależne od P5) Moment „wycieczka utworzona” — jedyne miejsce na delight — verifier.
+- [x] M10. [frontend] (zależne od P5) Moment „wycieczka utworzona” — jedyne miejsce na delight — verifier.
 - [ ] M11. [frontend] (zależne od P2) Haptyka: wybór chipa, sukces (utworzenie wycieczki, dodanie wydatku), potwierdzenie akcji destrukcyjnej — verifier.
 
 Zamknięcie:
@@ -151,6 +151,7 @@ Zamknięcie:
 - 2026-12-03: fala 2 zamknięta — pełna bramka zielona: jest 267/267 zestawów, 5553/5553 testów; typecheck i lint exit 0.
 - 2026-12-03: fala 3 start — M3 u agenta frontend (skill `animate`); M10 po P17 — explorer sprawdza obecny koniec kreatora przed briefem. Do Z1: `frontend.md:62` nadal wymienia usunięty `EmptyScreen` (P10).
 - 2026-12-03: M3 gotowe (PASS): rośnie tylko nowo aktywna zakładka — ikona z tłem i etykieta `scale` `enterScale`→1 na `duration.standard` + `easeOutStrong`; opuszczana zakładka, pierwszy render i reduce motion bez animacji. Doprecyzowanie względem opisu kroku: bez zmiany opacity etykiety (nieaktywne etykiety muszą być widoczne) i bez przesuwanego wskaźnika (tło przełącza się od razu, animuje się tylko `transform`). Drobne luki w testach: brak asercji wartości startowej i stanu reduce motion `null`. Tester: odczucie na urządzeniu, brak przycięcia etykiet przy dużej czcionce.
+- 2026-12-03: M10 gotowe (PASS): `TripCreatedOverlay` w `Modal` (zasłania nagłówek, blokuje wstecz — inaczej cofnięcie w trakcie przerywało zamknięcie i groziło duplikatem wycieczki); kółko `enterScale`→1, rysowany ptaszek (`react-native-svg`, już w projekcie), 8 kropek `primary`, napis `newTrip.summary.created`; po `motion.tripCreatedHold` (1000, nowy token) `dismissTo` jak wcześniej z `coverUploadFailed`; reduce motion (true/null): samo przenikanie; ogłoszenie raz. Ruch ~580 ms (akceptuję jako „ok. 600”). Tester: blokada wstecz/swipe na urządzeniu, wyśrodkowanie kropek, brak duplikatu przy szybkim podwójnym tapnięciu. Przed PR: porównać `package.json` z `origin/main` (verifier widział różnice względem lokalnego `main`).
 - 2026-12-03: fala 2 — gotowe do weryfikacji: M2, M4, M5, M6, M8, M9. M4: kolory przez `withTiming` zamiast `interpolateColor` (akceptowane); wciśnięcie chipa ma iść na `duration.instant` (poprawka w toku). M6: test ExpenseTimeline napisany po kodzie — agent dowodzi red na starym kodzie. M6/P13: karty przyjaciół animują się tylko, gdy licznik zmienia się przy zamontowanym ekranie przyjaciół (licznik jest na kroku lotów) — do sprawdzenia przez testera.
 
 ## Ryzyka i otwarte pytania
