@@ -43,7 +43,7 @@ export function PillNav({ items, activeKey, onSelect }: Props) {
           alignItems: "center",
           width: "100%",
           maxWidth: layout.maxContentWidth,
-          height: pillHeight,
+          minHeight: pillHeight,
           padding: spacing[1],
           borderRadius: radii.pill,
           backgroundColor: theme.surfaceElevated,

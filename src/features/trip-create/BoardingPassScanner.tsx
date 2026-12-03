@@ -9,6 +9,7 @@ import { IconButton } from '@/components/IconButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TextButton } from '@/components/TextButton';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { findAirport } from '@/lib/airport-search';
 import { parseBcbp } from '@/lib/ticket-parse/bcbp';
 import { deviceToday } from '@/lib/trip-sections';
@@ -32,6 +33,7 @@ export function BoardingPassScanner({ visible, onClose, onAdd }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const reduceMotion = useReduceMotion();
   const [permission, requestPermission] = useCameraPermissions();
   const [pass, setPass] = useState<BoardingPass | null>(null);
   const [direction, setDirection] = useState<Direction>('outbound');
@@ -111,7 +113,13 @@ export function BoardingPassScanner({ visible, onClose, onAdd }: Props) {
   }
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose} onShow={() => setUnrecognised(false)}>
+    <Modal
+      testID="scanner-modal"
+      visible={visible}
+      animationType={reduceMotion === true ? 'fade' : 'slide'}
+      onRequestClose={onClose}
+      onShow={() => setUnrecognised(false)}
+    >
       <View
         style={{
           flex: 1,

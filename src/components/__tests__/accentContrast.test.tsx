@@ -34,7 +34,7 @@ describe.each([
 ] as const)('accent colors in %s mode', (_, theme, wrapper) => {
   it('TimelineRow confirmed node is primary on the surface', async () => {
     await render(<TimelineRow variant="confirmed" time="09:00" title="Wat Pho" />, { wrapper });
-    expect(flat(screen.getByTestId('timeline-node')).backgroundColor).toBe(theme.primary);
+    expect(flat(screen.getByTestId('timeline-node', { includeHiddenElements: true })).backgroundColor).toBe(theme.primary);
     expect(contrast(theme.primary, theme.surface)).toBeGreaterThanOrEqual(3);
   });
 

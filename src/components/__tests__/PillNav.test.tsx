@@ -107,19 +107,21 @@ describe('PillNav (DESIGN §8.11, handoff README decision 2, D13)', () => {
     NAV_TABS.forEach(({ key }) => expect(icon(key).props.width).toBe(components.tabBar.iconSize));
   });
 
-  it('light: a 64 dp pill, surfaceElevated, 1 px border, level 2 shadow', async () => {
+  it('light: a 64 dp minHeight pill (grows with Dynamic Type), surfaceElevated, 1 px border, level 2 shadow', async () => {
     await render(ui());
     expect(pillHeight).toBe(64);
-    expect(style(screen.getByTestId('pill-nav'))).toMatchObject({
+    const pillStyle = style(screen.getByTestId('pill-nav'));
+    expect(pillStyle).toMatchObject({
       ...lightTheme.elevation.level2,
-      height: pillHeight,
+      minHeight: pillHeight,
       backgroundColor: lightTheme.surfaceElevated,
       borderWidth: 1,
       borderColor: lightTheme.border,
       borderRadius: radii.pill,
       padding: spacing[1],
     });
-    expect(style(screen.getByTestId('pill-nav')).shadowOpacity).toBeGreaterThan(0);
+    expect(pillStyle.height).toBeUndefined();
+    expect(pillStyle.shadowOpacity).toBeGreaterThan(0);
   });
 
   it('dark: surfaceElevated with the level 2 border instead of a shadow', async () => {
