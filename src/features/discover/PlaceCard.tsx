@@ -82,6 +82,12 @@ export function PlaceCardSkeleton() {
       >
         <SkeletonBlock testID="place-card-skeleton-photo" width="100%" height={photoHeight} radius={0} />
       </View>
+      <SkeletonBlock
+        testID="place-card-skeleton-badge"
+        width="35%"
+        height={tokens.components.aiBadge.height}
+        radius={tokens.radii.pill}
+      />
       <View style={{ gap: spacing[1] }}>
         <SkeletonBlock testID="place-card-skeleton-title" width="60%" height={scale.h4.lineHeight} />
         <SkeletonBlock testID="place-card-skeleton-type" width="40%" height={scale.caption.lineHeight} />
@@ -89,7 +95,14 @@ export function PlaceCardSkeleton() {
       </View>
       <SkeletonBlock testID="place-card-skeleton-reason-1" width="100%" height={scale.body.lineHeight} />
       <SkeletonBlock testID="place-card-skeleton-reason-2" width="80%" height={scale.body.lineHeight} />
-      <SkeletonBlock testID="place-card-skeleton-button" width="50%" height={tokens.components.button.height} />
+      <View testID="place-card-skeleton-action" style={{ alignSelf: 'flex-end' }}>
+        <SkeletonBlock
+          testID="place-card-skeleton-button"
+          width={tokens.components.iconButton.size}
+          height={tokens.components.iconButton.size}
+          radius={tokens.components.iconButton.radius}
+        />
+      </View>
     </AICardFrame>
   );
 }

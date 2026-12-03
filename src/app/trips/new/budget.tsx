@@ -158,7 +158,7 @@ export default function BudgetStep() {
           )}
           {individual &&
             [t('newTrip.budget.you'), ...friendNames].map((name, i) => (
-              <Text key={i} style={[scale.body, { color: theme.textSecondary }]}>
+              <Text key={i} style={[scale.body, { color: theme.textSecondary, fontVariant: ['tabular-nums'] }]}>
                 {t('newTrip.budget.personTotal', { name, total: money(dailyMinor[i] * days) })}
               </Text>
             ))}

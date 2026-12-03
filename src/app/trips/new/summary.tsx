@@ -200,7 +200,7 @@ function Summary() {
         <SummaryCard testID="summary-budget" title={t('newTrip.summary.budgetTitle')} icon={Wallet} onChange={() => goTo('budget')}>
           {individualBudget ? (
             dailyMinor.map((amount, i) => (
-              <Text key={i} style={text('primary')}>
+              <Text key={i} style={[text('primary'), tabular]}>
                 {t('newTrip.summary.personDaily', { name: names[i], amount: money(amount) })}
               </Text>
             ))

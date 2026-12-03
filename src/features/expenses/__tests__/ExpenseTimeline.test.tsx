@@ -162,6 +162,12 @@ describe('ExpenseTimeline (expenses step 9, D12)', () => {
         backgroundColor: tokens.interestColors.chill.light.background,
       });
     });
+
+    it('separates row title and metadata with spacing[1]', async () => {
+      const e = expense({ category: 'transport' });
+      await setup([e]);
+      expect(screen.getByTestId(`expense-text-${e.id}`)).toHaveStyle({ gap: tokens.spacing[1] });
+    });
   });
 
   it('animates added and removed rows and day cards, but not on the first render (M6)', async () => {

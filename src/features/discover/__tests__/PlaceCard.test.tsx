@@ -315,22 +315,29 @@ describe('PlaceCard author caption', () => {
 });
 
 describe('PlaceCardSkeleton', () => {
-  const { aiCard } = tokens.components;
+  const { aiCard, aiBadge, iconButton } = tokens.components;
   const { scale } = tokens.typography;
-  const heightOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID, { hidden: true }).props.style).height;
+  const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID, { includeHiddenElements: true }).props.style);
+  const heightOf = (testID: string) => styleOf(testID).height;
 
-  it('has the geometry of a PlaceCard with a photo', async () => {
+  it('has the geometry of a PlaceCard with a photo, AIBadge pill and right-aligned IconButton', async () => {
     await render(<PlaceCardSkeleton />);
     expect(screen.getByTestId('place-card-skeleton')).toBeTruthy();
     const frame = StyleSheet.flatten(screen.getByTestId('place-card-skeleton-frame').props.style);
     expect(frame).toMatchObject({ aspectRatio: aiCard.imageAspectRatio, borderRadius: aiCard.imageRadius, overflow: 'hidden' });
     await fireEvent(screen.getByTestId('place-card-skeleton-frame'), 'layout', { nativeEvent: { layout: { width: 320, height: 240 } } });
     expect(heightOf('place-card-skeleton-photo')).toBe(240);
+    expect(styleOf('place-card-skeleton-badge')).toMatchObject({ height: aiBadge.height, borderRadius: tokens.radii.pill });
     expect(heightOf('place-card-skeleton-title')).toBe(scale.h4.lineHeight);
     expect(heightOf('place-card-skeleton-type')).toBe(scale.caption.lineHeight);
     expect(heightOf('place-card-skeleton-address')).toBe(scale.caption.lineHeight);
     expect(heightOf('place-card-skeleton-reason-1')).toBe(scale.body.lineHeight);
     expect(heightOf('place-card-skeleton-reason-2')).toBe(scale.body.lineHeight);
-    expect(heightOf('place-card-skeleton-button')).toBe(tokens.components.button.height);
+    expect(StyleSheet.flatten(screen.getByTestId('place-card-skeleton-action').props.style)).toMatchObject({ alignSelf: 'flex-end' });
+    expect(styleOf('place-card-skeleton-button')).toMatchObject({
+      width: iconButton.size,
+      height: iconButton.size,
+      borderRadius: iconButton.radius,
+    });
   });
 });

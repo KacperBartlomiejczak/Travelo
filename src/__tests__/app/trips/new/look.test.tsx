@@ -183,6 +183,7 @@ describe('Flights step look', () => {
       paddingHorizontal: tokens.components.input.horizontalPadding,
     });
     expect(within(row).getByText('Wczytaj bilet')).toHaveStyle({ ...scale.bodyMedium, color: lightTheme.textPrimary });
+    expect(within(row).getByTestId('flights-import-chevron', { includeHiddenElements: true }).props.stroke).toBe(lightTheme.iconMuted);
     expect(screen.queryByText('Wkrótce')).toBeNull();
   });
 

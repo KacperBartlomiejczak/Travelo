@@ -81,7 +81,7 @@ export function ExpenseTimeline({ expenses, people, currency, today, canEdit, on
                   >
                     <Icon aria-hidden size={iconCircle.iconSize} strokeWidth={tokens.iconography.strokeWidth} color={palette.foreground} />
                   </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
+                  <View testID={`expense-text-${expense.id}`} style={{ flex: 1, minWidth: 0, gap: spacing[1] }}>
                     <Text style={[typography.scale.bodyMedium, { color: theme.textPrimary }]}>{expense.name}</Text>
                     <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>
                       {person === undefined ? category : `${category} · ${t('expenses.paidBy', { name: person })}`}

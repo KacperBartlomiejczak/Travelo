@@ -170,6 +170,15 @@ describe('Summary step look', () => {
     expect(section('budget').getByText(amount)).toHaveStyle({ ...scale.numericLarge, color: theme.textPrimary });
   });
 
+  it('uses tabular-nums on individual per-person daily budget lines', async () => {
+    await open('budget');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Osobno' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Dalej' }));
+    await screen.findByTestId('summary-budget');
+    expect(section('budget').getByText(/^Ty:/)).toHaveStyle({ fontVariant: ['tabular-nums'] });
+    expect(section('budget').getByText(/^Kasia:/)).toHaveStyle({ fontVariant: ['tabular-nums'] });
+  });
+
   it('gives every Change button at least a 48 dp touch target', async () => {
     await open('summary');
     for (const [name, label] of [

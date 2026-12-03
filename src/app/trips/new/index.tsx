@@ -1,4 +1,4 @@
-import { Plus, Upload } from 'lucide-react-native';
+import { ChevronRight, Plus, Upload } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, Text, View, type ScrollViewInstance } from 'react-native';
@@ -217,6 +217,13 @@ export default function FlightsStep() {
       >
         <Upload aria-hidden size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={theme.icon} />
         <Text style={[tokens.typography.scale.bodyMedium, { color: theme.textPrimary, flex: 1 }]}>{t('newTrip.flights.ticket')}</Text>
+        <ChevronRight
+          testID="flights-import-chevron"
+          aria-hidden
+          size={tokens.iconography.size.sm}
+          strokeWidth={tokens.iconography.strokeWidth}
+          color={theme.iconMuted}
+        />
       </Pressable>
       <SegmentedControl
         label={t('newTrip.flights.direction')}
