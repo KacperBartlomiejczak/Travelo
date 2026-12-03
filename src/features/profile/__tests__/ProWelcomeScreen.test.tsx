@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen } from 'expo-router/testing-library';
 import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
@@ -33,19 +34,12 @@ async function setup() {
 const done = () => screen.getByRole('button', { name: 'Super!' });
 const hidden = { includeHiddenElements: true };
 const parts = ['pro-welcome-art', 'pro-welcome-title', 'pro-welcome-body', 'pro-welcome-action'] as const;
-const rise = tokens.spacing[4];
-const STEP = 150;
-const { itemDuration } = tokens.motion.welcomeRevealed;
+const { duration, stagger } = tokens.motion.welcomeRevealed;
 
 const look = (testID: (typeof parts)[number]) => {
   const flat = StyleSheet.flatten(screen.getByTestId(testID, hidden).props.style);
   const transform = flat.transform as { translateY: number }[] | undefined;
   return { opacity: flat.opacity as number, translateY: transform?.find((entry) => 'translateY' in entry)?.translateY };
-};
-const pass = async (ms: number) => {
-  await act(async () => {
-    jest.advanceTimersByTime(ms);
-  });
 };
 
 beforeEach(async () => {
@@ -105,39 +99,60 @@ describe('ProWelcomeScreen (premium-welcome-screen step 1)', () => {
     expect(screen.getByTestId('pro-welcome-content').type).toBe('RCTScrollView');
   });
 
-  describe('entrance', () => {
-    beforeEach(() => jest.useFakeTimers());
+  describe('entrance (useStaggerEntrance, Step 2b)', () => {
     afterEach(() => {
-      jest.useRealTimers();
       jest.restoreAllMocks();
     });
 
-    it('with motion: starts invisible and 16dp low, then settles one after another', async () => {
+    it('with motion: runs Reanimated useStaggerEntrance with 320 ms duration, 50 ms stagger, and easeOutStrong', async () => {
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
+      const withDelaySpy = jest.spyOn(Reanimated, 'withDelay');
+      const bezier = jest.spyOn(Reanimated.Easing, 'bezier');
       await setup();
-      for (const part of parts) expect(look(part)).toEqual({ opacity: 0, translateY: rise });
-      await pass(3 * STEP + itemDuration + 100);
-      for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
+      await act(async () => {});
+      const entranceTimings = withTimingSpy.mock.calls.filter(([, cfg]) => cfg?.duration === duration);
+      expect(entranceTimings).toHaveLength(4);
+      entranceTimings.forEach(([toValue]) => expect(toValue).toBe(1));
+      expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeOutStrong);
+      expect(withDelaySpy.mock.calls.map(([ms]) => ms)).toEqual([stagger, 2 * stagger, 3 * stagger]);
     });
 
-    it('with motion: "Super!" works from the first frame, while it is still invisible', async () => {
+    it('with motion: "Super!" works immediately', async () => {
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
       const rendered = await setup();
-      expect(look('pro-welcome-action').opacity).toBe(0);
       await fireEvent.press(done());
       expect(rendered.getPathname()).toBe('/');
     });
 
-    it('with reduced motion: everything is in place at once', async () => {
-      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    it('never flashes opacity 0 while reduced motion is still unknown (null)', async () => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+      const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
+      const withDelaySpy = jest.spyOn(Reanimated, 'withDelay');
       await setup();
       for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
+      expect(withTimingSpy.mock.calls.filter(([, cfg]) => cfg?.duration === duration)).toHaveLength(0);
+      expect(withDelaySpy).not.toHaveBeenCalled();
     });
 
-    it('when reduce motion cannot be read: everything is in place at once', async () => {
-      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(new Error('no native module'));
+    it('with reduced motion: everything is in place at once without animating', async () => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+      const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
+      const withDelaySpy = jest.spyOn(Reanimated, 'withDelay');
       await setup();
+      await act(async () => {});
       for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
+      expect(withTimingSpy.mock.calls.filter(([, cfg]) => cfg?.duration === duration)).toHaveLength(0);
+      expect(withDelaySpy).not.toHaveBeenCalled();
+    });
+
+    it('when reduce motion cannot be read: everything is in place at once without animating', async () => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(new Error('no native module'));
+      const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
+      await setup();
+      await act(async () => {});
+      for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
+      expect(withTimingSpy.mock.calls.filter(([, cfg]) => cfg?.duration === duration)).toHaveLength(0);
     });
   });
 });

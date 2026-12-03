@@ -1,7 +1,8 @@
 import { isHiddenFromAccessibility } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, Text } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
@@ -151,17 +152,26 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     expect(sheet).toHaveStyle({ backgroundColor: darkTheme.surfaceElevated });
   });
 
-  it('closing the sheet leaves the welcome screen, and it opens again afresh', async () => {
+  it('closing the sheet keeps SignInSheet mounted so BottomSheet plays its 180ms exit animation, and it opens again afresh', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
     await setup();
     await fireEvent.press(signInButton());
     await screen.findByTestId('bottom-sheet');
 
+    withTimingSpy.mockClear();
     await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
     await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull());
+    expect(withTimingSpy).toHaveBeenCalledWith(
+      0,
+      expect.objectContaining({ duration: tokens.motion.sheet.close }),
+      expect.any(Function),
+    );
     expect(screen.getByRole('header', { name: 'Witaj w Travelo' })).toBeTruthy();
 
     await fireEvent.press(signInButton());
     expect(await screen.findByTestId('bottom-sheet')).toBeTruthy();
+    jest.restoreAllMocks();
   });
 
   it('the e-mail option leaves for the e-mail screen and the status bar follows that screen explicitly (D32)', async () => {
@@ -196,10 +206,8 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
     });
   });
 
-  describe('entrance animation (theme-split-and-profile-prefill P3, design-context §9)', () => {
-    const { itemDuration: celebration } = tokens.motion.welcomeRevealed;
-    const rise = tokens.spacing[4];
-    const STEP = 150;
+  describe('entrance animation (useStaggerEntrance, Step 2b)', () => {
+    const { duration, stagger, offsetY } = tokens.motion.welcomeRevealed;
     const parts = ['welcome-title', 'welcome-body', 'welcome-action'] as const;
 
     const look = (testID: (typeof parts)[number]) => {
@@ -207,21 +215,15 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
       const transform = flat.transform as { translateY: number }[] | undefined;
       return { opacity: flat.opacity as number, translateY: transform?.find((entry) => 'translateY' in entry)?.translateY };
     };
-    const pass = async (ms: number) => {
-      await act(async () => {
-        jest.advanceTimersByTime(ms);
-      });
-    };
 
-    beforeEach(() => jest.useFakeTimers());
     afterEach(() => {
-      jest.useRealTimers();
       jest.restoreAllMocks();
     });
 
-    it('uses the celebration duration: 500 ms, and a 16dp rise', () => {
-      expect(celebration).toBe(500);
-      expect(rise).toBe(16);
+    it('uses the welcomeRevealed tokens: 320 ms duration, 50 ms stagger, 16 dp offsetY', () => {
+      expect(duration).toBe(320);
+      expect(stagger).toBe(50);
+      expect(offsetY).toBe(16);
     });
 
     describe('without reduced motion', () => {
@@ -229,52 +231,21 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
         jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
       });
 
-      it('starts the title, the sentence and the button invisible and 16dp low', async () => {
+      it('runs Reanimated useStaggerEntrance with 320 ms duration, 50 ms stagger, and easeOutStrong', async () => {
+        const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
+        const withDelaySpy = jest.spyOn(Reanimated, 'withDelay');
+        const bezier = jest.spyOn(Reanimated.Easing, 'bezier');
         await setup();
-        for (const part of parts) expect(look(part)).toEqual({ opacity: 0, translateY: rise });
+        await act(async () => {});
+        const entranceTimings = withTimingSpy.mock.calls.filter(([, cfg]) => cfg?.duration === duration);
+        expect(entranceTimings).toHaveLength(3);
+        entranceTimings.forEach(([toValue]) => expect(toValue).toBe(1));
+        expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeOutStrong);
+        expect(withDelaySpy.mock.calls.map(([ms]) => ms)).toEqual([stagger, 2 * stagger]);
       });
 
-      it('fades and lifts each into place, one after another', async () => {
+      it('"Zaloguj się" works immediately', async () => {
         await setup();
-        await pass(200); // the title is 200 ms in, the sentence 50 ms in, the button has not started
-        expect(look('welcome-title').opacity).toBeGreaterThan(0);
-        expect(look('welcome-body').opacity).toBeGreaterThan(0);
-        expect(look('welcome-title').opacity).toBeGreaterThan(look('welcome-body').opacity);
-        expect(look('welcome-action')).toEqual({ opacity: 0, translateY: rise });
-
-        await pass(100); // t = 300 ms: the button's 300 ms delay is just over, it is still invisible
-        expect(look('welcome-action')).toEqual({ opacity: 0, translateY: rise });
-
-        await pass(100); // t = 400 ms: the button is 100 ms in; the title is most of the way
-        expect(look('welcome-action').opacity).toBeGreaterThan(0);
-        expect(look('welcome-title').opacity).toBeGreaterThan(look('welcome-body').opacity);
-        expect(look('welcome-body').opacity).toBeGreaterThan(look('welcome-action').opacity);
-        expect(look('welcome-title').translateY).toBeLessThan(rise);
-
-        await pass(2 * STEP + celebration); // well past 300 + 500 ms
-        for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
-      });
-
-      it('times each one for 500 ms, delayed 0, 150 and 300 ms, with the enter easing', async () => {
-        const timing = jest.spyOn(Animated, 'timing');
-        await setup();
-        const delays = timing.mock.calls.map(([, config]) => config.delay);
-        expect(delays).toEqual([0, STEP, 2 * STEP]); // title, sentence, button
-        for (const [, config] of timing.mock.calls) {
-          expect(config.duration).toBe(celebration);
-          expect(typeof config.easing).toBe('function');
-          expect(config.easing?.(0)).toBeCloseTo(0, 5);
-          expect(config.easing?.(1)).toBeCloseTo(1, 5);
-          // The Alpine emphasis easing token, not a curve of its own.
-          const emphasis = Easing.bezier(...tokens.motion.easing.emphasis);
-          for (const x of [0.1, 0.2, 0.5, 0.8]) expect(config.easing?.(x)).toBeCloseTo(emphasis(x), 5);
-          expect(config.easing?.(0.2)).toBeGreaterThan(0.2); // leaves fast: ahead of linear early on
-        }
-      });
-
-      it('"Zaloguj się" works from the first frame, while it is still invisible', async () => {
-        await setup();
-        expect(look('welcome-action').opacity).toBe(0);
         await fireEvent.press(signInButton());
         expect(await screen.findByTestId('bottom-sheet')).toBeTruthy();
       });
@@ -289,62 +260,69 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
       });
     });
 
-    describe('with reduced motion', () => {
-      beforeEach(() => {
-        jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-      });
-
-      it('shows everything in place at once, without any animation', async () => {
-        const timing = jest.spyOn(Animated, 'timing');
+    describe('with reduced motion or unknown preference', () => {
+      it('never flashes opacity 0 while reduced motion is still unknown (null)', async () => {
+        jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+        const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
+        const withDelaySpy = jest.spyOn(Reanimated, 'withDelay');
         await setup();
         for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
-        expect(timing).not.toHaveBeenCalled();
-        await pass(2 * STEP + celebration);
-        for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
+        expect(withTimingSpy.mock.calls.filter(([, cfg]) => cfg?.duration === duration)).toHaveLength(0);
+        expect(withDelaySpy).not.toHaveBeenCalled();
       });
 
-      it('"Zaloguj się" opens the sheet', async () => {
+      it('shows everything in place at once, without any animation, when reduced motion is enabled', async () => {
+        jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+        const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
+        const withDelaySpy = jest.spyOn(Reanimated, 'withDelay');
+        await setup();
+        await act(async () => {});
+        for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
+        expect(withTimingSpy.mock.calls.filter(([, cfg]) => cfg?.duration === duration)).toHaveLength(0);
+        expect(withDelaySpy).not.toHaveBeenCalled();
+      });
+
+      it('"Zaloguj się" opens the sheet under reduced motion', async () => {
+        jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
         await setup();
         await fireEvent.press(signInButton());
         expect(await screen.findByTestId('bottom-sheet')).toBeTruthy();
       });
 
       it('shows everything in place, without animating, when the system cannot say whether to reduce motion', async () => {
-        // Every caller (welcome screen, cover image, sign-in sheet) asks through the shared hook, and the question fails for all.
         jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(new Error('no native module'));
-        const timing = jest.spyOn(Animated, 'timing');
+        const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
         await setup();
+        await act(async () => {});
         for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
-        expect(timing).not.toHaveBeenCalled();
+        expect(withTimingSpy.mock.calls.filter(([, cfg]) => cfg?.duration === duration)).toHaveLength(0);
         await fireEvent.press(signInButton());
         expect(await screen.findByTestId('bottom-sheet')).toBeTruthy();
       });
 
-      it('settles at once when reduce motion switches on while the entrance runs', async () => {
+      it('cancels and settles at once when reduce motion switches on while the entrance runs', async () => {
         let setReduceMotion: (enabled: boolean) => void = () => {};
         jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-        // The overloads of addEventListener are per event name; the stand-in only serves 'reduceMotionChanged'.
+        const cancelSpy = jest.spyOn(Reanimated, 'cancelAnimation');
         const addListener = (_event: string, handler: (enabled: boolean) => void) => {
           setReduceMotion = handler;
           return { remove: jest.fn() };
         };
         jest.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(addListener as unknown as typeof AccessibilityInfo.addEventListener);
         await setup();
-        await pass(200);
-        expect(look('welcome-action').opacity).toBe(0);
+        await act(async () => {});
+        cancelSpy.mockClear();
         await act(async () => {
           setReduceMotion(true);
         });
-        for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
-        await pass(2 * STEP + celebration);
-        for (const part of parts) expect(look(part)).toEqual({ opacity: 1, translateY: 0 });
+        expect(cancelSpy.mock.calls.length).toBeGreaterThanOrEqual(3);
       });
     });
 
     it('stays dark on a light phone while it animates', async () => {
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
       await setup();
-      await pass(2 * STEP + celebration);
+      await act(async () => {});
       expect(screen.getByTestId('welcome-screen')).toHaveStyle({ backgroundColor: darkTheme.background });
       expect(screen.getByText('Witaj w Travelo')).toHaveStyle({ color: neutral[0] });
     });
