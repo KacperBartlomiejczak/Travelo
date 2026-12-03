@@ -222,8 +222,21 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.typography.scale.buttonSmall).toMatchObject({ fontSize: 14, lineHeight: 20, fontWeight: '700' });
     expect(tokens.components.tabBar).toMatchObject({ iconAreaWidth: 56, iconAreaHeight: 30, labelGap: 2 });
     expect(tokens.motion.press.button).toBe(0.985);
-    expect(tokens.motion.spinnerRotation).toBe(1000);
+    expect(tokens.motion.spinnerRotation).toBe(800);
     expect(tokens.components.skeleton.reducedHighlightOpacity).toBe(0.5);
+  });
+
+  it('has the ui-design-audit-fixes 1a motion tokens', () => {
+    expect(tokens.motion.spinnerRotation).toBeGreaterThanOrEqual(750);
+    expect(tokens.motion.spinnerRotation).toBeLessThanOrEqual(800);
+    expect(tokens.motion.welcomeRevealed).toMatchObject({
+      itemDuration: 500,
+      duration: 320,
+      stagger: 50,
+      offsetY: 16,
+    });
+    expect(tokens.motion.welcomeRevealed.stagger).toBeGreaterThanOrEqual(45);
+    expect(tokens.motion.welcomeRevealed.stagger).toBeLessThanOrEqual(60);
   });
 
   it('has the step 3.T tokens (O8, D24)', () => {
