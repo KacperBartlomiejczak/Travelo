@@ -3,6 +3,7 @@ import { useFonts } from 'expo-font';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { AccessibilityInfo, AppState, StyleSheet, type AppStateStatus } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 
 import DrawerLayout from '@/app/(drawer)/_layout';
 import TabsLayout from '@/app/(drawer)/(tabs)/_layout';
@@ -281,7 +282,7 @@ describe('Home screen — current trip (D4)', () => {
     expect(within(sheet.getByTestId('flight-leg-outbound-1')).getByText('BKK')).toBeTruthy();
     expect(sheet.getByTestId('flight-leg-return-0')).toBeTruthy();
     await fireEvent.press(sheet.getByRole('button', { name: 'Zamknij' }));
-    expect(screen.queryByTestId('flight-leg-outbound-0')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('flight-leg-outbound-0')).toBeNull()); // the closing sheet first plays its exit slide
   });
 
   it('opens the flights sheet also when every flight is nonstop', async () => {
@@ -913,7 +914,7 @@ describe('Home screen — changing the budget (trips-supabase D5, D10–D13)', (
     await fireEvent.press(screen.getByRole('button', { name: 'Zapisz' }));
 
     expect(mockSetBudget).toHaveBeenCalledWith(expect.objectContaining({ id: TRIP_ID, baseCurrency: 'THB' }), { organizerDailyMinor: 250050, members: [{ memberId: expect.any(String), dailyMinor: 250050 }, { memberId: expect.any(String), dailyMinor: 250050 }] });
-    expect(screen.queryByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeNull()); // the closing sheet first plays its exit slide
     const budget = within(screen.getByTestId('home-budget'));
     expect(await budget.findByText(`Twój budżet: ${formatMoney({ amountMinor: 250050 * 13, currency: 'THB' }, 'pl')} na wyjazd`)).toBeTruthy();
     expect(budget.getByText('Czeka na wysłanie')).toBeTruthy();
@@ -928,7 +929,7 @@ describe('Home screen — changing the budget (trips-supabase D5, D10–D13)', (
     mockCurrent = () => new Promise(() => {});
     await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '2500');
     await fireEvent.press(screen.getByRole('button', { name: 'Zapisz' }));
-    expect(screen.queryByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeNull()); // the closing sheet first plays its exit slide
     expect(mockSyncBudgets).toHaveBeenCalled();
   });
 
@@ -954,7 +955,7 @@ describe('Home screen — changing the budget (trips-supabase D5, D10–D13)', (
     await openSheet();
     // The sheet's backdrop; the side panel's scrim has the same label (hidden on a device while the panel is closed).
     await fireEvent.press(within(screen.getByTestId('bottom-sheet-modal')).getByRole('button', { name: 'Zamknij' }));
-    expect(screen.queryByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeNull()); // the closing sheet first plays its exit slide
     expect(mockSetBudget).not.toHaveBeenCalled();
   });
 
@@ -1121,7 +1122,8 @@ describe('Home screen — menu button (trips-drawer P5)', () => {
 
 describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', () => {
   const OPEN = 'Opcje podróży';
-  const sheet = () => within(screen.getByTestId('bottom-sheet'));
+  // The newest sheet: a sheet that just closed stays in the tree during its exit slide, and the menu is rendered first.
+  const sheet = () => within(screen.getAllByTestId('bottom-sheet').at(-1)!);
 
   async function openMenu() {
     mockCurrent = () => Promise.resolve(overview());
@@ -1177,15 +1179,15 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
   it('closes from the backdrop', async () => {
     await openMenu();
     await fireEvent.press(within(screen.getByTestId('bottom-sheet-modal')).getByRole('button', { name: 'Zamknij' }));
-    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
+    await waitFor(() => expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1)); // only the hero: the menu has slid out
   });
 
   it('"Zmień budżet" closes the menu and opens the budget sheet (A6)', async () => {
     await openMenu();
     await fireEvent.press(sheet().getByRole('button', { name: 'Zmień budżet' }));
-    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
+    await waitFor(() => expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1)); // only the hero: the menu has slid out
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();
-    expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1));
   });
 
   it('keeps the budget section\'s own button working (A7)', async () => {
@@ -1201,17 +1203,17 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
   it('online: "Usuń podróż" closes the menu and opens the confirmation (D7)', async () => {
     await openMenu();
     await fireEvent.press(sheet().getByRole('button', { name: 'Usuń podróż' }));
-    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
+    await waitFor(() => expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1)); // only the hero: the menu has slid out
     expect(screen.getByRole('header', { name: 'Usunąć podróż „Warsaw → Bangkok”?' })).toBeTruthy();
-    expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1));
   });
 
   it('online: "Nazwa i zdjęcie" closes the menu and opens the details sheet with the current name (step 6)', async () => {
     await openMenu();
     await fireEvent.press(sheet().getByRole('button', { name: 'Nazwa i zdjęcie' }));
-    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
+    await waitFor(() => expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1)); // only the hero: the menu has slid out
     expect(screen.getByRole('header', { name: 'Nazwa i zdjęcie' })).toBeTruthy();
-    expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
+    await waitFor(() => expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1));
     expect(screen.getByLabelText('Nazwa podróży').props.value).toBe('Warsaw → Bangkok');
   });
 
@@ -1263,17 +1265,84 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
   });
 });
 
+describe('Home screen — sheets stay mounted while they slide out (ui-design-audit-fixes 2f)', () => {
+  const MENU = 'Warsaw → Bangkok';
+  const sheets: { name: string; open: string | null; header: string }[] = [
+    { name: 'TripMenuSheet', open: null, header: MENU },
+    { name: 'TripDetailsSheet', open: 'Nazwa i zdjęcie', header: 'Nazwa i zdjęcie' },
+    { name: 'BudgetSheet', open: 'Zmień budżet', header: 'Ile każdy może wydać dziennie?' },
+    { name: 'DeleteTripSheet', open: 'Usuń podróż', header: 'Usunąć podróż „Warsaw → Bangkok”?' },
+  ];
+  // Holds every withTiming callback, so a slide-out stays "in flight" until the test finishes it.
+  function holdAnimations() {
+    const pending: (((finished?: boolean) => void) | undefined)[] = [];
+    const spy = jest.spyOn(Reanimated, 'withTiming').mockImplementation((toValue, _config, done) => {
+      pending.push(done);
+      return toValue;
+    });
+    return { finish: () => act(async () => pending.forEach((done) => done?.(true))), restore: () => spy.mockRestore() };
+  }
+  const newest = () => within(screen.getAllByTestId('bottom-sheet').at(-1)!);
+
+  async function openFromMenu(row: string | null) {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Opcje podróży' }));
+    if (row) {
+      await fireEvent.press(newest().getByRole('button', { name: row }));
+      await waitFor(() => expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1));
+    }
+  }
+
+  it.each(sheets)('$name stays in the tree after its close button until the exit slide ends', async ({ open, header }) => {
+    await openFromMenu(open);
+    const held = holdAnimations();
+    await fireEvent.press(newest().getByRole('button', { name: 'Zamknij' }));
+    expect(newest().getByRole('header', { name: header })).toBeTruthy();
+    await held.finish();
+    await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull());
+    held.restore();
+  });
+
+  it('FlightLegsSheet stays in the tree after its close button until the exit slide ends', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await fireEvent.press(await screen.findByTestId('home-flights'));
+    const held = holdAnimations();
+    await fireEvent.press(newest().getByRole('button', { name: 'Zamknij' }));
+    expect(screen.getByTestId('flight-leg-outbound-0')).toBeTruthy();
+    await held.finish();
+    await waitFor(() => expect(screen.queryByTestId('flight-leg-outbound-0')).toBeNull());
+    held.restore();
+  });
+
+  it.each(sheets.slice(1))('the menu slides out while $name opens', async ({ open, header }) => {
+    await openFromMenu(null);
+    const held = holdAnimations();
+    await fireEvent.press(newest().getByRole('button', { name: open! }));
+    expect(screen.getAllByRole('header', { name: MENU })).toHaveLength(2); // the hero and the menu sliding out
+    expect(newest().getByRole('header', { name: header })).toBeTruthy();
+    await held.finish();
+    await waitFor(() => expect(screen.getAllByRole('header', { name: MENU })).toHaveLength(1));
+    expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
+    held.restore();
+  });
+});
+
 describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19)', () => {
   const OPEN = 'Opcje podróży';
   const OTHER_ID = '5d8f6a0e-2b1c-4e7d-9f3a-8c4b1e6d2a02';
   const SNACKBAR = 'Podróż usunięta.';
-  const sheet = () => within(screen.getByTestId('bottom-sheet'));
+  // The newest sheet: a sheet that just closed stays in the tree during its exit slide, and the menu is rendered first.
+  const sheet = () => within(screen.getAllByTestId('bottom-sheet').at(-1)!);
   const other = () => overview({ id: OTHER_ID, name: 'Kraków → Rome' });
 
   async function openConfirmation(name = 'Warsaw → Bangkok') {
     await fireEvent.press(await screen.findByRole('button', { name: OPEN }));
+    await waitFor(() => expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1)); // a previous delete sheet has slid out
     await fireEvent.press(sheet().getByRole('button', { name: 'Usuń podróż' }));
     expect(screen.getByRole('header', { name: `Usunąć podróż „${name}”?` })).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1)); // the menu has slid out
   }
   const confirm = () => fireEvent.press(sheet().getByRole('button', { name: 'Usuń podróż' }));
   // The server keeps the trips that are left: once the delete has run, `current` answers with `next` (null = none left).
@@ -1295,7 +1364,7 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     await openConfirmation();
     await fireEvent.press(sheet().getByRole('button', { name: 'Anuluj' }));
     expect(mockDelete).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('bottom-sheet')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull()); // the closing sheet first plays its exit slide
     expect(screen.getByRole('header', { name: 'Warsaw → Bangkok' })).toBeTruthy();
     expect(screen.queryByText(SNACKBAR)).toBeNull();
   });

@@ -13,6 +13,7 @@ import { focusRing, semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
+  visible: boolean;
   trip: TripSummary;
   members: TripMember[];
   offline: boolean;
@@ -20,6 +21,7 @@ type Props = {
   onChangeBudget: () => void;
   onDelete: () => void;
   onClose: () => void;
+  onDismissed?: () => void;
 };
 
 const { iconCircle, tripMenu, card } = tokens.components;
@@ -27,8 +29,8 @@ const { scale } = tokens.typography;
 
 // The ⋮ menu (trip-edit-menu D3, D15; TripMenu.dc.html): a header with the cover, name and dates, then three rows with
 // captions. Name and delete are server-first (D5, D8), so offline they are disabled with a hint under the list; the
-// budget works offline and stays enabled. Mounting opens the sheet, like BudgetSheet.
-export function TripMenuSheet({ trip, members, offline, onEditDetails, onChangeBudget, onDelete, onClose }: Props) {
+// budget works offline and stays enabled.
+export function TripMenuSheet({ visible, trip, members, offline, onEditDetails, onChangeBudget, onDelete, onClose, onDismissed }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const amount = trip.dailyBudget.amountMinor;
@@ -39,7 +41,7 @@ export function TripMenuSheet({ trip, members, offline, onEditDetails, onChangeB
     : t('tripMenu.budgetCaptionSeparate');
   return (
     <BottomSheet
-      visible
+      visible={visible}
       title={trip.name}
       subtitle={t('newTrip.summary.dateLine', {
         range: formatDateRange(trip.startDate, trip.endDate, i18n.language),
@@ -55,6 +57,7 @@ export function TripMenuSheet({ trip, members, offline, onEditDetails, onChangeB
         />
       }
       onClose={onClose}
+      onDismissed={onDismissed}
     >
       <View>
         <View
@@ -111,7 +114,7 @@ function MenuRow({ icon: Icon, label, caption, destructive = false, disabled = f
       >
         <Icon testID="trip-menu-icon" aria-hidden size={iconCircle.iconSize} strokeWidth={tokens.iconography.strokeWidth} color={iconColor} />
       </View>
-      <View style={{ flex: 1 }}>
+      <View style={{ flex: 1, gap: tokens.spacing[1] }}>
         <Text style={[scale.bodyLarge, destructive && { fontFamily: tokens.typography.family.inter600, fontWeight: '600' }, { color: textColor }]}>{label}</Text>
         <Text style={[scale.caption, { color: theme.textSecondary }]}>{caption}</Text>
       </View>

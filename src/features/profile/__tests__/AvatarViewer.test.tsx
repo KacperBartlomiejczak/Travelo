@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import { AccessibilityInfo } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { createInMemoryProfileRepository, type ProfileRepository } from '@/data/profile-repository';
@@ -267,5 +268,23 @@ describe('AvatarViewer', () => {
     await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
     await waitFor(() => expect(screen.getByRole('button', { name: CHANGE })).toBeEnabled());
     expect(screen.getByRole('button', { name: REMOVE })).toBeEnabled();
+  });
+
+  it('keeps AvatarSheet mounted during close so BottomSheet exit animation can run', async () => {
+    await profileWithPhoto();
+    await renderViewer();
+    expect(screen.queryByTestId('bottom-sheet')).toBeNull();
+    await openSheet();
+    expect(screen.getByTestId('bottom-sheet')).toBeTruthy();
+    const pending: (((finished?: boolean) => void) | undefined)[] = [];
+    const timingSpy = jest.spyOn(Reanimated, 'withTiming').mockImplementation((toValue, _config, done) => {
+      pending.push(done);
+      return toValue;
+    });
+    await fireEvent.press(within(screen.getByTestId('bottom-sheet')).getByRole('button', { name: 'Zamknij' }));
+    expect(screen.getByTestId('bottom-sheet')).toBeTruthy();
+    await act(async () => pending.at(-1)?.(true));
+    expect(screen.queryByTestId('bottom-sheet')).toBeNull();
+    timingSpy.mockRestore();
   });
 });

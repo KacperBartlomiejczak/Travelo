@@ -1,5 +1,5 @@
 import { CircleAlert } from 'lucide-react-native';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
 
@@ -16,12 +16,12 @@ import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type BudgetMode = TripBudgetForm['mode'];
-type Props = { trip: TripSummary; members: TripMember[]; onClose: () => void };
+type Props = { visible: boolean; trip: TripSummary; members: TripMember[]; onClose: () => void; onDismissed?: () => void };
 
 // Changing the daily budget of an existing trip (trips-supabase D5, daily-budget B4): "Razem / Osobno" like the wizard, in the trip's
 // base currency. Opens in Razem when everyone has the same amount (A1). Saved on the phone first, so it works offline (D1); the sheet
 // closes after saving (D13).
-export function BudgetSheet({ trip, members, onClose }: Props) {
+export function BudgetSheet({ visible, trip, members, onClose, onDismissed }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const setBudget = useSetTripBudget();
@@ -32,6 +32,17 @@ export function BudgetSheet({ trip, members, onClose }: Props) {
   // The organizer first, then the friends in order.
   const [texts, setTexts] = useState(() => initial.map((amount) => formatAmountInput(amount, currency, i18n.language)));
   const [submitted, setSubmitted] = useState(false);
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (visible && !wasVisible.current) {
+      const nextInitial = [trip.dailyBudget.amountMinor, ...members.map((member) => member.dailyBudgetMinor)];
+      setMode(nextInitial.every((amount) => amount === nextInitial[0]) ? 'shared' : 'individual');
+      setTexts(nextInitial.map((amount) => formatAmountInput(amount, currency, i18n.language)));
+      setSubmitted(false);
+      setBudget.reset();
+    }
+    wasVisible.current = visible;
+  }, [visible, trip.dailyBudget.amountMinor, members, currency, i18n.language, setBudget]);
   const individual = !solo && mode === 'individual';
   const scrollRef = useRef<ScrollViewInstance>(null);
   const keyboardScrollProps = useScrollFocusedFieldIntoView(scrollRef, tokens.spacing[4]);
@@ -81,7 +92,7 @@ export function BudgetSheet({ trip, members, onClose }: Props) {
   }
 
   return (
-    <BottomSheet visible title={t(solo ? 'newTrip.budget.headingSolo' : 'newTrip.budget.heading')} onClose={onClose}>
+    <BottomSheet visible={visible} title={t(solo ? 'newTrip.budget.headingSolo' : 'newTrip.budget.heading')} onClose={onClose} onDismissed={onDismissed}>
       {/* Scrolls when many people are listed; the save button below stays in reach. */}
       <ScrollView ref={scrollRef} {...keyboardScrollProps} testID="budget-scroll" keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: tokens.spacing[4] }}>
         <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('newTrip.budget.hint')}</Text>
