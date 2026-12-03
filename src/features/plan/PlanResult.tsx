@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, Keyframe } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { AIBadge } from '@/components/AIBadge';
 import { AISuggestionCard } from '@/components/AISuggestionCard';
@@ -31,6 +31,7 @@ type Props = {
 
 const { spacing, typography, motion } = tokens;
 const { cardEnterDuration, cardStagger, maxStaggeredCards } = motion.planGenerated;
+const [x1, y1, x2, y2] = motion.easing.easeOutStrong;
 const SLOTS = PlanSlotSchema.options;
 
 const localToday = () => {
@@ -38,14 +39,58 @@ const localToday = () => {
   return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
+type ItemProps = {
+  index: number;
+  animateInitial: boolean;
+  reduceMotion: boolean;
+  children: ReactNode;
+};
+
+function PlanResultItem({ index, animateInitial, reduceMotion, children }: ItemProps) {
+  const shouldAnimate = animateInitial && !reduceMotion;
+  const progress = useSharedValue(shouldAnimate ? 0 : 1);
+  const played = useRef(!shouldAnimate);
+
+  useEffect(() => {
+    if (reduceMotion || !animateInitial) {
+      cancelAnimation(progress);
+      progress.set(1);
+      played.current = true;
+      return;
+    }
+    if (played.current) return;
+    played.current = true;
+    progress.set(0);
+    const timing = withTiming(1, {
+      duration: cardEnterDuration,
+      easing: Easing.bezier(x1, y1, x2, y2),
+    });
+    const delayMs = Math.min(index, maxStaggeredCards - 1) * cardStagger;
+    progress.set(delayMs > 0 ? withDelay(delayMs, timing) : timing);
+    return () => cancelAnimation(progress);
+  }, [animateInitial, reduceMotion, progress, index]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ translateY: (1 - progress.value) * spacing[2] }],
+  }));
+
+  return (
+    <Animated.View testID={`plan-result-item-${index}`} style={animatedStyle}>
+      {children}
+    </Animated.View>
+  );
+}
+
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
-// rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add/Adjust yet (Part B). Cards enter with
-// tokens.motion.planGenerated (DESIGN §7.3 under reduced motion) and again when the day changes.
+// rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add/Adjust yet (Part B). Cards stagger in once
+// on initial reveal with easeOutStrong; switching days runs a fast 160 ms opacity crossfade instead of re-staggering.
 export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const reduceMotion = useReduceMotion() === true;
+  const reduceMotion = useReduceMotion() !== false;
   const [picked, setPicked] = useState<number | null>(null);
+  const [hasSwitchedDay, setHasSwitchedDay] = useState(false);
 
   const todayIndex = plan.days.findIndex((d) => d.date === (today ?? localToday()));
   const index = picked !== null && picked < plan.days.length ? picked : Math.max(0, todayIndex);
@@ -57,15 +102,31 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   const items = [...day.items].sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
   const secondary = { color: theme.textSecondary };
 
-  const entering = (i: number) =>
-    reduceMotion
-      ? FadeIn.duration(motion.duration.instant)
-      : new Keyframe({
-          0: { opacity: 0, transform: [{ translateY: spacing[2] }] },
-          100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(...motion.easing.easeOut) },
-        })
-          .duration(cardEnterDuration)
-          .delay(Math.min(i, maxStaggeredCards - 1) * cardStagger);
+  const dayOpacity = useSharedValue(1);
+  const prevIndex = useRef(index);
+  useEffect(() => {
+    if (prevIndex.current === index) return;
+    prevIndex.current = index;
+    if (reduceMotion) {
+      cancelAnimation(dayOpacity);
+      dayOpacity.set(1);
+      return;
+    }
+    dayOpacity.set(0);
+    dayOpacity.set(
+      withTiming(1, {
+        duration: motion.duration.fast,
+        easing: Easing.bezier(x1, y1, x2, y2),
+      }),
+    );
+    return () => cancelAnimation(dayOpacity);
+  }, [index, reduceMotion, dayOpacity]);
+  const dayListStyle = useAnimatedStyle(() => ({ opacity: dayOpacity.value }));
+
+  const handleSelectDay = (next: number) => {
+    if (next !== index) setHasSwitchedDay(true);
+    setPicked(next);
+  };
 
   return (
     // D55: the scroll reaches up into PlanScreen's top padding so the header fade covers it; content padding keeps the first item in place.
@@ -86,46 +147,48 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
           </View>
         ) : null}
       </View>
-      <PlanDayPicker dates={plan.days.map((d) => d.date)} selected={index} onSelect={setPicked} />
+      <PlanDayPicker dates={plan.days.map((d) => d.date)} selected={index} onSelect={handleSelectDay} />
       <View style={{ gap: spacing[0] }}>
         <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
           {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${cityName(day.cityIata)}`}
         </Text>
         <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length })}</Text>
       </View>
-      {items.length === 0 ? (
-        <Text style={[typography.scale.body, secondary]}>{t('plan.result.emptyDay')}</Text>
-      ) : (
-        <View>
-          {items.map((item, i) => {
-            const place = places[item.placeId];
-            const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
-            const firstOfSlot = i === 0 || items[i - 1].slot !== item.slot;
-            return (
-              <View key={`${index}-${i}`}>
-                {firstOfSlot ? (
-                  <Text style={[typography.scale.label, secondary, { paddingTop: i === 0 ? spacing[1] : spacing[3], paddingBottom: spacing[2] }]}>
-                    {t(`plan.result.slot.${item.slot}`)}
-                  </Text>
-                ) : null}
-                <Animated.View testID={`plan-result-item-${i}`} entering={entering(i)}>
-                  <TimelineRow variant="ai" isLast={i === items.length - 1}>
-                    <AISuggestionCard
-                      title={place?.name ?? t('plan.result.unavailable')}
-                      reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
-                      address={place?.address ?? undefined}
-                      onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
-                    />
-                    <View style={{ alignSelf: 'flex-end' }}>
-                      <AvatarGroup people={people} />
-                    </View>
-                  </TimelineRow>
-                </Animated.View>
-              </View>
-            );
-          })}
-        </View>
-      )}
+      <Animated.View testID="plan-result-day-list" style={dayListStyle}>
+        {items.length === 0 ? (
+          <Text style={[typography.scale.body, secondary]}>{t('plan.result.emptyDay')}</Text>
+        ) : (
+          <View>
+            {items.map((item, i) => {
+              const place = places[item.placeId];
+              const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
+              const firstOfSlot = i === 0 || items[i - 1].slot !== item.slot;
+              return (
+                <View key={`${index}-${i}`}>
+                  {firstOfSlot ? (
+                    <Text style={[typography.scale.label, secondary, { paddingTop: i === 0 ? spacing[1] : spacing[3], paddingBottom: spacing[2] }]}>
+                      {t(`plan.result.slot.${item.slot}`)}
+                    </Text>
+                  ) : null}
+                  <PlanResultItem index={i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
+                    <TimelineRow variant="ai" isLast={i === items.length - 1}>
+                      <AISuggestionCard
+                        title={place?.name ?? t('plan.result.unavailable')}
+                        reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
+                        address={place?.address ?? undefined}
+                        onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
+                      />
+                      <View style={{ alignSelf: 'flex-end' }}>
+                        <AvatarGroup people={people} />
+                      </View>
+                    </TimelineRow>
+                  </PlanResultItem>
+                </View>
+              );
+            })}
+          </View>
+        )}
+      </Animated.View>
     </ScrollView>
   );
 }

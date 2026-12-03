@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 
 import { PlanResult } from '@/features/plan/PlanResult';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -9,27 +10,16 @@ import type { PlaceDetails, PlanPersonRef, TripPlan } from '@/schemas';
 import { colors, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
-// The stock Reanimated mock keeps no builder state, so record what the components ask for.
-jest.mock('react-native-reanimated', () => {
-  const actual = jest.requireActual('react-native-reanimated/mock');
-  class Keyframe {
-    durationV?: number;
-    delayV?: number;
-    definitions: unknown;
-    constructor(definitions: unknown) {
-      this.definitions = definitions;
-    }
-    duration(ms: number) {
-      this.durationV = ms;
-      return this;
-    }
-    delay(ms: number) {
-      this.delayV = ms;
-      return this;
-    }
-  }
-  return { ...actual, Keyframe, FadeIn: { duration: (ms: number) => ({ durationV: ms }) } };
-});
+const mockWithTiming = jest.fn((toValue: number, _config?: { duration?: number; easing?: unknown }) => toValue);
+const mockWithDelay = jest.fn((_delayMs: number, animation: number) => animation);
+const mockCancelAnimation = jest.fn();
+
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: number, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
+  withDelay: (delayMs: number, animation: number) => mockWithDelay(delayMs, animation),
+  cancelAnimation: (value: unknown) => mockCancelAnimation(value),
+}));
 jest.mock('@/hooks/useReduceMotion');
 const mockReduceMotion = jest.mocked(useReduceMotion);
 
@@ -71,6 +61,9 @@ const resolvePeople = (refs: readonly PlanPersonRef[]) => refs.flatMap((r) => (p
 beforeEach(async () => {
   await i18n.changeLanguage('pl');
   mockReduceMotion.mockReturnValue(false);
+  mockWithTiming.mockClear();
+  mockWithDelay.mockClear();
+  mockCancelAnimation.mockClear();
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -122,9 +115,9 @@ describe('PlanResult', () => {
 
   it('draws every item as an AI timeline row with an AI suggestion card (DESIGN §12)', async () => {
     await setup();
-    expect(screen.getAllByTestId('timeline-node-ai-ring')).toHaveLength(3);
+    expect(screen.getAllByTestId('timeline-node-ai-ring', { includeHiddenElements: true })).toHaveLength(3);
     expect(screen.getAllByTestId('ai-card-border')).toHaveLength(3);
-    expect(screen.queryByTestId('timeline-node-dot')).toBeNull();
+    expect(screen.queryByTestId('timeline-node-dot', { includeHiddenElements: true })).toBeNull();
   });
 
   it('shows a chip per day and defaults to day 1 when today is outside the plan', async () => {
@@ -230,61 +223,71 @@ describe('PlanResult', () => {
     expect(open).toHaveBeenCalled(); // an unhandled rejection would fail the run
   });
 
-  describe('entry animation (DESIGN §7.3)', () => {
+  describe('entry animation (Step 3b, DESIGN §7.3)', () => {
     const { cardEnterDuration, cardStagger, maxStaggeredCards } = tokens.motion.planGenerated;
-    const entering = (i: number) => screen.getByTestId(`plan-result-item-${i}`).props.entering;
 
-    it('rises 8 dp over 220 ms with a 45 ms stagger, capped at the 6th card', async () => {
+    it('initial reveal uses interruptible withTiming + easeOutStrong over 220 ms with 45 ms stagger capped at 6th card (no Keyframe)', async () => {
+      const bezier = jest.spyOn(Easing, 'bezier');
       await setup(true, '2026-01-01', manyItems);
-      for (let i = 0; i < 8; i++) {
-        const e = entering(i);
-        expect(e.durationV).toBe(cardEnterDuration);
-        expect(e.delayV).toBe(Math.min(i, maxStaggeredCards - 1) * cardStagger);
-        expect(e.definitions[0]).toEqual(
-          expect.objectContaining({ opacity: 0, transform: [{ translateY: tokens.spacing[2] }] }),
-        );
-        expect(e.definitions[100]).toEqual(expect.objectContaining({ opacity: 1, transform: [{ translateY: 0 }] }));
-      }
-      expect(entering(7).delayV).toBe(entering(5).delayV);
+      const cardTimings = mockWithTiming.mock.calls.filter(([, cfg]) => cfg?.duration === cardEnterDuration);
+      expect(cardTimings).toHaveLength(8);
+      cardTimings.forEach(([toValue]) => expect(toValue).toBe(1));
+      expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeOutStrong);
+      expect(bezier).not.toHaveBeenCalledWith(...tokens.motion.easing.easeOut);
+      // Cards 1..7 are delayed by min(i, 5) * 45ms; card 0 has no delay.
+      const expectedDelays = Array.from({ length: 7 }, (_, idx) => Math.min(idx + 1, maxStaggeredCards - 1) * cardStagger);
+      expect(mockWithDelay.mock.calls.map(([ms]) => ms)).toEqual(expectedDelays);
+      // No Keyframe entering prop on items.
+      expect(screen.getByTestId('plan-result-item-0').props.entering).toBeUndefined();
     });
 
-    it('crossfades all cards together over 100 ms without translation under reduced motion', async () => {
-      mockReduceMotion.mockReturnValue(true);
+    it.each([true, null] as const)('skips staggered card entrance when reduceMotion is %s', async (reduced) => {
+      mockReduceMotion.mockReturnValue(reduced);
       await setup();
-      for (let i = 0; i < 3; i++) {
-        expect(entering(i).durationV).toBe(tokens.motion.duration.instant);
-        expect(entering(i).delayV).toBeUndefined();
-        expect(entering(i).definitions).toBeUndefined();
-      }
+      expect(mockWithTiming.mock.calls.filter(([, cfg]) => cfg?.duration === cardEnterDuration)).toHaveLength(0);
+      expect(mockWithDelay).not.toHaveBeenCalled();
     });
   });
 
-  describe('layout at large font scales (DESIGN §3.2)', () => {
-    it('lets the Maps link text shrink so it wraps inside the card', async () => {
+  describe('Maps action button (Step 1f / 3b)', () => {
+    it('renders the trailing IconButton(ArrowUpRight) with accessible label on each place card', async () => {
       await setup();
-      const link = screen.getAllByRole('button', { name: /Otwórz w Mapach Google/ })[0];
-      expect(StyleSheet.flatten(link.props.style).maxWidth).toBe('100%');
-      expect(StyleSheet.flatten(screen.getAllByText('Otwórz w Mapach Google')[0].props.style).flexShrink).toBe(1);
+      const buttons = screen.getAllByRole('button', { name: /Otwórz w Mapach Google/ });
+      expect(buttons).toHaveLength(2);
+      expect(screen.getAllByTestId('ai-card-maps-icon', { includeHiddenElements: true })).toHaveLength(2);
     });
   });
 
-  describe('day change', () => {
+  describe('day change (Step 3b)', () => {
     const twoDays: TripPlan = { ...plan, days: [plan.days[1], { ...plan.days[1], date: '2026-11-22' }] };
 
-    it('mounts the cards of the new day again so they enter again', async () => {
+    it('crossfades the day list over 160 ms (duration.fast) with easeOutStrong instead of re-staggering cards', async () => {
       await setup(true, '2026-01-01', twoDays);
-      const before = screen.getByTestId('plan-result-item-0');
+      mockWithTiming.mockClear();
+      mockWithDelay.mockClear();
+      const bezier = jest.spyOn(Easing, 'bezier');
+
       await fireEvent.press(screen.getAllByRole('tab')[1]);
-      const after = screen.getByTestId('plan-result-item-0');
-      expect(after).not.toBe(before);
-      expect(after.props.entering.durationV).toBe(tokens.motion.planGenerated.cardEnterDuration);
+
+      const crossfades = mockWithTiming.mock.calls.filter(([, cfg]) => cfg?.duration === tokens.motion.duration.fast);
+      expect(crossfades).toHaveLength(1);
+      expect(crossfades[0][0]).toBe(1);
+      expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeOutStrong);
+      // No staggered card entrance replay on day switch.
+      expect(mockWithTiming.mock.calls.filter(([, cfg]) => cfg?.duration === tokens.motion.planGenerated.cardEnterDuration)).toHaveLength(0);
+      expect(mockWithDelay).not.toHaveBeenCalled();
     });
 
-    it('still crossfades the new day under reduced motion', async () => {
-      mockReduceMotion.mockReturnValue(true);
+    it.each([true, null] as const)('switches day instantly without animation when reduceMotion is %s', async (reduced) => {
+      mockReduceMotion.mockReturnValue(reduced);
       await setup(true, '2026-01-01', twoDays);
+      mockWithTiming.mockClear();
+      mockWithDelay.mockClear();
+
       await fireEvent.press(screen.getAllByRole('tab')[1]);
-      expect(screen.getByTestId('plan-result-item-0').props.entering.durationV).toBe(tokens.motion.duration.instant);
+
+      expect(mockWithTiming.mock.calls.filter(([, cfg]) => cfg?.duration === tokens.motion.duration.fast)).toHaveLength(0);
+      expect(mockWithDelay).not.toHaveBeenCalled();
     });
   });
 
