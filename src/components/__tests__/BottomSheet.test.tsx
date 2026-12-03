@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, Keyboard, Platform, StyleSheet, Text, View, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { AccessibilityInfo, Keyboard, Platform, StyleSheet, Text, View, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BottomSheet } from '@/components/BottomSheet';
@@ -8,6 +9,55 @@ import i18n from '@/i18n';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+// The Reanimated mock finishes every animation at once and renders styles only once. These stand-ins record each timing /
+// spring config, let a test hold back the end of a timing, and evaluate the animated style when it is read, so a shared
+// value written by the drag shows up without a render (like the UI thread does on a device).
+type Config = { duration?: number; easing?: unknown };
+type Done = ((finished?: boolean) => void) | undefined;
+const finishAtOnce = (toValue: number, _config?: object, done?: Done) => {
+  done?.(true);
+  return toValue;
+};
+const mockWithTiming = jest.fn(finishAtOnce);
+const mockWithSpring = jest.fn(finishAtOnce);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: number, config?: object, done?: Done) => mockWithTiming(toValue, config, done),
+  withSpring: (toValue: number, config?: object, done?: Done) => mockWithSpring(toValue, config, done),
+  // The stock mock makes a new shared value on every render; on a device it lives as long as the component.
+  useSharedValue: (init: number) => {
+    const { useRef } = jest.requireActual<typeof import('react')>('react');
+    const shared = useRef<{ value: number; get: () => number; set: (next: number) => void } | null>(null);
+    shared.current ??= {
+      value: init,
+      get() {
+        return this.value;
+      },
+      set(next: number) {
+        this.value = next;
+      },
+    };
+    return shared.current;
+  },
+  useAnimatedStyle: (updater: () => Record<string, unknown>) => {
+    const live = {};
+    for (const key of Object.keys(updater())) Object.defineProperty(live, key, { enumerable: true, get: () => updater()[key] });
+    return live;
+  },
+}));
+beforeEach(() => {
+  mockWithTiming.mockClear().mockImplementation(finishAtOnce);
+  mockWithSpring.mockClear();
+});
+const timingTo = (toValue: number) => mockWithTiming.mock.calls.filter(([value]) => value === toValue).map(([, config]) => config as Config);
+const sheetAt = (visible: boolean) => (
+  <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }}>
+    <BottomSheet visible={visible} title="Tytuł" onClose={jest.fn()}>
+      <Text>content</Text>
+    </BottomSheet>
+  </SafeAreaProvider>
+);
 
 // The first render of a Modal loads react-native's lazy modules and takes ~1 s idle, 4-6 s on a loaded machine, which is the
 // whole 5 s budget of the first test. Pay it here, with its own generous timeout, so every test measures only itself.
@@ -185,40 +235,57 @@ describe('BottomSheet (DESIGN §8.10)', () => {
     });
   });
 
-  it('slides over motion.sheet.open / close, and appears without movement when the system asks to reduce motion (DESIGN §7.3)', async () => {
-    const timing = jest.spyOn(Animated, 'timing');
-    await renderSheet();
+  it('slides in over motion.sheet.open and out over motion.sheet.close, both easeOutStrong, to its resting place', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const bezier = jest.spyOn(Easing, 'bezier');
+    const view = await render(sheetAt(true));
+    await act(async () => {});
     expect(screen.getByTestId('bottom-sheet-modal').props.animationType).toBe('none');
-    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: tokens.motion.sheet.open }));
+    expect(timingTo(1).at(-1)).toMatchObject({ duration: tokens.motion.sheet.open });
+    expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeOutStrong);
+    expect(timingTo(1).at(-1)?.easing).toBe(bezier.mock.results.at(-1)?.value);
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform).toEqual([{ translateY: 0 }, { translateY: 0 }]);
+    mockWithTiming.mockClear();
+    await view.rerender(sheetAt(false));
+    expect(timingTo(0).at(-1)).toMatchObject({ duration: tokens.motion.sheet.close });
+    expect(timingTo(0).at(-1)?.easing).toBe(bezier.mock.results.at(-1)?.value);
+  });
+
+  it('keeps the Modal until the slide-out has finished, then unmounts it', async () => {
+    const pending: Done[] = [];
+    const view = await render(sheetAt(true));
+    mockWithTiming.mockImplementation((toValue, _config, done) => {
+      pending.push(done);
+      return toValue;
+    });
+    await view.rerender(sheetAt(false));
+    expect(screen.getByText('content')).toBeTruthy();
+    expect(screen.getByTestId('bottom-sheet-modal').props.visible).toBe(true);
+    await act(async () => pending.at(-1)?.(false)); // interrupted (e.g. reopened): stays
+    expect(screen.getByText('content')).toBeTruthy();
+    await act(async () => pending.at(-1)?.(true));
+    expect(screen.queryByText('content')).toBeNull();
+  });
+
+  it('appears without movement when the system asks to reduce motion, fading over at most reducedMaxDuration (DESIGN §7.3)', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    timing.mockClear();
     await renderSheet();
     await act(async () => {});
     expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform).toEqual([{ translateY: 0 }, { translateY: 0 }]);
     // DESIGN §8.10 / §7.3: reduced motion fades the sheet in over at most reducedMaxDuration, with no vertical travel.
-    const fadeIn = timing.mock.calls.filter(([, config]) => config.toValue === 1);
-    expect(fadeIn.length).toBeGreaterThan(0);
-    expect(fadeIn[fadeIn.length - 1][1].duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
-    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style)).toHaveProperty('opacity');
+    expect(timingTo(1).length).toBeGreaterThan(0);
+    expect(timingTo(1).at(-1)?.duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style)).toHaveProperty('opacity', 1);
   });
 
   it('with reduced motion it fades out over at most reducedMaxDuration and then goes', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    const timing = jest.spyOn(Animated, 'timing');
-    const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
-    const sheet = (visible: boolean) => (
-      <SafeAreaProvider initialMetrics={metrics}>
-        <BottomSheet visible={visible} title="Tytuł" onClose={jest.fn()}>
-          <Text>content</Text>
-        </BottomSheet>
-      </SafeAreaProvider>
-    );
-    const view = await render(sheet(true));
+    const view = await render(sheetAt(true));
     await act(async () => {});
-    timing.mockClear();
-    await view.rerender(sheet(false));
-    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0 }));
-    expect(timing.mock.calls[timing.mock.calls.length - 1][1].duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+    mockWithTiming.mockClear();
+    await view.rerender(sheetAt(false));
+    expect(timingTo(0).length).toBeGreaterThan(0);
+    expect(timingTo(0).at(-1)?.duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
     await waitFor(() => expect(screen.queryByText('content')).toBeNull());
   });
 
@@ -537,18 +604,17 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('stays open and goes back to its place over motion.sheet.open when released before 60dp', async () => {
-    const timing = jest.spyOn(Animated, 'timing');
+  it('stays open and springs back to its place with spring.gentle (no bounce) when released before 60dp', async () => {
     const onClose = await open();
     const f = await drag(title, 50);
     expect(translateY()).toBe(50);
+    mockWithSpring.mockClear();
     await f.up();
     expect(onClose).not.toHaveBeenCalled();
-    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: tokens.motion.sheet.open }));
-    expect(translateY()).toBe(50); // animating, not jumping
-    await act(async () => {
-      jest.advanceTimersByTime(tokens.motion.duration.standard + 50);
-    });
+    // animating, not jumping
+    expect(mockWithSpring).toHaveBeenCalledTimes(1);
+    expect(mockWithSpring.mock.calls[0].slice(0, 2)).toEqual([0, tokens.motion.spring.gentle]);
+    expect(tokens.motion.spring.gentle.overshootClamping).toBe(true);
     expect(translateY()).toBe(0);
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -558,7 +624,9 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     const onClose = await open();
     const f = await drag(title, 50);
     expect(translateY()).toBe(50);
+    mockWithSpring.mockClear();
     await f.up();
+    expect(mockWithSpring).not.toHaveBeenCalled();
     expect(translateY()).toBe(0);
     expect(onClose).not.toHaveBeenCalled();
   });

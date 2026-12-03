@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react-native';
-import { Animated, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type PanResponderGestureState, type PanResponderInstance } from 'react-native';
+import { KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type PanResponderGestureState, type PanResponderInstance } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { IconButton } from '@/components/IconButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -22,15 +24,18 @@ type Props = {
 };
 
 const { bottomSheet } = tokens.components;
+const { motion } = tokens;
+const easeOutStrong = motion.easing.easeOutStrong;
 const SWIPE_TO_CLOSE = 60; // dp pulled down on the header (handle and title) before the sheet closes
 
 // How far a drag pulls the sheet down: only a downward drag that is mostly vertical counts.
 const pulled = (gesture: PanResponderGestureState) => (gesture.dy > 0 && gesture.dy > Math.abs(gesture.dx) ? gesture.dy : 0);
 
 // Bottom sheet (DESIGN §8.10): 24dp top corners, at most 90 % of the screen, a handle, a title row with a close button,
-// closed by that button, a swipe down, a backdrop tap or the system back button. It slides over `motion.sheet.open` and
-// out over `motion.sheet.close`; with reduce motion it fades over at most `motion.reducedMaxDuration`, without vertical travel. The sheet follows a finger dragged down from its
-// header (trip-edit-menu D18) and springs back when released before SWIPE_TO_CLOSE. With `dismissible={false}` (a delete
+// closed by that button, a swipe down, a backdrop tap or the system back button. Motion runs on Reanimated (UI thread): it
+// slides in over `motion.sheet.open` and out over `motion.sheet.close`, both `easeOutStrong`; with reduce motion it fades
+// over at most `motion.reducedMaxDuration`, without vertical travel. The sheet follows a finger dragged down from its
+// header (trip-edit-menu D18) and springs back (`motion.spring.gentle`) when released before SWIPE_TO_CLOSE. With `dismissible={false}` (a delete
 // is in flight) none of the three closes it: the backdrop and back button do nothing and a swipe always springs back.
 export function BottomSheet({ visible, title, subtitle, leading, onClose, dismissible = true, onDismissed, children }: Props) {
   const { t } = useTranslation();
@@ -39,33 +44,40 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
   const { height: windowHeight } = useWindowDimensions();
   // DESIGN §7.3: no slide when the system asks to reduce motion.
   const reduceMotion = useReduceMotion() === true;
-  const [offset] = useState(() => new Animated.Value(0)); // how far the sheet is pulled down
-  const [progress] = useState(() => new Animated.Value(0)); // 0 = off screen, 1 = at rest
+  const offset = useSharedValue(0); // how far the sheet is pulled down
+  const progress = useSharedValue(0); // 0 = off screen, 1 = at rest
   // The Modal stays mounted after `visible` turns false until the slide-out has finished.
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
   const open = visible || mounted;
   useEffect(() => {
     // Reduced motion (DESIGN §8.10, §7.3): the same progress drives an opacity fade instead of a slide, capped at reducedMaxDuration.
-    const base = visible ? tokens.motion.sheet.open : tokens.motion.sheet.close;
-    const duration = reduceMotion ? Math.min(base, tokens.motion.reducedMaxDuration) : base;
-    // JS driver: the native driver does not update the rendered style under Jest.
-    const slide = Animated.timing(progress, { toValue: visible ? 1 : 0, duration, useNativeDriver: false });
-    slide.start(({ finished }) => finished && !visible && setMounted(false));
-    return () => slide.stop();
+    const base = visible ? motion.sheet.open : motion.sheet.close;
+    const duration = reduceMotion ? Math.min(base, motion.reducedMaxDuration) : base;
+    // A new animation on the same value cancels the running one, which then reports finished = false (no unmount).
+    progress.set(
+      withTiming(visible ? 1 : 0, { duration, easing: Easing.bezier(...easeOutStrong) }, (finished) => {
+        if (finished && !visible) scheduleOnRN(setMounted, false);
+      }),
+    );
   }, [visible, reduceMotion, progress]);
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const sheetStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: offset.value }, { translateY: reduceMotion ? 0 : (1 - progress.value) * windowHeight }],
+    opacity: reduceMotion ? progress.value : 1,
+  }));
   // The gesture lives as long as the sheet: callers pass new inline lambdas, and a PanResponder rebuilt on every render
   // would lose its state in the middle of a drag. So it is created once, after the first render (the handlers read the
   // latest values from a ref when they run, which React only allows outside of render).
-  const latest = useRef({ onClose, dismissible, reduceMotion, duration: tokens.motion.sheet.open, onDismissed });
+  const latest = useRef({ onClose, dismissible, reduceMotion, onDismissed, offset });
   useEffect(() => {
-    latest.current = { onClose, dismissible, reduceMotion, duration: tokens.motion.sheet.open, onDismissed };
-  }, [onClose, dismissible, reduceMotion, onDismissed]);
+    latest.current = { onClose, dismissible, reduceMotion, onDismissed, offset };
+  }, [onClose, dismissible, reduceMotion, onDismissed, offset]);
   const dismiss = () => {
     if (dismissible) onClose();
   };
   useEffect(() => {
-    if (visible) offset.setValue(0); // a sheet that was swiped closed opens at its resting place
+    if (visible) offset.set(0); // a sheet that was swiped closed opens at its resting place
   }, [visible, offset]);
   // iOS reports the dismissal through Modal's onDismiss; Android's is unreliable, so there it fires when `visible` turns false.
   const wasVisible = useRef(visible);
@@ -75,22 +87,23 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
   }, [visible]);
   const [swipe, setSwipe] = useState<PanResponderInstance | null>(null);
   useEffect(() => {
-    // JS driver: the offset follows the finger on every move, and the native driver does not update the rendered style under Jest.
+    // The JS-thread responder writes the shared value; the UI thread draws it. Released early: a spring with no overshoot.
     const settle = () => {
-      if (latest.current.reduceMotion) offset.setValue(0);
-      else Animated.timing(offset, { toValue: 0, duration: latest.current.duration, useNativeDriver: false }).start();
+      latest.current.offset.set(latest.current.reduceMotion ? 0 : withSpring(0, motion.spring.gentle));
     };
     setSwipe(
       PanResponder.create({
         // The touch must be claimed at its start: RN's Modal host view claims every touch that nothing below it claims,
         // and once it is the responder, the responder system never asks its descendants about a move.
         onStartShouldSetPanResponder: () => true,
-        onPanResponderMove: (_, gesture) => offset.setValue(pulled(gesture)),
+        onPanResponderMove: (_, gesture) => {
+          latest.current.offset.set(pulled(gesture));
+        },
         onPanResponderRelease: (_, gesture) => (latest.current.dismissible && pulled(gesture) > SWIPE_TO_CLOSE ? latest.current.onClose() : settle()),
         onPanResponderTerminate: settle,
       }),
     );
-  }, [offset]);
+  }, []);
 
   return (
     <Modal testID="bottom-sheet-modal" visible={open} transparent animationType="none" onRequestClose={dismiss} onDismiss={() => latest.current.onDismissed?.()} statusBarTranslucent>
@@ -99,7 +112,7 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
           The scrim is absolutely positioned, so it fills the whole window (keyboard padding included) and lies under the
           sheet, which is pushed to the bottom; dimming also covers the gaps beside the rounded top corners. */}
       <KeyboardAvoidingView testID="bottom-sheet-keyboard" behavior="padding" style={styles.frame}>
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: progress }]}>
+        <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('common.close')}
@@ -111,9 +124,9 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
         </Animated.View>
         <Animated.View
           testID="bottom-sheet"
-          style={{
-            transform: [{ translateY: offset }, { translateY: reduceMotion ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [windowHeight, 0] }) }],
-            opacity: reduceMotion ? progress : 1,
+          style={[
+            sheetStyle,
+            {
             maxHeight: `${Math.round(bottomSheet.maxHeightRatio * 100)}%`,
             width: '100%',
             maxWidth: tokens.layout.maxContentWidth,
@@ -126,7 +139,8 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
             paddingBottom: insets.bottom + tokens.spacing[4],
             gap: tokens.spacing[4],
             ...theme.elevation.level3, // mockup: the sheet floats at level 3 (a border in dark mode)
-          }}
+            },
+          ]}
         >
           {/* The drag area is the whole header: a View with only layout styles is flattened away (ViewShadowNode.cpp), and then
               only its children that are native views, here the 36 × 4 handle, would receive touches. `collapsable={false}`
