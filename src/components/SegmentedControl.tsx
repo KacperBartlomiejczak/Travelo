@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { selection } from '@/hooks/haptics';
 import { components, focusRing, layout, motion, semantic, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -38,7 +39,11 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
           label={option.label}
           selected={option.value === value}
           focused={option.value === focusedValue}
-          onPress={() => option.value !== value && onChange(option.value)}
+          onPress={() => {
+            if (option.value === value) return;
+            selection();
+            onChange(option.value);
+          }}
           onFocus={() => setFocusedValue(option.value)}
           onBlur={() => setFocusedValue(null)}
         />
@@ -53,7 +58,7 @@ function Segment({ label, selected, focused, onPress, onFocus, onBlur }: Segment
   const theme = useTheme();
   const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.chip);
   return (
-    // The wrapper takes the row's width share; the segment inside keeps its explicit height (no flex, it is a column).
+    // The wrapper takes the row's width share; the segment inside keeps its minHeight (no flex, it is a column).
     <Animated.View testID="segment-motion" style={[{ flex: 1 }, motionStyle]}>
       <Pressable
         accessibilityRole="radio"
@@ -67,7 +72,7 @@ function Segment({ label, selected, focused, onPress, onFocus, onBlur }: Segment
         onBlur={onBlur}
         {...pressHandlers}
         style={({ pressed }) => ({
-          height: segmented.height,
+          minHeight: segmented.height,
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: segmented.segmentRadius,
@@ -86,6 +91,7 @@ function Segment({ label, selected, focused, onPress, onFocus, onBlur }: Segment
         <Text
           numberOfLines={1}
           adjustsFontSizeToFit
+          minimumFontScale={0.85}
           style={[typography.scale.bodyMedium, { color: selected ? theme.textPrimary : theme.textSecondary }]}
         >
           {label}

@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
+import { selection } from '@/hooks/haptics';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { components, focusRing, iconography, layout, motion, radii, semantic, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -43,7 +44,10 @@ export function Checkbox({ checked, onChange, label, disabled = false, testID }:
         accessibilityRole="checkbox"
         accessibilityState={{ checked, disabled }}
         disabled={disabled}
-        onPress={() => onChange(!checked)}
+        onPress={() => {
+          selection();
+          onChange(!checked);
+        }}
         onPressIn={press.onPressIn}
         onPressOut={press.onPressOut}
         onFocus={() => setFocused(true)}

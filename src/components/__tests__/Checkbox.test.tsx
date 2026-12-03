@@ -3,6 +3,7 @@ import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 
 import { Checkbox } from '@/components/Checkbox';
+import * as haptics from '@/hooks/haptics';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { components, focusRing, layout, motion, semantic } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
@@ -88,6 +89,17 @@ describe('Checkbox', () => {
     expect(screen.getByText('terms')).toBeTruthy();
     expect(screen.getByRole('checkbox')).toBeTruthy();
     expect(screen.getByTestId('terms')).toBeTruthy();
+  });
+  it('triggers selection haptics when toggled and not when disabled (Step P3-b)', async () => {
+    const selection = jest.spyOn(haptics, 'selection');
+    const view = await render(<Checkbox checked={false} onChange={() => {}} label="I agree" />);
+    await fireEvent.press(screen.getByRole('checkbox'));
+    expect(selection).toHaveBeenCalledTimes(1);
+
+    selection.mockClear();
+    await view.rerender(<Checkbox checked={false} onChange={() => {}} label="I agree" disabled />);
+    await fireEvent.press(screen.getByRole('checkbox'));
+    expect(selection).not.toHaveBeenCalled();
   });
 });
 
