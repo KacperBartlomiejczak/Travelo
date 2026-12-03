@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PillNav } from '@/components/PillNav';
@@ -20,6 +21,15 @@ jest.mock('@/components/usePressScale', () => {
     },
   };
 });
+
+// Records timing configs (the Reanimated mock turns animations into their target values).
+const mockWithTiming = jest.fn((toValue: unknown, _config?: { duration?: number; easing?: unknown }) => toValue);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: unknown, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
+}));
+const standardCalls = () => mockWithTiming.mock.calls.filter(([, config]) => config?.duration === motion.duration.standard);
+afterEach(() => jest.restoreAllMocks());
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => 'light' }));
 
@@ -156,5 +166,34 @@ describe('PillNav press motion (ui-polish-motion M2)', () => {
     await render(ui());
     await fireEvent(tab('Plan'), 'pressIn');
     expect(mockPressIn).toHaveBeenLastCalledWith(motion.press.chip);
+  });
+});
+
+describe('PillNav active-tab motion (ui-polish-motion M3)', () => {
+  it('plays nothing on the first render', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    mockWithTiming.mockClear();
+    await render(ui('index'));
+    expect(standardCalls()).toHaveLength(0);
+  });
+
+  it('grows only the newly active tab over motion.duration.standard with easeOutStrong', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const bezier = jest.spyOn(Easing, 'bezier');
+    const view = await render(ui('index'));
+    mockWithTiming.mockClear();
+    await view.rerender(ui('plan'));
+    // Only plan (inactive -> active) grows (icon area + label share one value); index, the tab being left, switches instantly.
+    expect(standardCalls()).toHaveLength(1);
+    standardCalls().forEach(([value]) => expect(value).toBe(1));
+    expect(bezier).toHaveBeenCalledWith(...motion.easing.easeOutStrong);
+  });
+
+  it('under reduced motion: no timing on a tab change', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const view = await render(ui('index'));
+    mockWithTiming.mockClear();
+    await view.rerender(ui('plan'));
+    expect(standardCalls()).toHaveLength(0);
   });
 });
