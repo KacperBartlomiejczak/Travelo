@@ -27,9 +27,20 @@ const { bottomSheet } = tokens.components;
 const { motion } = tokens;
 const easeOutStrong = motion.easing.easeOutStrong;
 const SWIPE_TO_CLOSE = 60; // dp pulled down on the header (handle and title) before the sheet closes
+const FLICK_VELOCITY_TO_CLOSE = 0.5; // dp/ms downward velocity that dismisses even below SWIPE_TO_CLOSE
+const UPWARD_DAMPING = 0.15; // initial rubber-band resistance when dragging upward past rest
+const MAX_UPWARD_OFFSET = 24; // asymptotic cap (dp) so the sheet never detaches from the bottom edge
 
-// How far a drag pulls the sheet down: only a downward drag that is mostly vertical counts.
-const pulled = (gesture: PanResponderGestureState) => (gesture.dy > 0 && gesture.dy > Math.abs(gesture.dx) ? gesture.dy : 0);
+// Mostly vertical drag: downward follows the finger 1:1; upward applies asymptotic rubber-band resistance.
+const isVerticalDrag = (gesture: PanResponderGestureState) => Math.abs(gesture.dy) > Math.abs(gesture.dx);
+const dragOffset = (gesture: PanResponderGestureState) => {
+  if (!isVerticalDrag(gesture)) return 0;
+  if (gesture.dy >= 0) return gesture.dy;
+  const absDy = -gesture.dy;
+  return -(MAX_UPWARD_OFFSET * UPWARD_DAMPING * absDy) / (MAX_UPWARD_OFFSET + UPWARD_DAMPING * absDy);
+};
+const shouldCloseOnRelease = (gesture: PanResponderGestureState) =>
+  gesture.dy > 0 && isVerticalDrag(gesture) && (gesture.dy > SWIPE_TO_CLOSE || gesture.vy > FLICK_VELOCITY_TO_CLOSE);
 
 // Bottom sheet (DESIGN §8.10): 24dp top corners, at most 90 % of the screen, a handle, a title row with a close button,
 // closed by that button, a swipe down, a backdrop tap or the system back button. Motion runs on Reanimated (UI thread): it
@@ -42,10 +53,11 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
-  // DESIGN §7.3: no slide when the system asks to reduce motion.
-  const reduceMotion = useReduceMotion() === true;
-  const offset = useSharedValue(0); // how far the sheet is pulled down
+  // DESIGN §7.3: treat null (pending OS answer) as reduced motion so motion-sensitive users never see a slide flash.
+  const reduceMotion = useReduceMotion() !== false;
+  const offset = useSharedValue(0); // how far the sheet is dragged from rest
   const progress = useSharedValue(0); // 0 = off screen, 1 = at rest
+  const sheetHeight = useSharedValue(0); // measured sheet height via onLayout; falls back to windowHeight before first layout
   // The Modal stays mounted after `visible` turns false until the slide-out has finished.
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
@@ -62,10 +74,13 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
     );
   }, [visible, reduceMotion, progress]);
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
-  const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: offset.value }, { translateY: reduceMotion ? 0 : (1 - progress.value) * windowHeight }],
-    opacity: reduceMotion ? progress.value : 1,
-  }));
+  const sheetStyle = useAnimatedStyle(() => {
+    const travel = sheetHeight.value > 0 ? sheetHeight.value : windowHeight;
+    return {
+      transform: [{ translateY: offset.value }, { translateY: reduceMotion ? 0 : (1 - progress.value) * travel }],
+      opacity: reduceMotion ? progress.value : 1,
+    };
+  });
   // The gesture lives as long as the sheet: callers pass new inline lambdas, and a PanResponder rebuilt on every render
   // would lose its state in the middle of a drag. So it is created once, after the first render (the handlers read the
   // latest values from a ref when they run, which React only allows outside of render).
@@ -95,11 +110,19 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
       PanResponder.create({
         // The touch must be claimed at its start: RN's Modal host view claims every touch that nothing below it claims,
         // and once it is the responder, the responder system never asks its descendants about a move.
-        onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponder: (_, gesture) => gesture.numberActiveTouches <= 1,
         onPanResponderMove: (_, gesture) => {
-          latest.current.offset.set(pulled(gesture));
+          if (gesture.numberActiveTouches > 1) return;
+          latest.current.offset.set(dragOffset(gesture));
         },
-        onPanResponderRelease: (_, gesture) => (latest.current.dismissible && pulled(gesture) > SWIPE_TO_CLOSE ? latest.current.onClose() : settle()),
+        onPanResponderRelease: (_, gesture) => {
+          if (gesture.numberActiveTouches > 1) {
+            settle();
+            return;
+          }
+          if (latest.current.dismissible && shouldCloseOnRelease(gesture)) latest.current.onClose();
+          else settle();
+        },
         onPanResponderTerminate: settle,
       }),
     );
@@ -124,6 +147,11 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
         </Animated.View>
         <Animated.View
           testID="bottom-sheet"
+          accessibilityViewIsModal
+          onLayout={(event) => {
+            const nextHeight = event.nativeEvent.layout.height;
+            if (nextHeight > 0) sheetHeight.set(nextHeight);
+          }}
           style={[
             sheetStyle,
             {

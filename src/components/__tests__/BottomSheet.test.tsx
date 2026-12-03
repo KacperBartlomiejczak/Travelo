@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Keyboard, Platform, StyleSheet, Text, View, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { AccessibilityInfo, Dimensions, Keyboard, Platform, StyleSheet, Text, View, type EmitterSubscription, type KeyboardEvent } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -166,7 +166,7 @@ describe('BottomSheet (DESIGN §8.10)', () => {
     expect(screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true })).toHaveLength(2);
   });
 
-  it('dismissible={false}: no close button, the scrim stays the (inert) labelled button', async () => {
+  it('dismissible={false}: no close button, the scrim stays inert and contained behind accessibilityViewIsModal', async () => {
     const onClose = jest.fn();
     await render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }}>
@@ -175,8 +175,10 @@ describe('BottomSheet (DESIGN §8.10)', () => {
         </BottomSheet>
       </SafeAreaProvider>,
     );
-    expect(screen.getAllByRole('button', { name: 'Zamknij' })).toHaveLength(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    expect(screen.queryByRole('button', { name: 'Zamknij' })).toBeNull();
+    const scrims = screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true });
+    expect(scrims).toHaveLength(1);
+    await fireEvent.press(scrims[0]);
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -308,6 +310,34 @@ describe('BottomSheet (DESIGN §8.10)', () => {
     const onClose = await renderSheet();
     await fireEvent(screen.getByTestId('bottom-sheet-modal'), 'requestClose');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets accessibilityViewIsModal on the sheet container for iOS VoiceOver containment', async () => {
+    await renderSheet();
+    expect(screen.getByTestId('bottom-sheet').props.accessibilityViewIsModal).toBe(true);
+  });
+
+  it('treats pending reduce-motion (null) as reduced motion so there is no slide flash before OS answers', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise<boolean>(() => {}));
+    mockWithTiming.mockImplementation((_toValue) => 0);
+    await render(sheetAt(true));
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform).toEqual([{ translateY: 0 }, { translateY: 0 }]);
+    expect(timingTo(1).at(-1)?.duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+  });
+
+  it('animates translateY across the measured sheet height from onLayout, falling back to windowHeight before first layout', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    mockWithTiming.mockImplementation((_toValue) => 0);
+    await render(sheetAt(true));
+    await act(async () => {});
+    const transformBefore = StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform as { translateY: number }[];
+    expect(transformBefore[1].translateY).toBe(Dimensions.get('window').height);
+
+    await fireEvent(screen.getByTestId('bottom-sheet'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 320 } },
+    });
+    const transformAfter = StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform as { translateY: number }[];
+    expect(transformAfter[1].translateY).toBe(320);
   });
 });
 
@@ -473,32 +503,34 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
       previousPageY: startY,
       previousTimeStamp: 0,
     };
-    const event = () => ({
-      nativeEvent: { touches: [{ pageX: bank.currentPageX, pageY: bank.currentPageY }] },
+    const event = (touches = 1) => ({
+      nativeEvent: {
+        touches: Array.from({ length: touches }, () => ({ pageX: bank.currentPageX, pageY: bank.currentPageY })),
+      },
       touchHistory: {
-        numberActiveTouches: 1,
+        numberActiveTouches: touches,
         indexOfSingleActiveTouch: 0,
         mostRecentTimeStamp: bank.currentTimeStamp,
         touchBank: [{ touchActive: true, ...bank }],
       },
     });
     // The first element that answers `true`: capture handlers from the root down, then bubble handlers from the target up.
-    const negotiate = (capture: string, bubble: string): Element | null => {
+    const negotiate = (capture: string, bubble: string, touches = 1): Element | null => {
       const chain = chainTo(getTouched());
-      for (const node of chain) if ((node.props[capture] as Handler | undefined)?.(event()) === true) return node;
-      for (const node of [...chain].reverse()) if ((node.props[bubble] as Handler | undefined)?.(event()) === true) return node;
+      for (const node of chain) if ((node.props[capture] as Handler | undefined)?.(event(touches)) === true) return node;
+      for (const node of [...chain].reverse()) if ((node.props[bubble] as Handler | undefined)?.(event(touches)) === true) return node;
       return null;
     };
-    const grant = (node: Element | null) => {
+    const grant = (node: Element | null, touches = 1) => {
       responder = node;
-      (node?.props.onResponderGrant as Handler | undefined)?.(event());
+      (node?.props.onResponderGrant as Handler | undefined)?.(event(touches));
     };
     return {
-      async down() {
-        await act(async () => grant(negotiate('onStartShouldSetResponderCapture', 'onStartShouldSetResponder')));
+      async down(touches = 1) {
+        await act(async () => grant(negotiate('onStartShouldSetResponderCapture', 'onStartShouldSetResponder', touches), touches));
       },
-      async moveBy(dx: number, dy: number) {
-        time += 16;
+      async moveBy(dx: number, dy: number, dt = 200, touches = 1) {
+        time += dt;
         bank = {
           ...bank,
           previousPageX: bank.currentPageX,
@@ -509,13 +541,13 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
           currentTimeStamp: time,
         };
         await act(async () => {
-          if (responder) (responder.props.onResponderMove as Handler)(event());
-          else grant(negotiate('onMoveShouldSetResponderCapture', 'onMoveShouldSetResponder'));
+          if (responder) (responder.props.onResponderMove as Handler)(event(touches));
+          else grant(negotiate('onMoveShouldSetResponderCapture', 'onMoveShouldSetResponder', touches), touches);
         });
       },
-      async up() {
+      async up(touches = 1) {
         await act(async () => {
-          (responder?.props.onResponderRelease as Handler | undefined)?.(event());
+          (responder?.props.onResponderRelease as Handler | undefined)?.(event(touches));
           responder = null;
         });
       },
@@ -582,10 +614,50 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     expect(translateY()).toBe(40);
   });
 
-  it('never goes above its resting place when the finger comes back up past the start', async () => {
-    await open();
+  it('applies rubber-band damping when the finger comes back up past the start and springs back on release', async () => {
+    const onClose = await open();
     const f = await drag(title, 30);
-    await f.moveBy(0, -90);
+    await f.moveBy(0, -90); // total dy = -60
+    const y1 = translateY();
+    expect(y1).toBeLessThan(0);
+    expect(y1).toBeGreaterThan(-24);
+    expect(Math.abs(y1)).toBeLessThan(60);
+
+    await f.moveBy(0, -60); // another 60dp upward (total dy = -120)
+    const y2 = translateY();
+    expect(y2).toBeLessThan(y1);
+    expect(Math.abs(y2 - y1)).toBeLessThan(Math.abs(y1)); // increasing resistance for equal increment
+    expect(y2).toBeGreaterThan(-24);
+
+    mockWithSpring.mockClear();
+    await f.up();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockWithSpring).toHaveBeenCalledTimes(1);
+    expect(translateY()).toBe(0);
+  });
+
+  it('closes on a quick downward flick (vy > 0.5) even when dragged less than 60dp', async () => {
+    const onClose = await open();
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 20, 16); // vy = 1.25 > 0.5, dy = 20 < 60
+    expect(onClose).not.toHaveBeenCalled();
+    await f.up();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores pan movement and does not dismiss when multiple fingers are active', async () => {
+    const onClose = await open();
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 30);
+    expect(translateY()).toBe(30);
+
+    await f.moveBy(0, 80, 16, 2); // second finger active: ignore jump
+    expect(translateY()).toBe(30);
+
+    await f.up(2); // release with >1 active touches: settle, do not close
+    expect(onClose).not.toHaveBeenCalled();
     expect(translateY()).toBe(0);
   });
 
@@ -645,16 +717,15 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('ignores a sideways move, an upward move and a mostly sideways one, and does not close on them', async () => {
+  it('ignores a sideways move and a mostly sideways one (even fast), and does not close on them', async () => {
     const onClose = await open();
-    for (const [dx, dy] of [
-      [60, 12],
-      [0, -80],
-      [150, 70],
+    for (const [dx, dy, dt] of [
+      [60, 12, 16],
+      [150, 70, 16],
     ]) {
       const f = finger(title);
       await f.down();
-      await f.moveBy(dx, dy);
+      await f.moveBy(dx, dy, dt);
       expect(translateY()).toBe(0);
       await f.up();
     }
@@ -720,7 +791,7 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
 
     it('ignores a backdrop tap', async () => {
       const onClose = await openLocked();
-      await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Zamknij', includeHiddenElements: true }));
       expect(onClose).not.toHaveBeenCalled();
     });
 
@@ -728,6 +799,16 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
       const onClose = await openLocked();
       await fireEvent(screen.getByTestId('bottom-sheet-modal'), 'requestClose');
       expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('does not close on a fast downward flick and springs back', async () => {
+      const onClose = await openLocked();
+      const f = finger(title);
+      await f.down();
+      await f.moveBy(0, 20, 16);
+      await f.up();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(translateY()).toBe(0);
     });
 
     it('follows the finger past 60dp but springs back when released, without closing', async () => {
