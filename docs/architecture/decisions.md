@@ -8,9 +8,10 @@
 - When to switch the Gemini key to the paid tier (before release, D17).
 
 ## Key decisions
-- 2026-12-02…03 — UI polish and motion (`prompts/ui-polish-motion/plan.md` P0–P19): `ui-design-critic` fixes and motion per the `animate` skill.
+- 2026-12-02…03 — UI polish and motion (`prompts/ui-polish-motion/plan.md` P0–P22): `ui-design-critic` fixes and motion per the `animate` skill.
   - Motion tokens: `easing.easeOutStrong`, `spring.gentle` (no overshoot), `enterScale` 0.9 (P14), `tripCreatedHold` 1000. Reduce motion = no translate or scale, only opacity ≤ `reducedMaxDuration` or instant (design-context §7.3).
   - `SegmentedControl` gets no sliding indicator (P4); in `PillNav` only the newly selected item grows (M3).
+  - Navigation transitions (P20–P22, steps N1–N2): a tab switch is an opacity-only fade (`animation: 'fade'`, timing `transitionSpec` on `motion.duration.fast` + `easeOutStrong`), no slide. The root, `(auth)` and `trips/new` stacks use native `slide_from_right` on both platforms (iOS resolves it to its default push, back swipe kept); the `fullScreenModal` screens (`avatar`, `pro-welcome`, trip photos) use `slide_from_bottom`. Reduce motion (`=== true`; `null` counts as not reduced): tabs fade over `reducedMaxDuration`, stacks use native `'fade'`, whose duration the platform sets (iOS default 500 ms). The drawer keeps its library slide.
   - The Plan tab without a trip uses the Expenses empty state, with a menu button to the drawer only there (P8, P9); `EmptyScreen` and `nav.comingSoon` are deleted (P10). This ends the pill-nav-and-dialog D3/A8 exception for „Plan”.
   - Settings groups are their own view on `surfaceSecondary` with a `surfaceTertiary` pressed row (P7). `PlaceCard` gets an arrow icon button and is not pressable as a whole (P6).
   - `FriendCodeBox` copies the code (`expo-clipboard`, P11) with a check and a „Skopiowano kod” toast; a repeat copy restarts the toast (P15, P16).

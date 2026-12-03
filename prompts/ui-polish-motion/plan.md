@@ -85,6 +85,19 @@ Testy przed kodem (Jest, `--maxWorkers=2`):
 - [x] M10. [frontend] (zależne od P5) Moment „wycieczka utworzona” — jedyne miejsce na delight — verifier.
 - [x] M11. [frontend] (zależne od P2) Haptyka: wybór chipa, sukces (utworzenie wycieczki, dodanie wydatku), potwierdzenie akcji destrukcyjnej — verifier.
 
+Ścieżka N (nawigacja i przejścia między ekranami, Kacper 2026-12-03; skill `animate`):
+Stan dziś (explorer 2026-12-03): żaden layout nie ustawia opcji przejścia. Zakładki zmieniają się natychmiast (Tabs `animation` domyślnie `'none'`), stosy idą na domyślnych przejściach platformy, `avatar`/`pro-welcome`/`trips/[tripId]/photos` mają tylko `presentation: 'fullScreenModal'`, a szuflada (`expo-router/drawer`, `drawerType: 'front'`) już się wysuwa.
+| Krok | Częstotliwość | Cel | Decyzja |
+|---|---|---|---|
+| N1 zmiana zakładki (PillTabBar) | dziesiątki/dzień | zapobieganie skokowi | ledwo widoczne przenikanie: `duration.fast` 160 ms, `easeOutStrong`, bez przesuwania (P20) |
+| N2 wejście/wyjście ekranu w stosie | okazjonalnie | spójność przestrzenna | natywne `slide_from_right` (UI thread, gest wstecz zostaje), wspólne dla iOS i Androida (P21) |
+| N2 ekrany pełnoekranowe (`avatar`, `pro-welcome`, zdjęcia) | rzadko | spójność przestrzenna | `slide_from_bottom`: wchodzą od dołu i tą samą drogą wychodzą |
+| — szuflada | okazjonalnie | — | bez zmian, już animowana (biblioteka) |
+| — przełącznik Plan/Discover | — | — | bez animacji (decyzja 2026-11-07) |
+- [x] N1. [frontend] `src/app/(drawer)/(tabs)/_layout.tsx`: `screenOptions` Tabs → `animation: 'fade'` + `transitionSpec` timing `motion.duration.fast` z `motion.easing.easeOutStrong`; reduce motion (`=== true`) → przenikanie ≤ `reducedMaxDuration` (P22). Najpierw testy: opcje przekazane do `Tabs` przy reduce motion false/true, wartości tylko z tokenów — skill: animate — verifier.
+- [x] N2. [frontend] Stosy: `src/app/_layout.tsx` (root), `src/app/(auth)/_layout.tsx`, `src/app/trips/new/_layout.tsx` → `screenOptions.animation: 'slide_from_right'`; trzy ekrany `fullScreenModal` → `slide_from_bottom`; reduce motion → `'fade'` (sama opacity, P22). Najpierw testy: opcje stosów i ekranów modalnych przy reduce motion false/true — skill: animate — verifier.
+- [x] N3. Docs: `decisions.md` (P20–P22), `frontend.md` (przejścia nawigacji), `flows/features/pill-navigation.md:5` (nadal pisze o przesuwanej kapsule — rozjazd z M3/Z1).
+
 Zamknięcie:
 - [x] Z1. Docs: `frontend.md` (rozjazdy doc↔kod), `decisions.md` (nowe decyzje ruchu).
 - [ ] Z2. cve-auditor (pełny audyt; nowa zależność, jeśli P2 = tak) → tester na emulatorze (scenariusze ręczne: każdy krok M przy reduce motion on/off) → verifier całej gałęzi z CodeRabbit.
@@ -95,6 +108,7 @@ Zamknięcie:
 - **Fala 3:** M3 (po M2: `PillNav.tsx`), M10 (po P5; właściciel `i18n`).
 - **Fala 4:** M11 (po P2; `expo-haptics` tylko tutaj).
 - **Fala 5:** Z1 → Z2.
+- **Ścieżka N (task-planner, 2026-12-03):** fala N-1: N1 ‖ N2 (różne pliki, testy w osobnych plikach, bez `tokens.ts`, `i18n`, `jest.setup.ts`), każdy z własnym verifierem, potem pełna bramka. Fala N-2: N3 (docs) ‖ Z2 tester. Fala N-3: verifier całej gałęzi z CodeRabbit. Explorer potwierdził, że innych `Stack` nie ma (layouty: root, `(auth)`, `(drawer)`, `(tabs)`, `trips/new`), a trzy ekrany `fullScreenModal` są tylko w root `_layout.tsx:179-183`. N nie dodaje zależności, więc cve-auditor przed testerem tylko potwierdza dzisiejszy wynik CLEAN.
 - Przed briefami fal 2–4 explorer ustala brakujące ścieżki: wiersz wydatku, lista przyjaciół i segmentów w kreatorze, ekran końca kreatora, `AISuggestionCard`, wiersze Ustawień. Sprawdza też, czy `Card grouped` ma dziś ramkę i czy U1/U5 potrzebują nowych kluczy i18n.
 - Testy ruchu mockują `useReduceMotion` lokalnie. Jeśli potrzebny będzie wspólny helper w `src/test/`, dochodzi mały krok backend w fali 1.
 
@@ -159,7 +173,19 @@ Zamknięcie:
 - 2026-12-03: Z2 — tester: jedyne urządzenie to telefon Kacpra (CPH2699, Android 16, Expo Go, Metro w sieci lokalnej); zatrzymany na logowaniu — sprawdzony tylko U2 (tekst na zdjęciu czytelny), w logcat brak crashy. Jedno stuknięcie otworzyło wybór konta Google — zamknięte wstecz, nic nie wybrano. P19 (Kacper): loguje się sam na telefonie, tester kontynuuje tam (też haptyka M11); tester może włączyć „Usuń animacje” na rundę reduce motion i potem przywrócić.
 - 2026-12-03: fala 2 — gotowe do weryfikacji: M2, M4, M5, M6, M8, M9. M4: kolory przez `withTiming` zamiast `interpolateColor` (akceptowane); wciśnięcie chipa ma iść na `duration.instant` (poprawka w toku). M6: test ExpenseTimeline napisany po kodzie — agent dowodzi red na starym kodzie. M6/P13: karty przyjaciół animują się tylko, gdy licznik zmienia się przy zamontowanym ekranie przyjaciół (licznik jest na kroku lotów) — do sprawdzenia przez testera.
 
+- 2026-12-03: Kacper: kontynuacja planu + animacje nawigacji i przejść między ekranami (skill `animate`). Przegląd ustaleń `ui-design-critic`: U1–U6 zamknięte; świadomie zostawione: karta outlined, licznik „X z 4”, h1 na Profilu, baner Go PRO, P3, P4, P7; ok. 20 plików nieprzeczytanych w audycie (bez zgody nie poszerzamy). Nowa ścieżka N1–N3 (pytania P20–P22). Z2 nadal otwarte (tester zatrzymany).
+- 2026-12-03: Kacper: „Akceptuję z rekomendacjami” → P20 (a) przenikanie zakładek 160 ms, P21 (a) wspólne `slide_from_right`, P22 (a) reduce motion = sama opacity (`null` = brak reduce motion). Start fali N-1: N1 ‖ N2 u agentów frontend.
+- 2026-12-03: N1 gotowe (PASS): zakładki `animation: 'fade'` + timing `transitionSpec` (`duration.fast`, `Easing.bezier(...easeOutStrong)` z `react-native`, bo przejście zakładek idzie na `Animated`); reduce motion `=== true` → `reducedMaxDuration`. Verifier potwierdził w vendorowanym bottom-tabs, że `fade` = sama opacity, a `transitionSpec` jest używany. Uwaga minor: test easingu `expect.any(Function)` → doprecyzowanie (spy `Easing.bezier`) u agenta.
+- 2026-12-03: N1 domknięte: test easingu sprawdza `Easing.bezier` wywołany z `...motion.easing.easeOutStrong` (widziany na czerwono przy `easeOut`).
+- 2026-12-03: N2 gotowe (PASS): root, `(auth)`, `trips/new` → `slide_from_right` (na iOS = domyślny push, gest wstecz zostaje); `avatar`, `pro-welcome`, zdjęcia → `slide_from_bottom` przy `fullScreenModal`; reduce motion → `'fade'`. Uwagi verifiera: natywny `'fade'` na iOS trwa domyślnie 500 ms (dłużej niż §7.3 ≤120 ms; P22 to przyjęło, do oceny testera); przełączenie logowanie ↔ aplikacja też wjeżdża z prawej (tester); test nie sprawdza zachowania opcji nagłówka.
+- 2026-12-03: N3 gotowe: `decisions.md` (P20–P22), `frontend.md` (przejścia nawigacji), `pill-navigation.md:5` (bez przesuwanej kapsuły).
+- 2026-12-03: fala N-1 zamknięta — pełna bramka zielona: jest 271/271 zestawów, 5589/5589 testów; typecheck i lint exit 0. Zostaje Z2 (tester na telefonie z rundą N1/N2, potem verifier całej gałęzi).
+
 ## Ryzyka i otwarte pytania
+- **P20 zmiana zakładki:** (a) przenikanie 160 ms (rekomendacja: zmiana co kilka sekund, więc ledwo widoczne; to tylko usuwa „mignięcie” treści); (b) `'shift'`, czyli przesunięcie w bok zgodnie z kolejnością w pigułce (wyraźniejsze, przy dziesiątkach zmian dziennie męczy); (c) zostawić natychmiastową zmianę.
+- **P21 przejścia w stosie:** (a) wspólne `slide_from_right` na iOS i Androidzie (rekomendacja: ta sama mapa przestrzenna na obu platformach, przejście natywne na UI thread); (b) zostawić domyślne przejścia platformy (na Androidzie 16 to Materialowe zanikanie ze skalą, bez kierunku).
+- **P22 reduce motion w nawigacji:** (a) sama opacity: zakładki ≤ `reducedMaxDuration`, stos `'fade'` (rekomendacja, zgodne z §7.3 i resztą M); (b) `'none'`, czyli natychmiast. Uwaga: dla natywnego `'fade'` nie da się wymusić 120 ms, bo czas ustala platforma. Dopóki system nie odpowie (`null`), traktujemy to jak brak reduce motion (`=== true`, jak większość komponentów). Stan `null` trwa tylko przy starcie aplikacji.
+- Ryzyko N: przejścia natywne (`react-native-screens`) i `transitionSpec` zakładek w Jest sprawdzamy tylko jako opcje. Odczucie, gest wstecz na iOS i brak migotania przy przełączaniu grup chronionych (logowanie → aplikacja) ocenia tester na urządzeniu.
 - **P0 gałąź:** reguła mówi „nowa gałąź z `origin/main`”, ale `feature/alpine-redesign` ma 87 commitów, których nie ma na main. Gałąź z main nie miałaby redesignu, który audytowałem. Opcje: (a) najpierw zmergować alpine-redesign, potem `feature/ui-polish-motion` z main (rekomendacja); (b) gałąź z `feature/alpine-redesign` jako wyjątek.
 - **P1 easing:** obecny `easing.easeOut` `[0,0,0.58,1]` to słaby CSS ease-out. `animate` wymaga mocniejszego `[0.23,1,0.32,1]`. Dodać nowy token (M1) czy zostać przy obecnych? Rekomendacja: dodać.
 - **P2 haptyka:** `expo-haptics` to nowa zależność (design §7.2 wspomina haptykę przy chipach). Dodać? Rekomendacja: tak; to najtańszy sposób, żeby apka „ożyła”.
