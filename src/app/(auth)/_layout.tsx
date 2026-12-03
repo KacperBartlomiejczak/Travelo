@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { EmailSignInProvider } from '@/features/auth/EmailSignInContext';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 // What a signed-out user can reach (auth-onboarding steps 5-7): the welcome screen, then the e-mail and code screens. The
@@ -21,8 +22,10 @@ export default function AuthLayout() {
     headerShown: true,
     title: '',
     headerBackTitle: t('auth.back'),
+    headerTitleAlign: 'center',
     headerStyle: { backgroundColor: theme.background },
     headerTintColor: theme.textPrimary,
+    headerTitleStyle: { ...typography.scale.h4, color: theme.textPrimary },
     headerShadowVisible: false,
   } as const;
 

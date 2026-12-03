@@ -59,7 +59,7 @@ export default function NewTripLayout() {
           headerTitleAlign: 'center',
           headerStyle: { backgroundColor: theme.background },
           headerTintColor: theme.textPrimary,
-          headerTitleStyle: tokens.typography.scale.h4,
+          headerTitleStyle: { ...tokens.typography.scale.h4, color: theme.textPrimary },
           headerShadowVisible: false,
           animation,
         }}

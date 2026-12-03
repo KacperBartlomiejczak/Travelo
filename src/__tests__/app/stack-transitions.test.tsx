@@ -1,14 +1,22 @@
-import { render } from '@testing-library/react-native';
-import type { ReactNode } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import type { ReactElement, ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 
 import AuthLayout from '@/app/(auth)/_layout';
 import RootLayout from '@/app/_layout';
 import NewTripLayout from '@/app/trips/new/_layout';
+import i18n from '@/i18n';
+import { lightTheme } from '@/theme/theme';
+import { layout, typography } from '@/theme/tokens';
 
 // Records what each layout passes to the native stack, so the transitions can be checked without a navigator.
 type Options = Record<string, unknown>;
+type ScreenOptionsProp = Options | ((props: { route: { params?: Record<string, unknown> } }) => Options);
 const mockStacks: Options[] = [];
-const mockScreens: Record<string, Options> = {};
+const mockScreens: Record<string, ScreenOptionsProp> = {};
+const mockRouterBack = jest.fn();
+const mockRouterReplace = jest.fn();
+const mockRouterCanGoBack = jest.fn(() => true);
 let mockReduceMotion: boolean | null = false;
 
 jest.mock('expo-router', () => {
@@ -16,14 +24,21 @@ jest.mock('expo-router', () => {
     mockStacks.push(screenOptions ?? {});
     return children;
   };
-  Stack.Screen = function Screen({ name, options }: { name: string; options?: Options }) {
+  Stack.Screen = function Screen({ name, options }: { name: string; options?: ScreenOptionsProp }) {
     mockScreens[name] = options ?? {};
     return null;
   };
   Stack.Protected = function Protected({ children }: { children?: ReactNode }) {
     return children;
   };
-  return { Stack, router: { back: jest.fn() } };
+  return {
+    Stack,
+    router: {
+      back: (...args: unknown[]) => mockRouterBack(...args),
+      replace: (...args: unknown[]) => mockRouterReplace(...args),
+      canGoBack: () => mockRouterCanGoBack(),
+    },
+  };
 });
 jest.mock('expo-router/react-navigation', () => ({ HeaderBackButton: () => null, usePreventRemove: jest.fn() }));
 jest.mock('@/hooks/useReduceMotion', () => ({ useReduceMotion: () => mockReduceMotion }));
@@ -73,5 +88,67 @@ describe('root full-screen modals', () => {
     for (const name of MODALS) {
       expect(mockScreens[name]).toMatchObject({ presentation: 'fullScreenModal', animation: 'fade' });
     }
+  });
+});
+
+function resolveOptions(name: string): Options {
+  const opt = mockScreens[name];
+  return typeof opt === 'function' ? opt({ route: { params: { doc: 'terms' } } }) : opt;
+}
+
+describe('unified stack header options (Step 1e)', () => {
+  const expectedTitleStyle = { ...typography.scale.h4, color: lightTheme.textPrimary };
+
+  beforeEach(async () => {
+    mockRouterBack.mockClear();
+    mockRouterReplace.mockClear();
+    mockRouterCanGoBack.mockReturnValue(true);
+    await i18n.changeLanguage('pl');
+  });
+
+  it('root stack screens use h4 + textPrimary title, centered alignment, and 48x48 IconButton back controls', async () => {
+    const root = await render(<RootLayout />);
+    const captured = (['settings', 'edit-profile', 'discover', 'legal/[doc]'] as const).map((name) => [name, resolveOptions(name)] as const);
+    await root.unmount();
+
+    for (const [, opts] of captured) {
+      expect(opts).toMatchObject({
+        headerStyle: { backgroundColor: lightTheme.background },
+        headerTitleStyle: expectedTitleStyle,
+        headerShadowVisible: false,
+        headerTitleAlign: 'center',
+      });
+      const headerLeft = opts.headerLeft as () => ReactElement;
+      const view = await render(headerLeft());
+      const button = screen.getByRole('button');
+      expect(StyleSheet.flatten(button.props.style)).toMatchObject({ width: layout.touchTarget, height: layout.touchTarget });
+      await fireEvent.press(button);
+      expect(mockRouterBack).toHaveBeenCalled();
+      mockRouterBack.mockClear();
+      await view.unmount();
+    }
+  });
+
+  it('auth stack email & code screens use h4 + textPrimary title and centered alignment', async () => {
+    await render(<AuthLayout />);
+    for (const name of ['email', 'code'] as const) {
+      expect(resolveOptions(name)).toMatchObject({
+        headerShown: true,
+        headerStyle: { backgroundColor: lightTheme.background },
+        headerTitleStyle: expectedTitleStyle,
+        headerShadowVisible: false,
+        headerTitleAlign: 'center',
+      });
+    }
+  });
+
+  it('new trip stack uses h4 + textPrimary title and centered alignment', async () => {
+    await render(<NewTripLayout />);
+    expect(mockStacks.at(-1)).toMatchObject({
+      headerStyle: { backgroundColor: lightTheme.background },
+      headerTitleStyle: expectedTitleStyle,
+      headerShadowVisible: false,
+      headerTitleAlign: 'center',
+    });
   });
 });
