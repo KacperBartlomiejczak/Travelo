@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 
 import { EmailSignInProvider } from '@/features/auth/EmailSignInContext';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTheme } from '@/theme/useTheme';
 
 // What a signed-out user can reach (auth-onboarding steps 5-7): the welcome screen, then the e-mail and code screens. The
@@ -14,6 +15,8 @@ export const unstable_settings = { anchor: 'welcome' };
 export default function AuthLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
+  // Same push as the rest of the app; reduced motion only fades (null = not reduced).
+  const animation = useReduceMotion() === true ? 'fade' : 'slide_from_right';
   const form = {
     headerShown: true,
     title: '',
@@ -25,7 +28,7 @@ export default function AuthLayout() {
 
   return (
     <EmailSignInProvider>
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, animation }}>
         <Stack.Screen name="welcome" />
         <Stack.Screen name="email" options={form} />
         <Stack.Screen name="code" options={form} />

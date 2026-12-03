@@ -19,6 +19,7 @@ import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { AppLoading } from "@/features/auth/AppLoading";
 import { FullScreenError } from "@/features/auth/FullScreenError";
 import { useGateView } from "@/features/auth/useGateView";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { LegalDocSchema } from "@/schemas/legal";
 import { AppProviders } from "@/providers/AppProviders";
 import { layout, typography } from "@/theme/tokens";
@@ -92,6 +93,9 @@ function Gate() {
 function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
   const { t } = useTranslation();
   const theme = useTheme();
+  // Pushes slide in from the right on both platforms, full-screen modals from below; reduced motion only fades (null = not reduced).
+  const reduceMotion = useReduceMotion() === true;
+  const modalAnimation = reduceMotion ? "fade" : "slide_from_bottom";
 
   if (view === "loading") {
     return <AppLoading />;
@@ -107,7 +111,7 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
   // be a pathless group that shares the URL "/" with the guarded home, which leaves "Unmatched Route".
   const redirectTo = view === "signedOut" ? "/welcome" : view === "onboarding" ? "/onboarding" : "/";
   return (
-    <Stack>
+    <Stack screenOptions={{ animation: reduceMotion ? "fade" : "slide_from_right" }}>
       <Stack.Protected guard={view === "signedOut"} redirectTo={redirectTo}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>
@@ -176,11 +180,11 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
           }}
         />
         {/* The profile photo full screen over the profile screen (profile-settings D13). */}
-        <Stack.Screen name="avatar" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="avatar" options={{ headerShown: false, presentation: 'fullScreenModal', animation: modalAnimation }} />
         {/* The thank-you after a PRO subscription starts (premium-welcome-screen D2). */}
-        <Stack.Screen name="pro-welcome" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="pro-welcome" options={{ headerShown: false, presentation: 'fullScreenModal', animation: modalAnimation }} />
         {/* The trip's photos full screen over the home screen (trip-photos D6, P4). */}
-        <Stack.Screen name="trips/[tripId]/photos" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="trips/[tripId]/photos" options={{ headerShown: false, presentation: 'fullScreenModal', animation: modalAnimation }} />
       </Stack.Protected>
       {/* The OAuth redirect can open the app here in any state; the screen only redirects to /. */}
       <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
