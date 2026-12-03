@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 
@@ -80,6 +81,26 @@ describe('ConfirmDialog (DESIGN §8.14)', () => {
       await fireEvent.press(confirmButton());
       expect(onConfirm).toHaveBeenCalledTimes(1);
       expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it('a plain confirm or cancel gives no haptic (M11)', async () => {
+      const notify = jest.mocked(Haptics.notificationAsync);
+      notify.mockClear();
+      await renderDialog();
+      await fireEvent.press(confirmButton());
+      await fireEvent.press(cancelButton());
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('a destructive confirm gives a warning haptic, its cancel none (M11)', async () => {
+      const notify = jest.mocked(Haptics.notificationAsync);
+      notify.mockClear();
+      await renderDialog({ destructive: true });
+      await fireEvent.press(cancelButton());
+      expect(notify).not.toHaveBeenCalled();
+      await fireEvent.press(confirmButton());
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Warning);
     });
 
     it('calls onCancel, and only onCancel, when the cancel button is pressed', async () => {

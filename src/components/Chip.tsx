@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 
+import * as haptics from '@/hooks/haptics';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTheme } from '@/theme/useTheme';
 import { components, focusRing, iconography, interestColors, motion, semantic, spacing, typography, type InterestCategory } from '@/theme/tokens';
@@ -66,7 +67,10 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
       aria-checked={selected}
       disabled={disabled}
       hitSlop={{ top: slop, bottom: slop, left: 0, right: 0 }}
-      onPress={onToggle}
+      onPress={() => {
+        haptics.selection();
+        onToggle();
+      }}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       onPressIn={() => setPressed(true)}

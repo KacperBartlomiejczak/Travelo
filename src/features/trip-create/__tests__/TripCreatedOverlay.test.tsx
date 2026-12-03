@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { act, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
@@ -62,6 +63,16 @@ describe('TripCreatedOverlay (ui-polish-motion M10, P17/P18)', () => {
     await pass(hold);
     expect(announce).toHaveBeenCalledTimes(1);
     expect(announce).toHaveBeenCalledWith('Podróż utworzona');
+  });
+
+  it('gives one success haptic per mount, whatever re-renders happen (M11)', async () => {
+    const notify = jest.mocked(Haptics.notificationAsync);
+    notify.mockClear();
+    const view = await render(<TripCreatedOverlay onDone={() => {}} />);
+    await view.rerender(<TripCreatedOverlay onDone={() => {}} />);
+    await pass(hold);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
   });
 
   it('calls onDone once after the hold time, not before', async () => {

@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -197,6 +198,14 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
     expect(screen.getByText('Wydatek zapisany')).toBeOnTheScreen();
   });
 
+  it('a saved new expense gives one success haptic (M11)', async () => {
+    await setup();
+    jest.mocked(Haptics.notificationAsync).mockClear();
+    await addExpense({ amount: '10', category: 'Transport', name: 'Taxi' });
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
+  });
+
   it('the owner can pick who spent it (D15)', async () => {
     await setup();
     await openAdd();
@@ -268,6 +277,7 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
       isPending: false,
     } as never);
     await setup();
+    jest.mocked(Haptics.notificationAsync).mockClear();
     await openAdd();
     await fill({ amount: '45', category: 'Jedzenie', name: 'Kolacja' });
     await fireEvent.press(saveButton());
@@ -276,6 +286,7 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
     expect(screen.getByLabelText('Kwota').props.value).toBe('45');
     expect(screen.getByLabelText('Nazwa').props.value).toBe('Kolacja');
     expect(screen.getByRole('checkbox', { name: 'Jedzenie' })).toBeChecked();
+    expect(Haptics.notificationAsync).not.toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
   });
 
   it('works in English', async () => {

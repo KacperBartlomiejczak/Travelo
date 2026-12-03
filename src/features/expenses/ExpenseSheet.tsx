@@ -12,6 +12,7 @@ import { Field, inputBoxStyle } from '@/components/Field';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextButton } from '@/components/TextButton';
 import { TextField } from '@/components/TextField';
+import * as haptics from '@/hooks/haptics';
 import { useDeleteExpense, useExpenseWriter, useSaveExpense } from '@/hooks/useExpenses';
 import { currencyMinorDigits, formatAmountInput, parseAmountToMinor } from '@/lib/money';
 import { useIsOffline } from '@/providers/BudgetSync';
@@ -87,6 +88,7 @@ export function ExpenseSheet({ overview, expense, today, onClose, onSaved }: Pro
       { id: expense?.id, input: { name: form.data.name, amount: amount.data, category, memberId, spentOn } },
       {
         onSuccess: () => {
+          if (!expense) haptics.success(); // M11: only a new expense, not an edit
           onSaved(t(offline ? 'confirm.expenseSavedPending' : 'confirm.expenseSaved'));
           onClose();
         },

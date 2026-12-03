@@ -4,6 +4,7 @@ import { Animated, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleShee
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextButton } from '@/components/TextButton';
+import * as haptics from '@/hooks/haptics';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -83,7 +84,16 @@ export function ConfirmDialog({
         <View testID="confirm-dialog-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: tokens.spacing[4] }}>
           <TextButton variant="secondary" label={cancelLabel} onPress={onCancel} disabled={busy} />
           {destructive ? (
-            <TextButton variant="destructive" label={confirmLabel} onPress={onConfirm} disabled={confirmDisabled} loading={busy} />
+            <TextButton
+              variant="destructive"
+              label={confirmLabel}
+              onPress={() => {
+                haptics.warning();
+                onConfirm();
+              }}
+              disabled={confirmDisabled}
+              loading={busy}
+            />
           ) : (
             <PrimaryButton size="dialog" label={confirmLabel} onPress={onConfirm} disabled={confirmDisabled} loading={busy} />
           )}

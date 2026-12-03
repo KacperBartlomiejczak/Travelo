@@ -1,3 +1,4 @@
+import * as Haptics from 'expo-haptics';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { Easing } from 'react-native-reanimated';
@@ -41,6 +42,15 @@ describe('Chip', () => {
     expect(target).not.toBeChecked();
     await fireEvent.press(target);
     expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('a toggle gives one selection haptic; rendering or a new selected prop gives none (M11)', async () => {
+    jest.mocked(Haptics.selectionAsync).mockClear();
+    const view = await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    await view.rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Plaże' }));
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
 
   it('is a radio in single-choice mode, with the same check mark when selected (D37)', async () => {

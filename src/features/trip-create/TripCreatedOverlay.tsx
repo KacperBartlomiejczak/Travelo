@@ -4,6 +4,7 @@ import { AccessibilityInfo, Modal, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
+import * as haptics from '@/hooks/haptics';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -37,6 +38,7 @@ export function TripCreatedOverlay({ onDone }: Props) {
   const labelRef = useRef(label);
   useEffect(() => {
     AccessibilityInfo.announceForAccessibility(labelRef.current);
+    haptics.success();
     const timer = setTimeout(() => onDoneRef.current(), motion.tripCreatedHold);
     return () => clearTimeout(timer);
   }, []);
