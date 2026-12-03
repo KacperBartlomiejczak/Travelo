@@ -155,7 +155,7 @@ describe('ExpensesScreen (expenses step 7)', () => {
 
   it('no trip: the existing no-trip copy and the create button', async () => {
     await setup({ trip: { data: null } });
-    expect(screen.getByText('Nie masz jeszcze żadnej podróży.')).toBeOnTheScreen();
+    expect(screen.getByText('Czas zaplanować coś dobrego')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeOnTheScreen();
   });
 
@@ -249,7 +249,7 @@ describe('ExpensesScreen floating add button (expenses step 10, D14)', () => {
     expect(screen.getByTestId('fab-slot')).toHaveStyle({
       position: 'absolute',
       right: tokens.spacing[5],
-      bottom: metrics.insets.bottom + tokens.components.fab.bottomClearance,
+      bottom: metrics.insets.bottom + tokens.components.tabBar.inset + tokens.components.tabBar.pillHeight + tokens.spacing[4],
     });
   });
 
@@ -282,6 +282,11 @@ describe('ExpensesScreen floating add button (expenses step 10, D14)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Kolacja' }));
     expect(screen.getByRole('header', { name: 'Edytuj wydatek' })).toBeOnTheScreen();
     now.mockRestore();
+  });
+
+  it('captions the trip day during the trip (step 16)', async () => {
+    await setup({ today: '2026-11-05', expenses: { data: [expense(null, 10000)] } });
+    expect(screen.getByText(`Wydano ${money(10000)} z ${money(300000)} · dzień 3 z 10`)).toBeOnTheScreen();
   });
 
   it('a row opens the edit sheet', async () => {

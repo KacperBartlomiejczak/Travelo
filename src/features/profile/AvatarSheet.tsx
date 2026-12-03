@@ -18,7 +18,7 @@ export function AvatarSheet({ busy, offline, saving, onChange, onRemove, onClose
     <BottomSheet visible title={t('avatar.sheetTitle')} onClose={onClose} dismissible={!busy}>
       {saving && (
         <View testID="avatar-busy" accessible accessibilityLabel={t('avatar.working')} accessibilityState={{ busy: true }} style={{ alignItems: 'center' }}>
-          <ActivityIndicator color={theme.icon.secondary} />
+          <ActivityIndicator color={theme.iconMuted} />
         </View>
       )}
       <View style={{ gap: tokens.spacing[4] }}>

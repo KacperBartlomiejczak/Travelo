@@ -10,17 +10,17 @@ import { TextButton } from './TextButton';
 
 type Props = { status: SyncStatus; onRetry: () => void };
 
-// Whether a change made on the phone has reached the server (design-context §13.9, trips-supabase D10): `sync.pending`
-// with Clock3, `sync.failed` with CircleAlert. Icon + words, never colour alone.
+// Whether a change made on the phone has reached the server (DESIGN §2.3): pending = warning with Clock3, failed =
+// error with CircleAlert. Icon + words, never colour alone.
 export function SyncIndicator({ status, onRetry }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   if (status === 'synced') return null;
 
   const failed = status === 'failed';
-  const color = failed ? theme.sync.failed : theme.sync.pending;
-  // sync.pending is below AA on the light canvas, so its text is text.secondary; the failed color passes (4.7:1) and keeps both.
-  const textColor = failed ? theme.sync.failed : theme.text.secondary;
+  const color = tokens.semantic[failed ? 'error' : 'warning'][theme.mode];
+  // The pending text is textSecondary for contrast; the icon keeps the warning color. Failed text keeps the error color.
+  const textColor = failed ? color : theme.textSecondary;
   const Icon = failed ? CircleAlert : Clock3;
   return (
     <View
@@ -35,7 +35,7 @@ export function SyncIndicator({ status, onRetry }: Props) {
           color={color}
           aria-hidden
         />
-        <Text style={[tokens.typography.styles.bodySM, { color: textColor, flexShrink: 1 }]}>{t(failed ? 'sync.failed' : 'sync.pending')}</Text>
+        <Text style={[tokens.typography.scale.body, { color: textColor, flexShrink: 1 }]}>{t(failed ? 'sync.failed' : 'sync.pending')}</Text>
       </View>
       {failed && <TextButton variant="ghost" label={t('sync.retry')} onPress={onRetry} />}
     </View>

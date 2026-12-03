@@ -8,6 +8,7 @@ import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { TextButton } from '@/components/TextButton';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import {
   type Airport,
   type GenerateTripPlanRequest,
@@ -16,7 +17,7 @@ import {
   PLAN_RADII_KM,
   type PlanPreference,
 } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { components, focusRing, iconography, layout, motion, semantic, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
@@ -32,8 +33,7 @@ type ScopeChoice = 'city_only' | 'nearby';
 type Radius = (typeof PLAN_RADII_KM)[number];
 const DEFAULT_RADIUS_KM: Radius = 100;
 
-const { chip, focusRing } = tokens.components;
-const { spacing, typography } = tokens;
+const { chip } = components;
 
 const PREFERENCES: { value: PlanPreference; key: string }[] = [
   { value: 'pace_relaxed', key: 'relaxed' },
@@ -46,12 +46,13 @@ const PACE_OPPOSITE: Partial<Record<PlanPreference, PlanPreference>> = {
   pace_intense: 'pace_relaxed',
 };
 
-// A chosen extra city; removing it is one 44dp target (the chip is 36dp visually, hitSlop covers the rest).
+// A chosen extra city; removing it is one 48dp target (the chip is 36dp visually, hitSlop covers the rest; DESIGN §4.3, §8.6).
 function CityTag({ airport, onRemove }: { airport: Airport; onRemove: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const reduceMotion = useReduceMotion() === true;
   const [focused, setFocused] = useState(false);
-  const slop = (chip.touchHeight - chip.visualHeight) / 2;
+  const slop = (chip.hitHeight - chip.visualHeight) / 2;
   return (
     <Pressable
       accessibilityRole="button"
@@ -62,23 +63,36 @@ function CityTag({ airport, onRemove }: { airport: Airport; onRemove: () => void
       onBlur={() => setFocused(false)}
       style={({ pressed }) => ({
         minHeight: chip.visualHeight,
+        minWidth: layout.touchTarget,
+        maxWidth: '100%',
         flexDirection: 'row',
         alignItems: 'center',
+        justifyContent: 'center',
         gap: chip.iconGap,
         paddingHorizontal: chip.horizontalPadding,
+        paddingVertical: spacing[1],
         borderRadius: chip.radius,
-        borderWidth: focused ? focusRing.width : chip.borderWidth,
-        borderColor: focused ? theme.border.focus : theme.border.default,
-        backgroundColor: pressed ? theme.background.sunken : theme.surface.primary,
+        borderWidth: chip.borderWidth,
+        borderColor: theme.primary,
+        backgroundColor: pressed ? theme.surfaceTertiary : theme.primarySoft,
+        ...(pressed && !reduceMotion ? { transform: [{ scale: motion.press.chip }] } : {}),
+        ...(focused
+          ? {
+              outlineStyle: 'solid' as const,
+              outlineWidth: focusRing.width,
+              outlineOffset: focusRing.offset,
+              outlineColor: semantic[focusRing.color][theme.mode],
+            }
+          : {}),
       })}
     >
-      <Text style={[typography.styles.labelMD, { color: theme.text.primary }]}>{airport.city}</Text>
-      <X size={tokens.iconography.size.xs} strokeWidth={tokens.iconography.strokeWidth} color={theme.text.secondary} aria-hidden />
+      <Text style={[typography.scale.label, { color: theme.primary, flexShrink: 1 }]}>{airport.city}</Text>
+      <X size={chip.iconSize} strokeWidth={iconography.strokeWidth} color={theme.primary} aria-hidden />
     </Pressable>
   );
 }
 
-// The AI plan form (ai-trip-plan D2, D4-D7): one centered form, all sections under each other, no steps and no transitions.
+// The AI plan form (ai-trip-plan D2, D4-D7; alpine-redesign D31): left-aligned form from top, all sections under each other, no steps and no transitions.
 export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive = true }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -128,21 +142,21 @@ export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive
   }
 
   const title = (text: string) => (
-    <Text accessibilityRole="header" style={[typography.styles.headingLG, { color: theme.text.primary, textAlign: 'center' }]}>
+    <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary, textAlign: 'left' }]}>
       {text}
     </Text>
   );
   const hint = (text: string) => (
-    <Text style={[typography.styles.bodyMD, { color: theme.text.secondary, textAlign: 'center' }]}>{text}</Text>
+    <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'left' }]}>{text}</Text>
   );
   const section = { gap: spacing[4] } as const;
-  const chipRow = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing[2] } as const;
+  const chipRow = { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-start', gap: spacing[2] } as const;
 
   return (
     <ScrollView
       testID="plan-wizard"
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: spacing[6] }}
+      contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-start', gap: spacing[6] }}
     >
       <View style={section}>
         {title(t('plan.wizard.scope.title'))}
@@ -171,7 +185,7 @@ export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive
         {title(t('plan.wizard.cities.title'))}
         {hint(t('plan.wizard.cities.hint', { max: MAX_EXTRA_CITIES }))}
         {cities.length > 0 && (
-          <View style={chipRow}>
+          <View testID="plan-wizard-cities-chips" style={chipRow}>
             {cities.map((airport) => (
               <CityTag
                 key={airport.iata}
@@ -188,7 +202,7 @@ export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive
       <View style={section}>
         {title(t('plan.wizard.preferences.title'))}
         {hint(t('plan.wizard.preferences.hint'))}
-        <View style={chipRow}>
+        <View testID="plan-wizard-preferences-chips" style={chipRow}>
           {PREFERENCES.map(({ value, key }) => (
             <Chip
               key={value}

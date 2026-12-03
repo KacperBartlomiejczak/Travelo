@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI place discovery</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./alpine.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv tv-{{theme}}" style="width:390px;height:1100px;background:var(--background);font-family:Inter,sans-serif">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><linearGradient id="aiG2" gradientUnits="userSpaceOnUse" x1="2" y1="12" x2="22" y2="12"><stop offset="0" stop-color="#39866A"></stop><stop offset=".48" stop-color="#36B6A1"></stop><stop offset="1" stop-color="#8585D9"></stop></linearGradient></defs></svg>
+
+<header style="position:absolute;top:47px;left:20px;right:20px;height:48px;display:flex;align-items:center"><h1 class="t-h1">Plan</h1></header>
+
+<main style="position:absolute;top:103px;left:20px;right:20px;display:flex;flex-direction:column;gap:12px">
+<nav class="seg" aria-label="Plan or discover" style="margin-bottom:4px">
+<a href="PlanAI.dc.html">Plan</a>
+<a href="Discover.dc.html" class="on" aria-current="page">Discover</a>
+</nav>
+
+<div class="field"><label for="city">City</label>
+<div class="input"><svg class="i c3" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg><input id="city" value="Jakarta · CGK"><svg class="i c2" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></div></div>
+
+<div role="group" aria-label="Filter by interest" style="display:flex;gap:8px;margin-right:-20px;overflow:hidden">
+<button class="chip-hit" aria-pressed="false"><span class="chip">All</span></button>
+<button class="chip-hit" aria-pressed="false"><span class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"></path><path d="M7 2v20"></path><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"></path></svg>Food</span></button>
+<button class="chip-hit" aria-pressed="true"><span class="chip culture"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Culture</span></button>
+<button class="chip-hit" aria-pressed="false"><span class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0Z"></path><path d="M7 16v6"></path><path d="M13 19v3"></path><path d="M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5"></path></svg>Nature</span></button>
+<button class="chip-hit" aria-pressed="false"><span class="chip"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path></svg>Nightlife</span></button>
+<button class="chip-hit" aria-pressed="false"><span class="chip">Chill</span></button>
+<button class="chip-hit" aria-pressed="false"><span class="chip">Adventure</span></button>
+</div>
+
+<article class="ai-card" aria-label="AI suggestion 1 of 3: Museum MACAN" style="padding:16px;display:flex;flex-direction:column;margin-top:4px">
+<div class="photo" style="width:100%;aspect-ratio:4/3;border-radius:12px">
+<img src="/_blob/66ebbeb62d8c3a03108ed64afad7e7f3" alt="Gallery room with a large abstract painting">
+<div class="scrim" style="background:var(--ai-photo-scrim)"></div>
+<span class="t-label num" style="position:absolute;top:10px;right:10px;height:26px;padding:0 10px;border-radius:999px;background:var(--scrim-ink);color:var(--neutral-0);display:flex;align-items:center">1/3</span>
+<span class="t-caption cw" style="position:absolute;left:12px;bottom:10px">Photo: Museum MACAN</span>
+</div>
+<span class="t-label c1" style="display:flex;align-items:center;gap:6px;margin-top:12px"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="stroke:url(#aiG2)"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg>AI suggestion</span>
+<h2 class="t-h4" style="margin-top:6px">Museum MACAN</h2>
+<p style="display:flex;align-items:center;gap:6px;margin-top:4px"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--icon);fill:currentColor"><path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"></path></svg><span class="t-body-m num">4.5</span><span class="t-caption c2 num">(11,904) · Art museum</span></p>
+<p class="t-caption c2" style="display:flex;gap:4px;margin-top:6px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" style="margin-top:1px"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>AKR Tower, Jl. Perjuangan No. 5, Kebon Jeruk, West Jakarta</p>
+<p class="t-body c1" style="margin-top:8px">Picked because Anna loves culture. A calm, indoor stop for a slower day.</p>
+<div style="display:flex;gap:6px;margin-top:8px"><span class="chip chip-sm culture">Culture · 1 of 2</span></div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:12px">
+<a href="#prev" class="icon-btn" aria-label="Previous place" style="background:var(--surface)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg></a>
+<a href="#add-macan" class="btn btn-primary btn-sm" style="flex: 1; color: var(--on-primary, #ffffff)">Add to itinerary</a>
+<a href="#next" class="icon-btn" aria-label="Next place" style="background:var(--surface)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg></a>
+</div>
+</article>
+</main>
+
+<div style="position:absolute;left:0;right:0;bottom:112px;padding:16px 20px 12px;background:var(--background);border-top:1px solid var(--divider);display:flex;flex-direction:column;gap:8px">
+<p class="t-caption c2 num" style="display:flex;align-items:center;justify-content:center;gap:6px"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>Searches left today: 4</p>
+<a href="#find-places" class="btn-ai"><span><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="stroke:url(#aiG2)"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg>Find places</span></a>
+</div>
+
+<div style="position:absolute;left:0;bottom:0;width:390px;height:112px">
+<dc-import name="TabBar" theme="{{theme}}" active="plan" hint-size="390px,112px"></dc-import>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'light' };
+  }
+}
+</script>
+</body>
+</html>

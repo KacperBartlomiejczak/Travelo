@@ -18,8 +18,11 @@ type Props = {
 };
 
 const { input } = tokens.components;
+const { scale } = tokens.typography;
+// DESIGN mockup 2B: the large amount box is 72 high (52 + 20).
+const amountHeight = input.height + tokens.spacing[5];
 
-// Amount + its currency code side by side (§8.5); money is never shown without a currency.
+// Amount + its currency code side by side (DESIGN §8 field rules, mockup 2B); money is never shown without a currency.
 export function AmountField({ label, amountText, currency, onChangeText, error, autoFocus }: Props) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
@@ -32,7 +35,7 @@ export function AmountField({ label, amountText, currency, onChangeText, error, 
           flexDirection: 'row',
           alignItems: 'center',
           gap: tokens.spacing[2],
-          minHeight: input.amountHeight,
+          minHeight: amountHeight,
         }}
       >
         <TextInput
@@ -45,14 +48,14 @@ export function AmountField({ label, amountText, currency, onChangeText, error, 
           keyboardType="decimal-pad"
           autoFocus={autoFocus}
           placeholder="0"
-          placeholderTextColor={theme.text.tertiary}
+          placeholderTextColor={theme.textTertiary}
           {...inputCursorProps(theme)}
           style={[
-            tokens.typography.styles.moneyXL,
-            { flex: 1, minWidth: 0, color: theme.text.primary, outlineStyle: 'solid', outlineWidth: 0 },
+            scale.numericDisplay,
+            { flex: 1, minWidth: 0, color: theme.textPrimary, outlineStyle: 'solid', outlineWidth: 0 },
           ]}
         />
-        <Text style={[tokens.typography.styles.moneyMD, { color: theme.text.secondary, flexShrink: 0 }]}>{currency}</Text>
+        <Text style={[scale.h4, { color: theme.textSecondary, flexShrink: 0 }]}>{currency}</Text>
       </View>
     </Field>
   );

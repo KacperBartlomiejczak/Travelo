@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { colors, primitives } from '../../theme/tokens';
+import { colors } from '../../theme/tokens';
 
 type LottieLayer = {
   nm?: string;
@@ -71,8 +71,8 @@ describe('splash Lottie asset', () => {
     expect(names).toEqual(expect.arrayContaining(['t', 'sun', 'wordmark']));
   });
 
-  it('uses only ink and coral for rendered fills', () => {
-    const allowed = [primitives.ink, colors.light.brand.primary];
+  it('uses only the Alpine light text and primary colours for rendered fills (D56)', () => {
+    const allowed = [colors.light.textPrimary, colors.light.primary];
     const fills = renderedFills(lottie.layers);
     expect(fills.length).toBeGreaterThan(0);
     for (const fill of fills) expect(allowed).toContain(fill);

@@ -1,13 +1,14 @@
 import { fireEvent, isHiddenFromAccessibility, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, processColor, StyleSheet } from 'react-native';
 
-import { lightTheme } from '@/theme/theme';
-import { partnerBrand, tokens } from '@/theme/tokens';
+import { partnerBrand, semantic, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 import { DiscordButton } from '../DiscordButton';
 import { GoogleButton } from '../GoogleButton';
 
-const { button, focusRing } = tokens.components;
+const { button } = tokens.components;
+const { focusRing } = tokens;
 
 afterEach(() => jest.restoreAllMocks());
 
@@ -22,7 +23,7 @@ describe.each([
   const colors = partnerBrand[brand];
   const border = brand === 'google' ? partnerBrand.google.border : colors.background;
 
-  it('is a 52dp full-width button with the provider colours, 16dp radius, 20dp padding and labelLG', async () => {
+  it('is a 52dp full-width button with the provider colours, the Alpine button radius, padding and text', async () => {
     await render(<Button label={label} onPress={jest.fn()} />);
     const brandButton = screen.getByRole('button', { name: label });
     expect(brandButton).toBeEnabled();
@@ -30,12 +31,12 @@ describe.each([
       backgroundColor: colors.background,
       borderColor: border,
       borderWidth: button.borderWidth,
-      minHeight: button.height,
+      minHeight: button.primaryHeight,
       borderRadius: button.radius,
       paddingHorizontal: button.horizontalPadding,
       gap: button.iconGap,
     });
-    expect(screen.getByText(label)).toHaveStyle({ ...tokens.typography.styles.labelLG, color: colors.text });
+    expect(screen.getByText(label)).toHaveStyle({ ...tokens.typography.scale.button, color: colors.text });
   });
 
   it('draws the logo 20dp wide on the left of the text, hidden from screen readers', async () => {
@@ -81,19 +82,22 @@ describe.each([
     await fireEvent.press(brandButton);
     expect(onPress).not.toHaveBeenCalled();
     expect(brandButton).toBeBusy();
-    expect(brandButton).toHaveStyle({ backgroundColor: colors.background, minHeight: button.height });
+    expect(brandButton).toHaveStyle({ backgroundColor: colors.background, minHeight: button.primaryHeight });
     expect(screen.getByTestId(`${brand}-button-spinner`).props.color).toBe(colors.text);
     expect(screen.queryByTestId(`${brand}-logo`, { includeHiddenElements: true })).toBeNull();
   });
 
-  it('shows the focus ring in brand.focus while focused', async () => {
-    await render(<Button label={label} onPress={jest.fn()} />);
+  it.each([
+    ['light', undefined, semantic.info.light],
+    ['dark', DarkThemeScope, semantic.info.dark],
+  ] as const)('shows the info focus ring while focused (%s)', async (_mode, wrapper, ring) => {
+    await render(<Button label={label} onPress={jest.fn()} />, { wrapper });
     const brandButton = screen.getByRole('button', { name: label });
     expect(brandButton).not.toHaveStyle({ outlineWidth: focusRing.width });
     await fireEvent(brandButton, 'focus');
     expect(brandButton).toHaveStyle({
       outlineWidth: focusRing.width,
-      outlineColor: lightTheme.brand.focus,
+      outlineColor: ring,
       outlineOffset: focusRing.offset,
     });
     await fireEvent(brandButton, 'blur');
@@ -114,7 +118,7 @@ describe.each([
       const brandButton = screen.getByRole('button', { name: label });
       expect(scaleOf()).toBe(1);
       await fireEvent(brandButton, 'pressIn');
-      expect(scaleOf()).toBe(tokens.motion.press.scale);
+      expect(scaleOf()).toBe(tokens.motion.press.button);
       await fireEvent(brandButton, 'pressOut');
       expect(scaleOf()).toBe(1);
     });

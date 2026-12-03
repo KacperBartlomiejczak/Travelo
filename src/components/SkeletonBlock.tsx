@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import type { DimensionValue } from 'react-native';
+import { StyleSheet, View, type DimensionValue } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -16,38 +16,42 @@ import { useTheme } from '@/theme/useTheme';
 
 type Props = { width: DimensionValue; height: number; radius?: number; color?: string; testID?: string };
 
-// A placeholder block with the geometry of the content it stands for (§8.19, profile-screen D9). Colour `skeleton.base`
-// (sunline-merge-main D2) that pulses in opacity 1 -> skeletonPulse.minOpacity -> 1, one cycle per `skeletonPulse.duration`,
-// ease in-out, repeating. It never scales.
-// It stays still with reduce motion on, and until the system has said whether it is on. Hidden from screen readers:
-// the parent says "loading".
-// `color` is for a block on a surface that is itself `surface.secondary` (dark card, app-loading-skeleton D5).
+// A placeholder block with the geometry of the content it stands for (DESIGN §8.15). Base `surfaceSecondary`; a
+// `surfaceTertiary` highlight fades in and out over it, one pass per `motion.skeletonShimmer` (1400 ms), repeating.
+// With reduce motion on it is a static two-tone (`reducedHighlightOpacity`, D22); base tone only until the
+// system answers. Hidden from screen readers: the parent says "loading".
+// `color` is for a block on a surface that is itself `surfaceSecondary`.
 export function SkeletonBlock({ width, height, radius, color, testID }: Props) {
   const theme = useTheme();
   const reduceMotion = useReduceMotion();
-  const opacity = useSharedValue(1);
-  const { duration: skeletonPulse, minOpacity: skeletonPulseMin } = tokens.motion.microinteraction.skeletonPulse;
+  const highlight = useSharedValue(0);
+  const shimmer = tokens.motion.skeletonShimmer;
 
   useEffect(() => {
     if (reduceMotion !== false) return;
-    const leg = { duration: skeletonPulse / 2, easing: Easing.inOut(Easing.ease) };
-    opacity.value = withRepeat(withSequence(withTiming(skeletonPulseMin, leg), withTiming(1, leg)), -1);
+    const leg = { duration: shimmer / 2, easing: Easing.inOut(Easing.ease) };
+    highlight.value = withRepeat(withSequence(withTiming(1, leg), withTiming(0, leg)), -1);
     return () => {
-      cancelAnimation(opacity);
-      opacity.value = 1;
+      cancelAnimation(highlight);
+      highlight.value = 0;
     };
-  }, [reduceMotion, opacity, skeletonPulse, skeletonPulseMin]);
+  }, [reduceMotion, highlight, shimmer]);
 
-  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: highlight.value }));
+  // D22: with reduce motion on, a static two-tone (highlight at a fixed opacity) replaces the shimmer.
+  const staticOpacity = reduceMotion === true ? tokens.components.skeleton.reducedHighlightOpacity : undefined;
+  const borderRadius = radius ?? tokens.components.skeleton.radius;
 
   return (
-    <Animated.View
+    <View
       testID={testID}
       aria-hidden
-      style={[
-        { width, height, borderRadius: radius ?? tokens.components.skeleton.radius, backgroundColor: color ?? theme.skeleton.base },
-        animatedStyle,
-      ]}
-    />
+      style={{ width, height, borderRadius, overflow: 'hidden', backgroundColor: color ?? theme.surfaceSecondary }}
+    >
+      <Animated.View
+        testID={testID ? `${testID}-highlight` : undefined}
+        style={[StyleSheet.absoluteFill, { backgroundColor: theme.surfaceTertiary }, staticOpacity === undefined ? animatedStyle : { opacity: staticOpacity }]}
+      />
+    </View>
   );
 }

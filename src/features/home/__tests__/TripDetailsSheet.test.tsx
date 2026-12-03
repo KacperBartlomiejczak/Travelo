@@ -9,7 +9,7 @@ import { TRIP_NAME_MAX_LENGTH, type TripSummary } from '@/schemas';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
 import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 
 import { TripDetailsSheet } from '../TripDetailsSheet';
 
@@ -166,13 +166,13 @@ describe('TripDetailsSheet (trip-edit-menu A2, A3, D5, D12)', () => {
     await fireEvent.press(save());
     // Error copy in the error foreground, Body SM (§8.0 error).
     expect(await screen.findByText('Nie udało się zapisać. Spróbuj ponownie.')).toHaveStyle({
-      ...tokens.typography.styles.bodySM,
-      color: lightTheme.semantic.error.foreground,
+      ...tokens.typography.scale.caption,
+      color: semantic.error.light,
     });
     expect(screen.getByText('Nie udało się zapisać. Spróbuj ponownie.').props.accessibilityLiveRegion).toBe('polite');
     // CircleAlert at 16dp in the error colour next to the text, never colour alone (§8.0 error, D28).
     const icon = screen.getByTestId('trip-details-error-icon', { includeHiddenElements: true });
-    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: semantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
     expect(drawsCircleAlert(icon)).toBe(true);
     expect(announce).toHaveBeenCalledWith('Nie udało się zapisać. Spróbuj ponownie.');
     expect(updateDetails).toHaveBeenCalledTimes(1);
@@ -197,8 +197,8 @@ describe('TripDetailsSheet (trip-edit-menu A2, A3, D5, D12)', () => {
     expect(screen.queryByText('Bez internetu nie zmienisz nazwy ani nie usuniesz podróży.')).toBeNull();
     await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
     expect(screen.getByText('Bez internetu nie zmienisz nazwy ani nie usuniesz podróży.')).toHaveStyle({
-      ...tokens.typography.styles.bodySM,
-      color: lightTheme.text.secondary,
+      ...tokens.typography.scale.caption,
+      color: lightTheme.textSecondary,
     });
     expect(save()).toBeDisabled();
     await fireEvent.press(save());

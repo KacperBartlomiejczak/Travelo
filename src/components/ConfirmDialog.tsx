@@ -29,10 +29,10 @@ type Props = {
 
 const { dialog } = tokens.components;
 
-// Confirm dialog (design-context §8.18, pill-nav-and-dialog A1, A4): centred on a backdrop, width viewport − 40dp, at most 360dp,
-// confirm on top and cancel below, full width and 16dp apart (like DeleteTripSheet, so they are never adjacent). The
-// caller passes translated strings. Dismissing (scrim, back button) means cancel. It fades over 180 ms (`duration.standard`), or
-// appears at once with reduce motion (§9.4). Screen readers: the Android Modal is its own window that TalkBack
+// Confirm dialog (DESIGN §8.14): centred on a scrim, width viewport − 40dp, at most 420dp, level 4,
+// actions in a right-aligned row, the safe cancel first and the confirm action last, 16dp apart so they are never adjacent. The
+// caller passes translated strings. Dismissing (scrim, back button) means cancel. It fades over 220 ms (`duration.standard`, 220 ms), or
+// appears at once with reduce motion (DESIGN §7.3). Screen readers: the Android Modal is its own window that TalkBack
 // announces and traps focus in; on iOS `accessibilityViewIsModal` keeps VoiceOver inside the dialog.
 export function ConfirmDialog({
   visible,
@@ -50,7 +50,7 @@ export function ConfirmDialog({
   const { t } = useTranslation();
   const theme = useTheme();
   const [opacity] = useState(() => new Animated.Value(0));
-  // §9.4: no fade when the system asks to reduce motion.
+  // DESIGN §7.3: no fade when the system asks to reduce motion.
   const reduceMotion = useReduceMotion() === true;
 
   // The Modal stays mounted after `visible` turns false until the fade-out has finished.
@@ -74,19 +74,19 @@ export function ConfirmDialog({
   const content = (
     <>
         <View style={{ gap: tokens.spacing[2] }}>
-          <Text accessibilityRole="header" style={[tokens.typography.styles.headingSM, { color: theme.text.primary }]}>
+          <Text accessibilityRole="header" style={[tokens.typography.scale.h3, { color: theme.textPrimary }]}>
             {title}
           </Text>
-          <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>{message}</Text>
+          <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{message}</Text>
         </View>
         {children}
-        <View testID="confirm-dialog-actions" style={{ gap: tokens.spacing[4] }}>
+        <View testID="confirm-dialog-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: tokens.spacing[4] }}>
+          <TextButton variant="secondary" label={cancelLabel} onPress={onCancel} disabled={busy} />
           {destructive ? (
             <TextButton variant="destructive" label={confirmLabel} onPress={onConfirm} disabled={confirmDisabled} loading={busy} />
           ) : (
-            <PrimaryButton label={confirmLabel} onPress={onConfirm} disabled={confirmDisabled} loading={busy} />
+            <PrimaryButton size="dialog" label={confirmLabel} onPress={onConfirm} disabled={confirmDisabled} loading={busy} />
           )}
-          <TextButton variant="secondary" label={cancelLabel} onPress={onCancel} disabled={busy} />
         </View>
     </>
   );
@@ -100,8 +100,7 @@ export function ConfirmDialog({
         accessibilityRole="button"
         accessibilityLabel={t('common.close')}
         onPress={dismiss}
-        // §8.18: the backdrop is black at the token opacity.
-        style={[StyleSheet.absoluteFill, { backgroundColor: tokens.primitives.pure.black, opacity: dialog.backdropOpacity }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: theme.sheetScrim }]}
       />
       <View
         testID="confirm-dialog"
@@ -113,8 +112,8 @@ export function ConfirmDialog({
           borderRadius: dialog.radius,
           padding: dialog.padding,
           gap: tokens.spacing[6],
-          backgroundColor: theme.surface.overlay,
-          ...theme.elevation.level3, // §5.2: level 3 is for blocking dialogs (a border in dark mode)
+          backgroundColor: theme.surfaceElevated,
+          ...theme.elevation.level4, // DESIGN §8.14: level 4 (a border in dark mode)
         }}
       >
         {children ? (

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { Card } from '@/components/Card';
+import { Field } from '@/components/Field';
 import { InterestChips } from '@/components/InterestChips';
 import { TextField } from '@/components/TextField';
 import { useFriendLookup } from '@/hooks/useFriendLookup';
@@ -73,7 +74,7 @@ export function FriendCard({ title, friend, onChange, nameError, codeError, take
 
   return (
     <Card testID={testID} onLayout={onLayout}>
-      <Text style={[tokens.typography.styles.labelLG, { color: theme.text.primary }]}>{title}</Text>
+      <Text style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>{title}</Text>
       <View style={{ gap: tokens.spacing[1] }}>
         <TextField
           label={t('newTrip.friends.code')}
@@ -85,6 +86,8 @@ export function FriendCard({ title, friend, onChange, nameError, codeError, take
           autoCapitalize="characters"
           autoCorrect={false}
           autoComplete="off"
+          // D40: Android IMEs hold a composing word until blur, so JS saw 5 or 1 characters; this keyboard does not compose.
+          keyboardType="visible-password"
           maxLength={FRIEND_CODE_LENGTH}
           onChangeText={(text) => onChange(withCodeText(friend, text.toUpperCase()))}
         />
@@ -97,8 +100,8 @@ export function FriendCard({ title, friend, onChange, nameError, codeError, take
             accessibilityState={{ busy: true }}
             style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[2] }}
           >
-            <ActivityIndicator color={theme.text.secondary} />
-            <Text style={[tokens.typography.styles.bodySM, { color: theme.text.secondary }]}>{t('newTrip.friends.codeChecking')}</Text>
+            <ActivityIndicator color={theme.textSecondary} />
+            <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('newTrip.friends.codeChecking')}</Text>
           </View>
         )}
       </View>
@@ -110,8 +113,9 @@ export function FriendCard({ title, friend, onChange, nameError, codeError, take
         autoCapitalize="words"
         onChangeText={(displayName) => onChange({ ...friend, displayName })}
       />
-      <Text style={[tokens.typography.styles.labelMD, { color: theme.text.primary }]}>{t('newTrip.friends.interests')}</Text>
-      <InterestChips selected={friend.interests} disabled={linked} onChange={(interests) => onChange({ ...friend, interests })} />
+      <Field label={t('newTrip.friends.interests')}>
+        <InterestChips selected={friend.interests} disabled={linked} onChange={(interests) => onChange({ ...friend, interests })} />
+      </Field>
     </Card>
   );
 }

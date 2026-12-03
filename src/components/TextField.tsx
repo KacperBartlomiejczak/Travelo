@@ -45,7 +45,7 @@ export function TextField({ label, value, onChangeText, optional, hint, error, i
         onChangeText={onChangeText}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        placeholderTextColor={theme.text.tertiary}
+        placeholderTextColor={theme.textTertiary}
         {...inputCursorProps(theme)}
         style={[inputBoxStyle(theme, { focused, error: Boolean(error), disabled }), inputTextStyle(theme, disabled)]}
       />

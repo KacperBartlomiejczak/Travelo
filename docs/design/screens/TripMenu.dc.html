@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Trip menu sheet</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./alpine.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv tv-{{theme}}" style="width:390px;height:844px;background:var(--background);font-family:Inter,sans-serif">
+<div aria-hidden="true" style="position:absolute;inset:0;overflow:hidden">
+<dc-import name="Main" theme="{{theme}}" hint-size="390px,1320px"></dc-import>
+</div>
+<a href="Main.dc.html" aria-label="Close menu" style="position:absolute;inset:0;background:var(--sheet-scrim)"></a>
+
+<section role="dialog" aria-label="Trip options" style="position:absolute;left:0;right:0;bottom:0;background:var(--surface-elevated);border-radius:24px 24px 0 0;box-shadow:var(--elevation-3);padding:12px 20px 34px;display:flex;flex-direction:column">
+<div class="handle" aria-hidden="true"></div>
+<div style="display:flex;align-items:center;gap:12px;margin-top:16px">
+<span class="photo" style="width:48px;height:48px;border-radius:12px"><img src="/_blob/c65891f4d094fc27791f253851d37fd1" alt=""></span>
+<div style="flex:1;display:flex;flex-direction:column;gap:2px"><h2 class="t-h4">Warsaw → Jakarta</h2><span class="t-caption c2 num">Jul 14 – Aug 9, 2027 · 27 days</span></div>
+<a href="Main.dc.html" class="icon-btn" aria-label="Close" style="margin-right:-12px"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
+</div>
+<div class="hr" style="margin:16px 0 8px"></div>
+
+<a href="NewTrip3.dc.html" style="display:flex;align-items:center;gap:14px;min-height:64px">
+<span class="ico"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></span>
+<span style="flex:1;display:flex;flex-direction:column"><span class="t-body-l c1">Name and photo</span><span class="t-caption c2">Rename the trip or pick a new cover</span></span>
+<svg class="i c3" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+</a>
+<a href="NewTrip2.dc.html" style="display:flex;align-items:center;gap:14px;min-height:64px">
+<span class="ico"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span>
+<span style="flex:1;display:flex;flex-direction:column"><span class="t-body-l c1">Change budget</span><span class="t-caption c2 num">Now 100 PLN per day per person</span></span>
+<svg class="i c3" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+</a>
+
+<div class="hr" style="margin:16px 0 8px"></div>
+<a href="#delete-trip" style="display:flex;align-items:center;gap:14px;min-height:64px">
+<span class="ico" style="background:var(--error-container);color:var(--error)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/></svg></span>
+<span style="flex:1;display:flex;flex-direction:column"><span class="t-body-l" style="color:var(--error);font-weight:600">Delete trip</span><span class="t-caption c2">Removes the plan, expenses and photos. You'll confirm first.</span></span>
+</a>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'light' };
+  }
+}
+</script>
+</body>
+</html>

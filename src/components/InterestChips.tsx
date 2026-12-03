@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Text, View } from 'react-native';
 
-import { INTEREST_GROUPS, InterestGroupSchema, type InterestTag } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { INTEREST_GROUPS, InterestGroupSchema, type InterestGroup, type InterestTag } from '@/schemas';
+import { components, spacing, typography, type InterestCategory } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { Chip } from './Chip';
@@ -13,7 +13,17 @@ type Props = {
   disabled?: boolean;
 };
 
-const { chip } = tokens.components;
+const { chip } = components;
+
+// D6 / D18: our interest groups wear the Alpine interest colours; the labels stay ours.
+export const GROUP_CATEGORY: Record<InterestGroup, InterestCategory> = {
+  food: 'food',
+  culture: 'culture',
+  nature: 'nature',
+  fun: 'nightlife',
+  relax: 'chill',
+  active: 'adventure',
+};
 
 // The 17 interests as toggle chips in 6 groups (D11, D32), shared by the friends step and the profile setup.
 export function InterestChips({ selected, onChange, disabled = false }: Props) {
@@ -27,17 +37,18 @@ export function InterestChips({ selected, onChange, disabled = false }: Props) {
   }
 
   return (
-    <View style={{ gap: tokens.spacing[3] }}>
+    <View style={{ gap: spacing[3] }}>
       {InterestGroupSchema.options.map((group) => (
-        <View key={group} style={{ gap: tokens.spacing[2] }}>
-          <Text style={[tokens.typography.styles.bodySM, { color: theme.text.secondary }]}>{t(`interestGroups.${group}`)}</Text>
-          {/* rowGap = touch target (44) - chip height (36): the 44dp touch areas of two wrapped rows touch, never overlap. */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: chip.touchHeight - chip.visualHeight, columnGap: tokens.spacing[2] }}>
+        <View key={group} style={{ gap: spacing[2] }}>
+          <Text style={[typography.scale.label, { color: theme.textSecondary }]}>{t(`interestGroups.${group}`)}</Text>
+          {/* rowGap = touch target (48) - chip height (36): the 48dp touch areas of two wrapped rows touch, never overlap. */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: chip.hitHeight - chip.visualHeight, columnGap: spacing[2] }}>
             {INTEREST_GROUPS[group].map((interest) => (
               <Chip
                 key={interest}
                 label={t(`interests.${interest}`)}
                 selected={selected.includes(interest)}
+                category={GROUP_CATEGORY[group]}
                 disabled={disabled}
                 onToggle={() => toggle(interest)}
               />

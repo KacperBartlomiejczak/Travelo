@@ -16,7 +16,7 @@ import { ProfileScreen } from '../ProfileScreen';
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 const launch = jest.mocked(launchImageLibraryAsync);
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useNavigation: () => ({ openDrawer: jest.fn() }) }));
 
 const METRICS = { frame: { x: 0, y: 0, width: 375, height: 812 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const ADD = 'Dodaj zdjęcie profilowe';
@@ -144,7 +144,7 @@ describe('Profile photo tap (profile-settings D13)', () => {
       expect(StyleSheet.flatten(button.props.style).backgroundColor).toBeUndefined();
       await fireEvent(button, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
       const pressed = StyleSheet.flatten(screen.getByRole('button', { name: OPEN }).props.style);
-      expect(pressed).toMatchObject({ backgroundColor: lightTheme.background.sunken });
+      expect(pressed).toMatchObject({ backgroundColor: lightTheme.surfaceTertiary });
       expect(pressed.opacity).toBeUndefined();
     });
 

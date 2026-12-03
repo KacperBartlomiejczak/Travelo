@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alpine Origin components</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./alpine.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv tv-{{theme}}" style="width:1440px;height:1560px;background:var(--background);padding:64px;display:flex;flex-direction:column;gap:48px;font-family:Inter,sans-serif">
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><linearGradient id="aiGc" gradientUnits="userSpaceOnUse" x1="2" y1="12" x2="22" y2="12"><stop offset="0" stop-color="#39866A"/><stop offset=".48" stop-color="#36B6A1"/><stop offset="1" stop-color="#8585D9"/></linearGradient></defs></svg>
+<header style="display:flex;flex-direction:column;gap:8px;max-width:760px">
+<span class="t-label c2">Travelo · Alpine Origin 1.0.0</span>
+<h1 class="t-display">Components</h1>
+<p class="t-body-l c2">Every control keeps a 48 px hit area. Confirmed content is solid; AI proposals carry the gradient, a label and a reason.</p>
+</header>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start">
+
+<div style="display:flex;flex-direction:column;gap:24px">
+<section class="card" style="box-shadow:none;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div><h2 class="t-h4">Button</h2><p class="t-caption c2">Primary 52 · Secondary, Ghost, Destructive 48 · AI 52 · radius 12 (AI 16)</p></div>
+<div style="display:grid;grid-template-columns:96px 1fr;gap:8px 12px;align-items:center">
+<span class="t-caption c2">Primary</span><span class="btn btn-primary">Create trip</span>
+<span class="t-caption c2">Pressed</span><span class="btn btn-primary" style="background:var(--primary-pressed);transform:scale(.985)">Create trip</span>
+<span class="t-caption c2">Disabled</span><span class="btn btn-disabled" aria-disabled="true">Create trip</span>
+<span class="t-caption c2">Loading</span><span class="btn btn-primary"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Creating…</span>
+<span class="t-caption c2">Secondary</span><span class="btn btn-secondary">Change</span>
+<span class="t-caption c2">Ghost</span><span class="btn btn-ghost">Restore purchases</span>
+<span class="t-caption c2">Destructive</span><span class="btn btn-destructive">Delete account</span>
+<span class="t-caption c2">AI</span><span class="btn-ai"><span><svg class="i" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" style="stroke:url(#aiGc)"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>Find places</span></span>
+<span class="t-caption c2">AI · thinking</span><span class="btn-ai" style="opacity:.88"><span><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>Thinking…</span></span>
+</div>
+</section>
+
+<section class="card" style="box-shadow:none;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div><h2 class="t-h4">IconButton</h2><p class="t-caption c2">48 × 48 hit · 20–24 icon · radius 12 · floating variant is a 48 circle, level 2</p></div>
+<div style="display:flex;justify-content:space-between">
+<span style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="icon-btn"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span><span class="t-caption c2">Default</span></span>
+<span style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="icon-btn" style="background:var(--surface-secondary)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span><span class="t-caption c2">Pressed</span></span>
+<span style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="icon-btn" style="outline:2px solid var(--info);outline-offset:2px"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span><span class="t-caption c2">Focused</span></span>
+<span style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="icon-btn" style="color:var(--text-tertiary)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></span><span class="t-caption c2">Disabled</span></span>
+<span style="display:flex;flex-direction:column;align-items:center;gap:4px"><span class="icon-btn-float"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></span><span class="t-caption c2">Floating</span></span>
+</div>
+</section>
+
+<section class="card" style="box-shadow:none;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div><h2 class="t-h4">TextInput</h2><p class="t-caption c2">52 high · radius 12 · label 12/600 · focus 2 px pine · errors sit under the field</p></div>
+<div class="field"><label for="c-a">Default</label><div class="input"><input id="c-a" placeholder="Airport or city"></div></div>
+<div class="field"><label for="c-b">Focused</label><div class="input focus"><input id="c-b" value="Jakarta · CGK"></div></div>
+<div class="field"><label for="c-c">Filled</label><div class="input"><input id="c-c" value="QR 260"></div></div>
+<div class="field"><label for="c-d">Error</label><div class="input error"><input id="c-d" value="Jakrta"></div><span class="t-caption" style="display:flex;align-items:center;gap:4px;color:var(--error)"><svg class="i" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>No airport found. Try a city or a code like CGK.</span></div>
+</section>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:24px">
+<section class="card" style="box-shadow:none;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div><h2 class="t-h4">InterestChip</h2><p class="t-caption c2">36 high in a 48 hit · pill · category colors only when selected, always with a label</p></div>
+<span class="t-caption c2">Selected</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<span class="chip food">Food</span><span class="chip culture">Culture</span><span class="chip nature">Nature</span><span class="chip nightlife">Nightlife</span><span class="chip chill">Chill</span><span class="chip adventure">Adventure</span><span class="chip budget">Budget</span>
+</div>
+<span class="t-caption c2">Unselected · Filter selected · Disabled · Focused</span>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<span class="chip">Food</span><span class="chip on">All</span><span class="chip" style="color:var(--text-tertiary)">Budget</span><span class="chip" style="outline:2px solid var(--info);outline-offset:2px">Chill</span>
+</div>
+</section>
+
+<section class="card" style="box-shadow:none;padding:20px;display:flex;flex-direction:column;gap:14px">
+<div><h2 class="t-h4">TripHeroCard</h2><p class="t-caption c2">16:9 · radius 20 · heroScrim · text in the bottom 35%</p></div>
+<div class="photo" style="width:100%;aspect-ratio:16/9;border-radius:20px">
+<img src="/_blob/c65891f4d094fc27791f253851d37fd1" alt="">
+<span class="scrim" style="background:var(--hero-scrim)"></span>
+<span class="t-label" style="position:absolute;top:14px;left:14px;height:26px;padding:0 10px;border-radius:999px;background:var(--scrim-ink);color:var(--neutral-0);display:flex;align-items:center">Upcoming</span>
+<span style="position:absolute;left:16px;right:16px;bottom:14px;display:flex;flex-direction:column;gap:2px"><span class="cw" style="font:700 22px/28px Manrope,sans-serif;letter-spacing:-.3px">Warsaw → Jakarta</span><span class="t-label cw num" style="font-weight:500">Jul 14 – Aug 9, 2027 · 2 travellers</span></span>
+</div>
+</section>
+
+<section class="card" style="box-shadow:none;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div><h2 class="t-h4">FriendCodeBox</h2><p class="t-caption c2">surface-secondary · radius 16 · code 20/700 tabular, letter-spacing 2</p></div>
+<div class="group" style="padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span class="t-label c2">Your friend code</span><span class="num" style="font:700 20px/26px Inter,sans-serif;letter-spacing:2px">4829 3175</span></div><span class="icon-btn" style="background:var(--surface)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span></div>
+<p class="t-caption c2">Ready · friends who enter it get read-only access.</p>
+</div>
+<div class="group" style="padding:16px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;align-items:center;gap:8px"><div style="flex:1;display:flex;flex-direction:column;gap:2px"><span class="t-label c2">Your friend code</span><span class="num" style="font:700 20px/26px Inter,sans-serif;letter-spacing:2px">4829 3175</span></div><span class="icon-btn" style="background:var(--success-container);color:var(--success)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span></div>
+<p class="t-caption" style="color:var(--success)">Copied · Code copied</p>
+</div>
+</section>
+
+<section class="card" style="box-shadow:none;padding:20px;display:flex;flex-direction:column;gap:10px">
+<div><h2 class="t-h4">Timeline nodes</h2><p class="t-caption c2">Human vs AI contract on the 2 px rail</p></div>
+<div style="display:flex;align-items:center;gap:12px"><span style="width:10px;height:10px;margin:0 1px;border-radius:999px;background:var(--pine);box-shadow:0 0 0 2px var(--surface)"></span><span class="t-body-m">Confirmed stop</span><span class="t-caption c2">10 px pine</span></div>
+<div style="display:flex;align-items:center;gap:12px"><span style="width:12px;height:12px;border-radius:999px;background:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)"></span><span class="t-body-m">Next stop</span><span class="t-caption c2">12 px + 3 px ring</span></div>
+<div style="display:flex;align-items:center;gap:12px"><span style="width:10px;height:10px;margin:0 1px;border-radius:999px;border:2px solid transparent;background:var(--surface) padding-box,var(--ai-signature) border-box"></span><span class="t-body-m">AI proposal</span><span class="t-caption c2">hollow, gradient ring</span></div>
+<div style="display:flex;align-items:center;gap:12px"><span style="width:12px;height:2px;border-top:2px dashed var(--icon-muted)"></span><span class="t-body-m">Transit</span><span class="t-caption c2">dashed rail + duration pill</span></div>
+</section>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:24px">
+<section class="card" style="box-shadow:none;padding:20px;display:flex;flex-direction:column;gap:12px">
+<div><h2 class="t-h4">AISuggestionCard</h2><p class="t-caption c2">aiSurface · 1 px aiSignature border · radius 16 · label + rationale required</p></div>
+<article class="ai-card" style="padding:14px;display:flex;flex-direction:column">
+<span class="t-label c1" style="display:flex;align-items:center;gap:6px"><svg class="i" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="stroke:url(#aiGc)"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/></svg>AI suggestion</span>
+<h3 class="t-h4" style="margin-top:6px">Kota Tua walking loop</h3>
+<p class="t-body" style="margin-top:6px">Picked because Anna loves culture and Marek likes a long walk.</p>
+<p class="t-caption c2" style="margin-top:4px">Trade-off: busy around midday, so it works best before 10:00.</p>
+<div style="display:flex;gap:6px;margin-top:8px"><span class="chip chip-sm culture">Culture · 1 of 2</span><span class="chip chip-sm adventure">Adventure · 1 of 2</span></div>
+<div style="display:flex;gap:8px;margin-top:12px"><span class="btn btn-primary btn-sm" style="flex:1">Add to itinerary</span><span class="btn btn-secondary" style="background:var(--surface)">Adjust</span></div>
+</article>
+<span class="t-caption c2">After “Add to itinerary” it becomes a confirmed stop:</span>
+<div class="card" style="box-shadow:none;padding:12px;display:flex;flex-direction:column;gap:2px"><span class="t-stitle">Kota Tua walking loop</span><span class="t-label c2 num">08:30–10:00 · Fatahillah Square</span></div>
+</section>
+
+<section class="card" style="box-shadow:none;padding:20px;display:flex;flex-direction:column;gap:12px;background:var(--surface-secondary)">
+<div><h2 class="t-h4">BottomSheet</h2><p class="t-caption c2">radius 24 top · surface-elevated · 36 × 4 handle · close button, swipe is never the only way out</p></div>
+<div style="border-radius:24px 24px 0 0;background:var(--surface-elevated);box-shadow:var(--elevation-3);padding:12px 20px 20px;display:flex;flex-direction:column">
+<div class="handle" aria-hidden="true"></div>
+<div style="display:flex;align-items:center;margin-top:12px"><span class="t-h4" style="flex:1">Warsaw → Jakarta</span><span class="icon-btn" style="margin-right:-12px"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></span></div>
+<div class="hr" style="margin:8px 0"></div>
+<div style="display:flex;align-items:center;gap:14px;min-height:56px"><span class="ico"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span class="t-body-l" style="flex:1">Change budget</span></div>
+<div style="display:flex;align-items:center;gap:14px;min-height:56px;margin-top:8px"><span class="ico" style="background:var(--error-container);color:var(--error)"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></span><span class="t-body-l" style="flex:1;color:var(--error);font-weight:600">Delete trip</span></div>
+</div>
+</section>
+
+<section class="card" style="box-shadow:none;padding:20px 0;display:flex;flex-direction:column;gap:8px">
+<div style="padding:0 20px"><h2 class="t-h4">BottomTabPillBar</h2><p class="t-caption c2">Floating pill · 64 high · 4 tabs · active = primary on primary-soft · mounted from TabBar</p></div>
+<div style="display:flex;justify-content:center"><dc-import name="TabBar" theme="light" active="trip" hint-size="390px,112px"></dc-import></div>
+<div style="display:flex;justify-content:center"><dc-import name="TabBar" theme="light" active="plan" hint-size="390px,112px"></dc-import></div>
+<div class="tv-dark" style="display:flex;justify-content:center;background:var(--background);margin:0 6px;border-radius:12px"><dc-import name="TabBar" theme="dark" active="expenses" hint-size="390px,112px"></dc-import></div>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'light' };
+  }
+}
+</script>
+</body>
+</html>

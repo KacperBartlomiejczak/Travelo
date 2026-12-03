@@ -3,9 +3,12 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import i18n from '@/i18n';
 import type { TravelStats } from '@/lib/travel-stats';
-import { darkTheme, lightTheme } from '@/theme/legacy/theme';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { radii, tokens } from '@/theme/tokens';
 
 import { TravelStatsCard } from '../TravelStatsCard';
+
+const numeric = tokens.typography.scale.numericLarge;
 
 let mockScheme: 'light' | 'dark' = 'light';
 let mockFontScale = 1;
@@ -36,7 +39,7 @@ describe('TravelStatsCard — numbers (profile-screen A6)', () => {
       expect(within(stat).getByText(expected[key][0])).toBeTruthy();
       expect(within(stat).getByText(expected[key][1])).toBeTruthy();
     }
-    expect(within(screen.getByTestId('stat-km')).getByText('Przelecone km')).toBeTruthy();
+    expect(within(screen.getByTestId('stat-km')).getByText('Przelecone km · ok. 0,5× wokół Ziemi')).toBeTruthy();
   });
 
   it('formats numbers for the app language: a space for thousands in Polish', async () => {
@@ -55,7 +58,7 @@ describe('TravelStatsCard — numbers (profile-screen A6)', () => {
   it('reads each stat as one element, "<value> <label>"', async () => {
     await render(<TravelStatsCard stats={STATS} loading={false} />);
     const km = new Intl.NumberFormat('pl').format(STATS.km);
-    const labels = ['3 Podróże', '2 Kraje', '10 Dni w podróży', '5 Loty', `${km} Przelecone km`];
+    const labels = ['3 Podróże', '2 Kraje', '10 Dni w podróży', '5 Loty', `${km} Przelecone km · ok. 0,5× wokół Ziemi`];
     KEYS.forEach((key, index) => {
       const stat = screen.getByTestId(`stat-${key}`);
       expect(stat.props.accessible).toBe(true);
@@ -67,10 +70,18 @@ describe('TravelStatsCard — numbers (profile-screen A6)', () => {
   it('reads English labels in English', async () => {
     await i18n.changeLanguage('en');
     await render(<TravelStatsCard stats={STATS} loading={false} />);
-    ['3 Trips', '2 Countries', '10 Days travelled', '5 Flights', '19,500 Km flown'].forEach((label) =>
+    ['3 Trips', '2 Countries', '10 Days travelled', '5 Flights', '19,500 Km flown · about 0.5× around the Earth'].forEach((label) =>
       expect(screen.getByLabelText(label)).toBeTruthy(),
     );
     expect(screen.getByRole('header', { name: 'Your travels' })).toBeTruthy();
+  });
+
+  it('rounds the times around the Earth to one decimal, and keeps the plain label without numbers (D34)', async () => {
+    await i18n.changeLanguage('en');
+    await render(<TravelStatsCard stats={{ ...STATS, km: 28760 }} loading={false} />);
+    expect(screen.getByText('Km flown · about 0.7× around the Earth')).toBeTruthy();
+    await render(<TravelStatsCard loading={false} />);
+    expect(screen.getByText('Km flown')).toBeTruthy();
   });
 
   it('shows 0 for every stat when there is nothing yet', async () => {
@@ -85,20 +96,26 @@ describe('TravelStatsCard — numbers (profile-screen A6)', () => {
     expect(screen.queryAllByTestId('stat-skeleton', { includeHiddenElements: true })).toHaveLength(0);
   });
 
-  it('uses typography.numericL for the values and the secondary text colour for the labels', async () => {
+  it('uses Alpine numericLarge for the values, caption in textSecondary for the labels, on a grouped tile (5A)', async () => {
     await render(<TravelStatsCard stats={STATS} loading={false} />);
     const value = within(screen.getByTestId('stat-trips')).getByText('3');
-    expect(style(value)).toMatchObject({ fontSize: lightTheme.typography.numericL.fontSize, color: lightTheme.colors.text.primary });
+    expect(style(value)).toMatchObject({ fontSize: numeric.fontSize, color: lightTheme.textPrimary });
     const label = within(screen.getByTestId('stat-trips')).getByText('Podróże');
-    expect(style(label)).toMatchObject({ color: lightTheme.colors.text.secondary });
+    expect(style(label)).toMatchObject({ fontSize: tokens.typography.scale.caption.fontSize, color: lightTheme.textSecondary });
+    expect(screen.getByTestId('stat-trips')).toHaveStyle({
+      backgroundColor: lightTheme.surfaceSecondary,
+      borderRadius: radii.sm,
+      padding: tokens.spacing[3],
+    });
     expect(label.props.numberOfLines).toBeUndefined();
   });
 
   it('dark mode uses the dark text colours', async () => {
     mockScheme = 'dark';
     await render(<TravelStatsCard stats={STATS} loading={false} />);
-    expect(style(within(screen.getByTestId('stat-trips')).getByText('3')).color).toBe(darkTheme.colors.text.primary);
-    expect(style(within(screen.getByTestId('stat-trips')).getByText('Podróże')).color).toBe(darkTheme.colors.text.secondary);
+    expect(style(within(screen.getByTestId('stat-trips')).getByText('3')).color).toBe(darkTheme.textPrimary);
+    expect(style(within(screen.getByTestId('stat-trips')).getByText('Podróże')).color).toBe(darkTheme.textSecondary);
+    expect(screen.getByTestId('stat-trips')).toHaveStyle({ backgroundColor: darkTheme.surfaceSecondary });
   });
 });
 
@@ -142,7 +159,7 @@ describe('TravelStatsCard — loading (D9)', () => {
   it('skeletons have the geometry of a value: one numericL line', async () => {
     await render(<TravelStatsCard loading />);
     expect(style(screen.getAllByTestId('stat-skeleton', { includeHiddenElements: true })[0]).height).toBe(
-      lightTheme.typography.numericL.lineHeight,
+      numeric.lineHeight,
     );
   });
 
@@ -150,7 +167,7 @@ describe('TravelStatsCard — loading (D9)', () => {
     mockFontScale = 2;
     await render(<TravelStatsCard loading />);
     expect(style(screen.getAllByTestId('stat-skeleton', { includeHiddenElements: true })[0]).height).toBe(
-      lightTheme.typography.numericL.lineHeight * 2,
+      numeric.lineHeight * 2,
     );
   });
 

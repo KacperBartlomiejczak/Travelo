@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { formatDuration } from '@/lib/layovers';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 // Layover label between two flight segments (§8.12): Clock icon + text in the neutral info color (the warning palette
@@ -22,7 +22,7 @@ export function LayoverLabel({
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const color = theme.semantic.info.foreground;
+  const color = semantic.info[theme.mode];
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1], paddingLeft: inset ? tokens.spacing[4] : tokens.spacing[0] }}>
       <Clock
@@ -32,7 +32,7 @@ export function LayoverLabel({
         color={color}
         aria-hidden
       />
-      <Text style={[tokens.typography.styles.labelMD, { color }]}>
+      <Text style={[tokens.typography.scale.label, { color }]}>
         {t('layover', { duration: formatDuration(minutes, t), airport: airportIata })}
       </Text>
     </View>

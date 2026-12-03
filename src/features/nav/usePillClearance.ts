@@ -1,17 +1,19 @@
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { tokens } from '@/theme/tokens';
+import { components } from '@/theme/tokens';
 
-// The shared pill: the items plus the padding around them (places-legal-navbar D6).
-export const PILL_HEIGHT = tokens.components.tabs.height + 2 * tokens.components.tabs.containerPadding;
+const { pillHeight, inset } = components.tabBar;
 
-// Where the floating pill navigation starts: safe-area inset + the 12 dp gap above it (§8.14, sunline-redesign D23).
+// The floating pill (DESIGN Appendix A.4 tabBar, D13): 64 dp high.
+export const PILL_HEIGHT = pillHeight;
+
+// Where the floating pill starts: safe-area inset + the 16 dp gap below it (handoff README decision 2).
 export function usePillBottomOffset(): number {
   const insets = useSafeAreaInsets();
-  return insets.bottom + tokens.spacing[3];
+  return insets.bottom + inset;
 }
 
-// The space the pill takes from the bottom of the screen: its offset + its height. Screens add their own spacing
+// The space the pill takes from the bottom of the screen: its offset + its height (O1). Screens add their own spacing
 // on top of it so that content is never hidden under the pill.
 export function usePillClearance(): number {
   return usePillBottomOffset() + PILL_HEIGHT;

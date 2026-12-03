@@ -39,7 +39,7 @@ Structure context from most persistent to most transient:
 
 Create a rules file that persists across sessions. This is the highest-leverage context you can provide.
 
-**AGENTS.md** (for Codex):
+**AGENTS.md / GEMINI.md / CLAUDE.md** (for Antigravity, Codex, Claude Code):
 ```markdown
 # Project: [Name]
 
@@ -71,11 +71,13 @@ Create a rules file that persists across sessions. This is the highest-leverage 
 [One short example of a well-written component in your style]
 ```
 
-**Equivalent files for other tools:**
+**Equivalent files across tools:**
+- `GEMINI.md`, `AGENTS.md`, or `.agents/rules/*.md` (Google Antigravity)
+- `CLAUDE.md` (Claude Code)
+- `AGENTS.md` (OpenAI Codex)
 - `.cursorrules` or `.cursor/rules/*.md` (Cursor)
 - `.windsurfrules` (Windsurf)
 - `.github/copilot-instructions.md` (GitHub Copilot)
-- `AGENTS.md` (OpenAI Codex)
 
 ### Level 2: Specs and Architecture
 

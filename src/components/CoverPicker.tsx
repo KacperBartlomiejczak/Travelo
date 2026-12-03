@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type ScrollV
 
 import { COVER_PRESETS, presetIdOf } from '@/lib/cover-presets';
 import { COVER_PRESET_IDS, CoverChoiceSchema, type CoverChoice, type CoverUrls } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { components, focusRing, iconography, radii, semantic, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { CoverImage } from './CoverImage';
@@ -22,10 +22,9 @@ type Props = {
 
 // Crop and preview shape of a cover photo (Android crops to it; iOS always crops square).
 const ASPECT: [number, number] = [16, 9];
-const RATIO = ASPECT[0] / ASPECT[1];
-const { coverPicker, focusRing } = tokens.components;
+const { coverPicker, destinationHeader, chip } = components;
 
-// A cover is always chosen (trip-covers D1, P1): a large preview of the selected one, under it a row of tiles — a photo
+// A cover is always chosen (trip-covers D1, P1; mockup NewTrip3): a large preview of the selected one, under it a row of square tiles — a photo
 // picked from the gallery first, then the bundled presets — and "Z galerii" as the last tile. The row is a radio group.
 export function CoverPicker({ value, onChange, urls }: Props) {
   const { t } = useTranslation();
@@ -69,17 +68,16 @@ export function CoverPicker({ value, onChange, urls }: Props) {
 
   return (
     <Field label={t('coverPicker.label')} error={failed ? t('coverPicker.error') : undefined}>
-      <View style={{ gap: tokens.spacing[2] }}>
+      <View style={{ gap: spacing[2] }}>
         <CoverImage
           testID="cover-preview"
           cover={value}
           urls={urls}
           variant="full"
-          // One radius for the whole picker: radii.sm, the same for the preview and the tiles.
-          style={{ width: '100%', aspectRatio: RATIO, borderRadius: tokens.radii.sm }}
+          style={{ width: '100%', aspectRatio: destinationHeader.aspectRatio, borderRadius: radii.md }}
         />
         <View accessibilityRole="radiogroup" accessibilityLabel={t('coverPicker.label')}>
-          <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: tokens.spacing[2] }}>
+          <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing[2], padding: focusRing.width + focusRing.offset }}>
             {custom && (
               <CoverTile cover={custom} urls={urls} label={t('coverPicker.yourPhoto')} checked={custom === value} onLayout={showSelected} onPress={() => onChange(custom)} />
             )}
@@ -101,20 +99,20 @@ export function CoverPicker({ value, onChange, urls }: Props) {
   );
 }
 
-// Every tile has the same 2dp border, transparent unless selected, so choosing one does not move the others.
+// Every tile is a square; the selected one gets an outline, so choosing one does not move the others.
 const tile = {
   width: coverPicker.tileWidth,
-  minHeight: coverPicker.tileWidth / RATIO,
-  borderWidth: focusRing.width,
-  borderRadius: tokens.radii.sm,
+  aspectRatio: 1,
+  borderRadius: radii.sm,
   overflow: 'hidden' as const,
 };
 
-function focusOutline(theme: ReturnType<typeof useTheme>) {
+// Outline of the selected tile (pine ring, 2 dp gap) and of the focused one (info ring, §8.0).
+function outline(color: string) {
   return {
     outlineStyle: 'solid' as const,
     outlineWidth: focusRing.width,
-    outlineColor: theme.border.focus,
+    outlineColor: color,
     outlineOffset: focusRing.offset,
   };
 }
@@ -129,7 +127,7 @@ type TileProps = {
   onLayout: (event: LayoutChangeEvent) => void;
 };
 
-// One radio of the group: the selected tile has a brand border and a check mark, never colour alone (§15).
+// One radio of the group: the selected tile has a pine outline and a check badge, never colour alone.
 function CoverTile({ cover, urls, label, checked, onPress, onLayout }: TileProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
@@ -144,10 +142,8 @@ function CoverTile({ cover, urls, label, checked, onPress, onLayout }: TileProps
       onBlur={() => setFocused(false)}
       style={({ pressed }) => [
         tile,
-        {
-          borderColor: checked ? (pressed ? theme.brand.pressed : theme.brand.primary) : pressed ? theme.border.default : 'transparent',
-        },
-        focused && focusOutline(theme),
+        checked ? outline(pressed ? theme.primaryPressed : theme.primary) : pressed && outline(theme.border),
+        focused && outline(semantic[focusRing.color][theme.mode]),
       ]}
     >
       <CoverImage testID="cover-tile-image" cover={cover} urls={urls} variant="thumbnail" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
@@ -155,18 +151,21 @@ function CoverTile({ cover, urls, label, checked, onPress, onLayout }: TileProps
         <View
           style={{
             position: 'absolute',
-            top: tokens.spacing[1],
-            right: tokens.spacing[1],
-            padding: tokens.spacing[1],
-            borderRadius: tokens.radii.pill,
-            backgroundColor: theme.brand.primary,
+            top: spacing[1] + spacing[1] / 2,
+            right: spacing[1] + spacing[1] / 2,
+            width: chip.iconSize + spacing[2],
+            height: chip.iconSize + spacing[2],
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: radii.pill,
+            backgroundColor: theme.primary,
           }}
         >
           <Check
             testID="cover-tile-check"
-            size={tokens.iconography.size.xs}
-            strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.brand.onBrand}
+            size={chip.iconSize}
+            strokeWidth={iconography.strokeWidth}
+            color={theme.onPrimary}
             aria-hidden
           />
         </View>
@@ -191,22 +190,23 @@ function GalleryTile({ label, onPress }: { label: string; onPress: () => void })
         {
           alignItems: 'center',
           justifyContent: 'center',
-          gap: tokens.spacing[1],
-          paddingHorizontal: tokens.spacing[1],
-          borderColor: theme.border.default,
-          backgroundColor: pressed ? theme.background.sunken : theme.surface.primary,
+          gap: spacing[1],
+          paddingHorizontal: spacing[1],
+          borderWidth: components.input.borderWidth,
+          borderColor: theme.border,
+          backgroundColor: pressed ? theme.surfaceTertiary : theme.surface,
         },
-        focused && focusOutline(theme),
+        focused && outline(semantic[focusRing.color][theme.mode]),
       ]}
     >
       <ImagePlus
         testID="cover-gallery-icon"
-        size={tokens.iconography.size.sm}
-        strokeWidth={tokens.iconography.strokeWidth}
-        color={theme.icon.primary}
+        size={iconography.size.sm}
+        strokeWidth={iconography.strokeWidth}
+        color={theme.icon}
         aria-hidden
       />
-      <Text style={[tokens.typography.styles.caption, { color: theme.text.primary, textAlign: 'center' }]}>{label}</Text>
+      <Text style={[typography.scale.caption, { color: theme.textPrimary, textAlign: 'center' }]}>{label}</Text>
     </Pressable>
   );
 }

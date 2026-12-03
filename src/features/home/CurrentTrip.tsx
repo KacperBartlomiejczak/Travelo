@@ -1,10 +1,35 @@
 import { useFocusEffect, useIsFocused, useRouter } from 'expo-router';
 import { useDrawerStatus } from 'expo-router/drawer';
 import { StatusBar } from 'expo-status-bar';
+import {
+  ChevronRight,
+  Clock,
+  Compass,
+  Landmark,
+  MoonStar,
+  Mountain,
+  Plane,
+  Trees,
+  Users,
+  Utensils,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react-native';
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Animated,
+  AppState,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
 import { LayoverLabel } from '@/components/LayoverLabel';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -16,105 +41,182 @@ import { readChartStylePreference } from '@/data/preferences';
 import { usePillClearance } from '@/features/nav/usePillClearance';
 import { PhotoStrip } from '@/features/trip-photos/PhotoStrip';
 import { useExpenses } from '@/hooks/useExpenses';
-import { useIsTripOwner, useMyProfileId } from '@/hooks/useProfile';
+import { useIsTripOwner, useMyProfile, useMyProfileId } from '@/hooks/useProfile';
 import { useTripPhotos } from '@/hooks/useTripPhotos';
 import { findAirport } from '@/lib/airport-search';
-import { formatLocalShort } from '@/lib/date-time';
 import { computeExpenseBudget, dailySpend } from '@/lib/expense-budget';
+import { initialOf } from '@/lib/initial-of';
 import { savedLayoverMinutes } from '@/lib/layovers';
 import { formatMoney } from '@/lib/money';
-import { isoToLocal, todayIn } from '@/lib/time';
+import { todayIn } from '@/lib/time';
+import { tripDayCount } from '@/lib/trip-days';
 import { useIsOffline, useRequestBudgetSync } from '@/providers/BudgetSync';
-import type { FlightSegment, SyncStatus, TripOverview } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import type { FlightSegment, InterestGroup, InterestTag, SyncStatus, TripOverview } from '@/schemas';
+import { interestColors, tokens, type InterestCategory } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { BudgetSheet } from './BudgetSheet';
 import { DeleteTripSheet } from './DeleteTripSheet';
+import { FlightLegsSheet } from './FlightLegsSheet';
 import { HeroMenuButton } from './HeroMenuButton';
+import {
+  directionRoute,
+  formatFlightDuration,
+  formatShortDay,
+  interestGroupCounts,
+  memberInterestGroups,
+  type DirectionRoute,
+} from './trip-overview';
 import { TripDetailsSheet } from './TripDetailsSheet';
 import { TripMenuButton } from './TripMenuButton';
 import { TripMenuSheet } from './TripMenuSheet';
 import { TripSpendChart } from './TripSpendChart';
 
-const { spacing, layout, typography } = tokens;
+const { spacing, layout, typography, components, radii, elevation, iconography, screenMetrics } = tokens;
+const BUDGET_SKELETON_HEIGHT = 2 * spacing[16] + spacing[4]; // 144 dp, matching TripSpendChart
+const SHARED_BAR_GAP = 2; // Main.dc.html:99; the spacing scale starts at 4
+
+// D6: map app interest groups to Alpine interest categories.
+const GROUP_CATEGORY: Record<InterestGroup, InterestCategory> = {
+  food: 'food',
+  culture: 'culture',
+  nature: 'nature',
+  fun: 'nightlife',
+  relax: 'chill',
+  active: 'adventure',
+};
+
+// Main.dc.html:85,93 and DESIGN §6.1 outline icons per interest group.
+const GROUP_ICON: Record<InterestGroup, LucideIcon> = {
+  food: Utensils,
+  culture: Landmark,
+  nature: Trees,
+  fun: MoonStar,
+  relax: Compass,
+  active: Mountain,
+};
 
 type Props = { overview: TripOverview; budgetSyncStatus: SyncStatus; onOpenMenu: () => void; onDeleted: () => void };
+type Sheet = 'menu' | 'details' | 'budget' | 'delete' | 'flights';
 
-// One sheet at a time (trip-edit-menu A6): choosing a menu item swaps the menu's Modal for the next sheet's in one
-// render (D16; the device check decides if that is enough).
-type Sheet = 'menu' | 'details' | 'budget' | 'delete';
-
-// Home screen with a trip (D4, A5): the hero, then flights, travellers and budget — data only.
-// Follows the phone's theme: the photo fades into the theme's background and the content continues on it
-// (theme-split D1, D6; reverses trip-flight-tabs-name-cover A4).
-// A new trip starts from the side panel; the menu button stays over the photo (trips-drawer D4, P5).
-// A friend linked by code sees the same trip read-only (friend-invite A3): no ⋮ menu, no budget "Zmień", no add-photo tile.
+// 1A Trip overview (Main.dc.html, D29, O9, R3): full-bleed hero, overlapping content sheet with metric cards,
+// photo strip, merged flight routes, travellers with interests & shared bar, and budget with spend chart.
+// A friend linked by code sees the same trip read-only: no trip menu, no budget "Change", no add-photo tile.
 export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted }: Props) {
-  const { t } = useTranslation();
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const clearance = usePillClearance();
   const router = useRouter();
   const { width } = useWindowDimensions();
-  const side = width < layout.compactBreakpoint ? layout.screenGutterCompact : layout.screenGutter;
+  const side = width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter;
   const { trip, members, segments, organizerUsername } = overview;
   const owner = useIsTripOwner(trip.ownerId);
   const myId = useMyProfileId();
-  // A member of a trip without photos gets no strip and no space for it (friend-invite D17); the owner keeps the add tile.
-  // The same query as the strip's, so it asks the server once.
+  const myProfile = useMyProfile().data?.profile;
+  // A linked friend on a trip without photos gets no strip and no space for it; the owner keeps the add dropzone.
   const photoCount = useTripPhotos(trip.id).data?.length;
   const noPhotosToShow = !owner && photoCount === 0;
-  // The screen stays mounted under the wizard; only the focused screen may keep the bar light. Over the open
-  // side panel, which follows the system theme, the bar follows it too (trips-drawer A7).
+  // Only the focused screen keeps the status bar light while over the dark hero; once scrolled past the hero,
+  // over the open drawer, or when focus leaves, use the explicit resolved theme bar style (D32).
   const focused = useIsFocused();
   const panelOpen = useDrawerStatus() === 'open';
+  const heroHeight = width / screenMetrics.tripOverview.heroAspectRatio;
+  const heroScrollThreshold = Math.max(0, heroHeight - screenMetrics.tripOverview.sheetOverlap - insets.top);
+  const [pastHero, setPastHero] = useState(false);
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const next = event.nativeEvent.contentOffset.y >= heroScrollThreshold;
+      setPastHero((prev) => (prev === next ? prev : next));
+    },
+    [heroScrollThreshold],
+  );
+  // Drives the hero title fade on the native thread (D41); the listener keeps the status bar threshold above.
+  const [scrollY] = useState(() => new Animated.Value(0));
+  const onScroll = useMemo(
+    () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true, listener: handleScroll }),
+    [scrollY, handleScroll],
+  );
+  const themeBarStyle = theme.mode === 'dark' ? 'light' : 'dark';
   const offline = useIsOffline();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const closeSheet = () => setSheet(null);
+  const days = tripDayCount(trip.startDate, trip.endDate);
 
   return (
-    <View testID="home-screen" style={{ flex: 1, backgroundColor: theme.background.canvas }}>
-      <StatusBar style={focused && !panelOpen ? 'light' : 'auto'} />
-      {/* First, so screen readers reach the navigation before the trip (§15); drawn above the photo. */}
+    <View testID="home-screen" style={{ flex: 1, backgroundColor: theme.background }}>
+      <StatusBar style={focused && !panelOpen && !pastHero ? 'light' : themeBarStyle} />
+      {/* First, so screen readers reach navigation before the trip (DESIGN §13); drawn above the hero. */}
       <HeroMenuButton onPress={onOpenMenu} />
       {owner && <TripMenuButton onPress={() => setSheet('menu')} />}
-      {/* The pill floats over the scene: the last card ends above it. Offline, the banner below already clears the pill. */}
-      <ScrollView testID="home-scroll" contentContainerStyle={{ paddingBottom: offline ? spacing[6] : clearance + spacing[4] }}>
-        <TripHero trip={trip} />
-        {/* Its own wrapper, not the padded column: the row scrolls sideways and pads itself by `side` (trip-photos P1). */}
-        {!noPhotosToShow && (
+      {/* O1: online cards clear the floating pill plus 24 dp; offline the banner below clears the pill. */}
+      <Animated.ScrollView
+        testID="home-scroll"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ paddingBottom: offline ? spacing[6] : clearance + layout.scrollBottomExtra }}
+      >
+        <TripHero trip={trip} scrollY={scrollY} />
+        <View
+          testID="home-sheet"
+          style={{
+            backgroundColor: theme.background,
+            marginTop: -screenMetrics.tripOverview.sheetOverlap,
+            borderTopLeftRadius: radii.xl,
+            borderTopRightRadius: radii.xl,
+            paddingTop: spacing[5],
+            gap: layout.cardGap,
+          }}
+        >
+          <View style={{ paddingHorizontal: side, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' }}>
+            <MetricsRow days={days} travellerCount={trip.travellerCount} dailyBudget={trip.dailyBudget} />
+          </View>
+          {/* Own unpadded wrapper so sideways scrolling photo tiles are not clipped by the side gutter. */}
+          {!noPhotosToShow && (
+            <View
+              testID="home-photos"
+              style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', marginBottom: layout.cardGap }}
+            >
+              <PhotoStrip
+                tripId={trip.id}
+                sidePadding={side}
+                readOnly={!owner}
+                onOpenPhoto={(photoId) => router.push({ pathname: '/trips/[tripId]/photos', params: { tripId: trip.id, photoId } })}
+              />
+            </View>
+          )}
           <View
-            testID="home-photos"
-            style={{ width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center', marginBottom: spacing[4] }}
+            style={{
+              gap: layout.cardGap,
+              paddingHorizontal: side,
+              width: '100%',
+              maxWidth: layout.maxContentWidth,
+              alignSelf: 'center',
+            }}
           >
-            <PhotoStrip
-              tripId={trip.id}
-              sidePadding={side}
-              readOnly={!owner}
-              onOpenPhoto={(photoId) => router.push({ pathname: '/trips/[tripId]/photos', params: { tripId: trip.id, photoId } })}
+            <FlightsCard segments={segments} onOpen={() => setSheet('flights')} />
+            <TravellersCard
+              trip={trip}
+              members={members}
+              owner={owner}
+              myId={myId}
+              organizerUsername={organizerUsername}
+              organizerInterests={myProfile?.interests ?? []}
+              myProfile={myProfile}
+            />
+            <BudgetCard
+              trip={trip}
+              members={members}
+              days={days}
+              syncStatus={budgetSyncStatus}
+              onChangeBudget={owner ? () => setSheet('budget') : undefined}
             />
           </View>
-        )}
-        <View style={{ gap: spacing[4], paddingHorizontal: side, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' }}>
-          <Section testID="home-flights" title={t('home.flights')}>
-            <Direction label={t('newTrip.flights.outbound')} segments={segments.filter((s) => s.direction === 'outbound')} />
-            <Direction label={t('newTrip.flights.return')} segments={segments.filter((s) => s.direction === 'return')} />
-          </Section>
-          <Section testID="home-travellers" title={t('newTrip.summary.travellers', { count: trip.travellerCount })}>
-            {/* A linked member sees the organizer first, then themselves, then the others (friend-invite D4, D15). */}
-            {!owner && <Body>{organizerUsername ? t('home.organizer', { name: organizerUsername }) : t('home.organizerUnknown')}</Body>}
-            <Body>{t('newTrip.summary.you')}</Body>
-            {members
-              .filter((member) => owner || member.userId !== myId)
-              .map((member) => (
-                <Body key={member.id}>{member.displayName}</Body>
-              ))}
-          </Section>
-          <Budget trip={trip} members={members} syncStatus={budgetSyncStatus} onChangeBudget={owner ? () => setSheet('budget') : undefined} />
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
       {sheet === 'menu' && (
         <TripMenuSheet
+          trip={trip}
+          members={members}
           offline={offline}
           onEditDetails={() => setSheet('details')}
           onChangeBudget={() => setSheet('budget')}
@@ -125,6 +227,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
       {sheet === 'details' && <TripDetailsSheet trip={trip} onClose={closeSheet} />}
       {sheet === 'budget' && <BudgetSheet trip={trip} members={members} onClose={closeSheet} />}
       {sheet === 'delete' && <DeleteTripSheet trip={trip} onClose={closeSheet} onDeleted={onDeleted} />}
+      {sheet === 'flights' && <FlightLegsSheet segments={segments} onClose={closeSheet} />}
       {offline && (
         <View
           testID="home-action"
@@ -144,71 +247,401 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
   );
 }
 
-function Section({ title, testID, action, children }: { title: string; testID: string; action?: ReactNode; children: ReactNode }) {
+function Divider() {
   const theme = useTheme();
-  // The base card of the design system (§8.9): the wizard's Card, so both screens share one surface.
+  return <View style={{ height: components.card.borderWidth, backgroundColor: theme.divider }} />;
+}
+
+function MetricsRow({
+  days,
+  travellerCount,
+  dailyBudget,
+}: {
+  days: number;
+  travellerCount: number;
+  dailyBudget: TripOverview['trip']['dailyBudget'];
+}) {
+  const { t, i18n } = useTranslation();
+  const theme = useTheme();
+  const items: { key: string; icon: LucideIcon; label: string; value: string }[] = [
+    { key: 'duration', icon: Clock, label: t('home.metrics.duration'), value: t('newTrip.summary.days', { count: days }) },
+    { key: 'travellers', icon: Users, label: t('home.metrics.travellers'), value: t('drawer.people', { count: travellerCount }) },
+    { key: 'budget', icon: Wallet, label: t('home.metrics.dailyBudget'), value: formatMoney(dailyBudget, i18n.language) },
+  ];
+
   return (
-    <Card testID={testID}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
-        <Text accessibilityRole="header" style={[typography.styles.headingSM, { color: theme.text.primary, flexShrink: 1 }]}>
-          {title}
-        </Text>
-        {action}
-      </View>
-      {children}
-    </Card>
+    <View testID="home-metrics" style={{ flexDirection: 'row', gap: spacing[2] }}>
+      {items.map(({ key, icon: Icon, label, value }) => (
+        <View
+          key={key}
+          testID="home-metric"
+          style={{
+            ...elevation[theme.mode].level0,
+            flex: 1,
+            backgroundColor: theme.surface,
+            borderColor: theme.border,
+            borderWidth: components.card.borderWidth,
+            borderRadius: components.card.radius,
+            padding: components.card.compactPadding,
+            gap: spacing[1],
+          }}
+        >
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
+            <Icon aria-hidden size={iconography.size.xxs} strokeWidth={iconography.strokeWidth} color={theme.textSecondary} />
+            <Text style={[typography.scale.caption, { color: theme.textSecondary, flexShrink: 1 }]}>{label}</Text>
+          </View>
+          <Text style={[typography.scale.scheduleTitle, { color: theme.textPrimary, fontVariant: ['tabular-nums'] }]}>{value}</Text>
+        </View>
+      ))}
+    </View>
   );
 }
 
-function Body({ children, tone = 'primary' }: { children: ReactNode; tone?: 'primary' | 'secondary' }) {
+function FlightsCard({
+  segments,
+  onOpen,
+}: {
+  segments: FlightSegment[];
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
   const theme = useTheme();
-  return <Text style={[typography.styles.bodyMD, { color: theme.text[tone] }]}>{children}</Text>;
+  const outboundSegments = segments.filter((segment) => segment.direction === 'outbound');
+  const returnSegments = segments.filter((segment) => segment.direction === 'return');
+  const outbound = directionRoute(outboundSegments);
+  const back = directionRoute(returnSegments);
+  const routes = [outbound, back].filter((route): route is DirectionRoute => route !== null);
+  const totalStops = routes.reduce((sum, route) => sum + route.stops, 0);
+  const summary =
+    routes.length > 0
+      ? `${t('home.flightLegs', { count: routes.length })} · ${
+          totalStops > 0 ? t('home.flightStops', { count: totalStops }) : t('home.flightNonstop')
+        }`
+      : null;
+
+  return (
+    // The whole card opens every leg of both directions (flight-layover-details iteration 2); Card has no onPress, so it is drawn here.
+    <Pressable
+      testID="home-flights"
+      accessibilityRole="button"
+      accessibilityHint={t('home.flightLegsHint')}
+      onPress={onOpen}
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? theme.surfaceSecondary : theme.surface,
+        borderRadius: components.card.radius,
+        padding: components.card.padding,
+        gap: spacing[3],
+        borderWidth: components.card.borderWidth,
+        borderColor: theme.border,
+      })}
+    >
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+        <Plane aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.icon} />
+        <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary, flex: 1 }]}>
+          {t('home.flights')}
+        </Text>
+        {summary && (
+          <Text style={[typography.scale.caption, { color: theme.textSecondary, fontVariant: ['tabular-nums'] }]}>{summary}</Text>
+        )}
+        <ChevronRight testID="home-flights-chevron" aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.iconMuted} />
+      </View>
+      {outbound && (
+        <DirectionRow testID="home-route-outbound" label={t('newTrip.flights.outbound')} route={outbound} segments={outboundSegments} />
+      )}
+      {outbound && back && <Divider />}
+      {back && <DirectionRow testID="home-route-return" label={t('newTrip.flights.return')} route={back} segments={returnSegments} />}
+    </Pressable>
+  );
 }
 
-function Direction({ label, segments }: { label: string; segments: FlightSegment[] }) {
+function DirectionRow({
+  testID,
+  label,
+  route,
+  segments,
+}: {
+  testID: string;
+  label: string;
+  route: DirectionRoute;
+  segments: FlightSegment[];
+}) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const sorted = [...segments].sort((a, b) => a.order - b.order);
-  // Stored as instants; shown as on the ticket, in each airport's time.
-  const shown = (iso: string, timeZone: string) => formatLocalShort(isoToLocal(iso, timeZone), i18n.language);
+  const duration = formatFlightDuration(route.minutes, t);
+  const detail = route.via.length > 0 ? `${duration} · ${t('home.flightVia', { airport: route.via.join(', ') })}` : duration;
+
   return (
-    <View style={{ gap: spacing[2] }}>
-      <Text style={[typography.styles.labelLG, { color: theme.text.primary }]}>{label}</Text>
-      {sorted.map((segment, index) => {
-        const previous = sorted[index - 1];
-        const layover = previous ? savedLayoverMinutes(previous, segment) : null;
-        return (
-          <Fragment key={segment.id}>
-            {previous && layover !== null && <LayoverLabel minutes={layover} airportIata={previous.toIata} />}
-            <Body>
-              {t('newTrip.summary.segment', {
-                from: segment.fromIata,
-                departAt: shown(segment.departAt, segment.departTz),
-                to: segment.toIata,
-                arriveAt: shown(segment.arriveAt, segment.arriveTz),
-              })}
-            </Body>
-          </Fragment>
-        );
+    <View testID={testID} style={{ gap: spacing[2] }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: spacing[2] }}>
+        <Text style={[typography.scale.label, { color: theme.textSecondary, flexShrink: 1 }]}>
+          {`${label} · ${formatShortDay(route.departLocal, i18n.language)}`}
+        </Text>
+        {route.flightNumbers.length > 0 && (
+          <Text style={[typography.scale.label, { color: theme.textSecondary, fontVariant: ['tabular-nums'] }]}>
+            {route.flightNumbers.join(' · ')}
+          </Text>
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
+        <View style={{ alignItems: 'flex-start' }}>
+          <Text style={[typography.scale.h2, { color: theme.textPrimary }]}>{route.from}</Text>
+          <Text style={[typography.scale.scheduleTime, { color: theme.textPrimary }]}>{route.departLocal.slice(11, 16)}</Text>
+        </View>
+        <View style={{ flex: 1, alignItems: 'center', gap: spacing[1] }}>
+          <View aria-hidden style={{ width: '100%', flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
+            <View
+              style={{
+                flex: 1,
+                borderTopWidth: components.timeline.railWidth,
+                borderStyle: components.timeline.transitRailStyle,
+                borderColor: theme.border,
+              }}
+            />
+            {/* D48: react-native-svg copies a style transform onto its inner <G>, which rotates about the viewBox origin (top-left) and
+                pushes the glyph out of its viewBox; a fixed, non-shrinking View rotates about its centre instead. */}
+            <View
+              testID="home-route-plane-box"
+              style={{ width: iconography.size.xs, height: iconography.size.xs, flexShrink: 0, transform: [{ rotate: '45deg' }] }}
+            >
+              <Plane testID="home-route-plane" size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={theme.primary} />
+            </View>
+            <View
+              style={{
+                flex: 1,
+                borderTopWidth: components.timeline.railWidth,
+                borderStyle: components.timeline.transitRailStyle,
+                borderColor: theme.border,
+              }}
+            />
+          </View>
+          <Text style={[typography.scale.caption, { color: theme.textSecondary, fontVariant: ['tabular-nums'], textAlign: 'center' }]}>
+            {detail}
+          </Text>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={[typography.scale.h2, { color: theme.textPrimary }]}>{route.to}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing[1] }}>
+            <Text style={[typography.scale.scheduleTime, { color: theme.textPrimary }]}>{route.arriveLocal.slice(11, 16)}</Text>
+            {route.dayOffset !== 0 && (
+              <Text style={[typography.scale.caption, { color: theme.textSecondary, fontVariant: ['tabular-nums'] }]}>
+                {route.dayOffset > 0 ? `+${route.dayOffset}` : `${route.dayOffset}`}
+              </Text>
+            )}
+          </View>
+        </View>
+      </View>
+      {sorted.slice(1).map((next, index) => {
+        const previous = sorted[index];
+        const layover = savedLayoverMinutes(previous, next);
+        return layover !== null ? <LayoverLabel key={next.id} minutes={layover} airportIata={previous.toIata} /> : null;
       })}
     </View>
   );
 }
 
-type BudgetProps = { trip: TripOverview['trip']; members: TripOverview['members']; syncStatus: SyncStatus; onChangeBudget?: () => void };
+type TravellerRowItem = {
+  key: string;
+  testID?: string;
+  name: string;
+  initial: string;
+  photoUri?: string;
+  /** "· Ty" after the organizer's own nick, as a muted caption (mockup 1A). */
+  youLabel?: string;
+  interests: readonly InterestTag[];
+};
 
-function Budget({ trip, members, syncStatus, onChangeBudget }: BudgetProps) {
+function TravellersCard({
+  trip,
+  members,
+  owner,
+  myId,
+  organizerUsername,
+  organizerInterests,
+  myProfile,
+}: {
+  trip: TripOverview['trip'];
+  members: TripOverview['members'];
+  owner: boolean;
+  myId: string | undefined;
+  organizerUsername?: string;
+  organizerInterests: readonly InterestTag[];
+  myProfile?: { username: string; avatarUrl?: string };
+}) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+
+  // D49: for the owner, their own row ("Anna · You", profile photo and interests) comes first, then the friends; until the
+  // profile is read (or offline without a copy) only the friends show. D29: the organizer counts in the shared-interests bar.
+  // For a linked friend (read-only), keep the organizer, "You", then the rest.
+  const rows: TravellerRowItem[] = owner
+    ? [
+        ...(myProfile
+          ? [
+              {
+                key: 'me',
+                testID: 'home-traveller-me',
+                name: myProfile.username,
+                youLabel: `· ${t('newTrip.summary.you')}`,
+                initial: initialOf(myProfile.username),
+                photoUri: myProfile.avatarUrl,
+                interests: organizerInterests,
+              },
+            ]
+          : []),
+        ...members.map((member) => ({
+          key: member.id,
+          testID: `home-traveller-${member.id}`,
+          name: member.displayName,
+          initial: initialOf(member.displayName),
+          interests: member.interests,
+        })),
+      ]
+    : (() => {
+        const organizerLabel = organizerUsername ? t('home.organizer', { name: organizerUsername }) : t('home.organizerUnknown');
+        const youLabel = t('newTrip.summary.you');
+        const ownMember = members.find((member) => member.userId === myId);
+        return [
+          { key: 'organizer', name: organizerLabel, initial: initialOf(organizerUsername ?? organizerLabel), interests: [] },
+          { key: 'you', name: youLabel, initial: initialOf(youLabel), interests: ownMember?.interests ?? [] },
+          ...members
+            .filter((member) => member.userId !== myId)
+            .map((member) => ({
+              key: member.id,
+              testID: `home-traveller-${member.id}`,
+              name: member.displayName,
+              initial: initialOf(member.displayName),
+              interests: member.interests,
+            })),
+        ];
+      })();
+
+  const peopleInterests: readonly (readonly InterestTag[])[] = owner
+    ? [organizerInterests, ...members.map((member) => member.interests)]
+    : members.map((member) => member.interests);
+  const shared = interestGroupCounts(peopleInterests);
+
+  return (
+    <Card testID="home-travellers">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+        <Users aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.icon} />
+        <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary, flexShrink: 1 }]}>
+          {t('newTrip.summary.travellers', { count: trip.travellerCount })}
+        </Text>
+      </View>
+      {rows.map((row, index) => {
+        const groups = memberInterestGroups(row.interests);
+        return (
+          <Fragment key={row.key}>
+            {index > 0 && <Divider />}
+            <View testID={row.testID} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing[3] }}>
+              <Avatar name={row.name} initial={row.initial} photoUri={row.photoUri} size="md" />
+              <View style={{ flex: 1, gap: spacing[1] }}>
+                <Text testID="home-traveller-name" style={[typography.component.friendName, { color: theme.textPrimary }]}>
+                  {row.youLabel ? (
+                    <>
+                      {`${row.name} `}
+                      <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{row.youLabel}</Text>
+                    </>
+                  ) : (
+                    row.name
+                  )}
+                </Text>
+                {groups.length > 0 && (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing[1] }}>
+                    {groups.map((group) => (
+                      <InterestBadge key={group} group={group} />
+                    ))}
+                  </View>
+                )}
+              </View>
+            </View>
+          </Fragment>
+        );
+      })}
+      {shared.length > 0 && (
+        <>
+          {rows.length > 0 && <Divider />}
+          <View style={{ gap: spacing[2] }}>
+            <View
+              aria-hidden
+              style={{
+                flexDirection: 'row',
+                height: components.progress.trackHeight,
+                borderRadius: radii.pill,
+                overflow: 'hidden',
+                gap: SHARED_BAR_GAP,
+              }}
+            >
+              {shared.map(({ group, count }) => (
+                <View
+                  key={group}
+                  testID="home-shared-segment"
+                  style={{ flex: count, backgroundColor: interestColors[GROUP_CATEGORY[group]][theme.mode].border }}
+                />
+              ))}
+            </View>
+            <Text style={[typography.scale.label, { color: theme.textPrimary }]}>
+              {t('home.travellersShared', {
+                interest: t(`interestGroups.${shared[0].group}`),
+                count: shared[0].count,
+                total: trip.travellerCount,
+              })}
+            </Text>
+          </View>
+        </>
+      )}
+    </Card>
+  );
+}
+
+function InterestBadge({ group }: { group: InterestGroup }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const palette = interestColors[GROUP_CATEGORY[group]][theme.mode];
+  const Icon = GROUP_ICON[group];
+  return (
+    <View
+      style={{
+        minHeight: components.chip.compactHeight,
+        maxWidth: '100%',
+        paddingHorizontal: components.chip.compactHorizontalPadding,
+        paddingVertical: spacing[1],
+        borderRadius: components.chip.radius,
+        borderWidth: components.chip.borderWidth,
+        borderColor: palette.border,
+        backgroundColor: palette.background,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: components.chip.compactIconGap,
+      }}
+    >
+      <Icon aria-hidden size={components.chip.iconSize} strokeWidth={iconography.strokeWidth} color={palette.foreground} />
+      <Text style={[typography.scale.label, { color: palette.foreground, flexShrink: 1 }]}>{t(`interestGroups.${group}`)}</Text>
+    </View>
+  );
+}
+
+type BudgetProps = {
+  trip: TripOverview['trip'];
+  members: TripOverview['members'];
+  days: number;
+  syncStatus: SyncStatus;
+  onChangeBudget?: () => void;
+};
+
+function BudgetCard({ trip, members, days, syncStatus, onChangeBudget }: BudgetProps) {
   const { t, i18n } = useTranslation();
+  const theme = useTheme();
   const router = useRouter();
   const requestSync = useRequestBudgetSync();
   const owner = useIsTripOwner(trip.ownerId);
   const myId = useMyProfileId();
   const expenses = useExpenses(trip.id);
-  // State refreshed on focus: React Compiler caches a bare render-time read (no reactive inputs) once per instance.
+  // State refreshed on focus: React Compiler caches a bare render-time read once per instance.
   const [chartStyle, setChartStyle] = useState(readChartStylePreference);
   useFocusEffect(useCallback(() => setChartStyle(readChartStylePreference()), []));
-  // The same "Ja" as the Budżet tab (A8): the organizer is memberId null, a linked friend is their own member row.
-  // "Today" is state too: Home stays mounted across midnight, so it is read again on focus and on return to the foreground.
+  // "Today" is state too: Home stays mounted across midnight, so it is read again on focus and foreground return.
   const timeZone = findAirport(trip.destination)?.timezone ?? 'UTC';
   const [today, setToday] = useState(() => todayIn(timeZone));
   const refreshToday = useCallback(() => setToday(todayIn(timeZone)), [timeZone]);
@@ -217,6 +650,7 @@ function Budget({ trip, members, syncStatus, onChangeBudget }: BudgetProps) {
     const subscription = AppState.addEventListener('change', (state) => state === 'active' && refreshToday());
     return () => subscription.remove();
   }, [refreshToday]);
+
   const ownMemberId = owner ? null : (members.find((member) => member.userId === myId)?.id ?? undefined);
   const list = expenses.data;
   const me = useMemo(
@@ -236,29 +670,32 @@ function Budget({ trip, members, syncStatus, onChangeBudget }: BudgetProps) {
   );
   const hasOwn = !!list?.some((expense) => expense.deletedAt === null && expense.memberId === ownMemberId);
 
+  const groupDailyMinor = trip.dailyBudget.amountMinor + members.reduce((sum, member) => sum + member.dailyBudgetMinor, 0);
+  const totalTripMinor = groupDailyMinor * days;
+  const money = (amountMinor: number) => formatMoney({ amountMinor, currency: trip.baseCurrency }, i18n.language);
+
   let body: ReactNode;
   if (expenses.isError) {
     body = (
       <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
-        <Body>{t('expenses.loadError')}</Body>
+        <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('expenses.loadError')}</Text>
         <TextButton variant="secondary" label={t('trips.retry')} onPress={() => expenses.refetch()} />
       </View>
     );
   } else if (!list) {
     body = (
       <View testID="home-budget-loading" accessible accessibilityLabel={t('trips.loading')} accessibilityState={{ busy: true }}>
-        <SkeletonBlock width="100%" height={spacing[24] + spacing[12]} />
+        <SkeletonBlock width="100%" height={BUDGET_SKELETON_HEIGHT} />
       </View>
     );
   } else if (ownMemberId === undefined || !me || !hasOwn) {
-    // A4: no chart without own expenses. A linked friend without a member row has no budget to name either.
     body = (
       <View style={{ gap: spacing[1] }}>
-        <Body>{t('home.noExpenses')}</Body>
+        <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('home.noExpenses')}</Text>
         {me && (
-          <Body tone="secondary">
-            {t('home.ownBudget', { amount: formatMoney({ amountMinor: me.spentMinor + me.leftMinor, currency: trip.baseCurrency }, i18n.language) })}
-          </Body>
+          <Text style={[typography.scale.body, { color: theme.textSecondary }]}>
+            {t('home.ownBudget', { amount: money(me.spentMinor + me.leftMinor) })}
+          </Text>
         )}
       </View>
     );
@@ -276,17 +713,46 @@ function Budget({ trip, members, syncStatus, onChangeBudget }: BudgetProps) {
   }
 
   return (
-    <Section
-      testID="home-budget"
-      title={t('newTrip.summary.budgetTitle')}
-      action={
-        onChangeBudget && (
-          <TextButton variant="ghost" label={t('newTrip.summary.change')} accessibilityLabel={t('home.changeBudget')} onPress={onChangeBudget} />
-        )
-      }
-    >
+    <Card testID="home-budget">
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexShrink: 1 }}>
+          <Wallet aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.icon} />
+          <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary, flexShrink: 1 }]}>
+            {t('newTrip.summary.budgetTitle')}
+          </Text>
+        </View>
+        {onChangeBudget && (
+          <TextButton
+            variant="secondary"
+            label={t('newTrip.summary.change')}
+            accessibilityLabel={t('home.changeBudget')}
+            onPress={onChangeBudget}
+          />
+        )}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', gap: spacing[2] }}>
+        <Text style={[typography.scale.numericLarge, { color: theme.textPrimary }]}>{formatMoney(trip.dailyBudget, i18n.language)}</Text>
+        <Text style={[typography.scale.body, { color: theme.textSecondary }]}>
+          {trip.travellerCount === 1 ? t('newTrip.summary.perDay') : t('newTrip.summary.perPerson')}
+        </Text>
+      </View>
+      <Divider />
+      <View style={{ gap: spacing[1] }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: spacing[2] }}>
+          <Text style={[typography.scale.body, { color: theme.textSecondary }]}>{t('home.budgetTotal')}</Text>
+          <Text style={[typography.scale.scheduleTitle, { color: theme.textPrimary, fontVariant: ['tabular-nums'] }]}>
+            {money(totalTripMinor)}
+          </Text>
+        </View>
+        {trip.travellerCount > 1 && (
+          <Text style={[typography.scale.caption, { color: theme.textSecondary, fontVariant: ['tabular-nums'] }]}>
+            {t('home.budgetGroupDaily', { amount: money(groupDailyMinor) })}
+          </Text>
+        )}
+      </View>
+      <Divider />
       {body}
       <SyncIndicator status={syncStatus} onRetry={requestSync} />
-    </Section>
+    </Card>
   );
 }

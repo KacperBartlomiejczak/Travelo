@@ -4,6 +4,9 @@ import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/i18n';
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 import { BoardingPassScanner } from '../BoardingPassScanner';
 
@@ -129,5 +132,21 @@ describe('BoardingPassScanner', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Skanuj ponownie' }));
     expect(screen.getByTestId('camera')).toBeTruthy();
     expect(onAdd).not.toHaveBeenCalled();
+  });
+});
+
+describe('BoardingPassScanner look (Alpine, alpine-redesign 23e)', () => {
+  it.each([
+    ['light', lightTheme, (node: React.ReactElement) => node],
+    ['dark', darkTheme, (node: React.ReactElement) => <DarkThemeScope>{node}</DarkThemeScope>],
+  ] as const)('%s: title h4, hint body on the surface, Alpine colors', async (_mode, theme, wrap) => {
+    await render(wrap(tree()));
+    expect(screen.getByRole('header', { name: 'Zeskanuj kartę pokładową' })).toHaveStyle({
+      ...tokens.typography.scale.h4,
+      color: theme.textPrimary,
+    });
+    const hint = screen.getByText(/Skieruj aparat/);
+    expect(hint).toHaveStyle({ ...tokens.typography.scale.body, color: theme.textPrimary });
+    expect(hint.parent).toHaveStyle({ backgroundColor: theme.surface });
   });
 });

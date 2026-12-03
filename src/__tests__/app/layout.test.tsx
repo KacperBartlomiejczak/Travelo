@@ -8,6 +8,7 @@ import DrawerLayout from '@/app/(drawer)/_layout';
 import RootLayout from '@/app/_layout';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import { darkTheme, lightTheme } from '@/theme/theme';
+import { setThemePreference } from '@/theme/themePreference';
 import { tokens } from '@/theme/tokens';
 import { drawerStatus } from '@/test/drawer-status';
 import { useFakeAppSession } from '@/test/fake-session-source';
@@ -25,6 +26,15 @@ const mockedUseFonts = jest.mocked(useFonts);
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
 
+let mockStatusBarStyle: string | undefined;
+jest.mock('expo-status-bar', () => ({
+  ...jest.requireActual('expo-status-bar'),
+  StatusBar: ({ style }: { style?: string }) => {
+    mockStatusBarStyle = style;
+    return null;
+  },
+}));
+
 function renderApp() {
   return renderRouter({
     _layout: RootLayout,
@@ -37,6 +47,8 @@ function renderApp() {
 
 beforeEach(() => {
   mockScheme = 'light';
+  mockStatusBarStyle = undefined;
+  setThemePreference('system');
 });
 
 afterEach(() => jest.clearAllMocks());
@@ -55,6 +67,24 @@ describe('RootLayout', () => {
     await renderApp();
     expect(screen.getByText('home screen')).toBeTruthy();
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads only the Alpine Origin fonts (Manrope and Inter), not DM Sans or Fraunces', async () => {
+    mockedUseFonts.mockReturnValue([true, null]);
+    await renderApp();
+    const loadedFonts = Object.keys(mockedUseFonts.mock.calls[0][0] as Record<string, unknown>);
+    expect(loadedFonts).toEqual(
+      expect.arrayContaining([
+        'Manrope_600SemiBold',
+        'Manrope_700Bold',
+        'Manrope_800ExtraBold',
+        'Inter_400Regular',
+        'Inter_500Medium',
+        'Inter_600SemiBold',
+        'Inter_700Bold',
+      ]),
+    );
+    expect(loadedFonts.filter((name) => /^(DMSans|Fraunces)_/.test(name))).toEqual([]);
   });
 
   // splash-animation step 5: the native splash hands over to the animated one as soon as the fonts are loaded.
@@ -92,7 +122,7 @@ describe('RootLayout', () => {
     const release = session.holdCurrent();
     allowGateToStayLoading();
     await renderApp();
-    expect(screen.getByTestId('app-loading')).toHaveStyle({ flex: 1, backgroundColor: theme.background.canvas });
+    expect(screen.getByTestId('app-loading')).toHaveStyle({ flex: 1, backgroundColor: theme.background });
     await act(async () => release());
     await screen.findByText('home screen');
   });
@@ -163,4 +193,21 @@ describe('RootLayout', () => {
     // Example trips are gone (trips-supabase D8); under Jest the app repository is in memory (jest.setup.ts).
     expect(await screen.findByText('current: none')).toBeTruthy();
   });
+
+  // D32: explicit root StatusBar style derived from resolved theme.mode (never missing or 'auto').
+  it.each([
+    ['system', 'light', 'dark'],
+    ['system', 'dark', 'light'],
+    ['light', 'dark', 'dark'],
+    ['dark', 'light', 'light'],
+  ] as const)(
+    'sets explicit root StatusBar style under preference=%s and scheme=%s -> %s (D32)',
+    async (preference, scheme, expectedStyle) => {
+      mockedUseFonts.mockReturnValue([true, null]);
+      mockScheme = scheme;
+      setThemePreference(preference);
+      await renderApp();
+      expect(mockStatusBarStyle).toBe(expectedStyle);
+    },
+  );
 });

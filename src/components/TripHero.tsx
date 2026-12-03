@@ -1,75 +1,92 @@
-import { useId } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Calendar } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useState } from 'react';
+import { Animated, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoverImage } from '@/components/CoverImage';
 import { formatDateRange } from '@/lib/date-time';
 import { tripDayCount } from '@/lib/trip-days';
 import type { TripSummary } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { imageScrims, neutral, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-const { heroMinHeight, heroHeightRatio, heroFadeStart } = tokens.screenMetrics.tripOverview;
+const { tripOverview } = tokens.screenMetrics;
 
-// 52 % of the screen, never under the minimum so a short phone still gets a photo (§9.1).
-export function heroHeight(windowHeight: number): number {
-  return Math.max(heroMinHeight, Math.round(windowHeight * heroHeightRatio));
-}
-
-// Top of the home screen (§9.1): the cover photo fading into the theme's canvas, with the trip's name and dates below it on the canvas
-// (sunline-redesign D6: `hero.text` over a scrim is only for text that sits on a photo).
-export function TripHero({ trip }: { trip: TripSummary }) {
+// Top of the 1A trip overview (Main.dc.html, O9): a 390:268 cover photo under `headerScrim`,
+// with the title (Manrope H1) and dates (Body Medium + calendar icon) in white above the overlapping sheet.
+export function TripHero({ trip, scrollY }: { trip: TripSummary; scrollY?: Animated.Value }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
-  const { width, height } = useWindowDimensions();
-  const gradientId = useId();
-  const gutter = width < tokens.layout.compactBreakpoint ? tokens.layout.screenGutterCompact : tokens.layout.screenGutter;
-  const canvas = theme.background.canvas;
+  const { width, fontScale } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const gutter = width < tokens.layout.compactBreakpoint ? tokens.layout.compactGutter : tokens.layout.screenGutter;
   const days = tripDayCount(trip.startDate, trip.endDate);
+  // D41: the title block grows up from its bottom anchor; give the title only as many lines as fit between the dates and
+  // the round menu buttons (pinned insets.top + spacing[2], one icon button tall), so it is never covered and never clipped.
+  const { h1, bodyMedium } = tokens.typography.scale;
+  const bottom = tripOverview.sheetOverlap + tokens.spacing[3];
+  const buttonsClear = insets.top + tokens.spacing[2] + tokens.components.iconButton.size + tokens.spacing[2];
+  const titleSpace =
+    width / tripOverview.heroAspectRatio - bottom - buttonsClear - tokens.spacing[1] - bodyMedium.lineHeight * fontScale;
+  // shortcut: at extreme scale on a narrow phone even one line may not fit; we keep one line rather than hide the name.
+  const titleLines = Math.max(1, Math.min(2, Math.floor(titleSpace / (h1.lineHeight * fontScale))));
+  // D41, §7.2: scrolling fades the title block (opacity only) to 0 by the offset where its top edge would reach the
+  // bottom of the round buttons, so it is never drawn under them. Scroll-linked, not timed, so reduce motion keeps it.
+  const [titleTop, setTitleTop] = useState<number | null>(null);
+  const fadeEnd = titleTop === null ? null : Math.max(1, titleTop - (insets.top + tokens.spacing[2] + tokens.components.iconButton.size));
+  const opacity =
+    scrollY && fadeEnd !== null
+      ? scrollY.interpolate({ inputRange: [0, fadeEnd], outputRange: [1, 0], extrapolate: 'clamp' })
+      : 1;
 
   return (
-    <View testID="trip-hero" style={{ height: heroHeight(height), backgroundColor: canvas }}>
+    <View testID="trip-hero" style={{ width: '100%', aspectRatio: tripOverview.heroAspectRatio, backgroundColor: theme.surfaceSecondary }}>
       <View testID="trip-hero-photo" aria-hidden style={StyleSheet.absoluteFill}>
-        {/* On the canvas colour while it loads, so the placeholder surface does not flash behind the fade. */}
         <CoverImage
           testID="trip-hero-image"
           cover={trip.coverImageUri}
           urls={trip.coverUrls}
           variant="full"
-          style={[StyleSheet.absoluteFill, { backgroundColor: canvas }]}
+          style={StyleSheet.absoluteFill}
         />
-        <Svg testID="trip-hero-gradient" style={StyleSheet.absoluteFill} width="100%" height="100%">
-          <Defs>
-            <LinearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset={heroFadeStart} stopColor={canvas} stopOpacity={0} />
-              <Stop offset={1} stopColor={canvas} stopOpacity={1} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
-        </Svg>
+        <LinearGradient testID="trip-hero-scrim" {...imageScrims.header} style={StyleSheet.absoluteFill} />
       </View>
-      <View
+      <Animated.View
+        testID="trip-hero-title-block"
+        onLayout={(event) => setTitleTop(event.nativeEvent.layout.y)}
         style={{
+          opacity,
           position: 'absolute',
-          left: 0,
-          right: 0,
-          bottom: 0,
-          paddingHorizontal: gutter,
-          paddingBottom: tokens.spacing[6],
+          left: gutter,
+          right: gutter,
+          bottom,
           gap: tokens.spacing[1],
         }}
       >
-        <Text accessibilityRole="header" style={[tokens.typography.styles.displayLG, { color: theme.text.primary }]}>
+        <Text
+          accessibilityRole="header"
+          numberOfLines={titleLines}
+          style={[h1, { color: neutral[0] }]}
+        >
           {trip.name}
         </Text>
-        <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>
-          {t('newTrip.summary.dateLine', {
-            range: formatDateRange(trip.startDate, trip.endDate, i18n.language),
-            days: t('newTrip.summary.days', { count: days }),
-          })}
-        </Text>
-      </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1] }}>
+          <Calendar
+            aria-hidden
+            size={tokens.iconography.size.xs}
+            strokeWidth={tokens.iconography.strokeWidth}
+            color={neutral[0]}
+          />
+          <Text numberOfLines={1} style={[bodyMedium, { color: neutral[0], fontVariant: ['tabular-nums'], flexShrink: 1 }]}>
+            {t('newTrip.summary.dateLine', {
+              range: formatDateRange(trip.startDate, trip.endDate, i18n.language),
+              days: t('newTrip.summary.days', { count: days }),
+            })}
+          </Text>
+        </View>
+      </Animated.View>
     </View>
   );
 }

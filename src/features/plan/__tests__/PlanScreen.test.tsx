@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, isHiddenFromAccessibility, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { processColor, StyleSheet } from 'react-native';
 
 import { LOCAL_PROFILE_ID } from '@/data/profile-repository';
 import { useCurrentTrip } from '@/hooks/useTrips';
@@ -8,7 +8,7 @@ import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import { setAppProfileRepository, repositoryWithProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/tokens';
 
 import { PlanScreen } from '../PlanScreen';
 
@@ -17,6 +17,8 @@ jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
   useSafeAreaInsets: () => ({ top: 47, left: 0, right: 0, bottom: 34 }),
 }));
+let mockScheme: 'light' | 'dark' = 'light';
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
 jest.mock('@/data/app-trip-plan', () => ({
@@ -43,9 +45,9 @@ async function open(trip: Partial<ReturnType<typeof useCurrentTrip>> = { isPendi
 
 const comingSoon = () => screen.queryByText('Ten ekran pojawi się wkrótce.');
 const placeholder = () => screen.queryByTestId('plan-side');
-const searchButton = () => screen.queryByRole('button', { name: 'Szukaj miejsc' });
+const searchButton = () => screen.queryByRole('button', { name: /Szukaj miejsc|Myślę…/ });
 const radio = (name: string) => screen.getByRole('radio', { name });
-const clearance = insets.bottom + tokens.spacing[3] + tokens.components.tabs.height + 2 * tokens.components.tabs.containerPadding;
+const clearance = insets.bottom + tokens.components.tabBar.inset + tokens.components.tabBar.pillHeight;
 const style = (element: ReturnType<typeof screen.getByTestId>) => StyleSheet.flatten(element.props.style);
 
 beforeEach(async () => {
@@ -120,13 +122,20 @@ describe('PlanScreen (plan-discover-switch D1-D6)', () => {
 
   it('keeps the content clear of the floating pill in Plan mode', async () => {
     await open();
-    expect(style(screen.getByTestId('plan-content')).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.spacing[4]);
+    expect(style(screen.getByTestId('plan-content')).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.layout.scrollBottomExtra);
   });
 
   it('keeps the pinned Discover footer clear of the floating pill', async () => {
     await open();
     await fireEvent.press(radio('Odkryj'));
     expect(style(screen.getByTestId('discover-screen-footer')).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.spacing[4]);
+  });
+
+  it('shows the h1 "Plan" header above the switch on the Alpine background (4A)', async () => {
+    await open();
+    const header = screen.getByRole('header', { name: 'Plan' });
+    expect(StyleSheet.flatten(header.props.style)).toMatchObject({ ...tokens.typography.scale.h1, color: colors.light.textPrimary });
+    expect(style(screen.getByTestId('plan-screen')).backgroundColor).toBe(colors.light.background);
   });
 
   it('keeps the switch below the status bar', async () => {
@@ -140,6 +149,24 @@ describe('PlanScreen (plan-discover-switch D1-D6)', () => {
     expect(screen.getByLabelText('Plan screen view').props.accessibilityRole).toBe('radiogroup');
     expect(radio('Discover')).toBeTruthy();
     expect(radio('Plan')).toBeChecked();
+  });
+});
+
+describe('PlanScreen header follows the switch (D54)', () => {
+  it('titles the screen "Odkryj" in Discover and "Plan" back in Plan (pl)', async () => {
+    await open();
+    await fireEvent.press(radio('Odkryj'));
+    expect(screen.getByRole('header', { name: 'Odkryj' })).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+    await fireEvent.press(radio('Plan'));
+    expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+  });
+
+  it('titles the screen "Discover" in Discover (en)', async () => {
+    await i18n.changeLanguage('en');
+    await open();
+    await fireEvent.press(radio('Discover'));
+    expect(screen.getByRole('header', { name: 'Discover' })).toBeTruthy();
   });
 });
 
@@ -179,5 +206,43 @@ describe('PlanScreen while the current trip reloads (D8)', () => {
     await reload({ data: null });
     expect(screen.queryByLabelText('Plan screen view')).toBeNull();
     expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+  });
+});
+
+describe('PlanScreen hides header during PlanWizard and PlanGenerating (D31)', () => {
+  it('hides the "Plan" heading and "Plan | Discover" switch while PlanWizard is open and restores them on Cancel', async () => {
+    await open();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż plan z AI' }));
+    expect(screen.getByTestId('plan-wizard')).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+    expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Anuluj' }));
+    expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+    expect(screen.getByLabelText('Widok ekranu Plan')).toBeTruthy();
+  });
+});
+
+describe('PlanScreen fade under the switch (D55)', () => {
+  const fade = () => screen.queryByTestId('plan-header-fade', { includeHiddenElements: true });
+  it.each(['light', 'dark'] as const)('overlays a non-interactive, a11y-hidden background fade in both modes (%s)', async (scheme) => {
+    mockScheme = scheme;
+    await open();
+    for (const mode of ['Plan', 'Odkryj']) {
+      await fireEvent.press(radio(mode));
+      const el = fade()!;
+      expect(el).toBeTruthy();
+      expect(el.props.colors[0]).toBe(processColor(colors[scheme].background));
+      expect(el.props.colors[1]).toBe(processColor(`${colors[scheme].background}00`));
+      expect(el.props.pointerEvents).toBe('none');
+      expect(isHiddenFromAccessibility(el)).toBe(true);
+      expect(style(el)).toMatchObject({ position: 'absolute', top: 0, height: tokens.spacing[4] });
+    }
+    mockScheme = 'light';
+  });
+
+  it('is absent while the header is hidden (D31)', async () => {
+    await open();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż plan z AI' }));
+    expect(fade()).toBeNull();
   });
 });

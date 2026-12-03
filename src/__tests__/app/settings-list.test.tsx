@@ -54,7 +54,7 @@ async function openSettings() {
 }
 
 const group = (name: string) => within(screen.getByLabelText(name));
-// The row that opens a sheet is labelled "<name>, <value>".
+// The chart-style row opens a sheet and is labelled "<name>, <value>"; theme and language are in-row switches (D44).
 const openSheet = (row: string) => fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${row}, `) }));
 
 beforeEach(async () => {
@@ -70,9 +70,11 @@ beforeEach(async () => {
 describe('Settings list (profile-settings step 8)', () => {
   it('shows the rows and switchers, in Polish', async () => {
     await openSettings();
-    for (const name of ['Edytuj profil', 'Motyw, Systemowy', 'Język, Systemowy', 'Polityka prywatności', 'Regulamin']) {
+    for (const name of ['Edytuj profil', 'Polityka prywatności', 'Regulamin']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
+    expect(screen.getByLabelText('Motyw').props.accessibilityRole).toBe('radiogroup');
+    expect(screen.getByLabelText('Język').props.accessibilityRole).toBe('radiogroup');
     expect(screen.getByText('Wersja')).toBeTruthy();
     expect(screen.getByText('1.2.3')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edytuj profil' })).toBeTruthy();
@@ -87,12 +89,10 @@ describe('Settings list (profile-settings step 8)', () => {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(screen.getByRole('button', { name: 'Edit profile' })).toBeTruthy();
-    await openSheet('Theme');
     expect(group('Theme').getByRole('radio', { name: 'System' })).toBeTruthy();
     expect(group('Theme').getByRole('radio', { name: 'Light' })).toBeTruthy();
     expect(group('Theme').getByRole('radio', { name: 'Dark' })).toBeTruthy();
-    await openSheet('Language');
-    expect(group('Language').getByRole('radio', { name: 'Polish' })).toBeTruthy();
+    expect(group('Language').getByRole('radio', { name: 'Polski' })).toBeTruthy();
     expect(group('Language').getByRole('radio', { name: 'English' })).toBeTruthy();
   });
 
@@ -107,34 +107,28 @@ describe('Settings list (profile-settings step 8)', () => {
     mockSaved = { theme: 'dark', language: 'en' };
     setThemePreference('dark');
     await openSettings();
-    await openSheet('Motyw');
     expect(group('Motyw').getByRole('radio', { name: 'Ciemny' })).toBeChecked();
     expect(group('Motyw').getByRole('radio', { name: 'Jasny' })).not.toBeChecked();
-    await openSheet('Język');
     expect(group('Język').getByRole('radio', { name: 'Polski' })).not.toBeChecked();
-    expect(group('Język').getByRole('radio', { name: 'Angielski' })).toBeChecked();
+    expect(group('Język').getByRole('radio', { name: 'English' })).toBeChecked();
   });
 
   it('with nothing saved both switches are on "Systemowy"', async () => {
     await openSettings();
-    await openSheet('Motyw');
     expect(group('Motyw').getByRole('radio', { name: 'Systemowy' })).toBeChecked();
-    await openSheet('Język');
     expect(group('Język').getByRole('radio', { name: 'Systemowy' })).toBeChecked();
   });
 
   it('choosing a theme saves it and moves the selection', async () => {
     await openSettings();
-    await openSheet('Motyw');
     await fireEvent.press(group('Motyw').getByRole('radio', { name: 'Jasny' }));
     expect(writeThemePreference).toHaveBeenCalledWith('light');
     expect(group('Motyw').getByRole('radio', { name: 'Jasny' })).toBeChecked();
   });
 
-  it('choosing a language saves it and switches the screen to it, naming the languages in that language', async () => {
+  it('choosing a language saves it and switches the screen to it, naming the languages natively (D52)', async () => {
     await openSettings();
-    await openSheet('Język');
-    await fireEvent.press(group('Język').getByRole('radio', { name: 'Angielski' }));
+    await fireEvent.press(group('Język').getByRole('radio', { name: 'English' }));
     expect(writeLanguagePreference).toHaveBeenCalledWith('en');
     expect(await screen.findByText('Edit profile')).toBeTruthy();
     expect(group('Language').getByRole('radio', { name: 'English' })).toBeChecked();
@@ -157,71 +151,72 @@ describe('Settings list (profile-settings step 8)', () => {
     expect(labels.at(-1)).toBe('Usuń konto');
   });
 
-  it('has rows at least 56dp tall in the order Edytuj profil, Polityka prywatności, Regulamin, Wersja; Wersja is not a button', async () => {
+  it('has rows at least 56dp tall in the order Edytuj profil, Motyw, Język, Wykres budżetu, Mapy offline, Polityka prywatności, Regulamin, Wersja; Wersja is not a button', async () => {
     await openSettings();
     const rows = screen.getAllByTestId('settings-row');
-    expect(rows).toHaveLength(7);
+    expect(rows).toHaveLength(6);
     for (const row of rows) expect(StyleSheet.flatten(row.props.style).minHeight).toBe(tokens.components.listRow.minHeight);
-    for (const name of ['Edytuj profil', 'Motyw, Systemowy', 'Wykres budżetu, Liniowy', 'Język, Systemowy', 'Polityka prywatności', 'Regulamin']) {
+    for (const name of ['Edytuj profil', 'Wykres budżetu, Liniowy', 'Polityka prywatności', 'Regulamin']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
     expect(tokens.components.listRow.minHeight).toBe(56);
     expect(screen.queryByRole('button', { name: /Wersja/ })).toBeNull();
-    const texts = within(screen.getByTestId('settings-scroll')).getAllByText(/^(Edytuj profil|Motyw|Wykres budżetu|Język|Polityka prywatności|Regulamin|Wersja)$/).map((n) => n.props.children);
-    expect(texts).toEqual(['Edytuj profil', 'Motyw', 'Wykres budżetu', 'Język', 'Polityka prywatności', 'Regulamin', 'Wersja']);
+    const texts = within(screen.getByTestId('settings-scroll'))
+      .getAllByText(/^(Edytuj profil|Motyw|Wykres budżetu|Język|Mapy offline i zapisane podróże|Polityka prywatności|Regulamin|Wersja)$/)
+      .map((n) => n.props.children);
+    expect(texts).toEqual(['Edytuj profil', 'Motyw', 'Język', 'Wykres budżetu', 'Mapy offline i zapisane podróże', 'Polityka prywatności', 'Regulamin', 'Wersja']);
   });
 
   it('hides the arrow circles from assistive tech and shows one only on button rows', async () => {
     await openSettings();
     const circles = screen.getAllByTestId('settings-row-arrow', { includeHiddenElements: true });
-    expect(circles).toHaveLength(6);
+    expect(circles).toHaveLength(4);
     for (const circle of circles) {
       expect(circle.props['aria-hidden']).toBe(true);
       expect(StyleSheet.flatten(circle.props.style)).toMatchObject({ width: tokens.spacing[8], height: tokens.spacing[8] });
     }
   });
 
-  it('has no radio on the main level, only rows showing the current value', async () => {
+  it('shows the theme and language switches on the main level with the saved choice, not as rows that open a sheet (D44)', async () => {
     mockSaved = { theme: 'dark', language: 'en' };
     setThemePreference('dark');
     await openSettings();
-    expect(screen.queryAllByRole('radio')).toHaveLength(0);
-    expect(screen.getByRole('button', { name: 'Motyw, Ciemny' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Język, Angielski' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Motyw, / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Język, / })).toBeNull();
+    expect(group('Motyw').getByRole('radio', { name: 'Ciemny' })).toBeChecked();
+    expect(group('Język').getByRole('radio', { name: 'English' })).toBeChecked();
   });
 
-  it('opens a sheet titled like the row, closes it by the backdrop and by back', async () => {
+  it('opens the chart-style sheet titled like the row, closes it by the backdrop and by back', async () => {
     await openSettings();
     expect(screen.queryByTestId('bottom-sheet')).toBeNull();
-    await openSheet('Motyw');
-    expect(within(screen.getByTestId('bottom-sheet')).getByRole('header', { name: 'Motyw' })).toBeTruthy();
+    await openSheet('Wykres budżetu');
+    expect(within(screen.getByTestId('bottom-sheet')).getByRole('header', { name: 'Wykres budżetu' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
     await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull());
-    await openSheet('Język');
-    expect(within(screen.getByTestId('bottom-sheet')).getByRole('header', { name: 'Język' })).toBeTruthy();
+    await openSheet('Wykres budżetu');
+    expect(within(screen.getByTestId('bottom-sheet')).getByRole('header', { name: 'Wykres budżetu' })).toBeTruthy();
     await fireEvent(screen.getByTestId('bottom-sheet-modal'), 'requestClose');
     await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull());
   });
 
-  it('keeps the sheet open after a choice, and the row shows the new value once it is closed', async () => {
+  it('keeps the chart-style sheet open after a choice, and the row shows the new value once it is closed', async () => {
     await openSettings();
-    await openSheet('Motyw');
-    await fireEvent.press(group('Motyw').getByRole('radio', { name: 'Ciemny' }));
+    await openSheet('Wykres budżetu');
+    await fireEvent.press(within(screen.getByTestId('bottom-sheet')).getByRole('radio', { name: 'Słupkowy' }));
     expect(screen.getByTestId('bottom-sheet')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
     await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull());
-    expect(screen.getByRole('button', { name: 'Motyw, Ciemny' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Wykres budżetu, Słupkowy' })).toBeTruthy();
   });
 
-  it('works offline: both sheets open and a choice is saved', async () => {
+  it('works offline: both switches work and a choice is saved', async () => {
     setNetwork({ isConnected: false, isInternetReachable: false });
     await openSettings();
-    await openSheet('Motyw');
     await fireEvent.press(group('Motyw').getByRole('radio', { name: 'Jasny' }));
     expect(writeThemePreference).toHaveBeenCalledWith('light');
-    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
-    await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull());
-    await openSheet('Język');
     expect(group('Język').getByRole('radio', { name: 'Systemowy' })).toBeChecked();
+    await fireEvent.press(group('Język').getByRole('radio', { name: 'English' }));
+    expect(writeLanguagePreference).toHaveBeenCalledWith('en');
   });
 });

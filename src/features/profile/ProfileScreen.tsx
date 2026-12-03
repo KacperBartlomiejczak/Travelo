@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useNavigation, useRouter } from 'expo-router';
+import type { DrawerNavigationProp } from 'expo-router/drawer';
 import { Settings, User } from 'lucide-react-native';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '@/components/IconButton';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
+import { TextButton } from '@/components/TextButton';
 import { AIRPORTS } from '@/data/airports';
 import { usePillClearance } from '@/features/nav/usePillClearance';
 import { usePickAvatar } from '@/hooks/usePickAvatar';
@@ -19,11 +21,11 @@ import { useCurrentTrip, useSelectTrip, useTripList } from '@/hooks/useTrips';
 import { travelStats } from '@/lib/travel-stats';
 import { deviceToday, tripSections } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { useTheme } from '@/theme/legacy/useTheme';
-import { tokens } from '@/theme/tokens';
-import { useTheme as useSunlineTheme } from '@/theme/useTheme';
+import { components, iconography, layout, motion, radii, semantic, spacing, typography } from '@/theme/tokens';
+import { useTheme } from '@/theme/useTheme';
 
-import { FriendCode } from './FriendCode';
+import { FriendCodeBox } from '@/components/FriendCodeBox';
+import { InterestTags } from './InterestTags';
 import { PastTrips } from './PastTrips';
 import { ProBadge } from './ProBadge';
 import { TravelStatsCard } from './TravelStatsCard';
@@ -40,13 +42,13 @@ export function ProfileScreen() {
   const clearance = usePillClearance();
   const { width } = useWindowDimensions();
   const offline = useIsOffline();
-  const { spacing, colors, typography } = theme;
   const myProfile = useMyProfile();
   const profile = myProfile.data?.profile;
   const { refetch: refetchProfile } = myProfile;
   const trips = useTripList();
   const currentId = useCurrentTrip().data?.overview.trip.id;
   const { mutate: select } = useSelectTrip();
+  const navigation = useNavigation<DrawerNavigationProp<Record<string, object | undefined>>>();
   const openSettings = () => router.push('/settings');
 
   // Without a photo a tap opens the gallery and uploads the pick; with one it opens the preview (profile-settings D13).
@@ -90,14 +92,14 @@ export function ProfileScreen() {
       testID="profile-screen"
       style={{
         flex: 1,
-        backgroundColor: colors.background,
+        backgroundColor: theme.background,
         paddingTop: insets.top + spacing[4],
-        paddingHorizontal: width < theme.breakpoints.compact ? spacing[4] : spacing[5],
+        paddingHorizontal: width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter,
       }}
     >
-      <View style={{ flex: 1, width: '100%', maxWidth: theme.size.maxContentWidth, alignSelf: 'center' }}>
+      <View style={{ flex: 1, width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' }}>
         <View testID="profile-header" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
-          <Text accessibilityRole="header" style={[typography.heading1, { color: colors.text.primary, flexShrink: 1 }]}>
+          <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary, flexShrink: 1 }]}>
             {t('nav.profile')}
           </Text>
           <IconButton icon={Settings} label={t('profile.settings')} onPress={openSettings} />
@@ -119,19 +121,30 @@ export function ProfileScreen() {
                 onOpen={openPhoto}
               />
               <View testID="profile-name-row" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2], flex: 1 }}>
-                <Text style={[typography.heading2, { color: colors.text.primary, flexShrink: 1 }]}>{profile.username}</Text>
+                <Text style={[typography.scale.h3, { color: theme.textPrimary, flexShrink: 1 }]}>{profile.username}</Text>
                 <ProBadge />
               </View>
             </View>
           )}
-          {profile && <FriendCode code={profile.friendCode} />}
+          {profile?.interests && (
+            <View testID="profile-interests" style={{ gap: spacing[2] }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
+                <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary, flexShrink: 1 }]}>
+                  {t('profile.interestsTitle')}
+                </Text>
+                <TextButton variant="ghost" label={t('profile.editInterests')} onPress={() => router.push('/edit-profile')} />
+              </View>
+              <InterestTags interests={profile.interests} />
+            </View>
+          )}
+          {profile && <FriendCodeBox code={profile.friendCode} />}
           {addError && (
-            <Text accessibilityRole="alert" style={[typography.bodyS, { color: colors.status.error }]}>
+            <Text accessibilityRole="alert" style={[typography.scale.body, { color: semantic.error[theme.mode] }]}>
               {t(`avatar.${addError}`)}
             </Text>
           )}
           <TravelStatsCard stats={stats} loading={trips.isPending} />
-          <PastTrips trips={pastTrips} state={trips.data ? 'ready' : trips.isError ? 'error' : 'loading'} onOpen={openTrip} />
+          <PastTrips trips={pastTrips} state={trips.data ? 'ready' : trips.isError ? 'error' : 'loading'} onOpen={openTrip} onSeeAll={() => navigation.openDrawer()} />
         </ScrollView>
 
         {offline && (
@@ -168,8 +181,7 @@ type PhotoProps = {
 function ProfilePhoto({ username, uri, avatarId, offline, adding, onAdd, onOpen }: PhotoProps) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const { colors, size, radius } = theme;
-  const sunline = useSunlineTheme();
+  const photoSize = components.avatar.lg;
   // What failed (a url), whether this photo has loaded and with which url, and whether its skeleton has faded away. A
   // different photo, or none and then one again, starts over: nothing is shown yet.
   const [failed, setFailed] = useState<string | null>(null);
@@ -191,8 +203,8 @@ function ProfilePhoto({ username, uri, avatarId, offline, adding, onAdd, onOpen 
     wasOffline.current = offline;
   }, [offline]);
   const initial = (Array.from(username)[0] ?? '').toUpperCase();
-  const circle = { width: size.avatarSetup, height: size.avatarSetup, borderRadius: radius.full };
-  const skeleton = <SkeletonBlock testID="profile-photo-skeleton" width={size.avatarSetup} height={size.avatarSetup} radius={radius.full} />;
+  const circle = { width: photoSize, height: photoSize, borderRadius: radii.pill };
+  const skeleton = <SkeletonBlock testID="profile-photo-skeleton" width={photoSize} height={photoSize} radius={radii.pill} />;
 
   // D13: without a photo the circle opens the gallery (online only, the reason is in the label); with one it opens the preview,
   // which is on the phone's cache and so also works offline, but not while the skeleton is shown. Pressed shows the sunken
@@ -207,11 +219,11 @@ function ProfilePhoto({ username, uri, avatarId, offline, adding, onAdd, onOpen 
       disabled={disabled}
       onPress={() => (adds ? onAdd() : source && onOpen(source))}
       style={({ pressed }) => ({
-        minWidth: size.touchTarget,
-        minHeight: size.touchTarget,
-        padding: theme.spacing[1],
-        borderRadius: radius.full,
-        backgroundColor: pressed ? sunline.background.sunken : undefined,
+        minWidth: layout.touchTarget,
+        minHeight: layout.touchTarget,
+        padding: spacing[1],
+        borderRadius: radii.pill,
+        backgroundColor: pressed ? theme.surfaceTertiary : undefined,
       })}
     >
       {child}
@@ -225,10 +237,10 @@ function ProfilePhoto({ username, uri, avatarId, offline, adding, onAdd, onOpen 
         aria-hidden
         style={[
           circle,
-          { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.input.border, backgroundColor: colors.surface.default },
+          { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface },
         ]}
       >
-        <User size={size.iconFeature} strokeWidth={size.iconStroke} color={colors.text.secondary} aria-hidden />
+        <User size={iconography.size.lg} strokeWidth={iconography.strokeWidth} color={theme.iconMuted} aria-hidden />
       </View>,
     );
   }
@@ -238,9 +250,9 @@ function ProfilePhoto({ username, uri, avatarId, offline, adding, onAdd, onOpen 
       <View
         testID="profile-photo-initial"
         aria-hidden
-        style={[circle, { alignItems: 'center', justifyContent: 'center', backgroundColor: sunline.background.sunken }]}
+        style={[circle, { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceTertiary }]}
       >
-        <Text style={[tokens.typography.styles.labelLG, { color: sunline.text.primary }]}>{initial}</Text>
+        <Text style={[typography.scale.h3, { color: theme.textPrimary }]}>{initial}</Text>
       </View>,
     );
   }
@@ -250,7 +262,7 @@ function ProfilePhoto({ username, uri, avatarId, offline, adding, onAdd, onOpen 
   // and when the new one fails it keeps it still: on Android Glide's `onLoadFailed` does nothing to the view, on iOS the
   // failure only fires `onError`. So an error after the photo has loaded is ignored (D21).
   return tap(
-    <View style={{ width: size.avatarSetup, height: size.avatarSetup }}>
+    <View style={{ width: photoSize, height: photoSize }}>
       <Image
         testID="profile-photo"
         source={{ uri: source }}
@@ -279,7 +291,6 @@ function ProfilePhoto({ username, uri, avatarId, offline, adding, onAdd, onOpen 
 // of the same length rather than the animation's own finish callback, which runs on the UI thread and which the Reanimated
 // test mock does not call; the fade itself is on the UI thread, so it does not wait for the JS thread.
 function SkeletonCover({ photoLoaded, onFaded, children }: { photoLoaded: boolean; onFaded: () => void; children: ReactNode }) {
-  const { duration } = useTheme();
   const reduceMotion = useReduceMotion();
   const opacity = useSharedValue(1);
   useEffect(() => {
@@ -291,10 +302,10 @@ function SkeletonCover({ photoLoaded, onFaded, children }: { photoLoaded: boolea
       onFaded();
       return;
     }
-    opacity.value = withTiming(0, { duration: duration.small });
-    const timer = setTimeout(onFaded, duration.small);
+    opacity.value = withTiming(0, { duration: motion.duration.fast });
+    const timer = setTimeout(onFaded, motion.duration.fast);
     return () => clearTimeout(timer);
-  }, [photoLoaded, reduceMotion, opacity, duration.small, onFaded]);
+  }, [photoLoaded, reduceMotion, opacity, onFaded]);
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
     <Animated.View testID="profile-photo-fade" style={[{ position: 'absolute', top: 0, left: 0 }, animatedStyle]}>

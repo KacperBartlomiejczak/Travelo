@@ -9,7 +9,7 @@ import type { TripSummary } from '@/schemas';
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { setNetwork } from '@/test/mock-network';
 import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 
 import { DeleteTripSheet } from '../DeleteTripSheet';
 
@@ -68,14 +68,14 @@ describe('DeleteTripSheet (trip-edit-menu D7, D8, D10, D19)', () => {
     await setup();
     expect(screen.getByRole('header', { name: 'Usunąć podróż „Warsaw → Bangkok”?' })).toBeTruthy();
     expect(screen.getByText('Znikną loty, uczestnicy, budżet i zdjęcia. Tego nie da się cofnąć.')).toHaveStyle({
-      ...tokens.typography.styles.bodyMD,
-      color: lightTheme.text.secondary,
+      ...tokens.typography.scale.body,
+      color: lightTheme.textSecondary,
     });
   });
 
   it('puts the destructive "Usuń podróż" above "Anuluj", full width and 16dp apart, never adjacent (D19)', async () => {
     await setup();
-    expect(screen.getByText('Usuń podróż')).toHaveStyle({ color: lightTheme.semantic.error.foreground });
+    expect(screen.getByText('Usuń podróż')).toHaveStyle({ color: lightTheme.onError });
     // One column, "Usuń podróż" first; the gap between the two is spacing[4].
     const actions = screen.getByTestId('delete-trip-actions');
     expect(actions).toHaveStyle({ gap: tokens.spacing[4] });
@@ -124,12 +124,12 @@ describe('DeleteTripSheet (trip-edit-menu D7, D8, D10, D19)', () => {
     const { onClose, onDeleted } = await setup(deleteTrip);
     await fireEvent.press(confirm());
     expect(await screen.findByText('Nie udało się usunąć podróży. Spróbuj ponownie.')).toHaveStyle({
-      ...tokens.typography.styles.bodySM,
-      color: lightTheme.semantic.error.foreground,
+      ...tokens.typography.scale.caption,
+      color: semantic.error.light,
     });
     // CircleAlert at 16dp in the error colour next to the text, never colour alone (§8.0 error, D28).
     const icon = screen.getByTestId('delete-trip-error-icon', { includeHiddenElements: true });
-    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: semantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
     expect(drawsCircleAlert(icon)).toBe(true);
     // Announced once, by the call; a live region on the text would read it a second time (as in Snackbar).
     expect(announce).toHaveBeenCalledTimes(1);
@@ -170,7 +170,7 @@ describe('DeleteTripSheet (trip-edit-menu D7, D8, D10, D19)', () => {
     const { deleteTrip } = await setup();
     expect(screen.queryByText(OFFLINE_HINT)).toBeNull();
     await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
-    expect(screen.getByText(OFFLINE_HINT)).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.text.secondary });
+    expect(screen.getByText(OFFLINE_HINT)).toHaveStyle({ ...tokens.typography.scale.caption, color: lightTheme.textSecondary });
     expect(confirm()).toBeDisabled();
     await fireEvent.press(confirm());
     expect(deleteTrip).not.toHaveBeenCalled();

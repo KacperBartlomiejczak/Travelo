@@ -1,5 +1,6 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { StyleSheet, View } from 'react-native';
 
 import { fetchAppPlaceDetails, fetchAppTripPlan, generateAppTripPlan } from '@/data/app-trip-plan';
 import { LOCAL_PROFILE_ID } from '@/data/profile-repository';
@@ -10,6 +11,7 @@ import { AppProviders } from '@/providers/AppProviders';
 import type { GenerateTripPlanRequest, PlaceDetails, TripPlan } from '@/schemas';
 import { setAppProfileRepository, repositoryWithProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
+import { colors, tokens } from '@/theme/tokens';
 
 import { PlanScreen } from '../PlanScreen';
 
@@ -72,7 +74,7 @@ const mockTrip = (ownerId: string, id = TRIP_ID, destination = 'LIS') =>
 async function open(ownerId: string = LOCAL_PROFILE_ID, destination = 'LIS') {
   mockTrip(ownerId, TRIP_ID, destination);
   setAppProfileRepository(await repositoryWithProfile());
-  await renderRouter({ _layout: Layout, plan: PlanScreen }, { initialUrl: '/plan' });
+  await renderRouter({ _layout: Layout, plan: PlanScreen, profile: () => <View testID="other-route" /> }, { initialUrl: '/plan' });
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -93,6 +95,21 @@ beforeEach(async () => {
 });
 
 describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
+  it('uses Alpine type and roles for the empty title and the error text', async () => {
+    await ownerReady();
+    expect(StyleSheet.flatten(screen.getByRole('header', { name: 'Nie masz jeszcze planu podróży' }).props.style)).toMatchObject({
+      ...tokens.typography.scale.h3,
+      color: colors.light.textPrimary,
+    });
+    await screen.unmount();
+    jest.mocked(fetchAppTripPlan).mockRejectedValueOnce(new TripPlanCallError('failed', 'x'));
+    await open();
+    expect(StyleSheet.flatten((await screen.findByText('Nie udało się wczytać planu.')).props.style)).toMatchObject({
+      ...tokens.typography.scale.body,
+      color: colors.light.textPrimary,
+    });
+  });
+
   it('shows skeletons while the plan loads', async () => {
     jest.mocked(fetchAppTripPlan).mockReturnValue(new Promise(() => {}));
     await open();
@@ -139,7 +156,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(fetchAppPlaceDetails).not.toHaveBeenCalled();
   });
 
-  it('passes the organizer nick, members and traveller count to the timeline', async () => {
+  it('passes the organizer nick and members to the timeline and shows the interest basis', async () => {
     const memberId = '00000000-0000-4000-8000-0000000000b2';
     const withPeople: TripPlan = { ...plan, days: [{ ...plan.days[0], items: [{ ...plan.days[0].items[0], forPeople: ['owner', memberId] }] }] };
     jest.mocked(fetchAppTripPlan).mockResolvedValue(withPeople);
@@ -151,24 +168,92 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     setAppProfileRepository(await repositoryWithProfile());
     await renderRouter({ _layout: Layout, plan: PlanScreen }, { initialUrl: '/plan' });
     expect(await screen.findByLabelText('Uczestnicy: kacper, Ola')).toBeTruthy();
-    expect(screen.getByText('2 podróżnych')).toBeTruthy();
+    expect(screen.getByText('Na podstawie zainteresowań podróżnych')).toBeTruthy();
   });
 
-  it('a generation in flight survives leaving the Plan side: remount shows generating, no generate button, then the plan', async () => {
+  it('a generation in flight survives leaving the Plan side: remount shows generating, hides header, no generate button, then the plan', async () => {
     let resolve: (v: unknown) => void = () => {};
     jest.mocked(generateAppTripPlan).mockReturnValue(new Promise((r) => (resolve = r)) as never);
     await ownerReady();
     await fireEvent.press(button('Ułóż plan z AI'));
     await fireEvent.press(button('stub-submit'));
     await screen.findByText('Układam plan podróży…');
-    await fireEvent.press(screen.getByText('Odkryj'));
+    expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+    expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
+    await act(async () => router.replace('/profile'));
     await waitFor(() => expect(screen.queryByTestId('plan-side')).toBeNull());
-    await fireEvent.press(screen.getByText('Plan'));
+    await act(async () => router.replace('/plan'));
     expect(await screen.findByText('Układam plan podróży…')).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+    expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ułóż plan z AI' })).toBeNull();
     expect(generateAppTripPlan).toHaveBeenCalledTimes(1);
     await act(async () => resolve({ plan, places: [place], remainingToday: 2 }));
     expect(await screen.findByText('Alfama')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+    expect(screen.getByLabelText('Widok ekranu Plan')).toBeTruthy();
+  });
+
+  describe('header and Plan/Discover switch visibility during PlanWizard & PlanGenerating (D31)', () => {
+    const expectHeaderHidden = () => {
+      expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
+      expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
+    };
+    const expectHeaderVisible = () => {
+      expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+      expect(screen.getByLabelText('Widok ekranu Plan')).toBeTruthy();
+    };
+
+    it('hides the Plan heading and switch in PlanWizard and restores them on Cancel', async () => {
+      await ownerReady();
+      expectHeaderVisible();
+      await fireEvent.press(button('Ułóż plan z AI'));
+      expect(screen.getByText('wizard LIS')).toBeTruthy();
+      expectHeaderHidden();
+      await fireEvent.press(button('stub-cancel'));
+      expect(screen.getByText('Nie masz jeszcze planu podróży')).toBeTruthy();
+      expectHeaderVisible();
+    });
+
+    it('keeps the Plan heading and switch hidden through PlanWizard -> PlanGenerating and restores them on completion', async () => {
+      let resolve: (v: unknown) => void = () => {};
+      jest.mocked(generateAppTripPlan).mockReturnValue(new Promise((r) => (resolve = r)) as never);
+      await ownerReady();
+      await fireEvent.press(button('Ułóż plan z AI'));
+      expectHeaderHidden();
+      await fireEvent.press(button('stub-submit'));
+      expect(await screen.findByText('Układam plan podróży…')).toBeTruthy();
+      expectHeaderHidden();
+      await act(async () => resolve({ plan, places: [place], remainingToday: 2 }));
+      expect(await screen.findByText('Alfama')).toBeTruthy();
+      expectHeaderVisible();
+    });
+
+    it('restores the Plan heading and switch when generation fails and hides them again on retry', async () => {
+      jest.mocked(generateAppTripPlan).mockRejectedValueOnce(new TripPlanCallError('failed', 'x'));
+      await ownerReady();
+      await fireEvent.press(button('Ułóż plan z AI'));
+      await fireEvent.press(button('stub-submit'));
+      expect(await screen.findByText('Nie udało się ułożyć planu')).toBeTruthy();
+      expectHeaderVisible();
+      jest.mocked(generateAppTripPlan).mockReturnValue(new Promise(() => {}) as never);
+      await fireEvent.press(button('Spróbuj ponownie'));
+      expect(await screen.findByText('Układam plan podróży…')).toBeTruthy();
+      expectHeaderHidden();
+    });
+
+    it('restores the Plan heading and switch when switching trips while PlanWizard is open', async () => {
+      await ownerReady();
+      await fireEvent.press(button('Ułóż plan z AI'));
+      expectHeaderHidden();
+      mockTrip(LOCAL_PROFILE_ID, '00000000-0000-4000-8000-0000000000a2');
+      await act(async () => {
+        await i18n.changeLanguage('en');
+      });
+      expect(await screen.findByText('No trip plan yet')).toBeTruthy();
+      expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+      expect(screen.getByLabelText('Plan screen view')).toBeTruthy();
+    });
   });
 
   it('linked friend without a plan: read-only message, no button', async () => {
@@ -192,7 +277,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
       c1: { placeId: 'c1', name: 'Sintra', address: null, googleMapsUri: 'https://maps.google.com/?cid=2' },
     });
     await open();
-    expect(await screen.findByRole('header', { name: 'Sintra' })).toBeTruthy();
+    expect(await screen.findByRole('header', { name: /· Sintra$/ })).toBeTruthy();
     expect(jest.mocked(fetchAppPlaceDetails).mock.calls[0][0].sort()).toEqual(['c1', 'p1']);
   });
 
@@ -258,7 +343,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(screen.queryByText("Couldn't build the plan")).toBeNull();
   });
 
-  describe('failed regeneration keeps the plan (§12.11)', () => {
+  describe('failed regeneration keeps the plan (DESIGN §12 #8)', () => {
     const regenerateWith = async (kind: ConstructorParameters<typeof TripPlanCallError>[0]) => {
       jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
       jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanCallError(kind, 'x'));

@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import Animated from 'react-native-reanimated';
 import { usePressScale } from '@/components/usePressScale';
 
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props = {
@@ -19,7 +19,8 @@ type Props = {
   loading?: boolean;
 };
 
-const { button, focusRing } = tokens.components;
+const { button } = tokens.components;
+const { focusRing } = tokens;
 
 // The shared base of the Google and Discord sign-in buttons (auth-onboarding D10, D13). Same size, radius, focus ring and
 // loading behaviour as PrimaryButton (§8.1); only the colours and the logo slot are the provider's. Disabled is auth-onboarding
@@ -44,7 +45,7 @@ export function BrandButton({ brand, label, onPress, Logo, colors, disabled = fa
       style={({ pressed }) => [
         styles.base,
         {
-          minHeight: button.height,
+          minHeight: button.primaryHeight,
           paddingHorizontal: button.horizontalPadding,
           paddingVertical: tokens.spacing[3],
           gap: button.iconGap,
@@ -56,7 +57,7 @@ export function BrandButton({ brand, label, onPress, Logo, colors, disabled = fa
         focused && {
           outlineStyle: 'solid',
           outlineWidth: focusRing.width,
-          outlineColor: theme.brand.focus,
+          outlineColor: semantic[focusRing.color][theme.mode],
           outlineOffset: focusRing.offset,
         },
       ]}
@@ -68,7 +69,7 @@ export function BrandButton({ brand, label, onPress, Logo, colors, disabled = fa
       ) : (
         <Logo />
       )}
-      <Text style={[tokens.typography.styles.labelLG, styles.label, { color: colors.text }]}>{label}</Text>
+      <Text style={[tokens.typography.scale.button, styles.label, { color: colors.text }]}>{label}</Text>
     </Pressable>
     </Animated.View>
   );

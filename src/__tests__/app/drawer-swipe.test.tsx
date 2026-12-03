@@ -67,10 +67,10 @@ describe('Side panel only on the home screen (pill-nav-and-dialog R3)', () => {
   it('follows the pill: off after leaving the home screen, on again after coming back', async () => {
     const app = await renderRouter(ROUTES);
     await screen.findByTestId('trips-screen');
-    await fireEvent.press(screen.getByRole('button', { name: 'Wydatki' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Wydatki' }));
     await waitFor(() => expect(app.getPathname()).toBe('/expenses'));
     expect(mockSwipeEnabled).toBe(false);
-    await fireEvent.press(screen.getByRole('button', { name: 'Podróż' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Podróż' }));
     await waitFor(() => expect(app.getPathname()).toBe('/'));
     expect(mockSwipeEnabled).toBe(true);
   });

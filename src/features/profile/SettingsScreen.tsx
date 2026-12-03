@@ -1,14 +1,14 @@
 import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ArrowRight, ChartLine, Crown, FileText, Info, Languages, Palette, Plane, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react-native';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, ChartLine, ChevronRight, Crown, FileText, Info, Languages, LogOut, Map as MapIcon, Palette, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react-native';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { AICardFrame } from '@/components/AICardFrame';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -26,16 +26,15 @@ import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro, useIsProIdentityConfirmed } from '@/providers/Purchases';
 import type { ShownProfile } from '@/schemas';
 import { tokens } from '@/theme/tokens';
-import type { Theme } from '@/theme/theme';
 import { useTheme } from '@/theme/useTheme';
 
-const { typography, spacing, layout, iconography, components, radii } = tokens;
+const { typography, spacing, layout, iconography, components, radii, motion } = tokens;
 
-type RowProps = { icon: LucideIcon; label: string; value?: string; onPress?: () => void; divider?: boolean; disabled?: boolean };
+type RowProps = { icon: LucideIcon; label: string; value?: string; caption?: string; onPress?: () => void; divider?: boolean; disabled?: boolean };
 
 // One row of a settings card (settings-redesign): outline icon, label, optional value; with `onPress` it is a button with a
 // decorative arrow circle, without it a plain info row (no arrow). The divider starts at the text.
-function SettingsRow({ icon: Icon, label, value, onPress, divider, disabled }: RowProps) {
+function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disabled }: RowProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const body = (pressed: boolean) => (
@@ -47,19 +46,22 @@ function SettingsRow({ icon: Icon, label, value, onPress, divider, disabled }: R
         alignItems: 'center',
         gap: spacing[3],
         paddingHorizontal: components.listRow.horizontalPadding,
-        backgroundColor: pressed ? theme.background.sunken : undefined,
+        backgroundColor: pressed ? theme.surfaceSecondary : undefined,
       }}
     >
-      <Icon aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.icon.primary} />
-      <Text style={[typography.styles.bodyMD, { color: disabled ? theme.disabled.foreground : theme.text.primary, flex: 1 }]}>{label}</Text>
-      {value !== undefined && <Text style={[typography.styles.bodyMD, { color: theme.text.secondary }]}>{value}</Text>}
+      <Icon aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={disabled ? theme.textTertiary : theme.icon} />
+      <View style={{ flex: 1, gap: spacing[1] }}>
+        <Text style={[typography.scale.bodyLarge, { color: disabled ? theme.textTertiary : theme.textPrimary }]}>{label}</Text>
+        {caption !== undefined && <Text style={[typography.scale.caption, { color: theme.textTertiary }]}>{caption}</Text>}
+      </View>
+      {value !== undefined && <Text style={[typography.scale.body, { color: theme.textSecondary }]}>{value}</Text>}
       {onPress && (
         <View
           aria-hidden
           testID="settings-row-arrow"
-          style={{ width: spacing[8], height: spacing[8], borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background.sunken }}
+          style={{ width: spacing[8], height: spacing[8], borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceSecondary }}
         >
-          <ArrowRight aria-hidden size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={theme.icon.primary} />
+          <ArrowRight aria-hidden size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={theme.icon} />
         </View>
       )}
     </View>
@@ -71,14 +73,17 @@ function SettingsRow({ icon: Icon, label, value, onPress, divider, disabled }: R
           {({ pressed }) => body(pressed)}
         </Pressable>
       ) : (
-        <View accessible accessibilityLabel={`${label}, ${value ?? ''}`}>{body(false)}</View>
+        // A row without an action: an info row (Version) or a greyed "coming soon" row (D45), never pressable.
+        <View accessible accessibilityLabel={`${label}, ${caption ?? value ?? ''}`} accessibilityState={disabled ? { disabled: true } : undefined}>
+          {body(false)}
+        </View>
       )}
       {divider && (
         <View
           style={{
             height: components.card.borderWidth,
             marginLeft: components.listRow.horizontalPadding + iconography.size.sm + spacing[3],
-            backgroundColor: theme.border.subtle,
+            backgroundColor: theme.divider,
           }}
         />
       )}
@@ -86,16 +91,11 @@ function SettingsRow({ icon: Icon, label, value, onPress, divider, disabled }: R
   );
 }
 
-// The two gradient colours of the PRO banner (D9: the same tokens as the PRO badge on the profile screen).
-function proGradient(theme: Theme) {
-  return [theme.brand.primary, theme.accent.sun] as const;
-}
-
+// The Go PRO banner drawn like the mockup's ai-card (D43, an exception to D8 for this banner only): the signature gradient
+// behind a 1 dp inset, then the AI surface.
 function ProBanner({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const gradientId = useId();
-  const [from, to] = proGradient(theme);
   return (
     <Pressable
       accessibilityRole="button"
@@ -103,38 +103,54 @@ function ProBanner({ onPress, disabled }: { onPress: () => void; disabled: boole
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={{
-        minHeight: components.input.amountHeight,
-        flexDirection: 'row',
-        borderRadius: components.card.radius,
-        borderWidth: components.card.borderWidth,
-        borderColor: theme.border.subtle,
-        backgroundColor: theme.surface.primary,
-        overflow: 'hidden',
-      }}
+      style={({ pressed }) => ({
+        minHeight: components.listRow.minHeight,
+        borderRadius: components.aiCard.radius,
+        opacity: pressed ? motion.pressedOpacityAI : 1,
+      })}
     >
-      <View style={{ flex: 3, justifyContent: 'center', gap: spacing[1], padding: spacing[4] }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
-          <Crown aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.icon.primary} />
-          <Text style={[typography.styles.labelLG, { color: disabled ? theme.disabled.foreground : theme.text.primary, flexShrink: 1 }]}>{t('settings.pro.title')}</Text>
+      <AICardFrame testID="settings-pro-frame" contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
+        <View
+          testID="settings-pro-art"
+          aria-hidden
+          style={{ width: layout.touchTarget, height: layout.touchTarget, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface }}
+        >
+          <Crown aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.primary} />
         </View>
-        <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]}>{t('settings.pro.subtitle')}</Text>
-      </View>
-      <View testID="settings-pro-art" aria-hidden style={{ flex: 2, alignItems: 'center', justifyContent: 'center' }}>
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-          <Defs>
-            <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-              <Stop offset={0} stopColor={from} stopOpacity={0} />
-              <Stop offset={0.4} stopColor={from} stopOpacity={1} />
-              <Stop offset={1} stopColor={to} stopOpacity={1} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
-        </Svg>
-        <Crown size={spacing[8]} strokeWidth={iconography.strokeWidth} color={theme.brand.onBrand} />
-        <Plane size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.brand.onBrand} style={{ position: 'absolute', right: spacing[3], bottom: spacing[3] }} />
-      </View>
+        <View style={{ flex: 1, gap: spacing[1] }}>
+          <Text style={[typography.scale.h4, { color: disabled ? theme.textTertiary : theme.textPrimary }]}>{t('settings.pro.title')}</Text>
+          <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{t('settings.pro.subtitle')}</Text>
+        </View>
+        <ChevronRight aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.iconMuted} />
+      </AICardFrame>
     </Pressable>
+  );
+}
+
+// A section label above a card (mockup "Preferences", "Legal & app info").
+function SectionLabel({ children }: { children: string }) {
+  const theme = useTheme();
+  return (
+    <Text accessibilityRole="header" style={[typography.scale.label, { color: theme.textSecondary }]}>
+      {children}
+    </Text>
+  );
+}
+
+// A preference shown as an in-row switch (D44): icon and name, the segmented control under them.
+function SegmentRow<T extends string>({ icon: Icon, label, value, onChange, options }: { icon: LucideIcon; label: string; value: T; onChange: (value: T) => void; options: { value: T; label: string }[] }) {
+  const theme = useTheme();
+  return (
+    <>
+      <View testID="settings-segment-row" style={{ gap: spacing[2], paddingHorizontal: components.listRow.horizontalPadding, paddingVertical: spacing[3] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
+          <Icon aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.icon} />
+          <Text style={[typography.scale.bodyLarge, { color: theme.textPrimary, flex: 1 }]}>{label}</Text>
+        </View>
+        <SegmentedControl label={label} value={value} onChange={onChange} options={options} />
+      </View>
+      <View style={{ height: components.card.borderWidth, marginLeft: components.listRow.horizontalPadding + iconography.size.sm + spacing[3], backgroundColor: theme.divider }} />
+    </>
   );
 }
 
@@ -143,10 +159,10 @@ function SettingsGroup({ children }: { children: ReactNode }) {
   return (
     <View
       style={{
-        backgroundColor: theme.surface.primary,
+        backgroundColor: theme.surface,
         borderRadius: components.card.radius,
         borderWidth: components.card.borderWidth,
-        borderColor: theme.border.subtle,
+        borderColor: theme.border,
         overflow: 'hidden',
       }}
     >
@@ -160,14 +176,14 @@ function SettingsAvatar({ uri, username }: { uri?: string; username: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   // Keyed by uri, so a new photo shows the skeleton again without an effect.
   const [loaded, setLoaded] = useState<string | null>(null);
-  const size = components.avatar.xl;
+  const size = components.avatar.lg;
   const circle = { width: size, height: size, borderRadius: radii.pill };
   // No url (offline start) or a photo that failed: the initial of the nick on the sunken background (design-context §8.7).
   if (!uri || failed === uri) {
     return (
       <View testID="settings-avatar" aria-hidden>
-        <View testID="settings-avatar-initial" style={[circle, { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background.sunken }]}>
-          <Text style={[typography.styles.headingMD, { color: theme.text.primary }]}>{(Array.from(username)[0] ?? '').toUpperCase()}</Text>
+        <View testID="settings-avatar-initial" style={[circle, { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceSecondary }]}>
+          <Text style={[typography.scale.h3, { color: theme.textPrimary }]}>{(Array.from(username)[0] ?? '').toUpperCase()}</Text>
         </View>
       </View>
     );
@@ -191,8 +207,8 @@ function IdentityBlock({ loading, profile, email }: { loading: boolean; profile?
   if (loading) {
     return (
       <View style={{ alignItems: 'center', gap: spacing[3] }}>
-        <SkeletonBlock testID="settings-avatar-skeleton" width={components.avatar.xl} height={components.avatar.xl} radius={radii.pill} />
-        <SkeletonBlock testID="settings-nick-skeleton" width={spacing[16]} height={typography.styles.headingLG.lineHeight} />
+        <SkeletonBlock testID="settings-avatar-skeleton" width={components.avatar.lg} height={components.avatar.lg} radius={radii.pill} />
+        <SkeletonBlock testID="settings-nick-skeleton" width={spacing[16]} height={typography.scale.h3.lineHeight} />
       </View>
     );
   }
@@ -201,11 +217,11 @@ function IdentityBlock({ loading, profile, email }: { loading: boolean; profile?
     <View testID="settings-identity" style={{ alignItems: 'center', gap: spacing[3] }}>
       <SettingsAvatar uri={profile.avatarUrl} username={profile.username} />
       <View style={{ alignItems: 'center', gap: spacing[1], maxWidth: '100%' }}>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={[typography.styles.headingLG, { color: theme.text.primary }]}>
+        <Text numberOfLines={1} ellipsizeMode="tail" style={[typography.scale.h3, { color: theme.textPrimary }]}>
           {profile.username}
         </Text>
         {email !== null && (
-          <Text testID="settings-email" numberOfLines={1} ellipsizeMode="tail" style={[typography.styles.bodySM, { color: theme.text.secondary }]}>
+          <Text testID="settings-email" numberOfLines={1} ellipsizeMode="tail" style={[typography.scale.body, { color: theme.textSecondary }]}>
             {email}
           </Text>
         )}
@@ -233,7 +249,7 @@ export function SettingsScreen() {
   const [deleting, setDeleting] = useState(false);
   const [snackbar, setSnackbar] = useState<string | null>(null);
   // The kind stays when the sheet closes, so its content does not change during the slide-out.
-  const [sheet, setSheet] = useState({ kind: 'theme' as 'theme' | 'language' | 'chartStyle', open: false });
+  const [chartSheet, setChartSheet] = useState(false);
   // Deleting needs the own nick (to type it) and the server; without a loaded profile there is nothing to confirm against.
   const myProfile = useMyProfile();
   const hasProfile = Boolean(myProfile.data);
@@ -275,7 +291,7 @@ export function SettingsScreen() {
   }
 
   return (
-    <View testID="settings-screen" style={{ flex: 1, backgroundColor: theme.background.canvas }}>
+    <View testID="settings-screen" style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView
         testID="settings-scroll"
         style={{ flex: 1 }}
@@ -298,92 +314,93 @@ export function SettingsScreen() {
             return result === PAYWALL_RESULT.ERROR;
           }, 'settings.pro.error')} />}
           {!isPro && offline && (
-            <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]} accessibilityLiveRegion="polite">
+            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
               {t('settings.pro.offline')}
             </Text>
           )}
-          <SettingsGroup>
-            {isPro && (
-              <SettingsRow
-                icon={Crown}
-                label={t('settings.subscription.title')}
-                disabled={offline || !confirmed}
-                onPress={() => confirmed && void present(async () => { await RevenueCatUI.presentCustomerCenter(); return false; }, 'settings.subscription.error')}
-                divider
+          <View style={{ gap: spacing[2] }}>
+            <SectionLabel>{t('settings.section.preferences')}</SectionLabel>
+            <SettingsGroup>
+              {isPro && (
+                <SettingsRow
+                  icon={Crown}
+                  label={t('settings.subscription.title')}
+                  disabled={offline || !confirmed}
+                  onPress={() => confirmed && void present(async () => { await RevenueCatUI.presentCustomerCenter(); return false; }, 'settings.subscription.error')}
+                  divider
+                />
+              )}
+              <SettingsRow icon={UserRound} label={t('settings.editProfile')} onPress={() => router.push('/edit-profile')} divider />
+              <SegmentRow
+                icon={Palette}
+                label={t('settings.theme')}
+                value={preferences.theme}
+                onChange={preferences.setTheme}
+                options={[
+                  { value: 'system', label: t('settings.system') },
+                  { value: 'light', label: t('settings.light') },
+                  { value: 'dark', label: t('settings.dark') },
+                ]}
               />
-            )}
-            <SettingsRow icon={UserRound} label={t('settings.editProfile')} onPress={() => router.push('/edit-profile')} divider />
-            <SettingsRow icon={Palette} label={t('settings.theme')} value={t(`settings.${preferences.theme}`)} onPress={() => setSheet({ kind: 'theme', open: true })} divider />
-            <SettingsRow icon={ChartLine} label={t('settings.chartStyle')} value={t(`settings.chart.${preferences.chartStyle}`)} onPress={() => setSheet({ kind: 'chartStyle', open: true })} divider />
-            <SettingsRow
-              icon={Languages}
-              label={t('settings.language')}
-              value={t(`settings.${{ system: 'system', pl: 'polish', en: 'english' }[preferences.language]}`)}
-              onPress={() => setSheet({ kind: 'language', open: true })}
-            />
-          </SettingsGroup>
+              <SegmentRow
+                icon={Languages}
+                label={t('settings.language')}
+                value={preferences.language}
+                onChange={preferences.setLanguage}
+                options={[
+                  { value: 'system', label: t('settings.system') },
+                  { value: 'pl', label: t('settings.polish') },
+                  { value: 'en', label: t('settings.english') },
+                ]}
+              />
+              <SettingsRow icon={ChartLine} label={t('settings.chartStyle')} value={t(`settings.chart.${preferences.chartStyle}`)} onPress={() => setChartSheet(true)} divider />
+              <SettingsRow icon={MapIcon} label={t('settings.offlineMaps.title')} caption={t('settings.offlineMaps.soon')} disabled />
+            </SettingsGroup>
+          </View>
           {isPro && offline && (
-            <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]} accessibilityLiveRegion="polite">
+            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
               {t('settings.subscription.offline')}
             </Text>
           )}
-          <SettingsGroup>
-            <SettingsRow icon={ShieldCheck} label={t('settings.privacyPolicy')} onPress={() => router.push('/legal/privacy')} divider />
-            <SettingsRow icon={FileText} label={t('settings.terms')} onPress={() => router.push('/legal/terms')} divider />
-            <SettingsRow icon={Info} label={t('settings.version')} value={Constants.expoConfig?.version} />
-          </SettingsGroup>
+          <View style={{ gap: spacing[2] }}>
+            <SectionLabel>{t('settings.section.legal')}</SectionLabel>
+            <SettingsGroup>
+              <SettingsRow icon={ShieldCheck} label={t('settings.privacyPolicy')} onPress={() => router.push('/legal/privacy')} divider />
+              <SettingsRow icon={FileText} label={t('settings.terms')} onPress={() => router.push('/legal/terms')} divider />
+              <SettingsRow icon={Info} label={t('settings.version')} value={Constants.expoConfig?.version} />
+            </SettingsGroup>
+          </View>
         </View>
         <View testID="settings-bottom" style={{ marginTop: 'auto', gap: spacing[6] }}>
           {offline && <OfflineBanner text={t('settings.offline')} />}
           {offline && (
-            <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]} accessibilityLiveRegion="polite">
+            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
               {t('settings.signOutOffline')}
             </Text>
           )}
           {offline && (
-            <Text style={[typography.styles.bodySM, { color: theme.text.secondary }]} accessibilityLiveRegion="polite">
+            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
               {t('settings.deleteAccountOffline')}
             </Text>
           )}
-          <TextButton variant="destructive" label={t('settings.signOut')} onPress={() => void ask()} disabled={offline || checking || pending} />
-          <TextButton variant="destructive" label={t('settings.deleteAccount')} onPress={() => setDeleting(true)} disabled={offline || !hasProfile} />
+          <TextButton variant="secondary" icon={LogOut} label={t('settings.signOut')} onPress={() => void ask()} disabled={offline || checking || pending} />
+          <View style={{ gap: spacing[2] }}>
+            <TextButton variant="destructive" icon={Trash2} label={t('settings.deleteAccount')} onPress={() => setDeleting(true)} disabled={offline || !hasProfile} />
+            <Text style={[typography.scale.caption, { color: theme.textSecondary, textAlign: 'center' }]}>{t('settings.deleteAccountCaption')}</Text>
+          </View>
         </View>
       </ScrollView>
-      <BottomSheet visible={sheet.open} title={t({ language: 'settings.language', chartStyle: 'settings.chartStyle', theme: 'settings.theme' }[sheet.kind])} onClose={() => setSheet((current) => ({ ...current, open: false }))}>
-        {sheet.kind === 'language' ? (
-          <SegmentedControl
-            label={t('settings.language')}
-            value={preferences.language}
-            onChange={preferences.setLanguage}
-            options={[
-              { value: 'system', label: t('settings.system') },
-              { value: 'pl', label: t('settings.polish') },
-              { value: 'en', label: t('settings.english') },
-            ]}
-          />
-        ) : sheet.kind === 'chartStyle' ? (
-          <SegmentedControl
-            label={t('settings.chartStyle')}
-            value={preferences.chartStyle}
-            onChange={preferences.setChartStyle}
-            options={[
-              { value: 'line', label: t('settings.chart.line') },
-              { value: 'bar', label: t('settings.chart.bar') },
-              { value: 'donut', label: t('settings.chart.donut') },
-            ]}
-          />
-        ) : (
-          <SegmentedControl
-            label={t('settings.theme')}
-            value={preferences.theme}
-            onChange={preferences.setTheme}
-            options={[
-              { value: 'system', label: t('settings.system') },
-              { value: 'light', label: t('settings.light') },
-              { value: 'dark', label: t('settings.dark') },
-            ]}
-          />
-        )}
+      <BottomSheet visible={chartSheet} title={t('settings.chartStyle')} onClose={() => setChartSheet(false)}>
+        <SegmentedControl
+          label={t('settings.chartStyle')}
+          value={preferences.chartStyle}
+          onChange={preferences.setChartStyle}
+          options={[
+            { value: 'line', label: t('settings.chart.line') },
+            { value: 'bar', label: t('settings.chart.bar') },
+            { value: 'donut', label: t('settings.chart.donut') },
+          ]}
+        />
       </BottomSheet>
       <ConfirmDialog
         visible={dialog.visible}

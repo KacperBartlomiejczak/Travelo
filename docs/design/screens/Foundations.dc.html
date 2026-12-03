@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Alpine Origin variables and text styles</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./alpine.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv tv-{{theme}}" style="width:1440px;height:1600px;background:var(--background);padding:64px;display:flex;flex-direction:column;gap:48px;font-family:Inter,sans-serif">
+<header style="display:flex;flex-direction:column;gap:8px;max-width:760px">
+<span class="t-label c2">Travelo · Alpine Origin 1.0.0 · mirrors tokens.ts</span>
+<h1 class="t-display">Variables &amp; text styles</h1>
+<p class="t-body-l c2">Two modes, Light and Dark. Every color on the screens below reads from these variables, so switching an artboard's Theme tweak swaps the whole mode. The AI gradient belongs to AI-generated content only.</p>
+</header>
+
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px;align-items:start">
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2 class="t-h3">Theme colors</h2>
+<div class="card" style="box-shadow:none;padding:8px 16px">
+<div class="t-caption c2" style="display:grid;grid-template-columns:150px 1fr 1fr;padding:8px 0"><span>Variable</span><span>Light</span><span>Dark</span></div>
+<sc-for list="{{themeTokens}}" as="t" hint-placeholder-count="17">
+<div style="display:grid;grid-template-columns:150px 1fr 1fr;align-items:center;min-height:32px;border-top:1px solid var(--divider)">
+<span class="t-label">{{t.n}}</span>
+<span style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:20px;border-radius:6px;border:1px solid var(--border);{{t.ls}}"></span><span class="t-caption c2 num">{{t.l}}</span></span>
+<span style="display:flex;align-items:center;gap:8px"><span style="width:28px;height:20px;border-radius:6px;border:1px solid var(--border);{{t.ds}}"></span><span class="t-caption c2 num">{{t.d}}</span></span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2 class="t-h3">Brand palette</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+<sc-for list="{{brand}}" as="b" hint-placeholder-count="6">
+<div style="height:88px;border-radius:12px;padding:10px;display:flex;flex-direction:column;justify-content:flex-end;{{b.style}}"><span class="t-label">{{b.n}}</span><span class="t-caption num">{{b.hex}}</span></div>
+</sc-for>
+</div>
+
+<h2 class="t-h3" style="margin-top:20px">Semantic</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<div class="tv-light" style="padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
+<span class="t-caption" style="color:var(--text-secondary)">Light</span>
+<span class="t-label" style="padding:6px 10px;border-radius:8px;background:var(--success-container);color:var(--success)">Success · Saved on this device</span>
+<span class="t-label" style="padding:6px 10px;border-radius:8px;background:var(--warning-container);color:var(--warning)">Warning · Schedule conflict</span>
+<span class="t-label" style="padding:6px 10px;border-radius:8px;background:var(--error-container);color:var(--error)">Error · Code not found</span>
+<span class="t-label" style="padding:6px 10px;border-radius:8px;background:var(--info-container);color:var(--info)">Info · Syncing itinerary</span>
+</div>
+<div class="tv-dark" style="padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:6px">
+<span class="t-caption" style="color:var(--text-secondary)">Dark</span>
+<span class="t-label" style="padding:6px 10px;border-radius:8px;background:var(--success-container);color:var(--success)">Success · Saved on this device</span>
+<span class="t-label" style="padding:6px 10px;border-radius:8px;background:var(--warning-container);color:var(--warning)">Warning · Schedule conflict</span>
+<span class="t-label" style="padding:6px 10px;border-radius:8px;background:var(--error-container);color:var(--error)">Error · Code not found</span>
+<span class="t-label" style="padding:6px 10px;border-radius:8px;background:var(--info-container);color:var(--info)">Info · Syncing itinerary</span>
+</div>
+</div>
+
+<h2 class="t-h3" style="margin-top:20px">Interest categories</h2>
+<div class="tv-light" style="padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px">
+<span class="chip chip-sm food">Food</span><span class="chip chip-sm culture">Culture</span><span class="chip chip-sm nature">Nature</span><span class="chip chip-sm nightlife">Nightlife</span><span class="chip chip-sm chill">Chill</span><span class="chip chip-sm adventure">Adventure</span><span class="chip chip-sm budget">Budget</span>
+</div>
+<div class="tv-dark" style="padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--border);display:flex;flex-wrap:wrap;gap:6px">
+<span class="chip chip-sm food">Food</span><span class="chip chip-sm culture">Culture</span><span class="chip chip-sm nature">Nature</span><span class="chip chip-sm nightlife">Nightlife</span><span class="chip chip-sm chill">Chill</span><span class="chip chip-sm adventure">Adventure</span><span class="chip chip-sm budget">Budget</span>
+</div>
+</section>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2 class="t-h3">AI gradients</h2>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="height:44px;border-radius:12px;background:var(--ai-signature)"></div><span class="t-caption c2 num">aiSignature · #39866A 0% → #36B6A1 48% → #8585D9 100%</span></div>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<div class="tv-light" style="display:flex;flex-direction:column;gap:6px"><div class="ai-card" style="height:44px"></div><span class="t-caption" style="color:var(--text-secondary)">aiSurface · Light</span></div>
+<div class="tv-dark" style="display:flex;flex-direction:column;gap:6px"><div class="ai-card" style="height:44px"></div><span class="t-caption c2">aiSurface · Dark</span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px"><span class="btn-ai"><span>Find places</span></span><span class="t-caption c2">aiButton · label sits on an evergreen core: white on the turquoise stop is only 2.5:1</span></div>
+
+<h2 class="t-h3" style="margin-top:20px">Image scrims</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">
+<sc-for list="{{scrims}}" as="s" hint-placeholder-count="4">
+<div class="photo" style="height:112px;border-radius:12px"><img src="/_blob/e9e84348300b4a5db62eb28774dbfdc4" alt=""><span class="scrim" style="{{s.style}}"></span><span style="position:absolute;left:10px;bottom:8px;display:flex;flex-direction:column"><span class="t-label cw">{{s.n}}</span><span class="t-caption cw">{{s.use}}</span></span></div>
+</sc-for>
+</div>
+
+<h2 class="t-h3" style="margin-top:20px">Radii · elevation</h2>
+<div style="display:flex;gap:10px;align-items:flex-end">
+<sc-for list="{{radii}}" as="r" hint-placeholder-count="7">
+<div style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:44px;height:44px;background:var(--primary-soft);border:1.5px solid var(--pine);{{r.style}}"></span><span class="t-caption c2 num">{{r.n}}</span></div>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:8px">
+<div style="height:56px;border-radius:12px;background:var(--surface);box-shadow:var(--elevation-1);display:flex;align-items:center;justify-content:center" class="t-caption c2">Level 1</div>
+<div style="height:56px;border-radius:12px;background:var(--surface);box-shadow:var(--elevation-2);display:flex;align-items:center;justify-content:center" class="t-caption c2">Level 2</div>
+<div style="height:56px;border-radius:12px;background:var(--surface);box-shadow:var(--elevation-3);display:flex;align-items:center;justify-content:center" class="t-caption c2">Level 3</div>
+<div style="height:56px;border-radius:12px;background:var(--surface);box-shadow:var(--elevation-4);display:flex;align-items:center;justify-content:center" class="t-caption c2">Level 4</div>
+</div>
+</section>
+</div>
+
+<section style="display:flex;flex-direction:column;gap:12px">
+<h2 class="t-h3">Text styles</h2>
+<div class="card" style="box-shadow:none;padding:8px 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px">
+<sc-for list="{{type}}" as="s" hint-placeholder-count="14">
+<div style="display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid var(--divider)">
+<span class="{{s.cls}}" style="white-space:nowrap">{{s.sample}}</span>
+<span style="display:flex;flex-direction:column;align-items:flex-end;flex:none"><span class="t-label">{{s.n}}</span><span class="t-caption c2 num">{{s.spec}}</span></span>
+</div>
+</sc-for>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tt = [
+      ['background','#F8FAF7','#101813'],['surface','#FFFFFF','#18231D'],['surface-secondary','#EEF2ED','#202D25'],
+      ['surface-tertiary','#E5ECE6','#29382F'],['surface-elevated','#FFFFFF','#24352D'],['text-primary','#18231D','#F2F6F2'],
+      ['text-secondary','#53635A','#C2CEC4'],['text-tertiary','#66766B','#AAB8AD'],['text-inverse','#FFFFFF','#18231D'],
+      ['border','#DCE4DD','#3B4B41'],['divider','#E6ECE7','#29382F'],['icon','#3B4B41','#DCE4DD'],['icon-muted','#66766B','#AAB8AD'],
+      ['primary','#174B38','#75C995'],['primary-pressed','#103A2B','#91D9AA'],['primary-soft','#DDEFE5','#173B29'],['on-primary','#FFFFFF','#10231A']
+    ];
+    const brand = [['forest','#174B38',1],['pine','#246B4D',1],['emerald','#39866A',1],['mint','#DDEFE5',0],['mint-strong','#C6E2D2',0],['evergreen','#102F24',1]];
+    const scrims = [
+      ['heroScrim','Trip hero','var(--hero-scrim)'],['headerScrim','Destination header','var(--header-scrim)'],
+      ['aiPhotoScrim','AI inspiration card','var(--ai-photo-scrim)'],['emptyPhotoScrim','Scenic empty state','var(--empty-photo-scrim)']
+    ];
+    const radii = [['xs 8',8],['sm 12',12],['md 16',16],['lg 20',20],['xl 24',24],['2xl 28',28],['pill',999]];
+    const type = [
+      ['display','t-display','Manrope 800 · 32/38 · −0.8','Warsaw → Jakarta'],
+      ['bodyLarge','t-body-l','Inter 400 · 16/24','Keep the plan in one place'],
+      ['h1','t-h1','Manrope 800 · 28/34 · −0.6','Your trips'],
+      ['body','t-body','Inter 400 · 14/20','Picked because both of you love street food'],
+      ['h2','t-h2','Manrope 700 · 24/30 · −0.4','Add your flights'],
+      ['bodyMedium','t-body-m','Inter 600 · 14/20','Add photos from this trip'],
+      ['h3','t-h3','Manrope 700 · 20/26 · −0.25','Day 1 · Jakarta'],
+      ['label','t-label','Inter 600 · 12/16 · 0.1','Outbound · Wed, Jul 14'],
+      ['h4','t-h4','Manrope 700 · 18/24 · −0.2','Aloha Pasir Putih'],
+      ['caption','t-caption','Inter 500 · 11/15 · 0.1','Photo: Museum MACAN'],
+      ['button','t-button','Inter 700 · 15/20','Create trip'],
+      ['scheduleTime','t-time','Inter 700 · 14/18 · tabular','14:30–16:00'],
+      ['scheduleTitle','t-stitle','Inter 700 · 16/22 · −0.1','Check in · Kemang'],
+      ['numericLarge','t-num','Inter 700 · 24/30 · tabular','5,400 PLN']
+    ];
+    return {
+      theme: this.props.theme ?? 'light',
+      themeTokens: tt.map(([n, l, d]) => ({ n, l, d, ls: 'background:' + l, ds: 'background:' + d })),
+      brand: brand.map(([n, hex, dark]) => ({ n, hex, style: 'background:' + hex + ';color:' + (dark ? '#FFFFFF' : '#174B38') })),
+      scrims: scrims.map(([n, use, bg]) => ({ n, use, style: 'background:' + bg })),
+      radii: radii.map(([n, r]) => ({ n, style: 'border-radius:' + Math.min(r, 22) + 'px' })),
+      type: type.map(([n, cls, spec, sample]) => ({ n, cls, spec, sample }))
+    };
+  }
+}
+</script>
+</body>
+</html>

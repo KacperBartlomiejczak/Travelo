@@ -1,464 +1,286 @@
 /**
- * Travelo — Sunline Editorial design tokens
- * Phase 2 foundations.
+ * Travelo — Alpine Origin design tokens (docs/design/DESIGN.md §2–8, tokens.json, alpine.css).
  *
  * Rules:
  * - No component may hardcode a color, spacing value, radius, type style, elevation or motion value.
- * - Use semantic theme colors from `colors.light` / `colors.dark` for UI.
- * - Primitive colors exist for chart/category construction and theme composition only.
+ * - This file is the only place for color literals (src/theme/__tests__/no-hex.test.ts).
  * - React Native units are unitless dp/pt.
+ * - Names follow the handoff README (kebab → camel).
  */
 
-type TabularFontVariant = "tabular-nums";
-const tabularNums: TabularFontVariant[] = ["tabular-nums"];
+type TabularFontVariant = 'tabular-nums';
+const tabularNums: TabularFontVariant[] = ['tabular-nums'];
 
-export const primitives = {
-  pure: {
-    white: "#FFFFFF",
-    black: "#000000",
-  },
-  neutral: {
-    0: "#FFFFFF",
-    100: "#F8F4EC",
-    200: "#EEE8DE",
-    300: "#DED8CE",
-    400: "#B8B1A6",
-    500: "#8B857C",
-    600: "#6D6962",
-    700: "#56524C",
-    800: "#35322F",
-    900: "#171716",
-  },
-  ink: "#242321",
-  paper: "#FFFCF7",
-  coral: {
-    100: "#FBE4DC",
-    300: "#FF967A",
-    400: "#F07D5E",
-    500: "#E96F51",
-    600: "#DC6B4E",
-    700: "#B54A33",
-    800: "#913222",
-  },
-  sea: {
-    100: "#DFEDF1",
-    300: "#8EC5D4",
-    400: "#70A3B2",
-    500: "#4C8FA3",
-    700: "#1F5060",
-  },
-  olive: {
-    300: "#A4AA78",
-    500: "#8D9464",
-    700: "#606744",
-  },
-  gold: {
-    100: "#F4E8C8",
-    300: "#F1CE78",
-    400: "#E0B45E",
-    500: "#B9831C",
-    700: "#604308",
-  },
-} as const;
+const shadowColor = '#10251B'; // DESIGN §5, same in both themes
 
+// DESIGN §2.4, flat per theme (README: colors[theme].*). sheetScrim and snackbarBackground come from alpine.css.
 export const colors = {
   light: {
-    background: {
-      canvas: "#F8F4EC",
-      sunken: "#EEE8DE",
-    },
-    surface: {
-      primary: "#FFFCF7",
-      elevated: "#FFFFFF",
-      inverse: "#242321",
-      overlay: "#FFFFFF",
-    },
-    text: {
-      primary: "#242321",
-      secondary: "#56524C",
-      tertiary: "#6D6962",
-      inverse: "#F8F4EC",
-      disabled: "#56524C",
-      brand: "#913222",
-    },
-    icon: {
-      primary: "#242321",
-      secondary: "#6D6962",
-      disabled: "#56524C",
-      inverse: "#F8F4EC",
-    },
-    border: {
-      subtle: "#DED8CE",
-      default: "#B8B1A6",
-      interactive: "#8B857C",
-      focus: "#B54A33",
-    },
-    brand: {
-      primary: "#E96F51",
-      pressed: "#DC6B4E",
-      tint: "#FBE4DC",
-      text: "#913222",
-      focus: "#B54A33",
-      onBrand: "#242321",
-    },
-    accent: {
-      sea: "#4C8FA3",
-      olive: "#8D9464",
-      sun: "#D6A34D",
-    },
-    semantic: {
-      success: {
-        foreground: "#1E534E",
-        background: "#E1F0ED",
-        solid: "#3E8279",
-      },
-      warning: {
-        foreground: "#604308",
-        background: "#F4E8C8",
-        solid: "#A87512",
-      },
-      error: {
-        foreground: "#7D342D",
-        background: "#F7E2DF",
-        solid: "#A95449",
-      },
-      info: {
-        foreground: "#1F5060",
-        background: "#DFEDF1",
-        solid: "#347B98",
-      },
-    },
-    budget: {
-      under: {
-        foreground: "#1E534E",
-        background: "#E1F0ED",
-        meter: "#4D948B",
-      },
-      near: {
-        foreground: "#604308",
-        background: "#F4E8C8",
-        meter: "#B9831C",
-      },
-      over: {
-        foreground: "#7D342D",
-        background: "#F7E2DF",
-        meter: "#B85B50",
-      },
-    },
-    expenseCategory: {
-      food: "#B86F16",
-      transport: "#347B98",
-      stay: "#8064A2",
-      activities: "#357A69",
-      other: "#6D6962",
-    },
-    avatarFallback: [
-      { background: "#A95449", foreground: "#FFFFFF" },
-      { background: "#347B98", foreground: "#FFFFFF" },
-      { background: "#6B7340", foreground: "#FFFFFF" },
-      { background: "#7358A0", foreground: "#FFFFFF" },
-      { background: "#357A69", foreground: "#FFFFFF" },
-      { background: "#8F6A14", foreground: "#FFFFFF" },
-    ],
-    sync: {
-      synced: "#357A69",
-      pending: "#A87512",
-      failed: "#A95449",
-    },
-    hero: {
-      scrim: "rgba(17, 17, 16, 0.82)",
-      text: "#FFFFFF",
-      controlBackground: "rgba(17, 17, 16, 0.72)",
-      controlBorder: "rgba(255, 255, 255, 0.28)",
-    },
-    disabled: {
-      background: "#EEE8DE",
-      foreground: "#56524C",
-    },
-    skeleton: {
-      base: "#EEE8DE",
-      highlight: "#FFFCF7",
-    },
+    background: '#F8FAF7',
+    surface: '#FFFFFF',
+    surfaceSecondary: '#EEF2ED',
+    surfaceTertiary: '#E5ECE6',
+    surfaceElevated: '#FFFFFF',
+    textPrimary: '#18231D',
+    textSecondary: '#53635A',
+    textTertiary: '#66766B',
+    textInverse: '#FFFFFF',
+    border: '#DCE4DD',
+    divider: '#E6ECE7',
+    icon: '#3B4B41',
+    iconMuted: '#66766B',
+    primary: '#174B38',
+    primaryPressed: '#103A2B',
+    primarySoft: '#DDEFE5',
+    onPrimary: '#FFFFFF',
+    onError: '#FFFFFF', // D12: label on a Destructive button
+    sheetScrim: 'rgba(0,0,0,0.4)',
+    snackbarBackground: '#18231D',
+    shadow: shadowColor,
   },
-
   dark: {
-    background: {
-      canvas: "#171716",
-      sunken: "#111110",
+    background: '#101813',
+    surface: '#18231D',
+    surfaceSecondary: '#202D25',
+    surfaceTertiary: '#29382F',
+    surfaceElevated: '#24352D',
+    textPrimary: '#F2F6F2',
+    textSecondary: '#C2CEC4',
+    textTertiary: '#AAB8AD',
+    textInverse: '#18231D',
+    border: '#3B4B41',
+    divider: '#29382F',
+    icon: '#DCE4DD',
+    iconMuted: '#AAB8AD',
+    primary: '#75C995',
+    primaryPressed: '#91D9AA',
+    primarySoft: '#173B29',
+    onPrimary: '#10231A',
+    onError: '#10231A', // white on dark-theme error is 2.3:1, so dark uses 7.14:1
+    sheetScrim: 'rgba(0,0,0,0.56)',
+    snackbarBackground: '#24352D',
+    shadow: shadowColor,
+  },
+} as const;
+
+// DESIGN §2.3. Always paired with an icon or a text label.
+export const semantic = {
+  success: { light: '#237A4B', dark: '#75C995', lightContainer: '#E2F3E8', darkContainer: '#173B29' },
+  warning: { light: '#94620A', dark: '#F0C36B', lightContainer: '#FFF2D6', darkContainer: '#493718' },
+  error: { light: '#B42332', dark: '#FF8790', lightContainer: '#FCE8E9', darkContainer: '#4A2026' },
+  info: { light: '#245F9B', dark: '#83B9F0', lightContainer: '#E6F1FC', darkContainer: '#1C344B' },
+} as const;
+
+// DESIGN §2.1, stable across themes.
+export const brand = {
+  forest: '#174B38',
+  pine: '#246B4D',
+  emerald: '#39866A',
+  mint: '#DDEFE5',
+  mintStrong: '#C6E2D2',
+  evergreen: '#102F24',
+} as const;
+
+// DESIGN §2.2. Raw scale: components use theme colors.
+export const neutral = {
+  0: '#FFFFFF',
+  50: '#F8FAF7',
+  100: '#EEF2ED',
+  200: '#DCE4DD',
+  300: '#C2CEC4',
+  400: '#AAB8AD',
+  500: '#7D8C81',
+  600: '#53635A',
+  700: '#3B4B41',
+  800: '#24352D',
+  900: '#18231D',
+  950: '#101813',
+} as const;
+
+// alpine.css --scrim-ink: darkest hero scrim stop, for dark insets on photos.
+export const scrimInk = 'rgba(10,30,22,0.88)';
+
+// DESIGN §2.8. Categories, never people. Budget stays in the tokens (D6), used by expense categories (D14).
+export const interestColors = {
+  food: {
+    light: { background: '#FCEBDD', foreground: '#82451B', border: '#EBC9A9' },
+    dark: { background: '#49301F', foreground: '#FFD0A8', border: '#765036' },
+  },
+  culture: {
+    light: { background: '#EEE8FA', foreground: '#563A8A', border: '#D3C4ED' },
+    dark: { background: '#342B49', foreground: '#D6C5FF', border: '#584878' },
+  },
+  nature: {
+    light: { background: '#DDEFE5', foreground: '#205B3C', border: '#B9DCC7' },
+    dark: { background: '#1C3D2B', foreground: '#A9E0BC', border: '#356348' },
+  },
+  nightlife: {
+    light: { background: '#F9E4EC', foreground: '#873D5A', border: '#EBC2D1' },
+    dark: { background: '#482638', foreground: '#FFBBD2', border: '#704057' },
+  },
+  chill: {
+    light: { background: '#E2EFF8', foreground: '#285A7D', border: '#C0D9EA' },
+    dark: { background: '#20394A', foreground: '#B5DDF5', border: '#36566B' },
+  },
+  adventure: {
+    light: { background: '#F7EFCF', foreground: '#705713', border: '#E8DCA9' },
+    dark: { background: '#463B1D', foreground: '#F4D987', border: '#6A592B' },
+  },
+  budget: {
+    light: { background: '#E8ECEF', foreground: '#43515C', border: '#CAD3D9' },
+    dark: { background: '#2D3941', foreground: '#C6D3DC', border: '#485964' },
+  },
+} as const;
+
+// D14: expense colors come from the Alpine palettes, no new hex. Values are keys of `semantic` / `interestColors`.
+export const budgetState = { under: 'success', near: 'warning', over: 'error' } as const;
+export const expenseCategoryInterest = {
+  food: 'food',
+  transport: 'chill',
+  stay: 'culture',
+  activities: 'adventure',
+  other: 'budget',
+} as const;
+
+// DESIGN §2.6, expo-linear-gradient props. AI only; the AI label sits on an evergreen core (white on the middle stop fails AA).
+const aiSignature = {
+  colors: ['#39866A', '#36B6A1', '#8585D9'],
+  locations: [0, 0.48, 1],
+  start: { x: 0, y: 0.5 },
+  end: { x: 1, y: 0.5 },
+} as const;
+export const aiGradients = {
+  signature: aiSignature,
+  button: aiSignature,
+  surface: {
+    light: {
+      colors: ['#E5F2EB', '#E7F5F1', '#F0EFFA'],
+      locations: [0, 0.52, 1],
+      start: { x: 0, y: 0.5 },
+      end: { x: 1, y: 0.5 },
     },
-    surface: {
-      primary: "#201F1D",
-      elevated: "#292724",
-      inverse: "#F8F4EC",
-      overlay: "#302E2B",
-    },
-    text: {
-      primary: "#F5F1E8",
-      secondary: "#B8B1A6",
-      tertiary: "#AAA398",
-      inverse: "#171716",
-      disabled: "#AAA398",
-      brand: "#FF967A",
-    },
-    icon: {
-      primary: "#F5F1E8",
-      secondary: "#B8B1A6",
-      disabled: "#AAA398",
-      inverse: "#171716",
-    },
-    border: {
-      subtle: "#3A3733",
-      default: "#4D4943",
-      interactive: "#777064",
-      focus: "#FF967A",
-    },
-    brand: {
-      primary: "#F07D5E",
-      pressed: "#E96F51",
-      tint: "#442A24",
-      text: "#FF967A",
-      focus: "#FF967A",
-      onBrand: "#171716",
-    },
-    accent: {
-      sea: "#82AFBA",
-      olive: "#A4AA78",
-      sun: "#E0B45E",
-    },
-    semantic: {
-      success: {
-        foreground: "#9AD3CB",
-        background: "#1A3431",
-        solid: "#67B59D",
-      },
-      warning: {
-        foreground: "#F1CE78",
-        background: "#3A311C",
-        solid: "#E0B45E",
-      },
-      error: {
-        foreground: "#F2A29A",
-        background: "#3A2522",
-        solid: "#E5897F",
-      },
-      info: {
-        foreground: "#8EC5D4",
-        background: "#1B3037",
-        solid: "#70A3B2",
-      },
-    },
-    budget: {
-      under: {
-        foreground: "#9AD3CB",
-        background: "#1A3431",
-        meter: "#67B59D",
-      },
-      near: {
-        foreground: "#F1CE78",
-        background: "#3A311C",
-        meter: "#E0B45E",
-      },
-      over: {
-        foreground: "#F2A29A",
-        background: "#3A2522",
-        meter: "#E5897F",
-      },
-    },
-    expenseCategory: {
-      food: "#E6A64D",
-      transport: "#68A9C1",
-      stay: "#B49AD1",
-      activities: "#67B59D",
-      other: "#B8B1A6",
-    },
-    avatarFallback: [
-      { background: "#E5897F", foreground: "#171716" },
-      { background: "#70A3B2", foreground: "#171716" },
-      { background: "#A4AA78", foreground: "#171716" },
-      { background: "#B49AD1", foreground: "#171716" },
-      { background: "#E0B45E", foreground: "#171716" },
-      { background: "#67B59D", foreground: "#171716" },
-    ],
-    sync: {
-      synced: "#67B59D",
-      pending: "#E0B45E",
-      failed: "#E5897F",
-    },
-    hero: {
-      scrim: "rgba(17, 17, 16, 0.82)",
-      text: "#FFFFFF",
-      controlBackground: "rgba(17, 17, 16, 0.72)",
-      controlBorder: "rgba(255, 255, 255, 0.28)",
-    },
-    disabled: {
-      background: "#292724",
-      foreground: "#AAA398",
-    },
-    skeleton: {
-      base: "#292724",
-      highlight: "#35322F",
+    dark: {
+      colors: ['#18382B', '#183D3A', '#302D4B'],
+      locations: [0, 0.52, 1],
+      start: { x: 0, y: 0.5 },
+      end: { x: 1, y: 0.5 },
     },
   },
 } as const;
 
-export const typography = {
-  family: {
-    bodyRegular: "DMSans_400Regular",
-    bodyMedium: "DMSans_500Medium",
-    bodySemiBold: "DMSans_600SemiBold",
-    bodyBold: "DMSans_700Bold",
-    displayMedium: "Fraunces_500Medium",
-    displaySemiBold: "Fraunces_600SemiBold",
+// DESIGN §2.7, top → bottom. Image overlay text goes in the bottom 35%.
+const topToBottom = { start: { x: 0, y: 0 }, end: { x: 0, y: 1 } } as const;
+export const imageScrims = {
+  hero: {
+    colors: ['rgba(10,30,22,0)', 'rgba(10,30,22,0.12)', 'rgba(10,30,22,0.55)', 'rgba(10,30,22,0.88)'],
+    locations: [0, 0.28, 0.62, 1],
+    ...topToBottom,
   },
-
-  styles: {
-    displayXL: {
-      fontFamily: "Fraunces_600SemiBold",
-      fontSize: 40,
-      lineHeight: 44,
-      fontWeight: "600",
-      letterSpacing: -0.6,
-    },
-    displayLG: {
-      fontFamily: "Fraunces_600SemiBold",
-      fontSize: 34,
-      lineHeight: 40,
-      fontWeight: "600",
-      letterSpacing: -0.4,
-    },
-    headingXL: {
-      fontFamily: "Fraunces_600SemiBold",
-      fontSize: 28,
-      lineHeight: 34,
-      fontWeight: "600",
-      letterSpacing: -0.2,
-    },
-    headingLG: {
-      fontFamily: "DMSans_700Bold",
-      fontSize: 24,
-      lineHeight: 30,
-      fontWeight: "700",
-      letterSpacing: -0.2,
-    },
-    headingMD: {
-      fontFamily: "DMSans_700Bold",
-      fontSize: 20,
-      lineHeight: 26,
-      fontWeight: "700",
-      letterSpacing: -0.1,
-    },
-    headingSM: {
-      fontFamily: "DMSans_600SemiBold",
-      fontSize: 18,
-      lineHeight: 24,
-      fontWeight: "600",
-      letterSpacing: 0,
-    },
-    bodyLG: {
-      fontFamily: "DMSans_400Regular",
-      fontSize: 17,
-      lineHeight: 26,
-      fontWeight: "400",
-      letterSpacing: 0,
-    },
-    bodyMD: {
-      fontFamily: "DMSans_400Regular",
-      fontSize: 15,
-      lineHeight: 22,
-      fontWeight: "400",
-      letterSpacing: 0,
-    },
-    bodySM: {
-      fontFamily: "DMSans_400Regular",
-      fontSize: 13,
-      lineHeight: 18,
-      fontWeight: "400",
-      letterSpacing: 0.1,
-    },
-    labelLG: {
-      fontFamily: "DMSans_600SemiBold",
-      fontSize: 16,
-      lineHeight: 20,
-      fontWeight: "600",
-      letterSpacing: 0,
-    },
-    labelMD: {
-      fontFamily: "DMSans_600SemiBold",
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: "600",
-      letterSpacing: 0.1,
-    },
-    labelSM: {
-      fontFamily: "DMSans_600SemiBold",
-      fontSize: 12,
-      lineHeight: 16,
-      fontWeight: "600",
-      letterSpacing: 0.3,
-    },
-    caption: {
-      fontFamily: "DMSans_500Medium",
-      fontSize: 12,
-      lineHeight: 16,
-      fontWeight: "500",
-      letterSpacing: 0.2,
-    },
-    eyebrow: {
-      fontFamily: "DMSans_700Bold",
-      fontSize: 11,
-      lineHeight: 14,
-      fontWeight: "700",
-      letterSpacing: 1.4,
-    },
-    moneyXL: {
-      fontFamily: "DMSans_700Bold",
-      fontSize: 32,
-      lineHeight: 38,
-      fontWeight: "700",
-      letterSpacing: -0.4,
-      fontVariant: tabularNums,
-    },
-    moneyLG: {
-      fontFamily: "DMSans_700Bold",
-      fontSize: 24,
-      lineHeight: 30,
-      fontWeight: "700",
-      letterSpacing: -0.2,
-      fontVariant: tabularNums,
-    },
-    moneyMD: {
-      fontFamily: "DMSans_600SemiBold",
-      fontSize: 18,
-      lineHeight: 24,
-      fontWeight: "600",
-      letterSpacing: 0,
-      fontVariant: tabularNums,
-    },
-    numeric: {
-      fontFamily: "DMSans_600SemiBold",
-      fontSize: 15,
-      lineHeight: 22,
-      fontWeight: "600",
-      letterSpacing: 0,
-      fontVariant: tabularNums,
-    },
+  header: {
+    colors: ['rgba(10,30,22,0)', 'rgba(10,30,22,0.18)', 'rgba(10,30,22,0.72)'],
+    locations: [0, 0.5, 1],
+    ...topToBottom,
+  },
+  aiPhoto: {
+    colors: ['rgba(10,30,22,0.08)', 'rgba(10,30,22,0.28)', 'rgba(10,30,22,0.82)'],
+    locations: [0, 0.4, 1],
+    ...topToBottom,
+  },
+  emptyPhoto: {
+    colors: ['rgba(10,30,22,0.08)', 'rgba(10,30,22,0.4)', 'rgba(10,30,22,0.86)'],
+    locations: [0, 0.55, 1],
+    ...topToBottom,
   },
 } as const;
 
-// The sign-in buttons wear their provider's official colours: written exceptions to the Sunline palette
-// (auth-onboarding D10 Google, D13 Discord), used for these two buttons and nowhere else, the same in both themes.
+// The sign-in buttons wear their provider's official colours: written exceptions to the palette (auth-onboarding
+// D10 Google, D13 Discord), used for these two buttons and nowhere else, the same in both themes.
 // `pressed` is the provider's own pressed/hover colour (Google: a 12 % state layer of the text colour on white).
 export const partnerBrand = {
   google: {
-    background: "#FFFFFF",
-    border: "#747775",
-    text: "#1F1F1F",
-    pressed: "#E4E4E4",
-    logo: { red: "#EA4335", blue: "#4285F4", yellow: "#FBBC05", green: "#34A853" },
+    background: '#FFFFFF',
+    border: '#747775',
+    text: '#1F1F1F',
+    pressed: '#E4E4E4',
+    logo: { red: '#EA4335', blue: '#4285F4', yellow: '#FBBC05', green: '#34A853' },
   },
-  discord: { background: "#5865F2", pressed: "#4752C4", text: "#FFFFFF" },
+  discord: { background: '#5865F2', pressed: '#4752C4', text: '#FFFFFF' },
 } as const;
 
+// DESIGN §3. Names are the @expo-google-fonts export names; the root layout loads exactly these.
+const family = {
+  manrope600: 'Manrope_600SemiBold',
+  manrope700: 'Manrope_700Bold',
+  manrope800: 'Manrope_800ExtraBold',
+  inter400: 'Inter_400Regular',
+  inter500: 'Inter_500Medium',
+  inter600: 'Inter_600SemiBold',
+  inter700: 'Inter_700Bold',
+} as const;
+
+export const typography = {
+  family,
+  // DESIGN §3.2 / tokens.json; numericDisplay is D12 (the display size in Inter, README exception).
+  scale: {
+    display: { fontFamily: family.manrope800, fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: -0.8 },
+    h1: { fontFamily: family.manrope800, fontSize: 28, lineHeight: 34, fontWeight: '800', letterSpacing: -0.6 },
+    h2: { fontFamily: family.manrope700, fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4 },
+    h3: { fontFamily: family.manrope700, fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.25 },
+    h4: { fontFamily: family.manrope700, fontSize: 18, lineHeight: 24, fontWeight: '700', letterSpacing: -0.2 },
+    bodyLarge: { fontFamily: family.inter400, fontSize: 16, lineHeight: 24, fontWeight: '400', letterSpacing: 0 },
+    body: { fontFamily: family.inter400, fontSize: 14, lineHeight: 20, fontWeight: '400', letterSpacing: 0 },
+    bodyMedium: { fontFamily: family.inter600, fontSize: 14, lineHeight: 20, fontWeight: '600', letterSpacing: 0 },
+    label: { fontFamily: family.inter600, fontSize: 12, lineHeight: 16, fontWeight: '600', letterSpacing: 0.1 },
+    caption: { fontFamily: family.inter500, fontSize: 11, lineHeight: 15, fontWeight: '500', letterSpacing: 0.1 },
+    button: { fontFamily: family.inter700, fontSize: 15, lineHeight: 20, fontWeight: '700', letterSpacing: 0 },
+    buttonSmall: { fontFamily: family.inter700, fontSize: 14, lineHeight: 20, fontWeight: '700', letterSpacing: 0 }, // D21: ghost, destructive
+    scheduleTime: {
+      fontFamily: family.inter700,
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '700',
+      letterSpacing: 0.2,
+      fontVariant: tabularNums,
+    },
+    scheduleTitle: { fontFamily: family.inter700, fontSize: 16, lineHeight: 22, fontWeight: '700', letterSpacing: -0.1 },
+    numericLarge: {
+      fontFamily: family.inter700,
+      fontSize: 24,
+      lineHeight: 30,
+      fontWeight: '700',
+      letterSpacing: 0,
+      fontVariant: tabularNums,
+    },
+    numericDisplay: {
+      fontFamily: family.inter700,
+      fontSize: 32,
+      lineHeight: 38,
+      fontWeight: '700',
+      letterSpacing: 0,
+      fontVariant: tabularNums,
+    },
+  },
+  // Component text from the DESIGN §8 prose; line heights the prose does not give are left out.
+  component: {
+    heroTitle: { fontFamily: family.manrope700, fontSize: 22, lineHeight: 28, fontWeight: '700' }, // §8.4
+    heroMeta: { fontFamily: family.inter500, fontSize: 12, lineHeight: 16, fontWeight: '500' }, // §8.4
+    avatarInitials: { fontFamily: family.manrope700, fontSize: 14, fontWeight: '700' }, // §8.7
+    friendName: { fontFamily: family.inter600, fontSize: 15, fontWeight: '600' }, // §8.7
+    friendCode: {
+      fontFamily: family.inter700,
+      fontSize: 20,
+      lineHeight: 26,
+      fontWeight: '700',
+      letterSpacing: 2,
+      fontVariant: tabularNums,
+    }, // §8.12
+    tabLabel: { fontFamily: family.inter600, fontSize: 11, lineHeight: 15, fontWeight: '600', letterSpacing: 0.1 }, // D20
+    aiBadgeLabel: { fontFamily: family.inter600, fontSize: 12, lineHeight: 16, fontWeight: '600' }, // O8: alpine.css .ai-badge
+    aiButtonLabel: { fontFamily: family.manrope700, fontSize: 15, lineHeight: 20, fontWeight: '700', letterSpacing: 0 }, // §2.6
+  },
+} as const;
+
+// DESIGN §4.1.
 export const spacing = {
   0: 0,
   1: 4,
@@ -471,348 +293,264 @@ export const spacing = {
   10: 40,
   12: 48,
   16: 64,
-  20: 80,
-  24: 96,
 } as const;
 
+// DESIGN §4.4.
 export const radii = {
-  none: 0,
   xs: 8,
   sm: 12,
   md: 16,
   lg: 20,
   xl: 24,
-  hero: 28,
-  sheet: 28,
+  '2xl': 28,
   pill: 999,
 } as const;
 
+// DESIGN §4.2 / §4.3 and tokens.json `layout`.
 export const layout = {
-  screenGutterCompact: 16,
-  compactBreakpoint: 390, // design-context §4.2: narrower screens use screenGutterCompact
   screenGutter: 20,
-  screenGutterTablet: 32,
-  maxContentWidth: 720,
-  sectionGap: 32,
+  compactGutter: 16,
+  compactBreakpoint: 360, // D13: gutter drops to compactGutter below this width (was 390)
+  maxContentWidth: 560,
   cardGap: 12,
-  inlineGap: 8,
-  touchTarget: 44,
-  primaryControlHeight: 52,
-  compactControlHeight: 44,
-  fabSize: 56,
-  navPillHeight: 64,
-  bottomActionGap: 12,
-  thumbZoneStartRatio: 0.6,
+  sectionGap: 24,
+  formFieldGap: 16,
+  touchTarget: 48,
+  primaryActionHeight: 52,
+  tabBarHeight: 60,
+  timeColumnWidth: 68,
+  scrollBottomExtra: 24,
 } as const;
 
+// DESIGN §5: iOS values from the table, Android elevation 1/3/6/12. Dark mode is tonal: no shadow, a visible border.
+const lift = (offsetY: number, radius: number, opacity: number, androidElevation: number) =>
+  ({
+    shadowColor,
+    shadowOffset: { width: 0, height: offsetY },
+    shadowOpacity: opacity,
+    shadowRadius: radius,
+    elevation: androidElevation,
+  }) as const;
+const tonal = (borderWidth: number) =>
+  ({
+    shadowColor,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0,
+    shadowRadius: 0,
+    elevation: 0,
+    borderWidth,
+    borderColor: colors.dark.border,
+  }) as const;
+
+export const elevation = {
+  light: {
+    level0: lift(0, 0, 0, 0),
+    level1: lift(2, 8, 0.06, 1),
+    level2: lift(5, 14, 0.1, 3),
+    level3: lift(10, 22, 0.16, 6),
+    level4: lift(14, 28, 0.2, 12),
+  },
+  dark: {
+    level0: tonal(0),
+    level1: tonal(1),
+    level2: tonal(1),
+    level3: tonal(1),
+    level4: tonal(1),
+  },
+} as const;
+
+// DESIGN §6.1.
+export const iconography = {
+  library: 'lucide-react-native',
+  strokeWidth: 2,
+  size: { xxs: 14, xs: 16, sm: 20, md: 24, lg: 28 }, // xxs: Main.dc.html:34 meta icons (svg width="14")
+  touchTarget: 48,
+} as const;
+
+// DESIGN §8.0 focused state: 2 dp ring, 2 dp gap, `info` (a key of `semantic`).
+export const focusRing = { width: 2, offset: 2, color: 'info' } as const;
+
+// DESIGN §7. Easings are the CSS keyword curves the table names; reduced motion caps durations at 120 ms.
+export const motion = {
+  duration: { instant: 100, fast: 160, standard: 220, emphasis: 320, slow: 420, aiPulse: 1400 },
+  easing: {
+    easeOut: [0, 0, 0.58, 1],
+    easeInOut: [0.42, 0, 0.58, 1],
+    emphasis: [0.2, 0.8, 0.2, 1],
+  },
+  reducedMaxDuration: 120,
+  press: { button: 0.985, chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99, heroImage: 1.015 },
+  pressedOpacityAI: 0.88,
+  aiPulseMinOpacity: 0.88,
+  aiIconRotation: 420,
+  sheet: { open: 220, close: 180 },
+  copyFeedback: 2200, // toast / copied state after copying the friend code
+  addRowOffset: 8,
+  reorderLift: 4,
+  imageTransition: 250,
+  skeletonShimmer: 1400,
+  spinnerRotation: 1000, // D21: one turn of a button spinner
+  welcomeRevealed: { itemDuration: 500 }, // theme-split-and-profile-prefill D13
+  planGenerated: { cardEnterDuration: 220, cardStagger: 45, maxStaggeredCards: 6 }, // plan generation reveal
+} as const;
+
+// Sizes from DESIGN §8 and alpine.css; tokens without a design source are marked with their decision.
 export const components = {
   button: {
-    height: 52,
-    compactHeight: 44,
-    horizontalPadding: 20,
+    primaryHeight: 52,
+    height: 48, // secondary, ghost, destructive
+    radius: radii.sm,
+    horizontalPadding: 16,
     iconGap: 8,
+    leadingIconSize: 20,
+    trailingIconSize: 16,
+    spinnerSize: 16,
+    pressedOverlayOpacity: 0.04,
+    borderWidth: 1, // brand (partner) buttons: Google / Discord outline
+  },
+  aiButton: {
+    height: 52,
     radius: radii.md,
-    borderWidth: 1, // sunline-redesign D10
+    padding: 6,
+    innerHeight: 40,
+    innerRadius: radii.sm,
+    innerHorizontalPadding: 18,
   },
-  iconButton: {
-    size: 44,
-    largeSize: 52,
-    radius: radii.pill,
-  },
-  focusRing: { width: 2, offset: 2 }, // sunline-redesign D10: §8.0 focused state, 2 dp ring with a 2 dp gap
-  fab: {
-    size: 56,
-    iconSize: 24,
-    bottomClearance: 84,
-  },
+  iconButton: { size: 48, radius: radii.sm, iconSize: 20, largeIconSize: 24, spinnerSize: 18, floatingRadius: radii.pill },
+  fab: { size: 56, iconSize: 24, inset: 16, radius: radii.pill },
   input: {
     height: 52,
-    amountHeight: 72,
-    horizontalPadding: 16,
-    labelGap: 8,
-    helperGap: 6,
-    radius: radii.md,
+    horizontalPadding: 14,
+    labelGap: 6,
+    radius: radii.sm,
     borderWidth: 1,
     focusBorderWidth: 2,
+    iconGap: 10,
   },
   chip: {
     visualHeight: 36,
-    touchHeight: 44,
-    horizontalPadding: 14,
+    compactHeight: 28,
+    hitHeight: 48,
+    horizontalPadding: 12,
+    compactHorizontalPadding: 10,
     iconGap: 6,
+    compactIconGap: 4,
+    iconSize: 14,
     radius: radii.pill,
     borderWidth: 1,
   },
-  avatar: {
-    xs: 24,
-    sm: 32,
-    md: 40,
-    lg: 48,
-    xl: 64,
-    groupOverlap: 10,
-    groupMaxVisible: 4,
-    borderWidth: 2,
-    xxl: 96, // profile setup photo (auth-onboarding P2)
-  },
-  listRow: {
-    minHeight: 56,
+  dayPill: { height: 44, hitHeight: 48, gap: 8, radius: radii.pill, horizontalPadding: 16, selectedBorderWidth: 1 },
+  segmentedControl: { height: 44, padding: 4, gap: 4, radius: radii.sm, segmentRadius: 9 },
+  card: { padding: 16, compactPadding: 12, radius: radii.md, borderWidth: 1 },
+  tripHero: { aspectRatio: 16 / 9, minHeight: 176, radius: radii.lg, contentInset: 16, statusPillHeight: 28 },
+  destinationHeader: { aspectRatio: 16 / 7, minHeight: 220 },
+  aiCard: { padding: 16, radius: radii.md, borderWidth: 1, imageAspectRatio: 4 / 3, imageMinHeight: 148, imageRadius: radii.sm },
+  aiBadge: { height: 28, horizontalPadding: 10, gap: 6, borderWidth: 1 },
+  emptyCanvas: { aspectRatio: 4 / 5, minHeight: 280 },
+  thumbnail: { minSize: 56 },
+  avatar: { sm: 24, md: 40, lg: 64, xl: 96, stackOverlap: 6, stackMaxVisible: 4, borderWidth: 2 }, // D15: neutral surfaceTertiary + initials
+  // O8 (Main.dc.html): borderColor is a colour role name, resolved by the component.
+  photoDropzone: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: 'iconMuted',
+    radius: radii.md,
+    minHeight: 64,
     verticalPadding: 12,
-    horizontalPadding: 16,
-    leadingSize: 40,
-    trailingMinWidth: 44,
+    horizontalPadding: 14,
+    gap: 12,
   },
-  card: {
-    padding: 16,
-    compactPadding: 12,
-    radius: radii.lg,
-    borderWidth: 1,
-    tripImageHeight: 156,
-    activityImageHeight: 128,
-    flightConnectorWidth: 24,
-    photoAspectRatio: 4 / 3, // places-photo-carousel D3: width / height of a place photo
-  },
+  iconCircle: { size: 40, iconSize: 20, radius: radii.pill }, // O8 alpine.css .ico; background role chosen by the component
+  tripMenu: { rowMinHeight: 64, rowGap: 14, coverSize: 48 }, // TripMenu.dc.html: header cover, list rows
+  rosterCard: { minHeight: 72, padding: 12, radius: radii.md },
+  friendCodeBox: { padding: 16, radius: radii.md },
+  listRow: { minHeight: 56, horizontalPadding: 16, gap: 12 },
   bottomSheet: {
-    radius: radii.sheet,
-    maxHeightRatio: 0.92,
+    radius: radii.xl,
+    maxHeightRatio: 0.9,
     handleWidth: 36,
     handleHeight: 4,
-    handleTopMargin: 10,
-    contentTopPadding: 20,
-    horizontalPadding: 20,
-    footerPaddingBottom: 16,
-    backdropOpacity: 0.48,
+    sideInset: 16,
+    topPadding: 12,
+    contentPadding: 20,
+    lightScrimOpacity: 0.4,
+    darkScrimOpacity: 0.56,
   },
-  tabs: {
-    height: 48,
-    horizontalPadding: 16,
-    gap: 8,
-    iconSize: 22,
-    containerPadding: 8, // places-legal-navbar D6: padding of the shared pill around the items (pill height = height + 2 x this)
-    pillWidth: 296, // places-legal-navbar D18: fixed pill width narrowed with 4 dp gaps; still fits "Expenses" at font scale 1.0, capped by window - 2 x spacing[4]
-  },
-  segmentedControl: {
-    height: 44,
-    padding: 4,
-    segmentRadius: radii.sm,
-  },
-  progress: {
-    trackHeight: 8,
-    largeTrackHeight: 12,
-    radius: radii.pill,
-    markerSize: 16,
-  },
-  snackbar: {
-    minHeight: 48,
-    horizontalPadding: 16,
-    verticalPadding: 12,
-    radius: radii.md,
-    maxWidth: 520,
-    durationShort: 3500,
-    durationWithAction: 6000,
-  },
-  dialog: {
-    maxWidth: 360,
-    horizontalMargin: 20,
-    padding: 20,
-    radius: radii.xl,
-    backdropOpacity: 0.48,
-  },
-  skeleton: {
-    lineHeight: 14,
-    titleHeight: 22,
-    radius: radii.sm,
-  },
+  // D13 exception to DESIGN §8.11: the tab bar stays the floating pill of the README (64 high, 16 inset, 1 border, level 2).
+  tabBar: { pillHeight: 64, inset: 16, borderWidth: 1, iconSize: 22, iconAreaWidth: 56, iconAreaHeight: 30, labelGap: 2, elevationLevel: 'level2' },
+  dialog: { maxWidth: 420, horizontalMargin: 20, radius: radii.lg, padding: 24, actionHeight: 48 },
+  snackbar: { minHeight: 48, radius: radii.sm, horizontalPadding: 16, duration: 3000, copyDuration: 2200 },
+  progress: { trackHeight: 8, largeTrackHeight: 12, radius: radii.pill, markerSize: 16 }, // sizes §8; marker from Sunline progress
+  skeleton: { lineHeight: 14, titleHeight: 22, radius: radii.sm, reducedHighlightOpacity: 0.5 }, // D22: static two-tone under reduced motion
+  // skeleton geometry (above) kept from Sunline (sunline-redesign D5)
   timeline: {
-    timeColumnWidth: 56,
-    slotColumnWidth: 80,
-    railColumnWidth: 24,
+    timeColumnWidth: 68,
+    railColumnWidth: 20,
     railWidth: 2,
-    nodeSize: 12,
+    confirmedNodeSize: 10,
+    confirmedNodeOutline: 2,
+    currentNodeSize: 12,
+    currentNodeRing: 3,
+    aiNodeSize: 10,
+    aiNodeBorder: 2, // O8: hollow AI node, gradient ring on surface fill (Components.dc.html)
+    transitIconSize: 16,
+    transitPillHeight: 28,
+    transitPillIconSize: 14,
+    transitRailStyle: 'dashed', // alpine.css: 2 px dashed `border`; the dash length is the platform's
+    // Group lanes of the split timeline (group-split plan, kept from Sunline): no Alpine counterpart.
+    slotColumnWidth: 80,
     sharedCardMinHeight: 88,
     laneMinWidth: 132,
     laneGap: 8,
     splitHeaderHeight: 44,
     laneMarkerHeight: 3,
   },
-  drawer: { maxWidth: 360, thumbnailSize: 48 }, // trips-drawer P1
+  drawer: { maxWidth: 360, thumbnailSize: 56, textGap: 2, checkInset: 6 }, // trips-drawer P1; thumbnail 48→56 by D13 (DESIGN §6.2); textGap, checkInset from Drawer.dc.html
   coverPicker: { tileWidth: 112 }, // trip-covers P1
-  emptyState: { illustrationSize: 96 }, // sunline-redesign D22: §8.20 empty-state illustration
-  offlineBanner: {
-    minHeight: 44,
-    horizontalPadding: 16,
-    verticalPadding: 10,
-  },
+  emptyState: { illustrationSize: 96 }, // sunline-redesign D22: empty-state illustration
+  offlineBanner: { minHeight: 44, horizontalPadding: 16, verticalPadding: 10 }, // offline-banner, kept from Sunline
+  expenseRow: { minHeight: 64 }, // ExpensesList.dc.html:36
+  photoCounter: { height: 26 }, // Discover.dc.html:43 "1/3" counter pill
+  pastTripCard: { width: 156, height: 196, radius: radii.lg }, // Profile.dc.html:68
 } as const;
 
 export const screenMetrics = {
-  tripOverview: {
-    heroMinHeight: 360,
-    heroHeightRatio: 0.52,
-    photoStripHeight: 80,
-    bottomContentInset: 92,
-    heroFadeStart: 0.35, // trip-flight-tabs-name-cover D4: photo clear above this fraction, fading into the canvas below
-  },
-  quickExpense: {
-    categoryVisibleCount: 5,
-    targetCompletionMs: 5000,
-  },
-  shareSummary: {
-    exportWidth: 1080,
-    exportHeight: 1350,
-    previewAspectRatio: 0.8,
-    safeInset: 72,
-    photoHeightRatio: 0.4,
-  },
+  // photoStripHeight: trip-photos photo strip; hero 390x268 (Main.dc.html:17), content sheet top 244 = 24 overlap (Main.dc.html:30)
+  tripOverview: { photoStripHeight: 80, heroAspectRatio: 390 / 268, sheetOverlap: 24 },
   splash: { animationWidth: 280 }, // splash-animation A8: Lottie render width in dp; native splash imageWidth derives from it
 } as const;
 
-export const elevation = {
-  light: {
-    level0: {
-      shadowColor: "#171716",
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0,
-      shadowRadius: 0,
-      elevation: 0,
-    },
-    level1: {
-      shadowColor: "#171716",
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.08,
-      shadowRadius: 6,
-      elevation: 2,
-    },
-    level2: {
-      shadowColor: "#171716",
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.12,
-      shadowRadius: 16,
-      elevation: 5,
-    },
-    level3: {
-      shadowColor: "#171716",
-      shadowOffset: { width: 0, height: 12 },
-      shadowOpacity: 0.16,
-      shadowRadius: 28,
-      elevation: 9,
-    },
-  },
-  dark: {
-    level0: {
-      shadowColor: "#000000",
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0,
-      shadowRadius: 0,
-      elevation: 0,
-      borderWidth: 0,
-    },
-    level1: {
-      shadowColor: "#000000",
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0,
-      shadowRadius: 0,
-      elevation: 0,
-      borderWidth: 1,
-      borderColor: "#3A3733",
-    },
-    level2: {
-      shadowColor: "#000000",
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0,
-      shadowRadius: 0,
-      elevation: 0,
-      borderWidth: 1,
-      borderColor: "#4D4943",
-    },
-    level3: {
-      shadowColor: "#000000",
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0,
-      shadowRadius: 0,
-      elevation: 0,
-      borderWidth: 1,
-      borderColor: "#777064",
-    },
-  },
-} as const;
-
-export const iconography = {
-  library: "lucide-react-native",
-  strokeWidth: 1.75,
-  size: {
-    xs: 16,
-    sm: 20,
-    md: 24,
-    lg: 28,
-    xl: 32,
-  },
-  touchTarget: 44,
-} as const;
-
-export const motion = {
-  duration: {
-    instant: 0,
-    pressIn: 90,
-    fast: 120,
-    standard: 180,
-    emphasis: 260,
-    slow: 360,
-    reduced: 80,
-  },
-  easing: {
-    standard: [0.2, 0, 0, 1],
-    enter: [0.16, 1, 0.3, 1],
-    exit: [0.4, 0, 1, 1],
-    linear: [0, 0, 1, 1],
-  },
-  press: { scale: 0.98 }, // sunline-redesign D10: §8.1 pressed motion of every button
-  microinteraction: {
-    expenseSaved: {
-      pressScale: 0.98,
-      pressDuration: 90,
-      checkFadeDuration: 160,
-      snackbarEnterDuration: 220,
-    },
-    planGenerated: {
-      cardEnterDuration: 220,
-      cardStagger: 45,
-      maxStaggeredCards: 6,
-    },
-    activityLocked: {
-      lockScaleFrom: 0.92,
-      lockScaleTo: 1,
-      duration: 180,
-    },
-    welcomeRevealed: { itemDuration: 500 }, // theme-split-and-profile-prefill D13
-    skeletonPulse: { duration: 1200, minOpacity: 0.5 }, // sunline-redesign D5, profile-screen D9
-    groupSplitRevealed: {
-      laneOffset: 16,
-      duration: 260,
-      labelFadeDuration: 180,
-    },
-  },
-} as const;
-
 export const tokens = {
-  primitives,
   colors,
+  semantic,
+  brand,
+  neutral,
+  scrimInk,
+  interestColors,
+  budgetState,
+  expenseCategoryInterest,
+  aiGradients,
+  imageScrims,
   partnerBrand,
   typography,
   spacing,
   radii,
   layout,
   elevation,
+  iconography,
+  focusRing,
+  motion,
   components,
   screenMetrics,
-  iconography,
-  motion,
 } as const;
 
 export type ThemeMode = keyof typeof colors;
 export type ThemeColors = (typeof colors)[ThemeMode];
+export type SemanticName = keyof typeof semantic;
+export type InterestCategory = keyof typeof interestColors;
 export type SpacingToken = keyof typeof spacing;
 export type RadiusToken = keyof typeof radii;
-export type TypographyStyleName = keyof typeof typography.styles;
+export type TypographyStyleName = keyof typeof typography.scale;
 export type ElevationLevel = keyof typeof elevation.light;
 export type ComponentTokenGroup = keyof typeof components;
 export type IconSize = keyof typeof iconography.size;

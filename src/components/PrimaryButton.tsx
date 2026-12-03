@@ -1,11 +1,12 @@
 import type { LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { ButtonSpinner } from './ButtonSpinner';
 import { usePressScale } from './usePressScale';
 
 type PrimaryButtonProps = {
@@ -14,17 +15,20 @@ type PrimaryButtonProps = {
   icon?: LucideIcon;
   disabled?: boolean;
   loading?: boolean;
+  /** 'dialog' is 48 dp (D23) so dialog actions share one height; default is the 52 dp primary button. */
+  size?: 'default' | 'dialog';
 };
 
-const { button, focusRing } = tokens.components;
-const iconSize = tokens.iconography.size.sm;
+const { button } = tokens.components;
+const { focusRing } = tokens;
 
-// Primary button, design-context §8.1: focus ring with a gap, disabled colors, press scale (usePressScale).
-export function PrimaryButton({ label, onPress, icon: Icon, disabled = false, loading = false }: PrimaryButtonProps) {
+// Primary button, DESIGN §8.1: 52 dp, primary fill, primaryPressed while pressed, surfaceSecondary + textTertiary when
+// disabled, 2 dp `info` focus ring, loading = LoaderCircle in the icon's place with the label kept.
+export function PrimaryButton({ label, onPress, icon: Icon, disabled = false, loading = false, size = 'default' }: PrimaryButtonProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const { style: motionStyle, ...pressHandlers } = usePressScale();
-  const contentColor = disabled ? theme.disabled.foreground : theme.brand.onBrand;
+  const contentColor = disabled ? theme.textTertiary : theme.onPrimary;
 
   return (
     <Animated.View testID="primary-button-motion" style={motionStyle}>
@@ -40,52 +44,45 @@ export function PrimaryButton({ label, onPress, icon: Icon, disabled = false, lo
         style={({ pressed }) => [
           styles.base,
           {
-            minHeight: button.height,
+            minHeight: size === 'dialog' ? tokens.components.dialog.actionHeight : button.primaryHeight,
             paddingHorizontal: button.horizontalPadding,
-            paddingVertical: tokens.spacing[3],
             gap: button.iconGap,
             borderRadius: button.radius,
-            backgroundColor: disabled ? theme.disabled.background : pressed ? theme.brand.pressed : theme.brand.primary,
+            backgroundColor: disabled ? theme.surfaceSecondary : pressed ? theme.primaryPressed : theme.primary,
           },
           focused && {
             outlineStyle: 'solid',
             outlineWidth: focusRing.width,
-            outlineColor: theme.brand.focus,
+            outlineColor: semantic.info[theme.mode],
             outlineOffset: focusRing.offset,
           },
         ]}
       >
         {loading ? (
           <View testID="primary-button-spinner-slot" style={styles.iconSlot}>
-            <ActivityIndicator testID="primary-button-spinner" size="small" color={contentColor} />
+            <ButtonSpinner testID="primary-button-spinner" color={contentColor} />
           </View>
         ) : (
           Icon && (
             <Icon
               testID="primary-button-icon"
-              size={iconSize}
+              size={button.leadingIconSize}
               strokeWidth={tokens.iconography.strokeWidth}
               color={contentColor}
+              aria-hidden
             />
           )
         )}
-        <Text style={[tokens.typography.styles.labelLG, styles.label, { color: contentColor }]}>{label}</Text>
+        <Text style={[tokens.typography.scale.button, styles.label, { color: contentColor }]}>{label}</Text>
       </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  base: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // The spinner takes exactly the icon's place, so loading never changes the button's size.
-  iconSlot: { width: iconSize, height: iconSize, alignItems: 'center', justifyContent: 'center' },
+  base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  // The spinner takes the icon's place, so loading never changes the button's size.
+  iconSlot: { width: button.leadingIconSize, height: button.leadingIconSize, alignItems: 'center', justifyContent: 'center' },
   // Lets long labels wrap at large font scales instead of overflowing.
-  label: {
-    flexShrink: 1,
-    textAlign: 'center',
-  },
+  label: { flexShrink: 1, textAlign: 'center' },
 });

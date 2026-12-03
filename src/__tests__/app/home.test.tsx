@@ -13,9 +13,21 @@ import type { LocalExpense, SyncStatus, TripOverview, TripPhotoList } from '@/sc
 import { drawerStatus } from '@/test/drawer-status';
 import { LOCAL_PROFILE_ID } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { darkTheme, lightTheme } from '@/theme/legacy/theme';
-import { darkTheme as sunlineDarkTheme, lightTheme as sunlineLightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { darkTheme as alpineDarkTheme, lightTheme as alpineLightTheme } from '@/theme/theme';
+import { interestColors, neutral, tokens as alpineTokens } from '@/theme/tokens';
+
+const tokens = alpineTokens;
+const { scale } = alpineTokens.typography;
+
+const channel = (hex: string, start: number) => {
+  const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+  return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+};
+const luminance = (hex: string) => 0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
+const contrast = (a: string, b: string) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+};
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -119,6 +131,11 @@ function overview(patch: Partial<TripOverview['trip']> = {}): TripOverview {
   };
 }
 
+/** A traveller name as read aloud: the nick plus any nested caption ("kacper · Ty"). */
+function nameText(node: { props: { children?: unknown } }): string {
+  return [node.props.children].flat().map((child) => (typeof child === 'string' ? child : nameText(child as { props: { children?: unknown } }))).join('');
+}
+
 function renderHome() {
   return renderRouter({ _layout: RootLayout, '(drawer)/_layout': DrawerLayout, '(drawer)/(tabs)/_layout': TabsLayout, '(drawer)/(tabs)/index': HomeScreen, 'trips/new/index': () => null });
 }
@@ -189,7 +206,7 @@ describe('Home screen — current trip (D4)', () => {
     await renderHome();
     expect(await screen.findByRole('header', { name: 'Warsaw → Bangkok' })).toBeTruthy();
     expect(within(screen.getByTestId('trip-hero')).getByText('3 lis – 15 lis 2026 · 13 dni')).toBeTruthy();
-    expect(screen.queryByText('Nie masz jeszcze żadnej podróży.')).toBeNull();
+    expect(screen.queryByText('Czas zaplanować coś dobrego')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Odkryj miejsca' })).toBeNull();
   });
 
@@ -197,30 +214,158 @@ describe('Home screen — current trip (D4)', () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     const flights = within(await screen.findByTestId('home-flights'));
-    expect(flights.getByText('9 godz. przesiadki w DXB').parent).not.toHaveStyle({ paddingLeft: lightTheme.spacing[4] });
+    expect(flights.getByText('9 godz. przesiadki w DXB').parent).not.toHaveStyle({ paddingLeft: alpineTokens.spacing[4] });
   });
 
-  it('shows the flights in airport-local time, with the layover', async () => {
+  // 1A (O9): one route row per direction, its segments merged; times in each airport's own time.
+  it('shows one route per direction in airport-local time: merged segments, total time, the stop, the layover', async () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     const flights = within(await screen.findByTestId('home-flights'));
     expect(flights.getByRole('header', { name: 'Loty' })).toBeTruthy();
-    expect(flights.getByText('Lot tam')).toBeTruthy();
-    expect(flights.getByText('WAW 2 lis, 10:00 → DXB 2 lis, 18:30')).toBeTruthy();
-    expect(flights.getByText('9 godz. przesiadki w DXB')).toBeTruthy();
-    expect(flights.getByText('DXB 3 lis, 3:30 → BKK 3 lis, 12:45')).toBeTruthy();
-    expect(flights.getByText('Powrót')).toBeTruthy();
-    expect(flights.getByText('BKK 15 lis, 9:00 → WAW 15 lis, 17:00')).toBeTruthy();
+    expect(flights.getByText('2 odcinki · 1 przesiadka')).toBeTruthy();
+    const outbound = within(flights.getByTestId('home-route-outbound'));
+    expect(outbound.getByText('Lot tam · pon., 2 lis')).toBeTruthy();
+    expect(outbound.getByText('WAW')).toBeTruthy();
+    expect(outbound.getByText('10:00')).toBeTruthy();
+    expect(outbound.getByText('BKK')).toBeTruthy();
+    expect(outbound.getByText('12:45')).toBeTruthy();
+    expect(outbound.getByText('+1')).toBeTruthy();
+    expect(outbound.getByText('20 godz. 45 min · przez DXB')).toBeTruthy();
+    expect(outbound.getByText('9 godz. przesiadki w DXB')).toBeTruthy();
+    const back = within(flights.getByTestId('home-route-return'));
+    expect(back.getByText('Powrót · niedz., 15 lis')).toBeTruthy();
+    expect(back.getByText('09:00')).toBeTruthy();
+    expect(back.getByText('17:00')).toBeTruthy();
+    // Whole hours keep their zero minutes ("17h 00m", O9).
+    expect(back.getByText('14 godz. 00 min')).toBeTruthy();
+    expect(back.queryByText('+1')).toBeNull();
   });
 
-  it('lists the travellers: you and the friends', async () => {
+  it('shows the flight numbers of a direction when the segments have them, and "bez przesiadek" when no direction stops', async () => {
+    const trip = overview();
+    trip.segments = [
+      { ...segment('outbound', 0, ['WAW', '2026-11-02T10:00:00+01:00', 'Europe/Warsaw'], ['BKK', '2026-11-03T05:00:00+07:00', 'Asia/Bangkok']), flightNumber: 'TG 921' },
+      segment('return', 0, ['BKK', '2026-11-15T09:00:00+07:00', 'Asia/Bangkok'], ['WAW', '2026-11-15T17:00:00+01:00', 'Europe/Warsaw']),
+    ];
+    mockCurrent = () => Promise.resolve(trip);
+    await renderHome();
+    const flights = within(await screen.findByTestId('home-flights'));
+    expect(flights.getByText('2 odcinki · bez przesiadek')).toBeTruthy();
+    expect(within(flights.getByTestId('home-route-outbound')).getByText('TG 921')).toBeTruthy();
+  });
+
+  it('draws the route row in the 1A type: IATA in H2, times in Schedule Time, the line under it in Caption', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    const outbound = within(await screen.findByTestId('home-route-outbound'));
+    expect(outbound.getByText('Lot tam · pon., 2 lis')).toHaveStyle({ ...scale.label, color: alpineLightTheme.textSecondary });
+    expect(outbound.getByText('WAW')).toHaveStyle({ ...scale.h2, color: alpineLightTheme.textPrimary });
+    expect(outbound.getByText('10:00')).toHaveStyle({ ...scale.scheduleTime, color: alpineLightTheme.textPrimary });
+    expect(outbound.getByText('20 godz. 45 min · przez DXB')).toHaveStyle({ ...scale.caption, color: alpineLightTheme.textSecondary });
+  });
+
+  // flight-layover-details iteration 2: the whole Flights card opens one sheet with both directions.
+  it('makes the whole flights card a button with a chevron that opens outbound and return legs, and closes it', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    const card = await screen.findByTestId('home-flights');
+    expect(card).toHaveProp('accessibilityRole', 'button');
+    expect(card).toHaveProp('accessibilityHint', 'Pokaż szczegóły lotów');
+    expect(within(card).getByTestId('home-flights-chevron', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('home-route-outbound')).not.toHaveProp('accessibilityRole', 'button');
+    expect(screen.getByTestId('home-route-return')).not.toHaveProp('accessibilityRole', 'button');
+    await fireEvent.press(card);
+    const sheet = within(screen.getByTestId('bottom-sheet-modal'));
+    expect(sheet.getByTestId('flight-leg-outbound-0')).toBeTruthy();
+    expect(within(sheet.getByTestId('flight-leg-outbound-1')).getByText('BKK')).toBeTruthy();
+    expect(sheet.getByTestId('flight-leg-return-0')).toBeTruthy();
+    await fireEvent.press(sheet.getByRole('button', { name: 'Zamknij' }));
+    expect(screen.queryByTestId('flight-leg-outbound-0')).toBeNull();
+  });
+
+  it('opens the flights sheet also when every flight is nonstop', async () => {
+    const trip = overview();
+    trip.segments = [
+      segment('outbound', 0, ['WAW', '2026-11-02T10:00:00+01:00', 'Europe/Warsaw'], ['BKK', '2026-11-03T05:00:00+07:00', 'Asia/Bangkok']),
+      segment('return', 0, ['BKK', '2026-11-15T09:00:00+07:00', 'Asia/Bangkok'], ['WAW', '2026-11-15T17:00:00+01:00', 'Europe/Warsaw']),
+    ];
+    mockCurrent = () => Promise.resolve(trip);
+    await renderHome();
+    await fireEvent.press(await screen.findByTestId('home-flights'));
+    const sheet = within(screen.getByTestId('bottom-sheet-modal'));
+    expect(sheet.getByTestId('flight-leg-outbound-0')).toBeTruthy();
+    expect(sheet.getByTestId('flight-leg-return-0')).toBeTruthy();
+  });
+
+  it.each([
+    ['light', alpineLightTheme],
+    ['dark', alpineDarkTheme],
+  ] as const)('shows the three metric cards at level 0 in %s: duration, travellers, daily budget', async (scheme, theme) => {
+    mockScheme = scheme;
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    const metrics = within(await screen.findByTestId('home-metrics'));
+    expect(metrics.getByText('Długość')).toHaveStyle({ ...scale.caption, color: theme.textSecondary });
+    expect(metrics.getByText('13 dni')).toHaveStyle({ ...scale.scheduleTitle, color: theme.textPrimary });
+    expect(metrics.getByText('Podróżni')).toBeTruthy();
+    expect(metrics.getByText('3 osoby')).toBeTruthy();
+    expect(metrics.getByText('Budżet dzienny')).toBeTruthy();
+    expect(metrics.getByText(formatMoney({ amountMinor: 300000, currency: 'THB' }, 'pl'))).toBeTruthy();
+    const cards = metrics.getAllByTestId('home-metric');
+    expect(cards).toHaveLength(3);
+    for (const card of cards) {
+      expect(StyleSheet.flatten(card.props.style)).toMatchObject({
+        backgroundColor: theme.surface,
+        borderColor: theme.border,
+        borderWidth: alpineTokens.components.card.borderWidth,
+        borderRadius: alpineTokens.components.card.radius,
+        padding: alpineTokens.components.card.compactPadding,
+        shadowOpacity: 0,
+      });
+    }
+  });
+
+  // D42: the plane between the dashed rails is theme-aware and points along the line toward the destination.
+  it.each([
+    ['light', alpineLightTheme],
+    ['dark', alpineDarkTheme],
+  ] as const)('draws the route plane in the primary colour, readable on the card, pointing right in %s (D42)', async (scheme, theme) => {
+    mockScheme = scheme;
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    const route = within(await screen.findByTestId('home-route-outbound'));
+    const plane = route.getByTestId('home-route-plane', { includeHiddenElements: true });
+    expect(plane.props.stroke ?? plane.props.color).toBe(theme.primary);
+    expect(contrast(theme.primary, theme.surface)).toBeGreaterThanOrEqual(3);
+    expect(plane.props.width).toBe(alpineTokens.iconography.size.xs);
+    // lucide Plane's nose points up-right; +45deg turns it to point right, toward the destination.
+    // D48: the rotation lives on a fixed box that cannot shrink; react-native-svg turns a style transform on the svg into
+    // a rotation about its top-left corner, which pushed most of the plane out of its own viewBox.
+    const box = route.getByTestId('home-route-plane-box', { includeHiddenElements: true });
+    const size = alpineTokens.iconography.size.xs;
+    expect(StyleSheet.flatten(box.props.style)).toMatchObject({ width: size, height: size, flexShrink: 0, transform: [{ rotate: '45deg' }] });
+    expect(StyleSheet.flatten(plane.props.style)?.transform).toBeUndefined();
+  });
+
+  // D49: the organizer's own row ("kacper · Ty") comes first, with their avatar and profile interests, then the friends.
+  it.each(['light', 'dark'] as const)('lists the organizer first, then the friends with avatars and names (D49), in %s', async (scheme) => {
+    mockScheme = scheme;
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     const people = within(await screen.findByTestId('home-travellers'));
     expect(people.getByRole('header', { name: 'Podróżni · 3 osoby' })).toBeTruthy();
-    expect(people.getByText('Ty')).toBeTruthy();
-    expect(people.getByText('Kasia')).toBeTruthy();
+    const me = within(await people.findByTestId('home-traveller-me'));
+    // Mockup 1A: the nick in the name style, "· Ty" as a smaller muted caption nested in it, read as one line.
+    const theme = scheme === 'light' ? alpineLightTheme : alpineDarkTheme;
+    expect(me.getByText('kacper · Ty')).toHaveStyle({ ...alpineTokens.typography.component.friendName, color: theme.textPrimary });
+    expect(me.getByText('· Ty')).toHaveStyle({ ...scale.caption, color: theme.textSecondary });
+    expect(me.getByRole('image', { name: 'kacper' })).toBeTruthy();
+    expect(me.getByText('Kultura')).toBeTruthy();
+    expect(people.getAllByTestId('home-traveller-name').map(nameText)).toEqual(['kacper · Ty', 'Kasia', 'Ola']);
+    expect(people.getByText('Kasia')).toHaveStyle({ ...alpineTokens.typography.component.friendName, color: theme.textPrimary });
     expect(people.getByText('Ola')).toBeTruthy();
+    expect(people.getByRole('image', { name: 'Kasia' })).toHaveStyle({ width: alpineTokens.components.avatar.md });
   });
 
   it('shows a solo trip as one traveller', async () => {
@@ -228,38 +373,91 @@ describe('Home screen — current trip (D4)', () => {
     await renderHome();
     const people = within(await screen.findByTestId('home-travellers'));
     expect(people.getByRole('header', { name: 'Podróżni · 1 osoba' })).toBeTruthy();
-    expect(people.getByText('Ty')).toBeTruthy();
   });
 
-  it('titles the budget card and drops the daily rate and trip total lines (trip-spend-chart A3)', async () => {
+  it.each(['light', 'dark'] as const)('shows the interests by group in the D6 colours and the shared bar with the organizer counted (D29), in %s', async (scheme) => {
+    mockScheme = scheme;
+    const trip = overview();
+    trip.members[0].interests = ['local_cuisine', 'street_food', 'museums'];
+    trip.members[1].interests = ['cafes_desserts'];
+    mockCurrent = () => Promise.resolve(trip);
+    await renderHome();
+    const people = within(await screen.findByTestId('home-travellers'));
+    // Kasia: culture and food, one chip per group in group order; Ola: food. The organizer's profile has museums (culture).
+    const kasia = within(people.getByTestId(`home-traveller-${trip.members[0].id}`));
+    expect(kasia.getAllByText(/./).map((node) => node.props.children)).toEqual(['K', 'Kasia', 'Kultura', 'Jedzenie']);
+    const chip = kasia.getByText('Jedzenie').parent;
+    expect(chip).toHaveStyle({ backgroundColor: interestColors.food[scheme].background, borderColor: interestColors.food[scheme].border });
+    expect(kasia.getByText('Jedzenie')).toHaveStyle({ ...scale.label, color: interestColors.food[scheme].foreground });
+    // Culture and food are both 2 of 3; ties keep the group order, so culture leads.
+    expect(people.getByText('Kultura · 2 z 3 podróżnych')).toBeTruthy();
+    const bar = people.getAllByTestId('home-shared-segment', { includeHiddenElements: true });
+    expect(bar.map((segment) => StyleSheet.flatten(segment.props.style))).toEqual([
+      expect.objectContaining({ flex: 2, backgroundColor: interestColors.culture[scheme].border }),
+      expect.objectContaining({ flex: 2, backgroundColor: interestColors.food[scheme].border }),
+    ]);
+  });
+
+  it("shows the organizer's interests alone in the shared bar when the friends have none", async () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
+    expect(await within(await screen.findByTestId('home-travellers')).findByText('Kultura · 1 z 3 podróżnych')).toBeTruthy();
+  });
+
+  it('shows the budget: the daily amount per person, the trip total and the group a day (1A)', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    const money = (amountMinor: number) => formatMoney({ amountMinor, currency: 'THB' }, 'pl');
     const budget = within(await screen.findByTestId('home-budget'));
     expect(budget.getByRole('header', { name: 'Budżet' })).toBeTruthy();
-    expect(budget.queryByText('dziennie na osobę')).toBeNull();
-    expect(budget.queryByText('dziennie dla grupy')).toBeNull();
-    expect(budget.queryByText(/na podróż$/)).toBeNull();
+    expect(budget.getByText(money(300000))).toHaveStyle({ ...scale.numericLarge, color: alpineLightTheme.textPrimary });
+    expect(budget.getByText('dziennie na osobę')).toHaveStyle({ ...scale.body, color: alpineLightTheme.textSecondary });
+    expect(budget.getByText('Budżet całej podróży')).toBeTruthy();
+    // 3 people × 3000 THB × 13 days.
+    expect(budget.getByText(money(900000 * 13))).toHaveStyle({ ...scale.scheduleTitle, color: alpineLightTheme.textPrimary });
+    expect(budget.getByText(`${money(900000)} dziennie na grupę · niewydane pieniądze przechodzą dalej`)).toBeTruthy();
+  });
+
+  it('adds up different daily amounts for the total', async () => {
+    const money = (amountMinor: number) => formatMoney({ amountMinor, currency: 'THB' }, 'pl');
+    const base = overview({ travellerCount: 2 });
+    mockCurrent = () => Promise.resolve({ ...base, members: [{ ...base.members[0], dailyBudgetMinor: 100000 }] });
+    await renderHome();
+    expect(within(await screen.findByTestId('home-budget')).getByText(money(400000 * 13))).toBeTruthy();
+  });
+
+  it('has no group line on a solo trip', async () => {
+    const money = (amountMinor: number) => formatMoney({ amountMinor, currency: 'THB' }, 'pl');
+    mockCurrent = () => Promise.resolve({ ...overview({ travellerCount: 1 }), members: [] });
+    await renderHome();
+    const solo = within(await screen.findByTestId('home-budget'));
+    expect(solo.getByText(money(300000 * 13))).toBeTruthy();
+    expect(solo.queryByText(/dziennie na grupę/)).toBeNull();
   });
 
   it.each([
-    ['light', sunlineLightTheme],
-    ['dark', sunlineDarkTheme],
-  ] as const)('follows the phone theme: %s canvas and text (theme-split D1, D6)', async (scheme, theme) => {
+    ['light', alpineLightTheme],
+    ['dark', alpineDarkTheme],
+  ] as const)('follows the phone theme: %s background, the sheet over the hero, white title on the photo', async (scheme, theme) => {
     mockScheme = scheme;
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
-    expect(await screen.findByTestId('home-screen')).toHaveStyle({ backgroundColor: theme.background.canvas });
-    expect(screen.getByTestId('trip-hero')).toHaveStyle({ backgroundColor: theme.background.canvas });
-    expect(screen.getByText('Ty')).toHaveStyle({ ...tokens.typography.styles.bodyMD, color: theme.text.primary });
-    expect(screen.getByRole('header', { name: 'Warsaw → Bangkok' })).toHaveStyle({ color: theme.text.primary });
+    expect(await screen.findByTestId('home-screen')).toHaveStyle({ backgroundColor: theme.background });
+    expect(screen.getByTestId('home-sheet')).toHaveStyle({
+      backgroundColor: theme.background,
+      marginTop: -alpineTokens.screenMetrics.tripOverview.sheetOverlap,
+      borderTopLeftRadius: alpineTokens.radii.xl,
+      borderTopRightRadius: alpineTokens.radii.xl,
+    });
+    expect(screen.getByRole('header', { name: 'Warsaw → Bangkok' })).toHaveStyle({ color: neutral[0] });
   });
 
   // §8.9 Base Card (sunline-redesign step 7, replaces theme-split D7's white card with a shadow): primary surface, 20dp
   // corners, 16dp padding; a 1dp subtle border in light, the dark level 1 border (no shadow) in dark.
   it.each([
-    ['light', sunlineLightTheme],
-    ['dark', sunlineDarkTheme],
-  ] as const)('draws the cards as §8.9 base cards in the %s theme', async (scheme, theme) => {
+    ['light', alpineLightTheme],
+    ['dark', alpineDarkTheme],
+  ] as const)('draws the cards as DESIGN §8.8 base cards in the %s theme', async (scheme, theme) => {
     mockScheme = scheme;
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
@@ -267,45 +465,43 @@ describe('Home screen — current trip (D4)', () => {
     for (const testID of ['home-flights', 'home-travellers', 'home-budget']) {
       const style = StyleSheet.flatten(screen.getByTestId(testID).props.style);
       expect(style).toMatchObject({
-        backgroundColor: theme.surface.primary,
-        borderRadius: tokens.components.card.radius,
-        padding: tokens.components.card.padding,
-        borderWidth: tokens.components.card.borderWidth,
-        borderColor: theme.border.subtle,
+        backgroundColor: theme.surface,
+        borderRadius: alpineTokens.components.card.radius,
+        padding: alpineTokens.components.card.padding,
+        borderWidth: alpineTokens.components.card.borderWidth,
+        borderColor: theme.border,
       });
       expect(style.shadowOpacity ?? 0).toBe(0);
       expect(style.elevation ?? 0).toBe(0);
     }
   });
 
-  it('sets the card titles in Heading SM, the flight directions in Label LG, and the lines, also the empty budget, in Body MD', async () => {
+  it('sets the card titles in H4 and the empty budget lines in Body', async () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
-    const { styles } = tokens.typography;
-    const flights = within(await screen.findByTestId('home-flights'));
-    expect(flights.getByRole('header', { name: 'Loty' })).toHaveStyle({ ...styles.headingSM, color: sunlineLightTheme.text.primary });
-    expect(flights.getByText('Lot tam')).toHaveStyle({ ...styles.labelLG, color: sunlineLightTheme.text.primary });
-    expect(flights.getByText('WAW 2 lis, 10:00 → DXB 2 lis, 18:30')).toHaveStyle({ ...styles.bodyMD, color: sunlineLightTheme.text.primary });
+    for (const [testID, title] of [['home-flights', 'Loty'], ['home-travellers', 'Podróżni · 3 osoby'], ['home-budget', 'Budżet']]) {
+      expect(within(await screen.findByTestId(testID)).getByRole('header', { name: title })).toHaveStyle({ ...scale.h4, color: alpineLightTheme.textPrimary });
+    }
     const budget = within(screen.getByTestId('home-budget'));
-    expect(await budget.findByText('Nie masz jeszcze wydatków')).toHaveStyle({ ...styles.bodyMD, color: sunlineLightTheme.text.primary });
+    expect(await budget.findByText('Nie masz jeszcze wydatków')).toHaveStyle({ ...scale.body, color: alpineLightTheme.textPrimary });
     expect(budget.getByText(`Twój budżet: ${formatMoney({ amountMinor: 3900000, currency: 'THB' }, 'pl')} na wyjazd`)).toHaveStyle({
-      ...styles.bodyMD,
-      color: sunlineLightTheme.text.secondary,
+      ...scale.body,
+      color: alpineLightTheme.textSecondary,
     });
   });
 
   it.each([
-    ['light', lightTheme],
-    ['dark', darkTheme],
-  ] as const)('keeps ☰ and ⋮ dark over the photo in the %s theme (theme-split D1)', async (scheme, theme) => {
+    ['light', alpineLightTheme],
+    ['dark', alpineDarkTheme],
+  ] as const)('keeps ☰ and ⋮ floating over the photo in the %s theme (theme-split D1)', async (scheme, theme) => {
     mockScheme = scheme;
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     await screen.findByTestId('home-screen');
     for (const name of [MENU, 'Opcje podróży']) {
       const button = screen.getByRole('button', { name });
-      expect(button).toHaveStyle({ backgroundColor: (scheme === 'dark' ? sunlineDarkTheme : sunlineLightTheme).hero.controlBackground });
-      expect(within(button).getByTestId('hero-icon-button-icon', { includeHiddenElements: true }).props.stroke).toBe((scheme === 'dark' ? sunlineDarkTheme : sunlineLightTheme).hero.text);
+      expect(button).toHaveStyle({ backgroundColor: theme.surfaceElevated });
+      expect(within(button).getByTestId('hero-icon-button-icon', { includeHiddenElements: true }).props.stroke).toBe(theme.icon);
     }
   });
 
@@ -317,14 +513,74 @@ describe('Home screen — current trip (D4)', () => {
     expect(screen.queryByTestId('home-action')).toBeNull();
   });
 
-  it('uses a light status bar over the hero, and hands it back when another screen opens on top', async () => {
+  it('uses explicit dark status bar on the empty home screen in Light mode (D32)', async () => {
+    mockCurrent = () => Promise.resolve(null);
+    await renderHome();
+    await screen.findByTestId('trips-screen');
+    expect(mockStatusBarStyle).toBe('dark');
+  });
+
+  it('uses a light status bar over the hero, and switches to explicit theme style when another screen opens on top (D32)', async () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     await screen.findByTestId('home-screen');
     expect(mockStatusBarStyle).toBe('light');
-    // The home screen stays mounted under the wizard; its status bar must not stay light there.
+    // The home screen stays mounted under the wizard; its status bar must explicitly match Light mode.
     await act(async () => router.push('/trips/new'));
-    expect(mockStatusBarStyle).toBe('auto');
+    expect(mockStatusBarStyle).toBe('dark');
+  });
+
+  it('switches the status bar from light to dark in Light mode when scrolled past TripHero and back when returning to top (D32)', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await screen.findByTestId('home-screen');
+    expect(mockStatusBarStyle).toBe('light');
+
+    const scroll = screen.getByTestId('home-scroll');
+    // Still over the dark hero photo.
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 80 } } });
+    expect(mockStatusBarStyle).toBe('light');
+
+    // Scrolled past TripHero so the overlapping light sheet sits under the status bar.
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 600 } } });
+    expect(mockStatusBarStyle).toBe('dark');
+
+    // Scrolled back over the dark hero photo.
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: 0 } } });
+    expect(mockStatusBarStyle).toBe('light');
+  });
+
+  it('keeps the status bar light in Dark mode even when scrolled past TripHero (D32)', async () => {
+    mockScheme = 'dark';
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await screen.findByTestId('home-screen');
+    expect(mockStatusBarStyle).toBe('light');
+
+    await fireEvent.scroll(screen.getByTestId('home-scroll'), { nativeEvent: { contentOffset: { x: 0, y: 600 } } });
+    expect(mockStatusBarStyle).toBe('light');
+  });
+
+  it('switches the status bar to dark in Light mode when switching away from Home to another tab (D32)', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await renderRouter({
+      _layout: RootLayout,
+      '(drawer)/_layout': DrawerLayout,
+      '(drawer)/(tabs)/_layout': TabsLayout,
+      '(drawer)/(tabs)/index': HomeScreen,
+      '(drawer)/(tabs)/expenses': () => null,
+      '(drawer)/(tabs)/plan': () => null,
+      '(drawer)/(tabs)/profile': () => null,
+      'trips/new/index': () => null,
+    });
+    await screen.findByTestId('home-screen');
+    expect(mockStatusBarStyle).toBe('light');
+
+    await act(async () => router.navigate('/expenses'));
+    await waitFor(() => expect(mockStatusBarStyle).toBe('dark'));
+
+    await act(async () => router.navigate('/'));
+    await waitFor(() => expect(mockStatusBarStyle).toBe('light'));
   });
 
   it('measures a layover from the stored instants, also in the hour repeated when clocks go back', async () => {
@@ -347,7 +603,8 @@ describe('Home screen — current trip (D4)', () => {
     await renderHome();
     const flights = within(await screen.findByTestId('home-flights'));
     expect(flights.getByRole('header', { name: 'Flights' })).toBeTruthy();
-    expect(within(screen.getByTestId('home-travellers')).getByText('You')).toBeTruthy();
+    expect(within(screen.getByTestId('home-travellers')).getByRole('header', { name: 'Travellers · 3 people' })).toBeTruthy();
+    expect(within(screen.getByTestId('home-metrics')).getByText('Duration')).toBeTruthy();
   });
 
   it('shows and announces an error, with a retry that loads again', async () => {
@@ -415,7 +672,7 @@ describe('Home screen — spend chart on the budget card (trip-spend-chart A3, A
   const layOut = async () =>
     fireEvent(await screen.findByTestId('trip-spend-chart-frame'), 'layout', { nativeEvent: { layout: { width: 300, height: 0 } } });
 
-  it("shows the organizer's own chart: a button with spent, left and the pool; no daily-rate text", async () => {
+  it("shows the organizer's own chart: a button with spent, left and the pool", async () => {
     const trip = overview();
     withExpenses([expense(null, 120000), expense(null, 30000, { deletedAt: '2026-11-04T10:00:00.000Z' }), expense(trip.members[0].id, 999)]);
     mockCurrent = () => Promise.resolve(trip);
@@ -423,7 +680,6 @@ describe('Home screen — spend chart on the budget card (trip-spend-chart A3, A
     const budget = await card();
     const chart = await budget.findByRole('button', { name: 'Pokaż budżet' });
     expect(chart.props.accessibilityValue.text).toBe(`Wydałem ${money(120000)}, zostało ${money(3780000)}, z ${money(3900000)}`);
-    expect(budget.queryByText('dziennie na osobę')).toBeNull();
     expect(budget.queryByText('Nie masz jeszcze wydatków')).toBeNull();
   });
 
@@ -612,8 +868,8 @@ describe('Home screen — changing the budget (trips-supabase D5, D10–D13)', (
     await openSheet();
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();
     expect(screen.getByText('Bez lotów: noclegi, jedzenie, atrakcje, transport na miejscu. Czego nie wydasz danego dnia, przechodzi na następny.')).toHaveStyle({
-      ...tokens.typography.styles.bodyMD,
-      color: sunlineLightTheme.text.secondary,
+      ...alpineTokens.typography.scale.body,
+      color: alpineLightTheme.textSecondary,
     });
     expect(screen.getByLabelText('Kwota dziennie na osobę').props.value).toBe('3000');
     expect(within(screen.getByTestId('amount-field-box')).getByText('THB')).toBeTruthy();
@@ -685,8 +941,8 @@ describe('Home screen — changing the budget (trips-supabase D5, D10–D13)', (
     await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '2500');
     await fireEvent.press(screen.getByRole('button', { name: 'Zapisz' }));
     expect(await screen.findByText('Nie udało się zapisać. Spróbuj ponownie.')).toHaveStyle({
-      ...tokens.typography.styles.bodySM,
-      color: sunlineLightTheme.semantic.error.foreground,
+      ...alpineTokens.typography.scale.caption,
+      color: alpineTokens.semantic.error.light,
     });
     expect(announce).toHaveBeenCalledWith('Nie udało się zapisać. Spróbuj ponownie.');
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();
@@ -785,7 +1041,7 @@ describe('Home screen — offline (D6, D11)', () => {
   it('shows the banner on the empty screen too', async () => {
     setNetwork({ isConnected: false, isInternetReachable: false });
     await renderHome();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.getByText('Jesteś offline. Zmiany zapiszą się po połączeniu.')).toBeTruthy();
   });
 
@@ -826,7 +1082,7 @@ describe('Home screen — menu button (trips-drawer P5)', () => {
     if (state === 'error') return failToLoad();
     mockCurrent = state === 'loading' ? () => new Promise(() => {}) : () => Promise.resolve(state === 'trip' ? overview() : null);
     const rendered = await renderHome();
-    if (state === 'empty') await screen.findByText('Nie masz jeszcze żadnej podróży.');
+    if (state === 'empty') await screen.findByText('Czas zaplanować coś dobrego');
     if (state === 'trip') await screen.findByTestId('home-screen');
     return { rendered };
   }
@@ -840,13 +1096,13 @@ describe('Home screen — menu button (trips-drawer P5)', () => {
 
   it('stays pinned over the photo: it does not scroll away with the trip', async () => {
     await showState('trip');
-    expect(screen.getByRole('button', { name: MENU })).toHaveStyle({ backgroundColor: sunlineLightTheme.hero.controlBackground });
+    expect(screen.getByRole('button', { name: MENU })).toHaveStyle({ backgroundColor: alpineLightTheme.surfaceElevated });
     expect(within(screen.getByTestId('home-scroll')).queryByRole('button', { name: MENU })).toBeNull();
   });
 
   it('is there over the skeleton while the trip loads (§10.18)', async () => {
     await showState('loading');
-    expect(screen.getByRole('button', { name: MENU })).toHaveStyle({ backgroundColor: sunlineLightTheme.hero.controlBackground });
+    expect(screen.getByRole('button', { name: MENU })).toHaveStyle({ backgroundColor: alpineLightTheme.surfaceElevated });
   });
 
   it('comes first for screen readers, before the trip (§15 focus order: navigation first)', async () => {
@@ -878,15 +1134,15 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     await screen.findByTestId('home-screen');
-    expect(screen.getByRole('button', { name: OPEN })).toHaveStyle({ backgroundColor: sunlineLightTheme.hero.controlBackground });
+    expect(screen.getByRole('button', { name: OPEN })).toHaveStyle({ backgroundColor: alpineLightTheme.surfaceElevated });
     expect(within(screen.getByTestId('home-scroll')).queryByRole('button', { name: OPEN })).toBeNull();
     // The mirror image of ☰ (D4): same top, the same side inset, but on the right.
     const menu = screen.getByRole('button', { name: MENU }).parent;
     const options = screen.getByRole('button', { name: OPEN }).parent;
-    expect(options).toHaveStyle({ position: 'absolute', right: lightTheme.spacing[5] });
-    expect(menu).toHaveStyle({ position: 'absolute', left: lightTheme.spacing[5] });
+    expect(options).toHaveStyle({ position: 'absolute', right: alpineTokens.spacing[4] });
+    expect(menu).toHaveStyle({ position: 'absolute', left: alpineTokens.spacing[4] });
     expect(StyleSheet.flatten(options?.props.style).top).toBe(StyleSheet.flatten(menu?.props.style).top);
-    expect(StyleSheet.flatten(options?.props.style).top).toBeGreaterThanOrEqual(lightTheme.spacing[2]);
+    expect(StyleSheet.flatten(options?.props.style).top).toBeGreaterThanOrEqual(alpineTokens.spacing[2]);
     expect(StyleSheet.flatten(options?.props.style).left).toBeUndefined();
     const labels = screen.getAllByRole('button').map((button) => button.props.accessibilityLabel);
     expect(labels.slice(0, 2)).toEqual([MENU, OPEN]);
@@ -904,14 +1160,14 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
     } else {
       mockCurrent = state === 'loading' ? () => new Promise(() => {}) : () => Promise.resolve(null);
       await renderHome();
-      if (state === 'empty') await screen.findByText('Nie masz jeszcze żadnej podróży.');
+      if (state === 'empty') await screen.findByText('Czas zaplanować coś dobrego');
     }
     expect(screen.queryByRole('button', { name: OPEN })).toBeNull();
   });
 
   it('opens a sheet with name and photo, budget and delete, and nothing about trip photos (D6)', async () => {
     await openMenu();
-    expect(screen.getByRole('header', { name: 'Podróż' })).toBeTruthy();
+    expect(sheet().getByRole('header', { name: 'Warsaw → Bangkok' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Nazwa i zdjęcie' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Zmień budżet' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Usuń podróż' })).toBeTruthy();
@@ -921,13 +1177,13 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
   it('closes from the backdrop', async () => {
     await openMenu();
     await fireEvent.press(within(screen.getByTestId('bottom-sheet-modal')).getByRole('button', { name: 'Zamknij' }));
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
   });
 
   it('"Zmień budżet" closes the menu and opens the budget sheet (A6)', async () => {
     await openMenu();
     await fireEvent.press(sheet().getByRole('button', { name: 'Zmień budżet' }));
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();
     expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
   });
@@ -937,7 +1193,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
     await renderHome();
     await fireEvent.press(within(await screen.findByTestId('home-budget')).getByRole('button', { name: 'Zmień budżet' }));
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
   });
 
   // Step 7 replaced the interim "Usuń podróż closes the menu (its sheet comes in a later step)" (step 5, kept by step 6):
@@ -945,7 +1201,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
   it('online: "Usuń podróż" closes the menu and opens the confirmation (D7)', async () => {
     await openMenu();
     await fireEvent.press(sheet().getByRole('button', { name: 'Usuń podróż' }));
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
     expect(screen.getByRole('header', { name: 'Usunąć podróż „Warsaw → Bangkok”?' })).toBeTruthy();
     expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
   });
@@ -953,7 +1209,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
   it('online: "Nazwa i zdjęcie" closes the menu and opens the details sheet with the current name (step 6)', async () => {
     await openMenu();
     await fireEvent.press(sheet().getByRole('button', { name: 'Nazwa i zdjęcie' }));
-    expect(screen.queryByRole('header', { name: 'Podróż' })).toBeNull();
+    expect(screen.getAllByRole('header', { name: 'Warsaw → Bangkok' })).toHaveLength(1); // only the hero: the menu is closed
     expect(screen.getByRole('header', { name: 'Nazwa i zdjęcie' })).toBeTruthy();
     expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
     expect(screen.getByLabelText('Nazwa podróży').props.value).toBe('Warsaw → Bangkok');
@@ -1001,7 +1257,7 @@ describe('Home screen — trip menu ⋮ (trip-edit-menu D3, D4, D6, D8, D15)', (
     await renderHome();
     await screen.findByTestId('home-screen');
     await fireEvent.press(screen.getByRole('button', { name: 'Trip options' }));
-    expect(screen.getByRole('header', { name: 'Trip' })).toBeTruthy();
+    expect(sheet().getByRole('header', { name: 'Warsaw → Bangkok' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Name and photo' })).toBeTruthy();
     expect(sheet().getByRole('button', { name: 'Delete trip' })).toBeTruthy();
   });
@@ -1073,15 +1329,16 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     await openConfirmation();
     deletingLeaves(null);
     await confirm();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.queryByTestId('home-screen')).toBeNull();
     expect(await screen.findByText(SNACKBAR)).toBeTruthy();
   });
 
   it('the snackbar goes away after its time, cleared by the screen, and shows again after a second delete', async () => {
     jest.useFakeTimers({ advanceTimers: true });
-    const { snackbarAutoDismiss, small } = lightTheme.duration;
-    // The screen clears the message at 3500 ms (onHide); the fade-out then runs for 180 ms and removes the snackbar.
+    const snackbarAutoDismiss = alpineTokens.components.snackbar.duration;
+    const small = alpineTokens.motion.duration.standard;
+    // The screen clears the message after the snackbar's time (onHide); the fade-out then runs and removes the snackbar.
     const hideSnackbar = async () => {
       await act(async () => {
         await jest.advanceTimersByTimeAsync(snackbarAutoDismiss);
@@ -1105,7 +1362,7 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     deletingLeaves(null);
     await confirm();
     expect(await screen.findByText(SNACKBAR)).toBeTruthy();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     await hideSnackbar();
   });
 
@@ -1142,11 +1399,11 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     await openConfirmation('Kraków → Rome');
     deletingLeaves(null);
     await confirm();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeTruthy();
     // Clear of the whole pinned block: the create and Discover buttons (both default height), each with a spacing[3] gap.
     const emptyBottom = StyleSheet.flatten(screen.getByTestId('snackbar-container').props.style).bottom;
-    expect(emptyBottom - tripBottom).toBe(2 * (lightTheme.size.buttonPrimary + lightTheme.spacing[3]));
+    expect(emptyBottom - tripBottom).toBe(2 * (alpineTokens.components.button.primaryHeight + alpineTokens.spacing[3]));
   });
 
   it('draws the snackbar in the theme of the screen behind it: the system theme over both the trip view and the empty state (D11, theme-split D1)', async () => {
@@ -1157,15 +1414,15 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     await confirm();
     // The trip view follows the phone's theme (theme-split D1): on this light device the snackbar is the light theme's.
     expect(await screen.findByRole('header', { name: 'Kraków → Rome' })).toBeTruthy();
-    expect(await screen.findByTestId('snackbar')).toHaveStyle({ backgroundColor: sunlineLightTheme.surface.inverse });
-    expect(screen.getByText(SNACKBAR)).toHaveStyle({ color: sunlineLightTheme.text.inverse });
+    expect(await screen.findByTestId('snackbar')).toHaveStyle({ backgroundColor: alpineLightTheme.snackbarBackground });
+    expect(screen.getByText(SNACKBAR)).toHaveStyle({ color: alpineTokens.neutral[0] });
 
     await openConfirmation('Kraków → Rome');
     deletingLeaves(null);
     await confirm();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
-    expect(await screen.findByTestId('snackbar')).toHaveStyle({ backgroundColor: sunlineLightTheme.surface.inverse });
-    expect(screen.getByText(SNACKBAR)).toHaveStyle({ color: sunlineLightTheme.text.inverse });
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
+    expect(await screen.findByTestId('snackbar')).toHaveStyle({ backgroundColor: alpineLightTheme.snackbarBackground });
+    expect(screen.getByText(SNACKBAR)).toHaveStyle({ color: alpineTokens.neutral[0] });
   });
 
   it('reads in English', async () => {
@@ -1211,13 +1468,13 @@ describe('Home screen — photo strip (trip-photos P1, A3, D23)', () => {
     return found;
   }
 
-  it('sits right after the hero and before "Loty", with the trip\'s photos', async () => {
+  it('sits after the metric cards and before "Loty" (1A), with the trip\'s photos', async () => {
     mockCurrent = () => Promise.resolve(overview());
     mockPhotos = twoPhotos;
     await renderHome();
     expect(await screen.findByLabelText('Zdjęcie 1 z 2')).toBeTruthy();
     expect(screen.getByLabelText('Zdjęcie 2 z 2')).toBeTruthy();
-    const order = ['trip-hero', 'photo-strip', 'home-flights', 'home-travellers', 'home-budget'];
+    const order = ['trip-hero', 'home-metrics', 'photo-strip', 'home-flights', 'home-travellers', 'home-budget'];
     expect(renderOrder(order)).toEqual(order);
     expect(within(screen.getByTestId('home-scroll')).getByTestId('photo-strip')).toBeTruthy();
   });
@@ -1245,10 +1502,10 @@ describe('Home screen — photo strip (trip-photos P1, A3, D23)', () => {
     expect(StyleSheet.flatten(within(wrapper).getByLabelText('Zdjęcia z podróży').props.contentContainerStyle).paddingHorizontal).toBe(tokens.layout.screenGutter);
   });
 
-  it('keeps the 16dp rhythm between the strip and "Loty"', async () => {
+  it('keeps the 1A rhythm: 12 more between the strip and "Loty"', async () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
-    expect(await screen.findByTestId('home-photos')).toHaveStyle({ marginBottom: tokens.spacing[4] });
+    expect(await screen.findByTestId('home-photos')).toHaveStyle({ marginBottom: alpineTokens.layout.cardGap });
   });
 
   it('shows the add tile and the hint when the trip has no photos', async () => {
@@ -1279,7 +1536,7 @@ describe('Home screen — photo strip (trip-photos P1, A3, D23)', () => {
 
   it('is not there on the empty state', async () => {
     await renderHome();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.queryByTestId('photo-strip')).toBeNull();
     expect(screen.queryByTestId('home-photos')).toBeNull();
   });
@@ -1422,8 +1679,8 @@ describe('Home screen — linked member, read-only (friend-invite A2, A3, D4, D1
     };
   }
 
-  /** The traveller rows after the card's title, top to bottom. */
-  const travellers = () => within(screen.getByTestId('home-travellers')).getAllByText(/./).slice(1).map((node) => node.props.children as string);
+  /** The traveller names, top to bottom. */
+  const travellers = () => within(screen.getByTestId('home-travellers')).getAllByTestId('home-traveller-name').map(nameText);
 
   it('shows no ⋮ button, no budget "Zmień" and no add tile, but keeps ☰, the hero, the numbers and the photos', async () => {
     mockCurrent = () => Promise.resolve(shared());
@@ -1438,7 +1695,7 @@ describe('Home screen — linked member, read-only (friend-invite A2, A3, D4, D1
     // Everything else stays.
     expect(screen.getByRole('button', { name: MENU })).toBeTruthy();
     expect(await within(screen.getByTestId('home-budget')).findByText(`Twój budżet: ${formatMoney({ amountMinor: 3900000, currency: 'THB' }, 'pl')} na wyjazd`)).toBeTruthy();
-    expect(within(screen.getByTestId('home-flights')).getByText('WAW 2 lis, 10:00 → DXB 2 lis, 18:30')).toBeTruthy();
+    expect(within(screen.getByTestId('home-flights')).getByText('20 godz. 45 min · przez DXB')).toBeTruthy();
     const tiles = within(screen.getByTestId('photo-strip')).getAllByRole('button');
     expect(tiles.map((tile) => tile.props.accessibilityLabel)).toEqual(['Zdjęcie 1 z 2', 'Zdjęcie 2 z 2']);
   });
@@ -1555,22 +1812,23 @@ describe('Home screen — linked member, read-only (friend-invite A2, A3, D4, D1
     expect(screen.queryByRole('button', { name: 'Dodaj zdjęcia' })).toBeNull();
   });
 
-  it('the owner keeps all three: ⋮, "Zmień" and the add tile, and "Ty" first with the friends after', async () => {
+  it('the owner keeps all three: ⋮, "Zmień" and the add tile, and sees their own row then the friends (D49)', async () => {
     mockCurrent = () => Promise.resolve(overview());
     await renderHome();
     await screen.findByTestId('home-screen');
     expect(screen.getByRole('button', { name: 'Opcje podróży' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Zmień budżet' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Dodaj zdjęcia' })).toBeTruthy();
-    expect(travellers()).toEqual(['Ty', 'Kasia', 'Ola']);
+    await within(screen.getByTestId('home-travellers')).findByTestId('home-traveller-me');
+    expect(travellers()).toEqual(['kacper · Ty', 'Kasia', 'Ola']);
   });
 });
 
 describe('Home screen — no trips (trips-drawer D5)', () => {
   it('shows the empty state with the menu and "Utwórz podróż", never a blank screen', async () => {
     await renderHome();
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
-    expect(screen.getByText('Zaplanuj pierwszą i zaproś znajomych.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
+    expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeTruthy();
     expect(screen.getByRole('button', { name: MENU })).toBeTruthy();
   });
@@ -1590,7 +1848,7 @@ describe('Home screen — no trips (trips-drawer D5)', () => {
     mockCurrent = () => Promise.resolve(null);
     await act(async () => foreground('active'));
 
-    expect(await screen.findByText('Nie masz jeszcze żadnej podróży.')).toBeTruthy();
+    expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy();
     expect(screen.queryByTestId('home-screen')).toBeNull();
     expect(screen.getByRole('button', { name: MENU })).toBeTruthy();
   });

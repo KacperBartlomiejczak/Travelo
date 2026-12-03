@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 import React from 'react';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
 import { QueryClient } from '@tanstack/react-query';
-import { Linking, StyleSheet } from 'react-native';
+import { Linking, processColor, StyleSheet } from 'react-native';
 
 import { PlacesError } from '@/data/places';
 import i18n from '@/i18n';
@@ -10,7 +10,7 @@ import { AppProviders } from '@/providers/AppProviders';
 import type { RecommendPlacesRequest, RecommendPlacesResponse } from '@/schemas';
 import { setAppProfileRepository, repositoryWithProfile, withMyProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
-import { tokens } from '@/theme/tokens';
+import { aiGradients, brand, tokens } from '@/theme/tokens';
 
 import { DiscoverScreen } from '../DiscoverScreen';
 
@@ -110,13 +110,31 @@ describe('DiscoverScreen', () => {
     expect(fetcher).toHaveBeenCalledWith({ city: 'Kraków', latitude: 50.0777, longitude: 19.7848, interests: ['museums'], locale: 'pl' });
   });
 
-  it('shows a loading state while searching', async () => {
+  it('shows a loading state while searching and keeps the AI button gradient', async () => {
     await open(() => new Promise(() => {}));
     await pickCity();
     await fireEvent.press(searchButton());
     await waitFor(() => expect(screen.getByTestId('discover-loading')).toBeTruthy());
     expect(screen.getAllByTestId('place-card-skeleton')).toHaveLength(2);
     expect(screen.getByLabelText('Szukamy miejsc')).toBeTruthy();
+    expect(screen.getByTestId('ai-button-gradient')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Myślę…' })).toBeBusy();
+  });
+
+  it('uses the AI button for Find places and centers remaining searches with a 14 px Info icon and tabular-nums', async () => {
+    await open(() => Promise.resolve(answer()));
+    await pickCity();
+    const gradient = screen.getByTestId('ai-button-gradient');
+    expect(gradient.props.locations).toEqual(aiGradients.button.locations);
+    expect(gradient.props.colors).toEqual(aiGradients.button.colors.map(processColor));
+    expect(StyleSheet.flatten(screen.getByTestId('ai-button-core').props.style).backgroundColor).toBe(brand.evergreen);
+
+    await fireEvent.press(searchButton());
+    await waitFor(() => expect(screen.getByText('Zostało dziś wyszukiwań: 4')).toBeTruthy());
+    const remainingRow = StyleSheet.flatten(screen.getByTestId('discover-remaining').props.style);
+    expect(remainingRow).toMatchObject({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center' });
+    expect(screen.getByTestId('discover-remaining-icon', { includeHiddenElements: true }).props.width).toBe(tokens.iconography.size.xxs);
+    expect(StyleSheet.flatten(screen.getByText('Zostało dziś wyszukiwań: 4').props.style).fontVariant).toEqual(['tabular-nums']);
   });
 
   it('lists the places with address, reason, attribution and remaining searches, and opens Google Maps', async () => {
@@ -131,6 +149,16 @@ describe('DiscoverScreen', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: /Otwórz w Mapach Google/ }));
     expect(Linking.openURL).toHaveBeenCalledWith('https://maps.google.com/?cid=1');
+  });
+
+  it('marks every place as an AI suggestion and labels the card with its position', async () => {
+    await open(() => Promise.resolve(answer([place(), place({ placeId: 'p2', name: 'Wawel' })])));
+    await pickCity();
+    await fireEvent.press(searchButton());
+    await waitFor(() => expect(screen.getByText('Wawel')).toBeTruthy());
+    expect(screen.getAllByText('Propozycja AI')).toHaveLength(2);
+    expect(screen.getByLabelText('Propozycja AI 1 z 2: Muzeum Narodowe')).toBeTruthy();
+    expect(screen.getByLabelText('Propozycja AI 2 z 2: Wawel')).toBeTruthy();
   });
 
   it('hides the reason when there is none', async () => {
@@ -200,10 +228,12 @@ describe('DiscoverScreen footer', () => {
 describe('DiscoverScreen with a trip destination', () => {
   const lisbon = { city: 'Lisbon', latitude: 38.7813, longitude: -9.1359, interests: ['museums'], locale: 'pl' };
   const cityField = () => screen.getByLabelText('Miasto').props.value;
-  it('prefills the destination city and searches by itself once', async () => {
+  it('prefills the destination city and does not search until the button is pressed', async () => {
     const fetcher = jest.fn<ReturnType<Fetcher>, Parameters<Fetcher>>(() => Promise.resolve(answer()));
     await open(fetcher, 'LIS');
     expect(cityField()).toBe('Lisbon · LIS');
+    expect(fetcher).not.toHaveBeenCalled();
+    await fireEvent.press(searchButton());
     await waitFor(() => expect(screen.getByText('Muzeum Narodowe')).toBeTruthy());
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher).toHaveBeenCalledWith(lisbon);
@@ -227,6 +257,8 @@ describe('DiscoverScreen with a trip destination', () => {
       </AppProviders>
     );
     await renderRouter({ _layout: SharedLayout, discover: Screen }, { initialUrl: '/discover' });
+    await waitFor(() => expect(screen.queryByTestId('discover-loading')).toBeNull());
+    await fireEvent.press(searchButton());
     await waitFor(() => expect(screen.getByText('Muzeum Narodowe')).toBeTruthy());
     await act(async () => setShow(false));
     await act(async () => setShow(true));
@@ -234,24 +266,54 @@ describe('DiscoverScreen with a trip destination', () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
-  it('does not search offline on open, and searches once when the connection returns', async () => {
+  it('does not call the fetcher again after a failed search and a remount', async () => {
+    const fetcher = jest.fn<ReturnType<Fetcher>, Parameters<Fetcher>>(() => Promise.reject(new PlacesError('failed', 'x')));
+    setAppProfileRepository(await repositoryWithProfile());
+    const client = new QueryClient();
+    let setShow: (show: boolean) => void = () => {};
+    const Screen = () => {
+      const [show, set] = React.useState(true);
+      React.useEffect(() => {
+        setShow = set;
+      }, [set]);
+      return show ? <DiscoverScreen fetcher={fetcher} destination="LIS" /> : null;
+    };
+    const SharedLayout = () => (
+      <AppProviders queryClient={client}>
+        <Stack screenOptions={{ headerShown: false }} />
+      </AppProviders>
+    );
+    await renderRouter({ _layout: SharedLayout, discover: Screen }, { initialUrl: '/discover' });
+    await waitFor(() => expect(screen.queryByTestId('discover-loading')).toBeNull());
+    await fireEvent.press(searchButton());
+    await waitFor(() => expect(screen.getByText('Nie udało się wczytać miejsc.')).toBeTruthy());
+    await act(async () => setShow(false));
+    await act(async () => setShow(true));
+    await waitFor(() => expect(searchButton()).toBeEnabled());
+    expect(screen.queryByText('Nie udało się wczytać miejsc.')).toBeNull();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not search offline on open, nor when the connection returns', async () => {
     setNetwork({ isConnected: false, isInternetReachable: false });
     const fetcher = jest.fn<ReturnType<Fetcher>, Parameters<Fetcher>>(() => Promise.resolve(answer()));
     await open(fetcher, 'LIS');
     expect(fetcher).not.toHaveBeenCalled();
     await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(searchButton()).toBeEnabled());
+    expect(cityField()).toBe('Lisbon · LIS');
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it('does not search for a manually picked city until the button is pressed', async () => {
     const fetcher = jest.fn<ReturnType<Fetcher>, Parameters<Fetcher>>(() => Promise.resolve(answer()));
     await open(fetcher, 'LIS');
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    expect(fetcher).not.toHaveBeenCalled();
     await pickCity();
     expect(cityField()).toBe('Kraków · KRK');
-    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher).not.toHaveBeenCalled();
     await fireEvent.press(searchButton());
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
     expect(fetcher).toHaveBeenLastCalledWith(expect.objectContaining({ city: 'Kraków' }));
   });
 
@@ -261,6 +323,7 @@ describe('DiscoverScreen with a trip destination', () => {
       .mockResolvedValueOnce(answer())
       .mockResolvedValue(answer([place({ placeId: 'p2', name: 'Wawel' })]));
     await open(fetcher, 'LIS');
+    await fireEvent.press(searchButton());
     await waitFor(() => expect(screen.getByText('Muzeum Narodowe')).toBeTruthy());
     await pickCity();
     expect(screen.queryByText('Muzeum Narodowe')).toBeNull();
@@ -274,6 +337,7 @@ describe('DiscoverScreen with a trip destination', () => {
 
   it('hides the results while typing a new city', async () => {
     await open(() => Promise.resolve(answer()), 'LIS');
+    await fireEvent.press(searchButton());
     await waitFor(() => expect(screen.getByText('Muzeum Narodowe')).toBeTruthy());
     await fireEvent.changeText(screen.getByLabelText('Miasto'), 'Kra');
     expect(screen.queryByText('Muzeum Narodowe')).toBeNull();
@@ -282,6 +346,7 @@ describe('DiscoverScreen with a trip destination', () => {
 
   it('hides the error block of the searched city when another city is picked', async () => {
     await open(() => Promise.reject(new PlacesError('failed', 'x')), 'LIS');
+    await fireEvent.press(searchButton());
     await waitFor(() => expect(screen.getByText('Nie udało się wczytać miejsc.')).toBeTruthy());
     await pickCity();
     expect(screen.queryByText('Nie udało się wczytać miejsc.')).toBeNull();
@@ -290,6 +355,7 @@ describe('DiscoverScreen with a trip destination', () => {
 
   it('keeps the daily limit message when another city is picked', async () => {
     await open(() => Promise.reject(new PlacesError('limit_reached', 'x')), 'LIS');
+    await fireEvent.press(searchButton());
     await waitFor(() => expect(screen.getByText(/Wykorzystano dzisiejszy limit/)).toBeTruthy());
     await pickCity();
     expect(screen.getByText(/Wykorzystano dzisiejszy limit/)).toBeTruthy();
@@ -303,7 +369,7 @@ describe('DiscoverScreen with a trip destination', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
-  it('drops the manual pick and loads the new destination when the destination changes', async () => {
+  it('drops the manual pick and the previous results, and does not search, when the destination changes', async () => {
     const fetcher = jest.fn<ReturnType<Fetcher>, Parameters<Fetcher>>(() => Promise.resolve(answer()));
     setAppProfileRepository(await repositoryWithProfile());
     let setDestination: (iata: string) => void = () => {};
@@ -315,17 +381,22 @@ describe('DiscoverScreen with a trip destination', () => {
       return <DiscoverScreen fetcher={fetcher} destination={destination} />;
     };
     await renderRouter({ _layout: Layout, discover: Screen }, { initialUrl: '/discover' });
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId('discover-loading')).toBeNull());
+    await fireEvent.press(searchButton());
+    await waitFor(() => expect(screen.getByText('Muzeum Narodowe')).toBeTruthy());
+    expect(screen.getByText('Zostało dziś wyszukiwań: 4')).toBeTruthy();
     await pickCity();
     await act(async () => setDestination('WAW'));
     expect(cityField()).toBe('Warsaw · WAW');
-    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(2));
-    expect(fetcher).toHaveBeenLastCalledWith(expect.objectContaining({ city: 'Warsaw' }));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Muzeum Narodowe')).toBeNull();
+    expect(screen.queryByText('Zostało dziś wyszukiwań: 4')).toBeNull();
   });
 
-  it('shows the limit message after one automatic call and does not loop', async () => {
+  it('shows the limit message after pressing the button and does not loop', async () => {
     const fetcher = jest.fn<ReturnType<Fetcher>, Parameters<Fetcher>>(() => Promise.reject(new PlacesError('limit_reached', 'x')));
     await open(fetcher, 'LIS');
+    await fireEvent.press(searchButton());
     await waitFor(() => expect(screen.getByText(/Wykorzystano dzisiejszy limit/)).toBeTruthy());
     expect(fetcher).toHaveBeenCalledTimes(1);
   });

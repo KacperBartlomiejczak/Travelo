@@ -25,6 +25,7 @@ import { useFakeAppSession } from '@/test/fake-session-source';
 import { SIGNED_IN_USER_ID } from '@/test/fake-supabase';
 import { setNetwork } from '@/test/mock-network';
 import { allowGateToStayLoading } from '@/test/settle-gate';
+import { tokens } from '@/theme/tokens';
 
 // The sign-in itself (Supabase + the system browser) is never reached: a test decides what it answers.
 const mockSignIn = jest.fn<Promise<'signed-in' | 'cancelled'>, ['google' | 'discord']>();
@@ -588,7 +589,7 @@ describe('the loading view while the profile is read', () => {
     expect(screen.getByTestId('home-skeleton', hidden)).toBeTruthy();
     expect(screen.getByTestId('trip-hero-skeleton', hidden)).toBeTruthy();
     for (const name of ['flights', 'travellers', 'budget']) expect(screen.getByTestId(`home-skeleton-${name}`, hidden)).toBeTruthy();
-    expect(StyleSheet.flatten(screen.getByTestId('app-loading-menu', hidden).props.style)).toMatchObject({ width: 44, height: 44 });
+    expect(StyleSheet.flatten(screen.getByTestId('app-loading-menu', hidden).props.style)).toMatchObject({ width: tokens.components.iconButton.size, height: tokens.components.iconButton.size });
     expect(screen.getByTestId('app-loading-pill', hidden)).toBeTruthy();
     for (const id of ['home-skeleton', 'trip-hero-skeleton', 'app-loading-menu', 'app-loading-pill']) {
       expect(isHiddenFromAccessibility(screen.getByTestId(id, hidden))).toBe(true);

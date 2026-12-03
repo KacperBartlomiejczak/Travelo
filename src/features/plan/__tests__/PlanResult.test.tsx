@@ -6,11 +6,8 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import type { PlaceDetails, PlanPersonRef, TripPlan } from '@/schemas';
-import { tokens } from '@/theme/tokens';
-
-// require (not import) so jest.spyOn can replace useWindowDimensions on the module object
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const RN = require('react-native') as typeof import('react-native');
+import { colors, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 // The stock Reanimated mock keeps no builder state, so record what the components ask for.
 jest.mock('react-native-reanimated', () => {
@@ -84,7 +81,6 @@ const setup = async (canRegenerate = true, today = '2026-01-01', p: TripPlan = p
       plan={p}
       places={places}
       cityName={cityName}
-      travellerCount={3}
       resolvePeople={resolvePeople}
       today={today}
       onRegenerate={onRegenerate}
@@ -114,30 +110,44 @@ describe('PlanResult', () => {
     expect(screen.getByText('Tapas night')).toBeOnTheScreen();
   });
 
-  it('shows the AI provenance label and hint', async () => {
+  it('shows the AI badge, the basis line and the hint (4A, R3)', async () => {
     await setup();
-    expect(screen.getByText('Wygenerowane przez AI')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Wygenerowane przez AI')).toBeOnTheScreen();
+    expect(screen.getByText('Na podstawie zainteresowań podróżnych')).toHaveStyle({
+      ...tokens.typography.scale.caption,
+      color: colors.light.textSecondary,
+    });
     expect(screen.getByText('Sprawdź godziny otwarcia i ceny przed wyjściem.')).toBeOnTheScreen();
+  });
+
+  it('draws every item as an AI timeline row with an AI suggestion card (DESIGN §12)', async () => {
+    await setup();
+    expect(screen.getAllByTestId('timeline-node-ai-ring')).toHaveLength(3);
+    expect(screen.getAllByTestId('ai-card-border')).toHaveLength(3);
+    expect(screen.queryByTestId('timeline-node-dot')).toBeNull();
   });
 
   it('shows a chip per day and defaults to day 1 when today is outside the plan', async () => {
     await setup();
     expect(screen.getAllByRole('tab')).toHaveLength(3);
     expect(screen.getAllByRole('tab')[0]).toBeSelected();
-    expect(screen.getByText('Dzień 1 · pt. 20 lis')).toBeOnTheScreen();
+    expect(screen.getByText('Dzień 1 · 20 lis')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Dzień 1 · pt. 20 lis · Barcelona' })).toBeOnTheScreen();
   });
 
   it('defaults to today when it is one of the plan days', async () => {
     await setup(true, '2026-11-21');
     expect(screen.getAllByRole('tab')[1]).toBeSelected();
-    expect(screen.getByText('Dzień 2 · sob. 21 lis')).toBeOnTheScreen();
-    expect(screen.getByText('Girona')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Dzień 2 · sob. 21 lis · Girona' })).toBeOnTheScreen();
   });
 
-  it('shows the city as a header and the traveller count', async () => {
+  it('shows the day header as an h3 and the AI suggestion count', async () => {
     await setup();
-    expect(screen.getByRole('header', { name: 'Barcelona' })).toBeOnTheScreen();
-    expect(screen.getByText('3 podróżnych')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Dzień 1 · pt. 20 lis · Barcelona' })).toHaveStyle({
+      ...tokens.typography.scale.h3,
+      color: colors.light.textPrimary,
+    });
+    expect(screen.getByText('3 propozycje AI do przejrzenia')).toBeOnTheScreen();
   });
 
   it('switches the day when a chip is tapped', async () => {
@@ -146,13 +156,14 @@ describe('PlanResult', () => {
     await fireEvent.press(screen.getAllByRole('tab')[1]);
     expect(screen.getByText('Again')).toBeOnTheScreen();
     expect(screen.queryByText('Great views')).toBeNull();
-    expect(screen.getByText('Girona')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: /Girona/ })).toBeOnTheScreen();
   });
 
-  it('orders by slot and labels only the first item of each slot', async () => {
+  it('orders by slot and puts one section label above each slot', async () => {
     await setup();
     expect(screen.getAllByText('Rano')).toHaveLength(1);
     expect(screen.getAllByText('Wieczór')).toHaveLength(1);
+    expect(screen.getByText('Rano')).toHaveStyle({ ...tokens.typography.scale.label, color: colors.light.textSecondary });
     const shown = screen.getAllByText(/Park Guell|Bar Pinotxo|Miejsce niedostępne/).map((n) => n.props.children);
     expect(shown).toEqual(['Park Guell', 'Bar Pinotxo', 'Miejsce niedostępne']);
   });
@@ -161,6 +172,17 @@ describe('PlanResult', () => {
     await setup();
     expect(screen.getByLabelText('Uczestnicy: Kasia, Ola')).toBeOnTheScreen();
     expect(screen.getAllByLabelText('Uczestnicy: Kasia')).toHaveLength(2);
+    expect(screen.getByText('O', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('uses the dark roles', async () => {
+    await render(
+      <DarkThemeScope>
+        <PlanResult plan={plan} places={places} cityName={cityName} resolvePeople={resolvePeople} today="2026-01-01" onRegenerate={jest.fn()} canRegenerate />
+      </DarkThemeScope>,
+    );
+    expect(screen.getByRole('header', { name: /Barcelona/ })).toHaveStyle({ color: colors.dark.textPrimary });
+    expect(screen.getByText('Rano')).toHaveStyle({ color: colors.dark.textSecondary });
   });
 
   it('shows a text for a day without places', async () => {
@@ -188,9 +210,9 @@ describe('PlanResult', () => {
 
     it('uses the name from the place details', async () => {
       await render(
-        <PlanResult plan={placeDay('c1')} places={withCity} cityName={cityName} travellerCount={3} resolvePeople={resolvePeople} today="2026-01-01" onRegenerate={jest.fn()} canRegenerate />,
+        <PlanResult plan={placeDay('c1')} places={withCity} cityName={cityName} resolvePeople={resolvePeople} today="2026-01-01" onRegenerate={jest.fn()} canRegenerate />,
       );
-      expect(screen.getByRole('header', { name: 'Sitges' })).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: /· Sitges$/ })).toBeOnTheScreen();
     });
 
     it.each([
@@ -199,7 +221,7 @@ describe('PlanResult', () => {
     ])('falls back when the city details are missing (%s)', async (lang, text) => {
       await i18n.changeLanguage(lang);
       await setup(true, '2026-01-01', placeDay('missing'));
-      expect(screen.getByRole('header', { name: text })).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: new RegExp(`· ${text}$`) })).toBeOnTheScreen();
     });
   });
 
@@ -207,8 +229,8 @@ describe('PlanResult', () => {
     await setup();
     expect(screen.getByText('Miejsce niedostępne')).toBeOnTheScreen();
     expect(screen.getByText('Lost one')).toBeOnTheScreen();
-    // a + b have links, gone does not
-    expect(screen.getAllByRole('link', { name: /Otwórz w Mapach Google/ })).toHaveLength(2);
+    // a + b have the Maps action, gone does not
+    expect(screen.getAllByRole('button', { name: /Otwórz w Mapach Google/ })).toHaveLength(2);
   });
 
   it('hides the address when it is null', async () => {
@@ -220,7 +242,7 @@ describe('PlanResult', () => {
   it('opens the place in Google Maps', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     await setup();
-    await fireEvent.press(screen.getByRole('link', { name: /Otwórz w Mapach Google, Park Guell/ }));
+    await fireEvent.press(screen.getByRole('button', { name: /Otwórz w Mapach Google, Park Guell/ }));
     expect(open).toHaveBeenCalledWith('https://maps.google.com/?cid=1');
   });
 
@@ -238,13 +260,13 @@ describe('PlanResult', () => {
   it('does not let a rejected openURL escape', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no maps'));
     await setup();
-    await fireEvent.press(screen.getAllByRole('link', { name: /Otwórz w Mapach Google/ })[0]);
+    await fireEvent.press(screen.getAllByRole('button', { name: /Otwórz w Mapach Google/ })[0]);
     await Promise.resolve();
     expect(open).toHaveBeenCalled(); // an unhandled rejection would fail the run
   });
 
-  describe('entry animation (§7.5)', () => {
-    const { cardEnterDuration, cardStagger, maxStaggeredCards } = tokens.motion.microinteraction.planGenerated;
+  describe('entry animation (DESIGN §7.3)', () => {
+    const { cardEnterDuration, cardStagger, maxStaggeredCards } = tokens.motion.planGenerated;
     const entering = (i: number) => screen.getByTestId(`plan-result-item-${i}`).props.entering;
 
     it('rises 8 dp over 220 ms with a 45 ms stagger, capped at the 6th card', async () => {
@@ -261,31 +283,21 @@ describe('PlanResult', () => {
       expect(entering(7).delayV).toBe(entering(5).delayV);
     });
 
-    it('crossfades all cards together over 80 ms without translation under reduced motion', async () => {
+    it('crossfades all cards together over 100 ms without translation under reduced motion', async () => {
       mockReduceMotion.mockReturnValue(true);
       await setup();
       for (let i = 0; i < 3; i++) {
-        expect(entering(i).durationV).toBe(tokens.motion.duration.reduced);
+        expect(entering(i).durationV).toBe(tokens.motion.duration.instant);
         expect(entering(i).delayV).toBeUndefined();
         expect(entering(i).definitions).toBeUndefined();
       }
     });
   });
 
-  describe('layout at large font scales', () => {
-    const withFontScale = (fontScale: number) =>
-      jest.spyOn(RN, 'useWindowDimensions').mockReturnValue({ width: 360, height: 800, scale: 2, fontScale });
-
-    it.each([1, 1.3])('sizes the part-of-day column from slotColumnWidth at font scale %s', async (scale) => {
-      withFontScale(scale);
-      await setup();
-      const column = StyleSheet.flatten(screen.getByText('Rano').parent?.props.style);
-      expect(column.width).toBe(tokens.components.timeline.slotColumnWidth * scale);
-    });
-
+  describe('layout at large font scales (DESIGN §3.2)', () => {
     it('lets the Maps link text shrink so it wraps inside the card', async () => {
       await setup();
-      const link = screen.getAllByRole('link', { name: /Otwórz w Mapach Google/ })[0];
+      const link = screen.getAllByRole('button', { name: /Otwórz w Mapach Google/ })[0];
       expect(StyleSheet.flatten(link.props.style).maxWidth).toBe('100%');
       expect(StyleSheet.flatten(screen.getAllByText('Otwórz w Mapach Google')[0].props.style).flexShrink).toBe(1);
     });
@@ -300,25 +312,35 @@ describe('PlanResult', () => {
       await fireEvent.press(screen.getAllByRole('tab')[1]);
       const after = screen.getByTestId('plan-result-item-0');
       expect(after).not.toBe(before);
-      expect(after.props.entering.durationV).toBe(tokens.motion.microinteraction.planGenerated.cardEnterDuration);
+      expect(after.props.entering.durationV).toBe(tokens.motion.planGenerated.cardEnterDuration);
     });
 
     it('still crossfades the new day under reduced motion', async () => {
       mockReduceMotion.mockReturnValue(true);
       await setup(true, '2026-01-01', twoDays);
       await fireEvent.press(screen.getAllByRole('tab')[1]);
-      expect(screen.getByTestId('plan-result-item-0').props.entering.durationV).toBe(tokens.motion.duration.reduced);
+      expect(screen.getByTestId('plan-result-item-0').props.entering.durationV).toBe(tokens.motion.duration.instant);
     });
   });
 
   it('speaks English', async () => {
     await i18n.changeLanguage('en');
     await setup();
-    expect(screen.getByText('Generated by AI')).toBeOnTheScreen();
-    expect(screen.getByText('Day 1 · Fri Nov 20')).toBeOnTheScreen();
-    expect(screen.getByText('3 travellers')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Generated by AI')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Day 1 · Fri Nov 20 · Barcelona' })).toBeOnTheScreen();
+    expect(screen.getByText("From the travellers' interests")).toBeOnTheScreen();
+    expect(screen.getByText('3 AI suggestions to review')).toBeOnTheScreen();
     expect(screen.getByText('Morning')).toBeOnTheScreen();
     expect(screen.getByText('Place unavailable')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Generate again' })).toBeOnTheScreen();
+  });
+});
+
+describe('PlanResult scroll under the Plan tab fade (D55)', () => {
+  it('extends its scroll area up into the parent top padding and keeps the first item in place with content padding', async () => {
+    await setup();
+    const scroll = screen.getByTestId('plan-result-scroll');
+    expect(StyleSheet.flatten(scroll.props.style)).toMatchObject({ marginTop: -tokens.spacing[4] });
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({ paddingTop: tokens.spacing[4] });
   });
 });

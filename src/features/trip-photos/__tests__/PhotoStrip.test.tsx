@@ -16,7 +16,7 @@ import type { PickedPhoto, ShownTripPhoto } from '@/schemas';
 import { createTripInputFixture } from '@/test/fixtures';
 import { setNetwork } from '@/test/mock-network';
 import { lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 
 // The gallery is the OS's; jest-expo's native mock of expo-crypto returns undefined, and the uploads need real, known ids.
 jest.mock('@/features/trip-photos/pick-trip-photos', () => ({ pickTripPhotos: jest.fn() }));
@@ -126,19 +126,58 @@ describe('PhotoStrip: the add tile (P2)', () => {
     expect(labels).toEqual(['Dodaj zdjęcia', 'Zdjęcie 1 z 2', 'Zdjęcie 2 z 2']);
   });
 
-  it('is an 80dp square with the medium radius on the sunken surface, with a 24dp secondary icon', async () => {
+  it('with no photos is the Alpine dropzone row: 1.5 dashed iconMuted border, radius 16, surface, icon circle, title and gallery hint', async () => {
     const { repository, trip } = await tripWithPhotos();
+    await renderStrip(repository, trip.id);
+    await loaded();
+    const add = screen.getByRole('button', { name: 'Dodaj zdjęcia' });
+    const zone = tokens.components.photoDropzone;
+    expect(add).toHaveStyle({ minHeight: zone.minHeight });
+    expect(screen.getByTestId('photo-add-tile')).toHaveStyle({
+      flexDirection: 'row',
+      borderWidth: zone.borderWidth,
+      borderStyle: 'dashed',
+      borderColor: lightTheme.iconMuted,
+      borderRadius: zone.radius,
+      paddingVertical: zone.verticalPadding,
+      paddingHorizontal: zone.horizontalPadding,
+      gap: zone.gap,
+      backgroundColor: lightTheme.surface,
+    });
+    expect(within(add).getByTestId('photo-add-icon-circle', { includeHiddenElements: true })).toHaveStyle({
+      width: tokens.components.iconCircle.size,
+      height: tokens.components.iconCircle.size,
+      borderRadius: tokens.components.iconCircle.radius,
+      backgroundColor: lightTheme.primarySoft,
+    });
+    const icon = within(add).getByTestId('photo-add-icon', { includeHiddenElements: true });
+    expect(icon.props).toMatchObject({ width: tokens.components.iconCircle.iconSize, stroke: lightTheme.primary });
+    expect(within(add).getByText('Dodaj zdjęcia z tej podróży.', { includeHiddenElements: true })).toHaveStyle({ ...tokens.typography.scale.bodyMedium, color: lightTheme.textPrimary });
+    expect(within(add).getByText('Wybierz z galerii', { includeHiddenElements: true })).toHaveStyle({ ...tokens.typography.scale.caption, color: lightTheme.textSecondary });
+    // Trailing 20dp chevron in textTertiary (Main.dc.html:47).
+    expect(within(add).getByTestId('photo-add-chevron', { includeHiddenElements: true }).props).toMatchObject({ width: tokens.iconography.size.sm, stroke: lightTheme.textTertiary });
+  });
+
+  it('with photos is an 80dp square in the same dropzone style, first in the row (R3)', async () => {
+    const { repository, trip } = await tripWithPhotos(sevenDays(1));
     await renderStrip(repository, trip.id);
     await loaded();
     const add = screen.getByRole('button', { name: 'Dodaj zdjęcia' });
     expect(TILE).toBe(80);
     expect(add).toHaveStyle({ width: TILE, height: TILE, borderRadius: tokens.radii.md });
-    expect(screen.getByTestId('photo-add-tile')).toHaveStyle({ backgroundColor: lightTheme.background.sunken, borderRadius: tokens.radii.md });
-    const icon = within(add).getByTestId('photo-add-icon', { includeHiddenElements: true });
-    expect(icon.props).toMatchObject({ width: tokens.iconography.size.md, height: tokens.iconography.size.md, stroke: lightTheme.icon.secondary });
+    expect(screen.getByTestId('photo-add-tile')).toHaveStyle({
+      borderWidth: tokens.components.photoDropzone.borderWidth,
+      borderStyle: 'dashed',
+      borderColor: lightTheme.iconMuted,
+      borderRadius: tokens.radii.md,
+      backgroundColor: lightTheme.surface,
+    });
+    expect(within(add).getByTestId('photo-add-icon-circle', { includeHiddenElements: true })).toHaveStyle({ backgroundColor: lightTheme.primarySoft });
+    expect(within(add).getByTestId('photo-add-icon', { includeHiddenElements: true }).props.stroke).toBe(lightTheme.primary);
+    expect(within(add).queryByText('Wybierz z galerii', { includeHiddenElements: true })).toBeNull();
   });
 
-  it('presses to the primary surface and rings 2dp border.focus 2dp off the tile when focused (§8.0)', async () => {
+  it('presses to surfaceSecondary and rings 2dp info 2dp off the tile when focused (§8.0)', async () => {
     const { repository, trip } = await tripWithPhotos();
     await renderStrip(repository, trip.id);
     await loaded();
@@ -147,14 +186,14 @@ describe('PhotoStrip: the add tile (P2)', () => {
     await fireEvent(add, 'focus');
     expect(add).toHaveStyle({
       outlineStyle: 'solid',
-      outlineWidth: tokens.components.focusRing.width,
-      outlineOffset: tokens.components.focusRing.offset,
-      outlineColor: lightTheme.border.focus,
+      outlineWidth: tokens.focusRing.width,
+      outlineOffset: tokens.focusRing.offset,
+      outlineColor: semantic.info.light,
     });
     await fireEvent(add, 'blur');
     expect(StyleSheet.flatten(add.props.style).outlineWidth).toBeUndefined();
     await fireEvent(add, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
-    expect(screen.getByTestId('photo-add-tile')).toHaveStyle({ backgroundColor: lightTheme.surface.primary });
+    expect(screen.getByTestId('photo-add-tile')).toHaveStyle({ backgroundColor: lightTheme.surfaceSecondary });
   });
 
   it('opens the gallery and shows the picked photos at once, each sending, counted over the whole row', async () => {
@@ -200,11 +239,11 @@ describe('PhotoStrip: the add tile (P2)', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Dodaj zdjęcia' }));
     const message = await screen.findByText('Nie udało się otworzyć galerii.');
-    expect(message).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+    expect(message).toHaveStyle({ ...tokens.typography.scale.body, color: semantic.error.light });
     expect(message.props.accessibilityLiveRegion).toBe('polite');
     const icon = screen.getByTestId('photo-strip-error-icon', { includeHiddenElements: true });
     // CircleAlert at 16dp in the error colour (§8.0 error, §6.1), as in the fields and the side panel.
-    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: lightTheme.semantic.error.foreground, strokeWidth: tokens.iconography.strokeWidth });
+    expect(icon.props).toMatchObject({ width: tokens.iconography.size.xs, stroke: semantic.error.light, strokeWidth: tokens.iconography.strokeWidth });
     expect(manual.addPhoto).not.toHaveBeenCalled();
 
     pick.mockResolvedValueOnce(gallery(1));
@@ -290,9 +329,10 @@ describe('PhotoStrip: the photos (D10, A6, D23)', () => {
     const tile = screen.getByRole('button', { name: 'Zdjęcie 1 z 1' });
     expect(within(tile).queryByTestId('photo-tile-pressed')).toBeNull();
     await fireEvent(tile, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
-    expect(within(tile).getByTestId('photo-tile-pressed')).toHaveStyle({ backgroundColor: lightTheme.hero.scrim });
+    // The 4% theme pressed overlay (DESIGN §8 buttons).
+    expect(within(tile).getByTestId('photo-tile-pressed')).toHaveStyle({ backgroundColor: lightTheme.textPrimary, opacity: tokens.components.button.pressedOverlayOpacity });
     await fireEvent(tile, 'focus');
-    expect(tile).toHaveStyle({ outlineWidth: tokens.components.focusRing.width, outlineColor: lightTheme.border.focus });
+    expect(tile).toHaveStyle({ outlineWidth: tokens.focusRing.width, outlineColor: semantic.info.light });
   });
 
   it('calls onOpenPhoto with the photo id when its tile is pressed', async () => {
@@ -352,10 +392,10 @@ describe('PhotoStrip: empty, loading and error (P3)', () => {
 
     const loading = await screen.findByTestId('photo-strip-loading');
     expect(loading.props.accessibilityState).toEqual(expect.objectContaining({ busy: true }));
-    const tiles = within(loading).getAllByTestId('photo-skeleton-tile');
+    const tiles = within(loading).getAllByTestId('photo-skeleton-tile', { includeHiddenElements: true });
     expect(tiles).toHaveLength(3);
     for (const tile of tiles) {
-      expect(tile).toHaveStyle({ width: TILE, height: TILE, borderRadius: tokens.radii.md, backgroundColor: lightTheme.skeleton.base });
+      expect(tile).toHaveStyle({ width: TILE, height: TILE, borderRadius: tokens.radii.md, backgroundColor: lightTheme.surfaceSecondary });
     }
     // One element for a screen reader, and the add tile stays usable.
     expect(loading.props.accessibilityLabel).toBe('Zdjęcia z podróży');
@@ -370,7 +410,7 @@ describe('PhotoStrip: empty, loading and error (P3)', () => {
     await renderStrip({ ...repository, photos }, trip.id);
 
     const message = await screen.findByText('Nie udało się wczytać zdjęć.');
-    expect(message).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+    expect(message).toHaveStyle({ ...tokens.typography.scale.body, color: semantic.error.light });
     expect(screen.getByTestId('photo-strip-error-icon', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Dodaj zdjęcia' })).toBeEnabled();
     expect(screen.queryByText('Dodaj zdjęcia z tej podróży.')).toBeNull();
@@ -437,8 +477,10 @@ describe('PhotoStrip: sending (D15, D22)', () => {
     const sending = await screen.findByLabelText('Zdjęcie 1 z 2, wysyłanie');
     expect(within(sending).getByTestId('photo-tile-image').props.source).toEqual([{ uri: 'file:///gallery/1.jpg' }]);
     expect(within(sending).getByTestId('photo-tile-image').props.contentFit).toBe('cover');
-    expect(within(sending).getByTestId('photo-tile-scrim')).toHaveStyle({ backgroundColor: lightTheme.hero.scrim });
-    expect(within(sending).getByTestId('photo-tile-spinner', { includeHiddenElements: true }).props.color).toBe(lightTheme.hero.text);
+    // DESIGN §2.7 aiPhoto image scrim, not the modal backdrop.
+    expect(within(sending).getByTestId('photo-tile-scrim').props.locations).toEqual(tokens.imageScrims.aiPhoto.locations);
+    expect(within(sending).getByTestId('photo-tile-scrim').props.colors).toHaveLength(tokens.imageScrims.aiPhoto.colors.length);
+    expect(within(sending).getByTestId('photo-tile-spinner', { includeHiddenElements: true }).props.color).toBe(tokens.neutral[0]);
     // The second one waits its turn and looks the same.
     const waiting = screen.getByLabelText('Zdjęcie 2 z 2, wysyłanie');
     expect(within(waiting).getByTestId('photo-tile-spinner', { includeHiddenElements: true })).toBeTruthy();
@@ -457,7 +499,7 @@ describe('PhotoStrip: sending (D15, D22)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Dodaj zdjęcia' }));
     const line = await screen.findByText('Wysyłam zdjęcia: 0 z 3');
     expect(line.props.accessibilityLiveRegion).toBe('polite');
-    expect(line).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.text.secondary });
+    expect(line).toHaveStyle({ ...tokens.typography.scale.body, color: lightTheme.textSecondary });
 
     await act(async () => manual.uploads[0].succeed());
     expect(await screen.findByText('Wysyłam zdjęcia: 1 z 3')).toBeTruthy();
@@ -521,10 +563,12 @@ describe('PhotoStrip: photos that could not be sent (P3)', () => {
     const failed = await screen.findByRole('button', { name: 'Zdjęcie 1 z 1, nie wysłane. Stuknij, aby spróbować ponownie.' });
     expect(within(failed).getByTestId('photo-tile-scrim')).toBeTruthy();
     // Text over the photo: hero text on the hero scrim, a CircleAlert at 20dp (§6.1, was CircleX).
-    expect(within(failed).getByTestId('photo-tile-scrim')).toHaveStyle({ backgroundColor: lightTheme.hero.scrim });
+    // DESIGN §2.7 aiPhoto image scrim, not the modal backdrop.
+    expect(within(failed).getByTestId('photo-tile-scrim').props.locations).toEqual(tokens.imageScrims.aiPhoto.locations);
+    expect(within(failed).getByTestId('photo-tile-scrim').props.colors).toHaveLength(tokens.imageScrims.aiPhoto.colors.length);
     expect(within(failed).getByTestId('photo-tile-failed-icon', { includeHiddenElements: true }).props).toMatchObject({
       width: tokens.iconography.size.sm,
-      stroke: lightTheme.hero.text,
+      stroke: tokens.neutral[0],
       strokeWidth: tokens.iconography.strokeWidth,
     });
     expect(within(failed).getByTestId('photo-tile-image').props.source).toEqual([{ uri: 'file:///gallery/1.jpg' }]);
@@ -555,7 +599,7 @@ describe('PhotoStrip: photos that could not be sent (P3)', () => {
     await act(async () => manual.uploads[2].fail());
 
     const line = await screen.findByText('Nie udało się wysłać 2 zdjęć');
-    expect(line).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.semantic.error.foreground });
+    expect(line).toHaveStyle({ ...tokens.typography.scale.body, color: semantic.error.light });
     expect(line.props.accessibilityLiveRegion).toBe('polite');
     expect(screen.getByTestId('photo-strip-error-icon', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByText(/Wysyłam zdjęcia/)).toBeNull();
@@ -617,8 +661,9 @@ describe('PhotoStrip: offline (D8)', () => {
     expect(add.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
     // Disabled tokens, never opacity (§8.0, sunline-redesign A5).
     expect(StyleSheet.flatten(add.props.style).opacity).toBeUndefined();
-    expect(screen.getByTestId('photo-add-tile')).toHaveStyle({ backgroundColor: lightTheme.disabled.background });
-    expect(within(add).getByTestId('photo-add-icon', { includeHiddenElements: true }).props.stroke).toBe(lightTheme.disabled.foreground);
+    expect(screen.getByTestId('photo-add-tile')).toHaveStyle({ backgroundColor: lightTheme.surfaceSecondary });
+    expect(within(add).getByTestId('photo-add-icon', { includeHiddenElements: true }).props.stroke).toBe(lightTheme.textTertiary);
+    expect(within(add).getByTestId('photo-add-icon-circle', { includeHiddenElements: true })).toHaveStyle({ backgroundColor: lightTheme.surfaceSecondary });
     await fireEvent.press(add);
     expect(pick).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Zdjęcie 1 z 2')).toBeTruthy();
@@ -635,7 +680,7 @@ describe('PhotoStrip: offline (D8)', () => {
     await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
 
     expect(screen.getByRole('button', { name: 'Dodaj zdjęcia' })).toBeEnabled();
-    expect(screen.getByTestId('photo-add-tile')).toHaveStyle({ backgroundColor: lightTheme.background.sunken });
+    expect(screen.getByTestId('photo-add-tile')).toHaveStyle({ backgroundColor: lightTheme.surface });
     expect(screen.queryByText('Bez internetu nie dodasz ani nie usuniesz zdjęć.')).toBeNull();
   });
 
@@ -719,8 +764,8 @@ describe('PhotoStrip: trying again while offline (D24)', () => {
       expect(tile.props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
       // No opacity: the tile turns into the disabled surface with the alert icon in the disabled foreground, and the preview goes.
       expect(StyleSheet.flatten(tile.props.style).opacity).toBeUndefined();
-      expect(within(tile).getByTestId('photo-tile-surface')).toHaveStyle({ backgroundColor: lightTheme.disabled.background });
-      expect(within(tile).getByTestId('photo-tile-failed-icon', { includeHiddenElements: true }).props.stroke).toBe(lightTheme.disabled.foreground);
+      expect(within(tile).getByTestId('photo-tile-surface')).toHaveStyle({ backgroundColor: lightTheme.surfaceSecondary });
+      expect(within(tile).getByTestId('photo-tile-failed-icon', { includeHiddenElements: true }).props.stroke).toBe(lightTheme.textTertiary);
       expect(within(tile).queryByTestId('photo-tile-image')).toBeNull();
       await fireEvent.press(tile);
     }
@@ -756,7 +801,7 @@ describe('PhotoStrip: trying again while offline (D24)', () => {
     expect(first).toBeEnabled();
     expect(StyleSheet.flatten(first.props.style).opacity).toBeUndefined();
     expect(within(first).getByTestId('photo-tile-image')).toBeTruthy();
-    expect(within(first).getByTestId('photo-tile-failed-icon', { includeHiddenElements: true }).props.stroke).toBe(lightTheme.hero.text);
+    expect(within(first).getByTestId('photo-tile-failed-icon', { includeHiddenElements: true }).props.stroke).toBe(tokens.neutral[0]);
     expect(screen.getByRole('button', { name: 'Spróbuj ponownie' })).toBeEnabled();
 
     await fireEvent.press(first);

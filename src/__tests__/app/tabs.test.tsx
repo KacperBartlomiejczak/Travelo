@@ -39,7 +39,7 @@ const SCREENS = ['expenses', ...EMPTY, 'profile'] as const;
 const SOON_PL = 'Ten ekran pojawi się wkrótce.';
 
 const pill = () => screen.queryByTestId('pill-nav');
-const tab = (name: string) => screen.getByRole('button', { name });
+const tab = (name: string) => screen.getByRole('tab', { name });
 
 beforeEach(async () => {
   await i18n.changeLanguage('pl');
@@ -68,9 +68,9 @@ describe('Pill navigation routes (pill-nav-and-dialog step 4)', () => {
 
   it('has exactly four tab buttons and no "Miejsca" / "Places" button', async () => {
     await renderRouter(ROUTES);
-    expect(Object.values(PL).map((name) => screen.getAllByRole('button', { name }).length)).toEqual([1, 1, 1, 1]);
-    expect(screen.queryByRole('button', { name: 'Miejsca' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Places' })).toBeNull();
+    expect(Object.values(PL).map((name) => screen.getAllByRole('tab', { name }).length)).toEqual([1, 1, 1, 1]);
+    expect(screen.queryByRole('tab', { name: 'Miejsca' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Places' })).toBeNull();
   });
 
   it('shows the English title and sentence', async () => {
@@ -104,7 +104,7 @@ describe('Pill navigation routes (pill-nav-and-dialog step 4)', () => {
     await renderRouter(ROUTES, { initialUrl: '/settings' });
     expect(screen.queryByRole('header', { name: PL.profile })).toBeNull();
     expect(screen.queryByText(SOON_PL)).toBeNull();
-    expect(screen.queryByRole('button', { name: PL.profile, selected: true })).toBeNull();
+    expect(screen.queryByRole('tab', { name: PL.profile, selected: true })).toBeNull();
   });
 
   it('navigates to each screen by tapping its pill item and marks it selected', async () => {

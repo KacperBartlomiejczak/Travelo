@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-import { tokens } from '@/theme/tokens';
+import { components, focusRing, layout, semantic, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Props<T extends string> = {
@@ -11,9 +11,9 @@ type Props<T extends string> = {
   onChange: (value: T) => void;
 };
 
-const { segmentedControl: segmented, focusRing } = tokens.components;
+const { segmentedControl: segmented } = components;
 
-// Design-context §8.15: 44dp track, selected segment raised (shadow in light, 1dp border in dark).
+// alpine.css .seg: 44 dp segments in a 4 dp padded track, selected segment `surface` raised (shadow in light, 1 dp border in dark).
 export function SegmentedControl<T extends string>({ label, options, value, onChange }: Props<T>) {
   const theme = useTheme();
   const [focusedValue, setFocusedValue] = useState<T | null>(null);
@@ -23,12 +23,10 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
       accessibilityLabel={label}
       style={{
         flexDirection: 'row',
-        minHeight: segmented.height,
         padding: segmented.padding,
-        gap: segmented.padding,
-        // Concentric with the segments: segment radius plus the padding around it.
-        borderRadius: segmented.segmentRadius + segmented.padding,
-        backgroundColor: theme.background.sunken,
+        gap: segmented.gap,
+        borderRadius: segmented.radius,
+        backgroundColor: theme.surfaceSecondary,
       }}
     >
       {options.map((option) => {
@@ -39,24 +37,35 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             key={option.value}
             accessibilityRole="radio"
             accessibilityLabel={option.label}
+            accessibilityState={{ checked: selected }}
             aria-checked={selected}
+            // 44 dp segment + 2 + 2 = the 48 dp touch target.
+            hitSlop={{ top: (layout.touchTarget - segmented.height) / 2, bottom: (layout.touchTarget - segmented.height) / 2 }}
             onPress={() => !selected && onChange(option.value)}
             onFocus={() => setFocusedValue(option.value)}
             onBlur={() => setFocusedValue(null)}
             style={({ pressed }) => ({
               flex: 1,
+              height: segmented.height,
               alignItems: 'center',
               justifyContent: 'center',
               borderRadius: segmented.segmentRadius,
-              backgroundColor: selected ? theme.surface.elevated : pressed ? theme.surface.primary : undefined,
+              backgroundColor: selected ? theme.surface : pressed ? theme.surfaceTertiary : undefined,
               ...(selected ? theme.elevation.level1 : {}),
-              ...(focused ? { borderWidth: focusRing.width, borderColor: theme.border.focus } : {}),
+              ...(focused
+                ? {
+                    outlineStyle: 'solid' as const,
+                    outlineWidth: focusRing.width,
+                    outlineOffset: focusRing.offset,
+                    outlineColor: semantic[focusRing.color][theme.mode],
+                  }
+                : {}),
             })}
           >
             <Text
               numberOfLines={1}
               adjustsFontSizeToFit
-              style={[tokens.typography.styles.labelMD, { color: selected ? theme.text.primary : theme.text.secondary }]}
+              style={[typography.scale.bodyMedium, { color: selected ? theme.textPrimary : theme.textSecondary }]}
             >
               {option.label}
             </Text>

@@ -12,7 +12,7 @@ import { currencyMinorDigits, formatAmountInput, formatMoney, parseAmountToMinor
 import { useScrollFocusedFieldIntoView } from '@/features/trip-create/WizardScreen';
 import { tripDayCount } from '@/lib/trip-days';
 import { TripBudgetFormSchema, type TripBudgetForm, type TripMember, type TripSummary } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type BudgetMode = TripBudgetForm['mode'];
@@ -84,7 +84,7 @@ export function BudgetSheet({ trip, members, onClose }: Props) {
     <BottomSheet visible title={t(solo ? 'newTrip.budget.headingSolo' : 'newTrip.budget.heading')} onClose={onClose}>
       {/* Scrolls when many people are listed; the save button below stays in reach. */}
       <ScrollView ref={scrollRef} {...keyboardScrollProps} testID="budget-scroll" keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: tokens.spacing[4] }}>
-        <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>{t('newTrip.budget.hint')}</Text>
+        <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('newTrip.budget.hint')}</Text>
         {!solo && (
           <SegmentedControl
             label={t('newTrip.budget.mode')}
@@ -101,12 +101,12 @@ export function BudgetSheet({ trip, members, onClose }: Props) {
         ))}
         {result.success && !solo && (
           <View style={{ gap: tokens.spacing[1] }}>
-            <Text style={[tokens.typography.styles.bodyMD, { color: theme.text.primary }]}>
+            <Text style={[tokens.typography.scale.body, { color: theme.textPrimary }]}>
               {t('newTrip.budget.groupTotal', { count: names.length, total: money(dailyMinor.reduce<number>((sum, amount) => sum + (amount ?? 0), 0) * days) })}
             </Text>
             {individual &&
               names.map((name, i) => (
-                <Text key={i} style={[tokens.typography.styles.bodyMD, { color: theme.text.secondary }]}>
+                <Text key={i} style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>
                   {t('newTrip.budget.personTotal', { name, total: money((dailyMinor[i] ?? 0) * days) })}
                 </Text>
               ))}
@@ -119,10 +119,10 @@ export function BudgetSheet({ trip, members, onClose }: Props) {
             testID="budget-error-icon"
             size={tokens.iconography.size.xs}
             strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.semantic.error.foreground}
+            color={semantic.error[theme.mode]}
             aria-hidden
           />
-          <Text accessibilityLiveRegion="polite" style={[tokens.typography.styles.bodySM, { color: theme.semantic.error.foreground, flexShrink: 1 }]}>
+          <Text accessibilityLiveRegion="polite" style={[tokens.typography.scale.caption, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
             {t('home.saveBudgetError')}
           </Text>
         </View>

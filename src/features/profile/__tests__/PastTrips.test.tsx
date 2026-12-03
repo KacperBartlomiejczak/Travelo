@@ -1,21 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { processColor } from 'react-native';
 
 import i18n from '@/i18n';
 import type { TripListItem } from '@/schemas';
-import { lightTheme } from '@/theme/theme';
-import { radii, tokens } from '@/theme/tokens';
+
+import { darkTheme, lightTheme } from '@/theme/theme';
+import { imageScrims, neutral, radii, scrimInk, tokens, tokens as alpineTokens } from '@/theme/tokens';
 
 import { PastTrips } from '../PastTrips';
 
-type JsonNode = { type: string; props: Record<string, unknown>; children: (JsonNode | string)[] | null };
-
-function findNodes(node: JsonNode | string | null, type: string, out: JsonNode[] = []): JsonNode[] {
-  if (!node || typeof node === 'string') return out;
-  if (node.type === type) out.push(node);
-  for (const child of node.children ?? []) findNodes(child, type, out);
-  return out;
-}
+let mockScheme: 'light' | 'dark' = 'light';
+jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
 
 const trip = (id: string, name: string, destination: string, travellerCount?: number): TripListItem => ({
   id,
@@ -31,6 +25,7 @@ const trip = (id: string, name: string, destination: string, travellerCount?: nu
 const TRIPS = [trip('11111111-1111-4111-8111-111111111111', 'Summer', 'FCO', 3), trip('22222222-2222-4222-8222-222222222222', 'Lisbon', 'LIS', 1)];
 
 beforeEach(async () => {
+  mockScheme = 'light';
   await i18n.changeLanguage('pl');
 });
 
@@ -44,12 +39,13 @@ describe('PastTrips (profile-upgrade step 3)', () => {
 
   it('draws name, the destination city in a pill, and sizes from tokens', async () => {
     await render(<PastTrips trips={[TRIPS[0]!]} state="ready" onOpen={jest.fn()} />);
-    expect(screen.getByText('Summer')).toHaveStyle({ color: lightTheme.hero.text });
+    expect(screen.getByText('Summer')).toHaveStyle({ color: neutral[0], fontSize: tokens.typography.scale.h4.fontSize });
     expect(screen.getByText('Summer').props.numberOfLines).toBe(2);
     expect(screen.getByText('Rome')).toBeTruthy();
-    expect(screen.getByTestId('past-trip-pill')).toHaveStyle({ borderRadius: radii.pill });
+    expect(screen.getByTestId('past-trip-pill')).toHaveStyle({ borderRadius: radii.pill, backgroundColor: scrimInk });
     const card = screen.getByTestId(`past-trip-card-${TRIPS[0]!.id}`);
-    expect(card).toHaveStyle({ minHeight: tokens.components.card.tripImageHeight, borderRadius: radii.lg });
+    const { pastTripCard } = alpineTokens.components;
+    expect(card).toHaveStyle({ width: pastTripCard.width, minHeight: pastTripCard.height, borderRadius: pastTripCard.radius });
   });
 
   it('uses the city of the destination airport, and the IATA code when unknown', async () => {
@@ -83,17 +79,11 @@ describe('PastTrips (profile-upgrade step 3)', () => {
     expect(screen.getByLabelText('Old, Rome')).toBeTruthy();
   });
 
-  it('fades the cover from transparent to the full hero.scrim at half height and stays solid below', async () => {
+  it('draws the Alpine hero scrim over the cover', async () => {
     await render(<PastTrips trips={[TRIPS[0]!]} state="ready" onOpen={jest.fn()} />);
-    const stops = findNodes(screen.toJSON() as JsonNode | null, 'RNSVGLinearGradient')[0]?.props.gradient as number[];
-    const scrim = processColor(lightTheme.hero.scrim) as number;
-    const tokenAlpha = Number(/,\s*([\d.]+)\)$/.exec(lightTheme.hero.scrim)![1]);
-    // [offset, colour, offset, colour, offset, colour]: same rgb everywhere, alpha 0, then the token's alpha twice.
-    expect([stops[0], stops[2], stops[4]]).toEqual([0, 0.5, 1]);
-    for (const i of [1, 3, 5]) expect(stops[i]! & 0xffffff).toBe(scrim & 0xffffff);
-    expect((stops[1]! >>> 24) & 0xff).toBe(0);
-    expect((stops[3]! >>> 24) & 0xff).toBe(Math.round(tokenAlpha * 255));
-    expect((stops[5]! >>> 24) & 0xff).toBe(Math.round(tokenAlpha * 255));
+    const scrim = screen.getByTestId('past-trip-scrim', { includeHiddenElements: true });
+    expect(scrim.props.colors).toHaveLength(imageScrims.hero.colors.length);
+    expect(scrim.props.locations).toEqual(imageScrims.hero.locations);
   });
 
   it('keeps the pill in the layout flow, so a long title cannot sit under it', async () => {
@@ -104,9 +94,9 @@ describe('PastTrips (profile-upgrade step 3)', () => {
     expect(screen.getByTestId('past-trip-pill-row')).toContainElement(pill);
   });
 
-  it('outlines the pill with the button border width token', async () => {
+  it('writes the pill city in white on the scrim-ink pill (Alpine has no glass outline)', async () => {
     await render(<PastTrips trips={[TRIPS[0]!]} state="ready" onOpen={jest.fn()} />);
-    expect(screen.getByTestId('past-trip-pill')).toHaveStyle({ borderWidth: tokens.components.button.borderWidth });
+    expect(screen.getByText('Rome')).toHaveStyle({ color: neutral[0], fontSize: tokens.typography.scale.caption.fontSize });
   });
 
   it('is one button with label and hint, and opens the trip on press', async () => {
@@ -116,6 +106,39 @@ describe('PastTrips (profile-upgrade step 3)', () => {
     expect(button.props.accessibilityHint).toBe('Otwiera podróż');
     await fireEvent.press(button);
     expect(onOpen).toHaveBeenCalledWith(TRIPS[0]!.id);
+  });
+
+  it.each([
+    ['en', 'Jun 2025 · 8 days'],
+    ['pl', 'cze 2025 · 8 dni'],
+  ])('shows the start month and the number of days in %s (5A)', async (lang, text) => {
+    await i18n.changeLanguage(lang);
+    await render(<PastTrips trips={[TRIPS[0]!]} state="ready" onOpen={jest.fn()} />);
+    expect(screen.getByText(text)).toHaveStyle({ color: neutral[0], fontSize: tokens.typography.scale.caption.fontSize });
+  });
+
+  it('lays the cards out in a horizontal scroll', async () => {
+    await render(<PastTrips trips={TRIPS} state="ready" onOpen={jest.fn()} />);
+    expect(screen.getByTestId('past-trips-scroll').props.horizontal).toBe(true);
+  });
+
+  it('has a "See all" button that calls onSeeAll (D34)', async () => {
+    const onSeeAll = jest.fn();
+    await render(<PastTrips trips={TRIPS} state="ready" onOpen={jest.fn()} onSeeAll={onSeeAll} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Zobacz wszystkie' }));
+    expect(onSeeAll).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('uses the Alpine h4 header in textPrimary, %s', async (scheme, theme) => {
+    mockScheme = scheme;
+    await render(<PastTrips trips={TRIPS} state="ready" onOpen={jest.fn()} />);
+    expect(screen.getByRole('header', { name: 'Minione podróże' })).toHaveStyle({
+      color: theme.textPrimary,
+      fontSize: tokens.typography.scale.h4.fontSize,
+    });
   });
 
   it('shows the header and two skeletons as one busy element while loading', async () => {

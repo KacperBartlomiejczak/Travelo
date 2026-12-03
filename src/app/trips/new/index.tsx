@@ -1,7 +1,7 @@
-import { Plus, Ticket } from 'lucide-react-native';
+import { Plus, Upload } from 'lucide-react-native';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Text, View, type ScrollViewInstance } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, View, type ScrollViewInstance } from 'react-native';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { LayoverLabel } from '@/components/LayoverLabel';
@@ -19,7 +19,7 @@ import { useGoToNextStep, WizardScreen } from '@/features/trip-create/WizardScre
 import { findAirport } from '@/lib/airport-search';
 import { layoverMinutes } from '@/lib/layovers';
 import { FlightsStepInputSchema, MAX_COMPANIONS, type BoardingPass, type ExtractTicketResponse } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 type Direction = 'outbound' | 'return';
@@ -57,8 +57,10 @@ export default function FlightsStep() {
   const [importOpen, setImportOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
   const scanPending = useRef(false); // the scanner is a second Modal: it opens once the import sheet has dismissed
+  const replacePending = useRef<ExtractTicketResponse | null>(null);
   const [replacing, setReplacing] = useState<ExtractTicketResponse | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [importFocused, setImportFocused] = useState(false);
   const timezoneOf = (iata: string) => findAirport(iata)?.timezone;
 
   function applyTicket(response: ExtractTicketResponse) {
@@ -69,7 +71,7 @@ export default function FlightsStep() {
   function ticketImported(response: ExtractTicketResponse) {
     setImportOpen(false);
     if (isFlightsDraftEmpty(draftRef.current)) applyTicket(response);
-    else setReplacing(response);
+    else replacePending.current = response; // the dialog is a second Modal: shown once the sheet has dismissed
   }
 
   function passScanned(pass: BoardingPass, direction: Direction) {
@@ -120,11 +122,8 @@ export default function FlightsStep() {
       <View
         testID={`${title}-section`}
         onLayout={(event) => (sectionY.current = event.nativeEvent.layout.y)}
-        style={{ gap: tokens.spacing[3] }}
+        style={{ gap: tokens.layout.cardGap }}
       >
-        <Text accessibilityRole="header" style={[tokens.typography.styles.headingSM, { color: theme.text.primary }]}>
-          {title}
-        </Text>
         {segments.map((segment, index) => {
           const previous = segments[index - 1];
           const layover = previous ? layoverMinutes(previous, segment) : null;
@@ -134,7 +133,8 @@ export default function FlightsStep() {
               {previous && layover !== null && <LayoverLabel minutes={layover} airportIata={previous.toIata} inset />}
               <SegmentCard
                 testID={`${title}-${cardTitle}`}
-                title={cardTitle}
+                // A single flight is bare fields; titles appear once there are layovers (mockup 2A).
+                title={segments.length > 1 ? cardTitle : undefined}
                 segment={segment}
                 suggestedDeparture={previous?.arriveAt || undefined}
                 onLayout={(event) => {
@@ -172,10 +172,40 @@ export default function FlightsStep() {
   return (
     <>
     <WizardScreen step="flights" scrollRef={scrollRef} action={{ label: t('newTrip.next'), onPress: next }}>
-      <Text accessibilityRole="header" style={[tokens.typography.styles.headingLG, { color: theme.text.primary }]}>
-        {t('newTrip.flights.heading')}
-      </Text>
-      <TextButton variant="secondary" icon={Ticket} label={t('newTrip.flights.ticket')} onPress={() => setImportOpen(true)} />
+      <View style={{ gap: tokens.spacing[1] }}>
+        <Text accessibilityRole="header" style={[tokens.typography.scale.h2, { color: theme.textPrimary }]}>
+          {t('newTrip.flights.heading')}
+        </Text>
+        <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('newTrip.flights.hint')}</Text>
+      </View>
+      {/* Full-width import row of mockup 2A, active here (the mockup's "Coming soon" is not shipped, D12). */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('newTrip.flights.ticket')}
+        onPress={() => setImportOpen(true)}
+        onFocus={() => setImportFocused(true)}
+        onBlur={() => setImportFocused(false)}
+        style={({ pressed }) => [
+          {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: tokens.spacing[3],
+            minHeight: tokens.layout.touchTarget,
+            paddingHorizontal: tokens.components.input.horizontalPadding,
+            borderRadius: tokens.radii.sm,
+            backgroundColor: pressed ? theme.surfaceTertiary : theme.surfaceSecondary,
+          },
+          importFocused && {
+            outlineStyle: 'solid',
+            outlineWidth: tokens.focusRing.width,
+            outlineOffset: tokens.focusRing.offset,
+            outlineColor: semantic.info[theme.mode],
+          },
+        ]}
+      >
+        <Upload aria-hidden size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={theme.icon} />
+        <Text style={[tokens.typography.scale.bodyMedium, { color: theme.textPrimary, flex: 1 }]}>{t('newTrip.flights.ticket')}</Text>
+      </Pressable>
       <SegmentedControl
         label={t('newTrip.flights.direction')}
         options={[
@@ -202,6 +232,10 @@ export default function FlightsStep() {
         setImportOpen(false);
       }}
       onDismissed={() => {
+        if (replacePending.current) {
+          setReplacing(replacePending.current);
+          replacePending.current = null;
+        }
         if (!scanPending.current) return;
         scanPending.current = false;
         setScanOpen(true);
@@ -221,7 +255,7 @@ export default function FlightsStep() {
       }}
       onCancel={() => setReplacing(null)}
     />
-    <Snackbar message={notice} onHide={() => setNotice(null)} bottomOffset={tokens.components.button.height + tokens.spacing[4]} />
+    <Snackbar message={notice} onHide={() => setNotice(null)} bottomOffset={tokens.components.button.primaryHeight + tokens.spacing[4]} />
     </>
   );
 }

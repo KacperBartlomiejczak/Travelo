@@ -2,31 +2,49 @@ import { Check } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 
-import { tokens } from '@/theme/tokens';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTheme } from '@/theme/useTheme';
+import { components, focusRing, iconography, interestColors, motion, semantic, spacing, typography, type InterestCategory } from '@/theme/tokens';
 
-type Props = { label: string; selected: boolean; onToggle: () => void; disabled?: boolean };
+type Props = {
+  label: string;
+  selected: boolean;
+  onToggle: () => void;
+  disabled?: boolean;
+  /** Interest colour of a selected chip (DESIGN §2.8); without it a selected chip is the pine filter / pill look. */
+  category?: InterestCategory;
+  size?: 'md' | 'sm';
+  /** `radio` for a single-choice group (D37), e.g. the budget currency; the parent supplies the radiogroup. */
+  role?: 'checkbox' | 'radio';
+};
 
-const { chip, focusRing } = tokens.components;
-const checkSize = tokens.iconography.size.xs;
+const { chip } = components;
 
-// Selectable chip (design-context §8.6). Selected adds a check mark, so the state is not shown by colour alone.
-// The width is the same selected and unselected (theme-split D9): an unselected chip keeps the room of the check mark
-// (icon + gap) in its padding, split evenly, so toggling never reflows the chips around it.
-export function Chip({ label, selected, onToggle, disabled = false }: Props) {
+// Selectable chip (DESIGN §8.6, alpine.css .chip / .chip.on / .chip-sm). Selected adds a check mark, so the state is not
+// shown by colour alone. The width is the same selected and unselected: an unselected chip keeps the room of the check
+// mark (icon + gap) in its padding, split evenly, so toggling never reflows the chips around it.
+export function Chip({ label, selected, onToggle, disabled = false, category, size = 'md', role = 'checkbox' }: Props) {
   const theme = useTheme();
+  const reduceMotion = useReduceMotion() === true;
   const [focused, setFocused] = useState(false);
-  const contentColor = disabled ? theme.disabled.foreground : selected ? theme.text.brand : theme.text.secondary;
-  // Extends the 36dp chip to the 44dp touch target without changing how it looks.
-  const slop = (chip.touchHeight - chip.visualHeight) / 2;
-  // A 2dp focus border takes its extra dp from the padding, so the chip keeps its size.
-  const borderWidth = focused && !disabled ? focusRing.width : chip.borderWidth;
-  const inset = borderWidth - chip.borderWidth;
-  const padding = chip.horizontalPadding + (selected ? 0 : (checkSize + chip.iconGap) / 2) - inset;
+  const compact = size === 'sm';
+  const height = compact ? chip.compactHeight : chip.visualHeight;
+  const gap = compact ? chip.compactIconGap : chip.iconGap;
+  const base = compact ? chip.compactHorizontalPadding : chip.horizontalPadding;
+  // Extends the visual height to the 48 dp touch target without changing how it looks.
+  const slop = (chip.hitHeight - height) / 2;
+  const padding = base + (selected ? 0 : (chip.iconSize + gap) / 2);
+
+  const palette = category ? interestColors[category][theme.mode] : null;
+  const fill = selected && !disabled ? (palette ? palette.background : theme.primarySoft) : theme.surfaceSecondary;
+  const contentColor = disabled ? theme.textTertiary : selected ? (palette ? palette.foreground : theme.primary) : theme.textSecondary;
+  const borderColor = selected && !disabled ? (palette ? palette.border : theme.primary) : 'transparent';
+
   return (
     <Pressable
-      accessibilityRole="checkbox"
+      accessibilityRole={role}
       accessibilityLabel={label}
+      accessibilityState={{ checked: selected, disabled }}
       aria-checked={selected}
       disabled={disabled}
       hitSlop={{ top: slop, bottom: slop, left: 0, right: 0 }}
@@ -34,42 +52,39 @@ export function Chip({ label, selected, onToggle, disabled = false }: Props) {
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={({ pressed }) => ({
-        minHeight: chip.visualHeight,
+        minHeight: height,
         maxWidth: '100%',
         paddingLeft: padding,
         paddingRight: padding,
-        paddingVertical: tokens.spacing[1] - inset,
+        paddingVertical: spacing[1],
         borderRadius: chip.radius,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: chip.iconGap,
-        borderWidth,
-        borderColor: disabled
-          ? theme.disabled.background
-          : focused
-            ? theme.border.focus
-            : selected
-              ? theme.brand.focus
-              : theme.border.default,
-        backgroundColor: disabled
-          ? theme.disabled.background
-          : pressed
-            ? theme.background.sunken
-            : selected
-              ? theme.brand.tint
-              : theme.surface.primary,
+        gap,
+        borderWidth: chip.borderWidth,
+        borderColor,
+        backgroundColor: pressed && !disabled && !selected ? theme.surfaceTertiary : fill,
+        ...(pressed && !disabled && !reduceMotion ? { transform: [{ scale: motion.press.chip }] } : {}),
+        ...(focused && !disabled
+          ? {
+              outlineStyle: 'solid' as const,
+              outlineWidth: focusRing.width,
+              outlineOffset: focusRing.offset,
+              outlineColor: semantic[focusRing.color][theme.mode],
+            }
+          : {}),
       })}
     >
       {selected && (
         <Check
           testID="chip-check"
-          size={checkSize}
-          strokeWidth={tokens.iconography.strokeWidth}
+          size={chip.iconSize}
+          strokeWidth={iconography.strokeWidth}
           color={contentColor}
           aria-hidden
         />
       )}
-      <Text style={[tokens.typography.styles.labelMD, { color: contentColor, flexShrink: 1 }]}>{label}</Text>
+      <Text style={[typography.scale.label, { color: contentColor, flexShrink: 1 }]}>{label}</Text>
     </Pressable>
   );
 }

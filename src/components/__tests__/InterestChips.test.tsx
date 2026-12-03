@@ -5,7 +5,7 @@ import { InterestChips } from '@/components/InterestChips';
 import i18n from '@/i18n';
 import { INTEREST_GROUPS, InterestGroupSchema, InterestTagSchema, type InterestTag } from '@/schemas';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { components, interestColors, spacing, typography } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
 beforeEach(async () => {
@@ -74,30 +74,43 @@ describe('InterestChips (extracted from FriendCard, auth-onboarding step 8)', ()
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  // coderabbit-pr21-fixes A3: a chip has a 44dp touch target around its visual height (4dp slop above and below), so the rows
+  // coderabbit-pr21-fixes A3: a chip has a 48dp touch target around its visual height (4dp slop above and below), so the rows
   // must be touchHeight - visualHeight apart, otherwise the touch areas of two wrapped rows overlap.
-  it('keeps wrapped chip rows far enough apart that their 44dp touch areas do not overlap', async () => {
-    const { chip } = tokens.components;
+  it('keeps wrapped chip rows far enough apart that their 48dp touch areas do not overlap', async () => {
+    const { chip } = components;
     await render(<InterestChips selected={[]} onChange={() => {}} />);
     const target = screen.getByRole('checkbox', { name: 'Muzea' });
     const row = target.parent;
     const style = StyleSheet.flatten(row?.props.style);
     expect(style.flexWrap).toBe('wrap');
-    expect(style.rowGap).toBe(chip.touchHeight - chip.visualHeight);
-    expect(style.rowGap).toBe(tokens.spacing[2]);
-    expect(style.columnGap).toBe(tokens.spacing[2]);
+    expect(style.rowGap).toBe(chip.hitHeight - chip.visualHeight);
+    expect(style.rowGap).toBe(chip.hitHeight - chip.visualHeight);
+    expect(style.columnGap).toBe(spacing[2]);
     expect(style.gap).toBeUndefined();
   });
 
-  it('labels each group in bodySM text.secondary', async () => {
+  it('labels each group in label textSecondary', async () => {
     await render(<InterestChips selected={[]} onChange={() => {}} />);
-    expect(screen.getByText('Zabawa')).toHaveStyle({ ...tokens.typography.styles.bodySM, color: lightTheme.text.secondary });
+    expect(screen.getByText('Zabawa')).toHaveStyle({ ...typography.scale.label, color: lightTheme.textSecondary });
   });
 
   it('uses the dark colors in dark mode', async () => {
     await render(<InterestChips selected={['museums']} onChange={() => {}} />, { wrapper: DarkThemeScope });
-    expect(screen.getByText('Zabawa')).toHaveStyle({ color: darkTheme.text.secondary });
-    expect(screen.getByRole('checkbox', { name: 'Muzea' })).toHaveStyle({ backgroundColor: darkTheme.brand.tint });
+    expect(screen.getByText('Zabawa')).toHaveStyle({ color: darkTheme.textSecondary });
+    expect(screen.getByRole('checkbox', { name: 'Muzea' })).toHaveStyle({ backgroundColor: interestColors.culture.dark.background });
+  });
+
+  // D6: fun -> nightlife, relax -> chill, active -> adventure; the others keep their name.
+  it.each([
+    ['museums', 'Muzea', 'culture'],
+    ['beaches', 'Plaże', 'nature'],
+    ['local_cuisine', 'Lokalna kuchnia', 'food'],
+    ['nightlife', 'Imprezy i nocne życie', 'nightlife'],
+    ['spa_wellness', 'Spa i wellness', 'chill'],
+    ['water_sports', 'Sporty wodne', 'adventure'],
+  ] as const)('colours the selected %s chip as %s', async (tag, name, category) => {
+    await render(<InterestChips selected={[tag]} onChange={() => {}} />);
+    expect(screen.getByRole('checkbox', { name })).toHaveStyle({ backgroundColor: interestColors[category].light.background });
   });
 
   it('speaks English on an English phone', async () => {

@@ -4,7 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { drawsCircleAlert } from '@/test/alert-icon';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 
 import { FullScreenError } from '../FullScreenError';
 
@@ -38,7 +38,7 @@ beforeEach(() => {
 
 afterEach(() => jest.restoreAllMocks());
 
-describe('FullScreenError (design-context §10.3, sunline-redesign step 8)', () => {
+describe('FullScreenError (design-context §10.3, alpine-redesign step 23d)', () => {
   it('shows a CircleAlert, the message and a retry, and announces the message', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     announce.mockClear();
@@ -53,26 +53,26 @@ describe('FullScreenError (design-context §10.3, sunline-redesign step 8)', () 
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the light theme: canvas, error icon 32dp at stroke 1.75, bodyMD message in text.primary', async () => {
+  it('uses the light theme: background, error icon 28dp at stroke 2, body message in textPrimary', async () => {
     await setup();
-    expect(style(screen.getByTestId('error-screen')).backgroundColor).toBe(lightTheme.background.canvas);
+    expect(style(screen.getByTestId('error-screen')).backgroundColor).toBe(lightTheme.background);
     expect(screen.getByTestId('full-screen-error-icon', { includeHiddenElements: true }).props).toMatchObject({
-      width: tokens.iconography.size.xl,
-      stroke: lightTheme.semantic.error.foreground,
+      width: tokens.iconography.size.lg,
+      stroke: semantic.error.light,
       strokeWidth: tokens.iconography.strokeWidth,
     });
-    expect(style(screen.getByText(MESSAGE))).toMatchObject({ ...tokens.typography.styles.bodyMD, color: lightTheme.text.primary, textAlign: 'center' });
+    expect(style(screen.getByText(MESSAGE))).toMatchObject({ ...tokens.typography.scale.body, color: lightTheme.textPrimary, textAlign: 'center' });
   });
 
   it('follows the dark theme', async () => {
     mockScheme = 'dark';
     await setup();
-    expect(style(screen.getByTestId('error-screen')).backgroundColor).toBe(darkTheme.background.canvas);
-    expect(style(screen.getByText(MESSAGE)).color).toBe(darkTheme.text.primary);
-    expect(screen.getByTestId('full-screen-error-icon', { includeHiddenElements: true }).props.stroke).toBe(darkTheme.semantic.error.foreground);
+    expect(style(screen.getByTestId('error-screen')).backgroundColor).toBe(darkTheme.background);
+    expect(style(screen.getByText(MESSAGE)).color).toBe(darkTheme.textPrimary);
+    expect(screen.getByTestId('full-screen-error-icon', { includeHiddenElements: true }).props.stroke).toBe(semantic.error.dark);
   });
 
-  it('keeps the content inside the safe area with the gutter: 20dp from 390dp up, 16dp below (§4.2)', async () => {
+  it('keeps the content inside the safe area with the gutter: 20dp from 360dp up, 16dp below (§4.2)', async () => {
     await setup();
     expect(style(screen.getByTestId('error-screen'))).toMatchObject({
       paddingTop: metrics.insets.top + tokens.spacing[4],
@@ -81,9 +81,9 @@ describe('FullScreenError (design-context §10.3, sunline-redesign step 8)', () 
     });
   });
 
-  it('uses the compact 16dp gutter below 390dp', async () => {
-    mockWindowWidth = 375;
+  it('uses the compact 16dp gutter below 360dp', async () => {
+    mockWindowWidth = 359;
     await setup();
-    expect(style(screen.getByTestId('error-screen')).paddingHorizontal).toBe(tokens.layout.screenGutterCompact);
+    expect(style(screen.getByTestId('error-screen')).paddingHorizontal).toBe(tokens.layout.compactGutter);
   });
 });

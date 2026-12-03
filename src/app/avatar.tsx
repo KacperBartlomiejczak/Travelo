@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { HttpUrlSchema } from '@/schemas';
 import { AvatarViewer } from '@/features/profile/AvatarViewer';
-import { DarkThemeScope } from '@/theme/legacy/useTheme';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 // The profile photo full screen (profile-settings D13): a route over the profile screen, always ink like the photo viewer. The
 // `uri` param is the signed address the profile screen was showing and `avatarId` the photo it belongs to; it is temporary and never logged.

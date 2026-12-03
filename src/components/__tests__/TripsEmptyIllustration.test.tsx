@@ -2,17 +2,16 @@ import { render, screen } from '@testing-library/react-native';
 import { processColor } from 'react-native';
 
 import { TripsEmptyIllustration } from '@/components/TripsEmptyIllustration';
-import { darkTheme, lightTheme } from '@/theme/theme';
-import { tokens } from '@/theme/tokens';
+import { colors, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
 // react-native-svg turns a color into a paint object.
 const paint = (color: string) => ({ payload: processColor(color), type: 0 });
 const hidden = { includeHiddenElements: true };
-const SIZE = tokens.components.emptyState.illustrationSize; // §8.20: illustration target 96 × 96
+const SIZE = tokens.components.emptyState.illustrationSize; // 96 × 96
 const VIEWBOX = 160; // the drawing's own coordinates
 
-// Sunline Editorial §6.2 and §8.20: one brand color, one secondary thematic color, neutrals; 1.75 stroke.
+// Alpine roles: the suitcase in `primary`, the tag in `primarySoft`, the outline in `icon`; 2 dp stroke (DESIGN §6.1).
 describe('TripsEmptyIllustration', () => {
   it('is decorative: hidden from screen readers', async () => {
     await render(<TripsEmptyIllustration />);
@@ -29,22 +28,19 @@ describe('TripsEmptyIllustration', () => {
     expect([svg.props.minX, svg.props.minY, svg.props.vbWidth, svg.props.vbHeight]).toEqual([0, 0, VIEWBOX, VIEWBOX]);
   });
 
-  it('uses the brand color for the suitcase, accent.sea for the tag and the icon color for the outline, in light mode', async () => {
-    await render(<TripsEmptyIllustration />);
-    expect(screen.getByTestId('illustration-body', hidden).props.fill).toEqual(paint(lightTheme.brand.primary));
-    expect(screen.getByTestId('illustration-tag', hidden).props.fill).toEqual(paint(lightTheme.accent.sea));
-    expect(screen.getByTestId('illustration-body', hidden).props.stroke).toEqual(paint(lightTheme.icon.primary));
-    expect(screen.getByTestId('illustration-tag', hidden).props.stroke).toEqual(paint(lightTheme.icon.primary));
+  it.each([
+    ['light', undefined],
+    ['dark', DarkThemeScope],
+  ] as const)('uses the Alpine roles of the %s theme', async (mode, wrapper) => {
+    await render(<TripsEmptyIllustration />, wrapper ? { wrapper } : undefined);
+    const theme = colors[mode];
+    expect(screen.getByTestId('illustration-body', hidden).props.fill).toEqual(paint(theme.primary));
+    expect(screen.getByTestId('illustration-tag', hidden).props.fill).toEqual(paint(theme.primarySoft));
+    expect(screen.getByTestId('illustration-body', hidden).props.stroke).toEqual(paint(theme.icon));
+    expect(screen.getByTestId('illustration-tag', hidden).props.stroke).toEqual(paint(theme.icon));
   });
 
-  it('uses the dark colors in dark mode', async () => {
-    await render(<TripsEmptyIllustration />, { wrapper: DarkThemeScope });
-    expect(screen.getByTestId('illustration-body', hidden).props.fill).toEqual(paint(darkTheme.brand.primary));
-    expect(screen.getByTestId('illustration-tag', hidden).props.fill).toEqual(paint(darkTheme.accent.sea));
-    expect(screen.getByTestId('illustration-body', hidden).props.stroke).toEqual(paint(darkTheme.icon.primary));
-  });
-
-  it('keeps a 1.75 stroke on the screen after scaling, and 12 radius on the suitcase block', async () => {
+  it('keeps the Alpine 2 dp stroke on the screen after scaling', async () => {
     await render(<TripsEmptyIllustration />);
     const body = screen.getByTestId('illustration-body', hidden);
     expect(Number(body.props.strokeWidth) * (SIZE / VIEWBOX)).toBeCloseTo(tokens.iconography.strokeWidth, 5);

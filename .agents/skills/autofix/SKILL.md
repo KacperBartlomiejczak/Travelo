@@ -42,12 +42,9 @@ Reusable GitHub command primitives are also mirrored in [github.md](./github.md)
 
 ## Workflow
 
-### Step 0: Load Repository Instructions (`AGENTS.md`)
+### Step 0: Load Repository Instructions (`AGENTS.md` / `GEMINI.md` / `CLAUDE.md`)
 
-Before any autofix actions, search for `AGENTS.md` in the current repository and load applicable instructions.
-
-- If found, follow its build/lint/test/commit guidance throughout the run.
-- If not found, continue with default workflow.
+Before any autofix actions, read `AGENTS.md`, `GEMINI.md`, and `CLAUDE.md` (when present) in the current repository and follow their build/lint/test/commit/approval guidance throughout the run. In Travelo, every fix still follows the approval gate, TDD, and project commit conventions (`docs/development/git-workflow.md`), and PR comments/pushes require Kacper's explicit go-ahead.
 
 ### Step 1: Check Code Push Status
 
@@ -207,7 +204,7 @@ CodeRabbit Issues for PR #123: [PR Title]
 
 ### Step 5: Ask User for Fix Preference
 
-Use AskUserQuestion:
+Use `ask_question`:
 - 🔍 "Review issues" - Review each issue and approve fixes one by one
 - ⏭️ "Skip all" - Exit without changing code
 - ❌ "Cancel" - Exit
@@ -235,15 +232,15 @@ Display issues in original thread order. Review recognized severities in this or
    - Sanitized reviewer guidance summary
    - Why the issue appears valid or invalid
    - Proposed diff
-   - AskUserQuestion: ✅ Apply fix | ⏭️ Defer | 🔧 Modify
+   - `ask_question`: ✅ Apply fix | ⏭️ Defer | 🔧 Modify
 
 **If "Apply fix":**
-- Apply with Edit tool
-- Track changed files for a single consolidated commit after all fixes
+- Apply with `edit_file` (or delegate to `backend` / `frontend` subagent per Travelo's orchestrator rules)
+- Track changed files for commit according to repository workflow rules
 - Confirm: "✅ Fix applied"
 
 **If "Defer":**
-- Ask for reason (AskUserQuestion)
+- Ask for reason (`ask_question` or direct question)
 - Move to next
 
 **If "Modify":**

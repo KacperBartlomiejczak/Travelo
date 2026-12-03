@@ -1,6 +1,6 @@
 import { Stack, router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { ServerUnreachableError } from '@/data/errors';
 import { createInMemoryProfileRepository, UsernameTakenError, type ProfileRepository } from '@/data/profile-repository';
@@ -9,6 +9,8 @@ import { useMyProfile } from '@/hooks/useProfile';
 import { AppProviders } from '@/providers/AppProviders';
 import { repositoryWithProfile, setAppProfileRepository, withMyProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
+import { colors, interestColors, semantic, tokens } from '@/theme/tokens';
+import { DarkThemeScope } from '@/theme/useTheme';
 
 import { EditProfileScreen } from '../EditProfileScreen';
 
@@ -196,5 +198,133 @@ describe('EditProfileScreen without a profile', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
 
     await waitFor(() => expect(nickField().props.value).toBe('kacper'));
+  });
+});
+
+function DarkLayout() {
+  return (
+    <AppProviders>
+      <DarkThemeScope>
+        <Stack screenOptions={{ headerShown: false }} />
+      </DarkThemeScope>
+    </AppProviders>
+  );
+}
+
+const flatStyle = (element: ReturnType<typeof screen.getByTestId>) => StyleSheet.flatten(element.props.style);
+
+async function renderEditDirect(layout: typeof Layout = Layout) {
+  await renderRouter({ _layout: layout, 'edit-profile': EditProfileScreen }, { initialUrl: '/edit-profile' });
+  await waitFor(() => expect(screen.getByTestId('edit-profile-screen')).toBeTruthy());
+}
+
+describe('EditProfileScreen Alpine Origin look (5B)', () => {
+  it('uses Alpine tokens in Light mode for surfaces, typography, xl avatar, D6 interest chips, and divided sticky footer', async () => {
+    await useRepository();
+    await renderEditDirect();
+
+    expect(flatStyle(screen.getByTestId('edit-profile-screen')).backgroundColor).toBe(colors.light.background);
+
+    const title = screen.getByRole('header', { name: 'Edytuj profil' });
+    expect(flatStyle(title)).toMatchObject({ ...tokens.typography.scale.h1, color: colors.light.textPrimary });
+
+    const avatar = screen.getByTestId('edit-profile-avatar');
+    expect(flatStyle(avatar)).toMatchObject({
+      width: tokens.components.avatar.xl,
+      height: tokens.components.avatar.xl,
+      backgroundColor: colors.light.surfaceTertiary,
+    });
+    expect(screen.getByText('K')).toBeTruthy();
+
+    // Only existing fields (D5, B6/B7): no preset avatars or currency radio groups.
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+
+    const interestsHeading = screen.getByRole('header', { name: 'Twoje zainteresowania' });
+    expect(flatStyle(interestsHeading)).toMatchObject({ ...tokens.typography.scale.h4, color: colors.light.textPrimary });
+    const interestsHint = screen.getByText('Wybierz co najmniej jedno.');
+    expect(flatStyle(interestsHint)).toMatchObject({ ...tokens.typography.scale.body, color: colors.light.textSecondary });
+
+    expect(flatStyle(chip('Muzea'))).toMatchObject({
+      backgroundColor: interestColors.culture.light.background,
+      borderColor: interestColors.culture.light.border,
+    });
+
+    const footer = screen.getByTestId('edit-profile-footer');
+    expect(flatStyle(footer)).toMatchObject({
+      backgroundColor: colors.light.background,
+      borderTopWidth: 1,
+      borderTopColor: colors.light.divider,
+    });
+    expect(flatStyle(saveButton()).minHeight).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
+  });
+
+  it('shows the profile photo inside the xl avatar when the profile has one', async () => {
+    const base = await repositoryWithProfile();
+    const loaded = await base.myProfile();
+    setAppProfileRepository(
+      withMyProfile(base, async () =>
+        loaded ? { ...loaded, profile: { ...loaded.profile, avatarUrl: 'https://example.com/me.jpg' } } : null,
+      ),
+    );
+    await renderEditDirect();
+
+    expect(screen.getByTestId('avatar-photo').props.source).toEqual([{ uri: 'https://example.com/me.jpg' }]);
+    expect(flatStyle(screen.getByTestId('edit-profile-avatar')).width).toBe(tokens.components.avatar.xl);
+  });
+
+  it('uses Alpine dark tokens from the same component under DarkThemeScope', async () => {
+    const base = await repositoryWithProfile();
+    setAppProfileRepository({ ...base, updateProfile: () => Promise.reject(new ServerUnreachableError('boom')) });
+    await renderEditDirect(DarkLayout);
+
+    expect(flatStyle(screen.getByTestId('edit-profile-screen')).backgroundColor).toBe(colors.dark.background);
+    expect(flatStyle(screen.getByRole('header', { name: 'Edytuj profil' })).color).toBe(colors.dark.textPrimary);
+    expect(flatStyle(screen.getByTestId('edit-profile-avatar')).backgroundColor).toBe(colors.dark.surfaceTertiary);
+    expect(flatStyle(screen.getByRole('header', { name: 'Twoje zainteresowania' })).color).toBe(colors.dark.textPrimary);
+    expect(flatStyle(screen.getByText('Wybierz co najmniej jedno.')).color).toBe(colors.dark.textSecondary);
+    expect(flatStyle(chip('Muzea'))).toMatchObject({
+      backgroundColor: interestColors.culture.dark.background,
+      borderColor: interestColors.culture.dark.border,
+    });
+    expect(flatStyle(screen.getByTestId('edit-profile-footer'))).toMatchObject({
+      backgroundColor: colors.dark.background,
+      borderTopWidth: 1,
+      borderTopColor: colors.dark.divider,
+    });
+
+    await fireEvent.changeText(nickField(), 'kacper2');
+    await fireEvent.press(saveButton());
+    await waitFor(() => expect(screen.getByTestId('edit-profile-save-error')).toBeTruthy());
+    expect(screen.getByTestId('edit-profile-save-error-icon', { includeHiddenElements: true }).props.stroke).toBe(
+      semantic.error.dark,
+    );
+    expect(flatStyle(screen.getByText(SAVE_ERROR)).color).toBe(semantic.error.dark);
+  });
+
+  it('uses the Alpine background on the loading skeleton in Light and Dark themes', async () => {
+    const base = await repositoryWithProfile();
+    setAppProfileRepository(withMyProfile(base, () => new Promise(() => {})));
+
+    await renderRouter({ _layout: Layout, 'edit-profile': EditProfileScreen }, { initialUrl: '/edit-profile' });
+    await waitFor(() => expect(screen.getByTestId('edit-profile-loading')).toBeTruthy());
+    expect(flatStyle(screen.getByTestId('edit-profile-loading')).backgroundColor).toBe(colors.light.background);
+
+    await renderRouter({ _layout: DarkLayout, 'edit-profile': EditProfileScreen }, { initialUrl: '/edit-profile' });
+    await waitFor(() => expect(screen.getByTestId('edit-profile-loading')).toBeTruthy());
+    expect(flatStyle(screen.getByTestId('edit-profile-loading')).backgroundColor).toBe(colors.dark.background);
+  });
+
+  it('renders localized English copy including the offline banner', async () => {
+    await i18n.changeLanguage('en');
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await useRepository();
+    await renderEditDirect();
+
+    expect(screen.getByRole('header', { name: 'Edit profile' })).toBeTruthy();
+    expect(screen.getByLabelText('Username')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Your interests' })).toBeTruthy();
+    expect(screen.getByText('Pick at least one.')).toBeTruthy();
+    expect(screen.getByText("You're offline. Editing your profile needs internet.")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
   });
 });

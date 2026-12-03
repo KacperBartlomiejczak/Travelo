@@ -34,3 +34,17 @@ describe('SegmentCard time suggestions', () => {
     expect(result).toEqual({ departure: '2026-12-01T09:00', arrival: undefined });
   });
 });
+
+describe('SegmentCard layout (alpine-redesign 2A)', () => {
+  it('has no title row without a title, and puts departure and arrival side by side 12 dp apart', async () => {
+    const { queryByText, getByTestId } = await render(<SegmentCard segment={base} onChange={jest.fn()} errors={{}} />);
+    expect(queryByText('newTrip.flights.remove')).toBeNull();
+    expect(getByTestId('segment-times')).toHaveStyle({ flexDirection: 'row', gap: 12 });
+  });
+
+  it('shows the title and the remove button when given', async () => {
+    const { getByText } = await render(<SegmentCard title="Odcinek 2" segment={base} onChange={jest.fn()} errors={{}} onRemove={jest.fn()} />);
+    expect(getByText('Odcinek 2')).toBeTruthy();
+    expect(getByText('newTrip.flights.remove')).toBeTruthy();
+  });
+});

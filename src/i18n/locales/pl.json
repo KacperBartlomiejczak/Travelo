@@ -5,8 +5,8 @@
   "trips": {
     "title": "Twoje podróże",
     "empty": {
-      "heading": "Nie masz jeszcze żadnej podróży.",
-      "description": "Zaplanuj pierwszą i zaproś znajomych.",
+      "heading": "Czas zaplanować coś dobrego",
+      "description": "Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.",
       "discover": "Odkryj miejsca"
     },
     "create": "Utwórz podróż",
@@ -28,7 +28,11 @@
     "upcoming": "Nadchodzące",
     "past": "Minione",
     "newTrip": "Nowa podróż",
-    "trip": "{{name}}, {{dates}}"
+    "trip": "{{name}}, {{dates}}",
+    "people_one": "{{count}} osoba",
+    "people_few": "{{count}} osoby",
+    "people_many": "{{count}} osób",
+    "people_other": "{{count}} osoby"
   },
   "newTrip": {
     "title": "Nowa podróż",
@@ -43,7 +47,7 @@
     },
     "flights": {
       "direction": "Kierunek lotu",
-      "heading": "Kiedy i dokąd lecisz?",
+      "heading": "Dodaj swoje loty",
       "ticket": "Wczytaj bilet",
       "outbound": "Lot tam",
       "return": "Powrót",
@@ -95,7 +99,8 @@
         "add": "Dodaj do lotów",
         "scanAgain": "Skanuj ponownie",
         "scanned": "Dodaliśmy lot z karty pokładowej. Uzupełnij godziny."
-      }
+      },
+      "hint": "Ustalą daty podróży i pierwszy dzień planu."
     },
     "fixErrors": "Popraw zaznaczone pola",
     "friends": {
@@ -125,8 +130,13 @@
       "you": "Ty",
       "currency": "Waluta",
       "personTotal": "{{name}}: {{total}} na podróż",
-      "tripTotal": "{{total}} na osobę na podróż",
-      "groupTotal": "Razem dla {{count}} osób: {{total}}"
+      "groupTotal": "Razem dla {{count}} osób: {{total}}",
+      "forTrip": "na podróż",
+      "travellers_one": "{{count}} podróżny",
+      "travellers_few": "{{count}} podróżnych",
+      "travellers_many": "{{count}} podróżnych",
+      "travellers_other": "{{count}} podróżnych",
+      "breakdown": "{{amount}} × {{travellers}} × {{days}}"
     },
     "summary": {
       "heading": "Sprawdź podróż",
@@ -155,7 +165,14 @@
       "detailsTitle": "Nazwa i zdjęcie",
       "name": "Nazwa podróży",
       "soloTotal": "{{total}} na podróż",
-      "personDaily": "{{name}}: {{amount}} dziennie"
+      "personDaily": "{{name}}: {{amount}} dziennie",
+      "routeReturn": "{{from}} → {{to}} · w obie strony"
+    },
+    "steps": {
+      "flights": "Loty",
+      "friends": "Znajomi",
+      "budget": "Budżet",
+      "summary": "Podsumowanie"
     }
   },
   "duration": {
@@ -209,10 +226,6 @@
     "result": {
       "ai": "Wygenerowane przez AI",
       "dayHeader": "Dzień {{n}} · {{weekday}} {{date}}",
-      "travellers_one": "{{count}} podróżny",
-      "travellers_few": "{{count}} podróżnych",
-      "travellers_many": "{{count}} podróżnych",
-      "travellers_other": "{{count}} podróżnego",
       "aiHint": "Sprawdź godziny otwarcia i ceny przed wyjściem.",
       "freeDay": "Dzień wolny — odpocznij albo odkrywaj na własną rękę.",
       "cityUnknown": "Miasto niedostępne",
@@ -224,7 +237,13 @@
         "morning": "Rano",
         "afternoon": "Popołudnie",
         "evening": "Wieczór"
-      }
+      },
+      "basis": "Na podstawie zainteresowań podróżnych",
+      "dayPill": "Dzień {{n}} · {{date}}",
+      "aiCount_one": "{{count}} propozycja AI do przejrzenia",
+      "aiCount_few": "{{count}} propozycje AI do przejrzenia",
+      "aiCount_many": "{{count}} propozycji AI do przejrzenia",
+      "aiCount_other": "{{count}} propozycji AI do przejrzenia"
     },
     "side": {
       "loading": "Wczytuję plan",
@@ -247,11 +266,17 @@
       "offline": "Generowanie planu wymaga internetu.",
       "retry": "Spróbuj ponownie",
       "cancel": "Anuluj"
-    }
+    },
+    "match": "{{interest}} · {{count}} z {{total}}"
+  },
+  "ai": {
+    "thinking": "Myślę…",
+    "suggestion": "Propozycja AI"
   },
   "airportField": {
-    "placeholder": "Miasto lub kod lotniska",
-    "noResults": "Nie znaleziono lotniska"
+    "placeholder": "Lotnisko lub miasto",
+    "noResults": "Nie znaleziono lotniska",
+    "noResultsHint": "Wpisz miasto albo kod, np. CGK."
   },
   "dateTimeField": {
     "placeholder": "Wybierz datę i godzinę"
@@ -329,6 +354,8 @@
     }
   },
   "home": {
+    "flightLegsHint": "Pokaż szczegóły lotów",
+    "flightLegLabel": "{{from}} {{depart}} do {{to}} {{arrive}}",
     "showBudget": "Pokaż budżet",
     "noExpenses": "Nie masz jeszcze wydatków",
     "ownBudget": "Twój budżet: {{amount}} na wyjazd",
@@ -345,15 +372,36 @@
     "organizerUnknown": "Organizator",
     "changeBudget": "Zmień budżet",
     "saveBudget": "Zapisz",
-    "saveBudgetError": "Nie udało się zapisać. Spróbuj ponownie."
+    "saveBudgetError": "Nie udało się zapisać. Spróbuj ponownie.",
+    "metrics": {
+      "duration": "Długość",
+      "travellers": "Podróżni",
+      "dailyBudget": "Budżet dzienny"
+    },
+    "flightLegs_one": "{{count}} odcinek",
+    "flightLegs_few": "{{count}} odcinki",
+    "flightLegs_many": "{{count}} odcinków",
+    "flightLegs_other": "{{count}} odcinka",
+    "flightStops_one": "{{count}} przesiadka",
+    "flightStops_few": "{{count}} przesiadki",
+    "flightStops_many": "{{count}} przesiadek",
+    "flightStops_other": "{{count}} przesiadki",
+    "flightNonstop": "bez przesiadek",
+    "flightVia": "przez {{airport}}",
+    "budgetTotal": "Budżet całej podróży",
+    "budgetGroupDaily": "{{amount}} dziennie na grupę · niewydane pieniądze przechodzą dalej",
+    "travellersShared": "{{interest}} · {{count}} z {{total}} podróżnych"
   },
   "tripMenu": {
     "open": "Opcje podróży",
-    "title": "Podróż",
     "editDetails": "Nazwa i zdjęcie",
     "changeBudget": "Zmień budżet",
     "delete": "Usuń podróż",
-    "offlineHint": "Bez internetu nie zmienisz nazwy ani nie usuniesz podróży."
+    "offlineHint": "Bez internetu nie zmienisz nazwy ani nie usuniesz podróży.",
+    "editDetailsCaption": "Zmień nazwę albo wybierz nową okładkę",
+    "budgetCaptionShared": "Teraz {{amount}} dziennie na osobę",
+    "budgetCaptionSeparate": "Osobna kwota dla każdego",
+    "deleteCaption": "Usuwa loty, osoby, budżet, plan, wydatki i zdjęcia. Najpierw potwierdzisz."
   },
   "tripDetails": {
     "title": "Nazwa i zdjęcie",
@@ -384,7 +432,8 @@
     "retry": "Spróbuj ponownie",
     "loadError": "Nie udało się wczytać zdjęć.",
     "offlineHint": "Bez internetu nie dodasz ani nie usuniesz zdjęć.",
-    "pickError": "Nie udało się otworzyć galerii."
+    "pickError": "Nie udało się otworzyć galerii.",
+    "galleryHint": "Wybierz z galerii"
   },
   "photoViewer": {
     "close": "Zamknij",
@@ -470,7 +519,8 @@
       "countries": "Kraje",
       "days": "Dni w podróży",
       "flights": "Loty",
-      "km": "Przelecone km"
+      "km": "Przelecone km",
+      "kmEarth": "Przelecone km · ok. {{times}}× wokół Ziemi"
     },
     "pastTitle": "Minione podróże",
     "pastLoading": "Wczytywanie minionych podróży",
@@ -488,7 +538,12 @@
     "shareCode": "Udostępnij kod znajomego",
     "shareMessage": "Dodaj mnie do podróży w Travelo. Mój kod znajomego: {{code}}",
     "pro": "PRO",
-    "proLabel": "Konto PRO"
+    "proLabel": "Konto PRO",
+    "friendCodeReady": "Gotowy · znajomi, którzy go wpiszą, dostaną dostęp tylko do odczytu.",
+    "interestsTitle": "Twoje zainteresowania",
+    "editInterests": "Edytuj",
+    "pastSeeAll": "Zobacz wszystkie",
+    "pastTripMeta": "{{date}} · {{days}}"
   },
   "avatar": {
     "add": "Dodaj zdjęcie profilowe",
@@ -531,7 +586,7 @@
     "light": "Jasny",
     "dark": "Ciemny",
     "polish": "Polski",
-    "english": "Angielski",
+    "english": "English",
     "version": "Wersja",
     "privacyPolicy": "Polityka prywatności",
     "terms": "Regulamin",
@@ -539,6 +594,9 @@
     "signOutOffline": "Połącz się z internetem, żeby się wylogować.",
     "deleteAccount": "Usuń konto",
     "deleteAccountOffline": "Połącz się z internetem, żeby usunąć konto.",
+    "deleteAccountCaption": "Usuwa konto i podróże, które organizujesz. Najpierw potwierdzisz.",
+    "section": { "preferences": "Preferencje", "legal": "Prawne i informacje o aplikacji" },
+    "offlineMaps": { "title": "Mapy offline i zapisane podróże", "soon": "Wkrótce" },
     "delete": {
       "title": "Usunąć konto?",
       "message": "Trwale usuniemy Twoje konto, profil i zdjęcie oraz wszystkie podróże, które organizujesz, z planami, wydatkami i zdjęciami. Znikną też u połączonych znajomych. W cudzych podróżach zostaną Twój nick i Twoje wydatki. Tego nie da się cofnąć.",
@@ -610,7 +668,12 @@
       "deleteBody": "Zniknie z listy i z budżetu.",
       "deleteConfirm": "Usuń",
       "deleteCancel": "Anuluj"
-    }
+    },
+    "groupBudget": "Budżet grupy",
+    "progress": "Wydano {{spent}} z {{total}} · dzień {{day}} z {{days}}",
+    "nothingSpent": "Nic jeszcze nie wydano · {{amount}} dziennie na grupę",
+    "today": "Dziś · {{date}}",
+    "paidBy": "Płatnik: {{name}}"
   },
   "confirm": {
     "expenseSaved": "Wydatek zapisany",
@@ -640,7 +703,8 @@
     "ratingLabelCount_many": "Ocena {{rating}} na 5, {{n}} opinii",
     "ratingLabelCount_other": "Ocena {{rating}} na 5, {{n}} opinii",
     "photoCreditLabel": "Otwórz stronę autora zdjęcia, {{names}}",
-    "back": "Wróć"
+    "back": "Wróć",
+    "cardLabel": "Propozycja AI {{n}} z {{total}}: {{name}}"
   },
   "a11y": {
     "addExpense": "Dodaj wydatek",
@@ -940,5 +1004,8 @@
     "title": "Witaj w Travelo PRO",
     "body": "Dziękujemy, że wspierasz Travelo. Twoja subskrypcja jest już aktywna.",
     "done": "Super!"
+  },
+  "timeline": {
+    "next": "Następny"
   }
 }

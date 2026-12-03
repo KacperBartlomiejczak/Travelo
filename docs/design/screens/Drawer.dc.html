@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your trips drawer</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./alpine.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="tv tv-{{theme}}" style="width:390px;height:844px;background:var(--background);font-family:Inter,sans-serif">
+<div aria-hidden="true" style="position:absolute;inset:0;overflow:hidden">
+<dc-import name="Main" theme="{{theme}}" hint-size="390px,1320px"></dc-import>
+</div>
+<a href="Main.dc.html" aria-label="Close drawer" style="position:absolute;inset:0;background:var(--sheet-scrim)"></a>
+
+<nav aria-label="Your trips" style="position:absolute;left:0;top:0;bottom:0;width:320px;background:var(--surface-elevated);border-radius:0 24px 24px 0;box-shadow:var(--elevation-3);padding:52px 16px 34px;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;justify-content:space-between;padding-left:4px">
+<h1 class="t-h1">Your trips</h1>
+<a href="Main.dc.html" class="icon-btn" aria-label="Close"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></a>
+</div>
+
+<h2 class="t-label c2" style="margin:20px 4px 8px">Upcoming</h2>
+<div style="display:flex;flex-direction:column;gap:4px">
+<a href="Main.dc.html" aria-current="true" style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px;background:var(--primary-soft)">
+<span class="photo" style="width:56px;height:56px;border-radius:12px"><img src="/_blob/c65891f4d094fc27791f253851d37fd1" alt=""></span>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span class="t-body-m c1">Warsaw → Jakarta</span><span class="t-caption c2 num">Jul 14 – Aug 9, 2027 · 2 people</span></span>
+<svg class="i" width="20" height="20" viewBox="0 0 24 24" role="img" aria-label="Current trip" style="color:var(--primary);margin-right:6px"><path d="M20 6 9 17l-5-5"/></svg>
+</a>
+<a href="#lake-bled" style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px">
+<span class="photo" style="width:56px;height:56px;border-radius:12px"><img src="/_blob/9d0c488b148179f2443626c0ff3dcced" alt=""></span>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span class="t-body-m c1">Lake Bled</span><span class="t-caption c2 num">Sep 17 – 20, 2027 · 3 people</span></span>
+</a>
+</div>
+
+<h2 class="t-label c2" style="margin:20px 4px 8px">Past</h2>
+<div style="display:flex;flex-direction:column;gap:4px">
+<a href="#madeira" style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px">
+<span class="photo" style="width:56px;height:56px;border-radius:12px"><img src="/_blob/796350eab0afc57945ab061bcf51e61d" alt=""></span>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span class="t-body-m c1">Madeira</span><span class="t-caption c2 num">Mar 6 – 14, 2026 · 4 people</span></span>
+</a>
+<a href="#tatra" style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px">
+<span class="photo" style="width:56px;height:56px;border-radius:12px"><img src="/_blob/e9e84348300b4a5db62eb28774dbfdc4" alt=""></span>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span class="t-body-m c1">Tatra Mountains</span><span class="t-caption c2 num">Aug 22 – 26, 2025 · 2 people</span></span>
+</a>
+<a href="#bromo" style="display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px">
+<span class="photo" style="width:56px;height:56px;border-radius:12px"><img src="/_blob/d29aa182cdeb11ee745f39d3f4f78310" alt=""></span>
+<span style="flex:1;display:flex;flex-direction:column;gap:2px;min-width:0"><span class="t-body-m c1">Bromo &amp; East Java</span><span class="t-caption c2 num">Jul 3 – 16, 2024 · 3 people</span></span>
+</a>
+</div>
+
+<a href="NewTrip1.dc.html" class="btn btn-primary" style="margin-top:auto;width:100%"><svg class="i" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>New trip</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.theme ?? 'light' };
+  }
+}
+</script>
+</body>
+</html>

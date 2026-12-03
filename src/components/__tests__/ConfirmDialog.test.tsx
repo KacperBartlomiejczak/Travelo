@@ -50,7 +50,7 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('ConfirmDialog (design-context §10.17)', () => {
+describe('ConfirmDialog (DESIGN §8.14)', () => {
   describe('content', () => {
     it('renders nothing when not visible', async () => {
       await renderDialog({ visible: false });
@@ -67,10 +67,10 @@ describe('ConfirmDialog (design-context §10.17)', () => {
       expect(cancelButton()).toBeTruthy();
     });
 
-    it('uses headingSM for the title and bodyMD for the message', async () => {
+    it('uses h3 for the title and body for the message', async () => {
       await renderDialog();
-      expect(screen.getByText(TITLE)).toHaveStyle({ ...tokens.typography.styles.headingSM, color: lightTheme.text.primary });
-      expect(screen.getByText(MESSAGE)).toHaveStyle({ ...tokens.typography.styles.bodyMD, color: lightTheme.text.secondary });
+      expect(screen.getByText(TITLE)).toHaveStyle({ ...tokens.typography.scale.h3, color: lightTheme.textPrimary });
+      expect(screen.getByText(MESSAGE)).toHaveStyle({ ...tokens.typography.scale.body, color: lightTheme.textSecondary });
     });
   });
 
@@ -89,12 +89,11 @@ describe('ConfirmDialog (design-context §10.17)', () => {
       expect(onConfirm).not.toHaveBeenCalled();
     });
 
-    it('cancels on a scrim tap, never confirms, and the scrim is a labelled button, black at the 0.48 backdrop opacity (§8.18, A6)', async () => {
+    it('cancels on a scrim tap, never confirms, and the scrim is a labelled button in the sheetScrim colour', async () => {
       const { onConfirm, onCancel } = await renderDialog();
       // With accessibilityViewIsModal on the dialog, a screen reader skips its sibling the scrim (the cancel button is its way out).
       const scrim = screen.getByRole('button', { name: 'Zamknij', includeHiddenElements: true });
-      expect(style(scrim)).toMatchObject({ backgroundColor: tokens.primitives.pure.black, opacity: dialog.backdropOpacity });
-      expect(dialog.backdropOpacity).toBe(0.48);
+      expect(style(scrim)).toMatchObject({ backgroundColor: lightTheme.sheetScrim });
       await fireEvent.press(scrim);
       expect(onCancel).toHaveBeenCalledTimes(1);
       expect(onConfirm).not.toHaveBeenCalled();
@@ -114,14 +113,12 @@ describe('ConfirmDialog (design-context §10.17)', () => {
       expect(modal.props.statusBarTranslucent).toBe(true);
     });
 
-    it('stacks the actions full width, 16dp apart, with the confirm action above cancel', async () => {
+    it('lays the actions in a right-aligned row, 16dp apart (DESIGN §8.14), with the safe cancel before the confirm action', async () => {
       await renderDialog();
       const actions = screen.getByTestId('confirm-dialog-actions');
-      expect(style(actions)).toMatchObject({ gap: tokens.spacing[4] });
-      expect(style(actions).flexDirection).toBeUndefined(); // a column: stretched, full width
-      expect(style(actions).alignItems).toBeUndefined();
+      expect(style(actions)).toMatchObject({ flexDirection: 'row', justifyContent: 'flex-end', gap: tokens.spacing[4] });
       const labels = screen.getAllByRole('button').map((button) => button.props.accessibilityLabel);
-      expect(labels.indexOf('Odrzuć')).toBeLessThan(labels.indexOf('Zostań'));
+      expect(labels.indexOf('Zostań')).toBeLessThan(labels.indexOf('Odrzuć'));
     });
 
     it.each([
@@ -134,24 +131,30 @@ describe('ConfirmDialog (design-context §10.17)', () => {
     });
   });
 
+  it.each([true, false])('D23: both actions are dialog.actionHeight (48) tall, destructive=%s', async (destructive) => {
+    await renderDialog({ destructive });
+    expect(style(confirmButton()).minHeight).toBe(tokens.components.dialog.actionHeight);
+    expect(style(cancelButton()).minHeight).toBe(tokens.components.dialog.actionHeight);
+  });
+
   describe('destructive', () => {
-    it('draws the confirm label in the error colour, still with its text label', async () => {
+    it('draws the confirm label in onError on the destructive button (D12), still with its text label', async () => {
       await renderDialog({ destructive: true });
-      expect(screen.getByText('Odrzuć')).toHaveStyle({ color: lightTheme.semantic.error.foreground });
+      expect(screen.getByText('Odrzuć')).toHaveStyle({ color: lightTheme.onError });
       expect(confirmButton()).toBeTruthy(); // the label carries the meaning, not the colour
-      expect(screen.getByText('Zostań')).toHaveStyle({ color: lightTheme.text.primary });
+      expect(screen.getByText('Zostań')).toHaveStyle({ color: lightTheme.textPrimary }); // the secondary button
     });
 
     it('uses the primary button when it is not destructive', async () => {
       await renderDialog();
-      expect(confirmButton()).toHaveStyle({ backgroundColor: lightTheme.brand.primary });
-      expect(screen.getByText('Odrzuć')).toHaveStyle({ color: lightTheme.brand.onBrand });
-      expect(screen.getByText('Odrzuć')).not.toHaveStyle({ color: lightTheme.semantic.error.foreground });
+      expect(confirmButton()).toHaveStyle({ backgroundColor: lightTheme.primary });
+      expect(screen.getByText('Odrzuć')).toHaveStyle({ color: lightTheme.onPrimary });
+      expect(confirmButton()).not.toHaveStyle({ backgroundColor: tokens.semantic.error.light });
     });
   });
 
   describe('theme', () => {
-    it('lays the dialog out with the §8.18 sizes, in light mode: 360dp wide at most, 20dp padding, 24dp corners, level 3', async () => {
+    it('lays the dialog out with the §8.14 sizes, in light mode: 420dp wide at most, 24dp padding, 20dp corners, level 4', async () => {
       await renderDialog();
       const element = screen.getByTestId('confirm-dialog');
       expect(element).toHaveStyle({
@@ -159,25 +162,24 @@ describe('ConfirmDialog (design-context §10.17)', () => {
         maxWidth: dialog.maxWidth,
         borderRadius: dialog.radius,
         padding: dialog.padding,
-        backgroundColor: lightTheme.surface.overlay,
-        ...lightTheme.elevation.level3,
+        backgroundColor: lightTheme.surfaceElevated,
+        ...lightTheme.elevation.level4,
       });
-      expect([dialog.maxWidth, dialog.radius, dialog.padding]).toEqual([360, 24, 20]);
+      expect([dialog.maxWidth, dialog.radius, dialog.padding]).toEqual([420, 20, 24]);
       expect(screen.getByTestId('confirm-dialog-container')).toHaveStyle({ paddingHorizontal: dialog.horizontalMargin });
     });
 
-    it('uses the dark tokens in dark mode: the overlay surface and a level 3 border instead of a shadow', async () => {
+    it('uses the dark tokens in dark mode: the elevated surface and a level 4 border instead of a shadow', async () => {
       await render(ui(), { wrapper: DarkThemeScope });
       const element = screen.getByTestId('confirm-dialog');
-      expect(element).toHaveStyle({ backgroundColor: darkTheme.surface.overlay, borderRadius: dialog.radius, ...darkTheme.elevation.level3 });
+      expect(element).toHaveStyle({ backgroundColor: darkTheme.surfaceElevated, borderRadius: dialog.radius, ...darkTheme.elevation.level4 });
       expect(style(element).shadowOpacity).toBe(0);
       expect(style(element).elevation).toBe(0);
       expect(style(element).borderWidth).toBe(1);
-      expect(screen.getByText(TITLE)).toHaveStyle({ color: darkTheme.text.primary });
-      expect(screen.getByText(MESSAGE)).toHaveStyle({ color: darkTheme.text.secondary });
+      expect(screen.getByText(TITLE)).toHaveStyle({ color: darkTheme.textPrimary });
+      expect(screen.getByText(MESSAGE)).toHaveStyle({ color: darkTheme.textSecondary });
       expect(style(screen.getByRole('button', { name: 'Zamknij', includeHiddenElements: true }))).toMatchObject({
-        backgroundColor: tokens.primitives.pure.black,
-        opacity: dialog.backdropOpacity,
+        backgroundColor: darkTheme.sheetScrim,
       });
     });
   });
@@ -194,12 +196,12 @@ describe('ConfirmDialog (design-context §10.17)', () => {
       const at = (text: string) => tree.indexOf(JSON.stringify(text));
       expect(at(TITLE)).toBeGreaterThan(-1);
       expect(at(TITLE)).toBeLessThan(at(MESSAGE));
-      expect(at(MESSAGE)).toBeLessThan(at('Odrzuć'));
-      expect(at('Odrzuć')).toBeLessThan(at('Zostań'));
+      expect(at(MESSAGE)).toBeLessThan(at('Zostań'));
+      expect(at('Zostań')).toBeLessThan(at('Odrzuć'));
     });
   });
 
-  describe('motion (§9.1 dialog, §9.4)', () => {
+  describe('motion (DESIGN §7)', () => {
     const container = () => screen.getByTestId('confirm-dialog-container');
     const pass = async (ms: number) => {
       await act(async () => {
@@ -207,8 +209,8 @@ describe('ConfirmDialog (design-context §10.17)', () => {
       });
     };
 
-    it('fades over the standard duration token, 180 ms (no dialog-specific token in the Sunline motion scale)', () => {
-      expect(tokens.motion.duration.standard).toBe(180);
+    it('fades over the standard duration token, 220 ms', () => {
+      expect(tokens.motion.duration.standard).toBe(220);
     });
 
     it('fades in over the dialog duration', async () => {
