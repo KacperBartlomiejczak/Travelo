@@ -213,11 +213,11 @@ describe('Settings — screen (profile-screen A4)', () => {
   it.each([
     ['light', alpineLight],
     ['dark', alpineDark],
-  ] as const)('draws the header in the Alpine %s colors: background and icon tint', async (mode, theme) => {
+  ] as const)('draws the header in the Alpine %s colors: background, icon tint, and textPrimary title', async (mode, theme) => {
     mockScheme = mode;
     const app = await openSettings();
     const config = app.container.queryAll((node) => node.type === 'RNSScreenStackHeaderConfig' && node.props.title === 'Ustawienia')[0];
-    expect(config.props).toMatchObject({ backgroundColor: theme.background, color: theme.icon, titleColor: theme.icon });
+    expect(config.props).toMatchObject({ backgroundColor: theme.background, color: theme.icon, titleColor: theme.textPrimary });
   });
 
   it('uses the light background token in light mode', async () => {

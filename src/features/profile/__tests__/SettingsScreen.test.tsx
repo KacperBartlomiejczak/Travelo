@@ -94,43 +94,33 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     expect(line.props.ellipsizeMode).toBe('tail');
   });
 
-  it('shows the photo from avatarUrl', async () => {
+  it('shows the photo from avatarUrl via shared Avatar', async () => {
     await renderSettings({ photo: true });
-    const image = await screen.findByTestId('settings-avatar-image', hidden);
+    const avatar = await screen.findByTestId('settings-avatar', hidden);
+    const image = within(avatar).getByTestId('avatar-photo', hidden);
     expect([image.props.source].flat()[0]).toMatchObject({ uri: expect.stringContaining('https://avatars.invalid/') });
     expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: tokens.components.avatar.lg, height: tokens.components.avatar.lg });
   });
 
-  it('shows the initial of the nick when there is no photo', async () => {
+  it('shows the initial of the nick on surfaceTertiary when there is no photo', async () => {
     await renderSettings();
     await screen.findByText('kacper');
-    const initial = screen.getByTestId('settings-avatar-initial', hidden);
-    expect(StyleSheet.flatten(initial.props.style)).toMatchObject({ backgroundColor: lightTheme.surfaceSecondary });
-    expect(screen.getByText('K', hidden)).toBeTruthy();
+    const avatar = screen.getByTestId('settings-avatar', hidden);
+    const circle = within(avatar).getByRole('image', hidden);
+    expect(StyleSheet.flatten(circle.props.style)).toMatchObject({
+      width: tokens.components.avatar.lg,
+      height: tokens.components.avatar.lg,
+      backgroundColor: lightTheme.surfaceTertiary,
+    });
+    expect(within(avatar).getByText('K', hidden)).toBeTruthy();
   });
 
   it('falls back to the initial when the photo fails to load', async () => {
     await renderSettings({ photo: true });
-    await fireEvent(await screen.findByTestId('settings-avatar-image', hidden), 'error', { nativeEvent: { error: 'x' } });
-    expect(screen.queryByTestId('settings-avatar-image', hidden)).toBeNull();
-    expect(screen.getByTestId('settings-avatar-initial', hidden)).toBeTruthy();
-  });
-
-  it('shows a round skeleton over the photo until it loads', async () => {
-    await renderSettings({ photo: true });
-    const image = await screen.findByTestId('settings-avatar-image', hidden);
-    const skeleton = screen.getByTestId('settings-avatar-photo-skeleton', hidden);
-    expect(StyleSheet.flatten(skeleton.props.style)).toMatchObject({ width: tokens.components.avatar.lg, height: tokens.components.avatar.lg });
-    await fireEvent(image, 'load', { nativeEvent: { source: { width: 1, height: 1 } } });
-    expect(screen.queryByTestId('settings-avatar-photo-skeleton', hidden)).toBeNull();
-    expect(screen.getByTestId('settings-avatar-image', hidden)).toBeTruthy();
-  });
-
-  it('drops the photo skeleton and shows the initial when the photo fails', async () => {
-    await renderSettings({ photo: true });
-    await fireEvent(await screen.findByTestId('settings-avatar-image', hidden), 'error', { nativeEvent: { error: 'x' } });
-    expect(screen.queryByTestId('settings-avatar-photo-skeleton', hidden)).toBeNull();
-    expect(screen.getByTestId('settings-avatar-initial', hidden)).toBeTruthy();
+    const avatar = await screen.findByTestId('settings-avatar', hidden);
+    await fireEvent(within(avatar).getByTestId('avatar-photo', hidden), 'error', { nativeEvent: { error: 'x' } });
+    expect(within(avatar).queryByTestId('avatar-photo', hidden)).toBeNull();
+    expect(within(avatar).getByText('K', hidden)).toBeTruthy();
   });
 
   it('shows skeletons for the avatar and the nick while the profile loads', async () => {
@@ -167,7 +157,8 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     expect(StyleSheet.flatten(nick.props.style)).toMatchObject({ color: theme.textPrimary, ...tokens.typography.scale.h3 });
     const email = await screen.findByText(EMAIL);
     expect(StyleSheet.flatten(email.props.style)).toMatchObject({ color: theme.textSecondary, ...tokens.typography.scale.body });
-    expect(StyleSheet.flatten(screen.getByTestId('settings-avatar-initial', hidden).props.style)).toMatchObject({ backgroundColor: theme.surfaceSecondary });
+    const avatarCircle = within(screen.getByTestId('settings-avatar', hidden)).getByRole('image', hidden);
+    expect(StyleSheet.flatten(avatarCircle.props.style)).toMatchObject({ backgroundColor: theme.surfaceTertiary });
   });
 });
 
@@ -449,7 +440,7 @@ describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
     expect(row.props.onPress).toBeUndefined();
     expect(screen.queryByRole('button', { name: /Mapy offline/ })).toBeNull();
     expect(StyleSheet.flatten(screen.getByText('Mapy offline i zapisane podróże').props.style).color).toBe(theme.textTertiary);
-    expect(StyleSheet.flatten(screen.getByText('Wkrótce').props.style).color).toBe(theme.textTertiary);
+    expect(StyleSheet.flatten(screen.getByText('Wkrótce').props.style).color).toBe(theme.textSecondary);
   });
 
   it.each([
@@ -515,12 +506,63 @@ describe('Settings groups as grouped cards (ui-polish-motion U4)', () => {
   });
 });
 
-describe('Settings press motion (ui-polish-motion M2)', () => {
+describe('Settings press motion, arrow contrast & focus rings (step 2c)', () => {
   it('scales a pressed settings row by motion.press.card', async () => {
     await renderSettings();
     const button = (await screen.findAllByRole('button')).find((b) => within(b).queryByTestId('settings-row') !== null);
     if (!button) throw new Error('no pressable settings row');
     await fireEvent(button, 'pressIn');
     expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.card);
+  });
+
+  it('scales ProBanner on pressIn via usePressScale(motion.press.card)', async () => {
+    await renderSettings();
+    mockPressIn.mockClear();
+    const banner = await screen.findByRole('button', { name: 'Przejdź na PRO. Więcej możliwości w Travelo' });
+    await fireEvent(banner, 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.card);
+  });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('draws settings-row-arrow on theme.surface in %s mode so it contrasts against surfaceSecondary', async (mode, theme) => {
+    mockScheme = mode;
+    await renderSettings();
+    const pills = await screen.findAllByTestId('settings-row-arrow', hidden);
+    expect(pills.length).toBeGreaterThan(0);
+    for (const pill of pills) {
+      expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBe(theme.surface);
+    }
+  });
+
+  it('tints the trailing ArrowRight with textTertiary on a disabled pressable row and icon on enabled rows', async () => {
+    mockPro = true;
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await renderSettings();
+    const disabledRow = await screen.findByRole('button', { name: 'Subskrypcja' });
+    const enabledRow = screen.getByRole('button', { name: 'Edytuj profil' });
+    const disabledArrow = within(disabledRow).getByTestId('settings-row-arrow-icon', hidden);
+    const enabledArrow = within(enabledRow).getByTestId('settings-row-arrow-icon', hidden);
+    expect(disabledArrow.props.stroke).toBe(lightTheme.textTertiary);
+    expect(enabledArrow.props.stroke).toBe(lightTheme.icon);
+  });
+
+  it('shows focus rings on SettingsRow and ProBanner when focused and clears on blur', async () => {
+    await renderSettings();
+    const row = await screen.findByRole('button', { name: 'Edytuj profil' });
+    const banner = screen.getByRole('button', { name: 'Przejdź na PRO. Więcej możliwości w Travelo' });
+
+    expect(row).not.toHaveStyle({ outlineWidth: tokens.focusRing.width });
+    await fireEvent(row, 'focus');
+    expect(row).toHaveStyle({ outlineWidth: tokens.focusRing.width, outlineColor: semantic.info.light });
+    await fireEvent(row, 'blur');
+    expect(row).not.toHaveStyle({ outlineWidth: tokens.focusRing.width });
+
+    expect(banner).not.toHaveStyle({ outlineWidth: tokens.focusRing.width });
+    await fireEvent(banner, 'focus');
+    expect(banner).toHaveStyle({ outlineWidth: tokens.focusRing.width, outlineColor: semantic.info.light });
+    await fireEvent(banner, 'blur');
+    expect(banner).not.toHaveStyle({ outlineWidth: tokens.focusRing.width });
   });
 });
