@@ -179,12 +179,12 @@ Brak zmian. Wszystkie poprawki dotyczą warstwy UI, ruchu i dostępności.
 ### Opcjonalne: P3 (po decyzji Kacpra w Q1/Q2)
 
 #### Fala 4 (opcjonalna, po fali 3)
-- [ ] **P3-a. [frontend]** Tokeny dla `gap: 2` (`FriendCodeBox`, `CurrentTrip`), spinner w `DeleteTripSheet`, konsolidacja offline bannerów w `SettingsScreen`, hierarchia towarzyszy w `summary.tsx`, 2-liniowy overlay w `PastTrips` — pliki: `src/theme/tokens.ts`, `src/components/FriendCodeBox.tsx`, `src/features/home/CurrentTrip.tsx`, `src/features/home/DeleteTripSheet.tsx`, `src/features/profile/SettingsScreen.tsx`, `src/app/trips/new/summary.tsx`, `src/features/profile/PastTrips.tsx` — skill: `ui-design-critic`, `test-driven-development` — zależy od: 1a, 1f, 2c, 2d, 2f.
+- [x] **P3-a. [frontend]** Tokeny dla `gap: 2` (`FriendCodeBox`, `CurrentTrip`), spinner w `DeleteTripSheet`, konsolidacja offline bannerów w `SettingsScreen`, hierarchia towarzyszy w `summary.tsx`, 2-liniowy overlay w `PastTrips` — pliki: `src/theme/tokens.ts`, `src/components/FriendCodeBox.tsx`, `src/features/home/CurrentTrip.tsx`, `src/features/home/DeleteTripSheet.tsx`, `src/features/profile/SettingsScreen.tsx`, `src/app/trips/new/summary.tsx`, `src/features/profile/PastTrips.tsx` — skill: `ui-design-critic`, `test-driven-development` — zależy od: 1a, 1f, 2c, 2d, 2f.
 - [x] **P3-b. [frontend]** Mikro-polish ruchu i haptyki: puls `AIButton` (`aiPulseMinOpacity`), płynny scroll `PlanDayPicker`, `haptics.selection()` w `Checkbox`/`SegmentedControl` (+ `FriendCodeBox` po P3-a), unifikacja `TripHero` na Reanimated (jeśli Q2 = b, tutaj także wskaźnik `SegmentedControl`) — pliki: `src/components/AIButton.tsx`, `src/features/plan/PlanDayPicker.tsx`, `src/components/Checkbox.tsx`, `src/components/SegmentedControl.tsx`, `src/components/TripHero.tsx` — skill: `animate`, `emil-design-eng`, `test-driven-development` — zależy od: 1d, 2a, 3b.
 - [ ] **P3-c. [frontend]** *(Rekomendowane jako osobny PR)* Podział dużych ekranów (>200 linii): `CurrentTrip.tsx`, `SettingsScreen.tsx`, `ProfileScreen.tsx` na kolokowane sub-moduły — skill: `frontend-ui-engineering`, `test-driven-development` — zależy od: P3-a.
 
 ### Zamknięcie (Fala 5 — zawsze)
-- [ ] **Z1. [docs]** Aktualizacja `docs/architecture/frontend.md` i `docs/architecture/decisions.md` o stan po zmianach (nowa fizyka `BottomSheet`, `ConfirmDialog`/`Snackbar` na Reanimated, `usePressScale`/`useStaggerEntrance`, kontrakt AI w Planie, ujednolicone nagłówki, decyzje Q1–Q4).
+- [x] **Z1. [docs]** Aktualizacja `docs/architecture/frontend.md` i `docs/architecture/decisions.md` o stan po zmianach (nowa fizyka `BottomSheet`, `ConfirmDialog`/`Snackbar` na Reanimated, `usePressScale`/`useStaggerEntrance`, kontrakt AI w Planie, ujednolicone nagłówki, decyzje Q1–Q4).
 - [ ] **Z2. [weryfikacja]** Pełna bramka automatyczna → `tester` na urządzeniu/emulatorze → końcowy `verifier` całej gałęzi z CodeRabbit.
 
 ### Pliki wspólne (właścicielstwo w falach)
@@ -223,7 +223,9 @@ Brak zmian. Wszystkie poprawki dotyczą warstwy UI, ruchu i dostępności.
 - **2026-12-03 — 2f:** verifier PASS (627/627). 5 arkuszy `CurrentTrip` zawsze zamontowanych (`visible={sheetOpen && sheet === 'x'}`); `DeleteTripSheet` montowany per `deleteTarget` z `key={id}`; **naprawiony błąd:** po usunięciu podróży arkusz nie zamykał się, a stan przechodził na kolejną podróż — teraz `onDeleted` woła `closeSheet()`. 8 nowych testów „sheets stay mounted while they slide out”.
 - **2026-12-03 — pełna bramka zielona:** typecheck ✅, lint ✅ (0 błędów, 1 stare ostrzeżenie `exhaustive-deps` w `PlanDayPicker.tsx:90`), jest 272/272 plików, 5664/5664 testów.
 - **2026-12-03 — commity:** 17 commitów per krok (`e0f9b9a`…HEAD). Pliki dzielone między krokami trafiły do późniejszego kroku (`SegmentedControl`, `AIButton`, `PlanDayPicker` → P3-b; `IconButton` + poprawka regresji → 2a). Nie commitowane (nie z tego zadania): `CLAUDE.md`, `docs/agents/subagents.md`, `.claude/agents/Debugger.md`, `.codex/agents/Debugger.toml`, `.agents/skills/*`.
-- **Następne:** P3-a → Z1 (docs) → Z2 (CVE audit, tester, końcowy verifier z CodeRabbit).
+- **2026-12-03 — Z1:** `frontend.md` (BottomSheet 1b + trzymanie arkuszy, ConfirmDialog/Snackbar, `usePressScale`, `useStaggerEntrance`, `AIButton`, haptyka, `ReduceMotionProvider`, `SkeletonBlock` shimmer, `layout.tightGap`) i `decisions.md` (Q1–Q4) — commit `60424dd` + poprawki po P3-a.
+- **2026-12-03 — P3-a:** verifier PASS, pełna bramka 272/272, 5668 testów. Nowy token `layout.tightGap: 2`; spinner w `DeleteTripSheet`; jeden `OfflineBanner` w ustawieniach (4 powody w liniach — do oceny Kacpra na urządzeniu); hierarchia wierszy w `summary.tsx` (nowy klucz `newTrip.summary.noInterests`, usunięte `friendInterests`/`friendNoInterests`); `PastTrips` jedna linia znajomi · meta (separator „·” na sztywno); haptyka `FriendCodeBox`. Commit `ec891ed`.
+- **Następne:** Z2 — CVE audit → tester na urządzeniu → końcowy verifier z CodeRabbit.
 
 ---
 
