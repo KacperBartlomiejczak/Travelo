@@ -7,6 +7,14 @@ import { darkTheme, lightTheme } from '@/theme/theme';
 import { semantic, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
+// Records the timing the press scale animates to (the Reanimated mock turns animations into plain numbers, and the
+// press scale never re-renders, so the rendered style cannot show it).
+const mockWithTiming = jest.fn((toValue: unknown, _config?: { duration?: number; easing?: unknown }) => toValue);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: unknown, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
+}));
+
 const { button } = tokens.components;
 const { focusRing } = tokens;
 const grant = { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() };
@@ -127,8 +135,9 @@ describe('TextButton pressed motion', () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     await render(<TextButton variant="secondary" label="Zapisz" onPress={jest.fn()} />);
     expect(scaleOf()).toBe(1);
+    mockWithTiming.mockClear();
     await fireEvent(screen.getByRole('button', { name: 'Zapisz' }), 'pressIn');
-    expect(scaleOf()).toBeLessThan(1);
+    expect(mockWithTiming).toHaveBeenLastCalledWith(tokens.motion.press.button, expect.objectContaining({ duration: tokens.motion.duration.instant }));
   });
 
   it('does not scale when the system asks to reduce motion', async () => {

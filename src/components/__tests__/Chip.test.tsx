@@ -244,4 +244,28 @@ describe('Chip selection motion (M4)', () => {
     expect(fastCalls()).toHaveLength(0);
     expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: lightTheme.primarySoft, borderColor: lightTheme.primary });
   });
+
+  it('animates press scale via Reanimated (motion.press.chip over instant with easeOutStrong), no static jump', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const bezier = jest.spyOn(Easing, 'bezier');
+    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    mockWithTiming.mockClear();
+    await press(screen.getByRole('checkbox'));
+    expect(instantCalls().map(([value]) => value)).toContain(motion.press.chip);
+    expect(bezier).toHaveBeenCalledWith(...motion.easing.easeOutStrong);
+    // Static style object on Pressable must not hard-set scale; scale comes from animated style.
+    const rawStyles = screen.getByRole('checkbox').props.style as Record<string, unknown>[];
+    expect(rawStyles[0]).not.toHaveProperty('transform');
+    mockWithTiming.mockClear();
+    await release(screen.getByRole('checkbox'));
+    expect(instantCalls().map(([value]) => value)).toContain(1);
+  });
+
+  it('does not animate press scale when reduced motion is unknown (null) or enabled', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    mockWithTiming.mockClear();
+    await press(screen.getByRole('checkbox'));
+    expect(instantCalls().map(([value]) => value)).not.toContain(motion.press.chip);
+  });
 });

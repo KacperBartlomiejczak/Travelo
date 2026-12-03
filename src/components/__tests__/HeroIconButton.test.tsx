@@ -1,14 +1,23 @@
 import { fireEvent, isHiddenFromAccessibility, render, screen } from '@testing-library/react-native';
 import { Menu } from 'lucide-react-native';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { HeroIconButton } from '@/components/HeroIconButton';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
+const mockWithTiming = jest.fn((toValue: unknown, _config?: { duration?: number; easing?: unknown }) => toValue);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: unknown, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
+}));
+
 const label = 'Otwórz listę podróży';
 const { iconButton } = tokens.components;
+
+beforeEach(() => mockWithTiming.mockClear());
+afterEach(() => jest.restoreAllMocks());
 
 // DESIGN §8.2 floating variant over the trip photo.
 describe.each([
@@ -53,5 +62,17 @@ describe.each([
     expect(screen.getByTestId('hero-icon-button-icon', { includeHiddenElements: true }).props.stroke).toBe(theme.textTertiary);
     await fireEvent.press(button);
     expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
+describe('HeroIconButton press motion', () => {
+  it('inherits usePressScale(motion.press.chip) from IconButton', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(<HeroIconButton icon={Menu} label={label} onPress={jest.fn()} />);
+    await fireEvent(screen.getByRole('button', { name: label }), 'pressIn');
+    expect(mockWithTiming).toHaveBeenLastCalledWith(
+      tokens.motion.press.chip,
+      expect.objectContaining({ duration: tokens.motion.duration.instant }),
+    );
   });
 });

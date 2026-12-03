@@ -8,6 +8,8 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTheme } from '@/theme/useTheme';
 import { components, focusRing, iconography, interestColors, motion, semantic, spacing, typography, type InterestCategory } from '@/theme/tokens';
 
+import { usePressScale } from './usePressScale';
+
 type Props = {
   label: string;
   selected: boolean;
@@ -35,9 +37,10 @@ function ease<T extends number | string>(value: T, duration: number, reduceMotio
 // mark (icon + gap) in its padding, split evenly, so toggling never reflows the chips around it.
 export function Chip({ label, selected, onToggle, disabled = false, category, size = 'md', role = 'checkbox' }: Props) {
   const theme = useTheme();
-  const reduceMotion = useReduceMotion() === true;
+  const reduceMotion = useReduceMotion() !== false;
   const [focused, setFocused] = useState(false);
   const [pressed, setPressed] = useState(false);
+  const { style: pressScaleStyle, onPressIn: pressScaleIn, onPressOut: pressScaleOut } = usePressScale(motion.press.chip);
   const compact = size === 'sm';
   const height = compact ? chip.compactHeight : chip.visualHeight;
   const gap = compact ? chip.compactIconGap : chip.iconGap;
@@ -73,31 +76,37 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
       }}
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
-      onPressIn={() => setPressed(true)}
-      onPressOut={() => setPressed(false)}
+      onPressIn={() => {
+        setPressed(true);
+        if (!disabled) pressScaleIn();
+      }}
+      onPressOut={() => {
+        setPressed(false);
+        pressScaleOut();
+      }}
       style={[
         {
-        minHeight: height,
-        maxWidth: '100%',
-        paddingLeft: padding,
-        paddingRight: padding,
-        paddingVertical: spacing[1],
-        borderRadius: chip.radius,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap,
-        borderWidth: chip.borderWidth,
-        ...(pressed && !disabled && !reduceMotion ? { transform: [{ scale: motion.press.chip }] } : {}),
-        ...(focused && !disabled
-          ? {
-              outlineStyle: 'solid' as const,
-              outlineWidth: focusRing.width,
-              outlineOffset: focusRing.offset,
-              outlineColor: semantic[focusRing.color][theme.mode],
-            }
-          : {}),
+          minHeight: height,
+          maxWidth: '100%',
+          paddingLeft: padding,
+          paddingRight: padding,
+          paddingVertical: spacing[1],
+          borderRadius: chip.radius,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap,
+          borderWidth: chip.borderWidth,
+          ...(focused && !disabled
+            ? {
+                outlineStyle: 'solid' as const,
+                outlineWidth: focusRing.width,
+                outlineOffset: focusRing.offset,
+                outlineColor: semantic[focusRing.color][theme.mode],
+              }
+            : {}),
         },
         colors,
+        pressScaleStyle,
       ]}
     >
       <Animated.View
