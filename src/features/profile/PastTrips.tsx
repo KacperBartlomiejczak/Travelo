@@ -1,4 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { CircleAlert } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -9,7 +10,7 @@ import { TextButton } from '@/components/TextButton';
 import { usePressScale } from '@/components/usePressScale';
 import { findAirport } from '@/lib/airport-search';
 import type { TripListItem } from '@/schemas';
-import { imageScrims, neutral, radii, scrimInk, tokens } from '@/theme/tokens';
+import { iconography, imageScrims, neutral, radii, scrimInk, semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 const { spacing, typography } = tokens;
@@ -104,7 +105,16 @@ export function PastTrips({ trips, state, onOpen, onSeeAll }: Props) {
           ))}
         </View>
       ) : state === 'error' ? (
-        message('profile.pastError')
+        <View testID="past-trips-error" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+          <CircleAlert
+            testID="past-trips-error-icon"
+            size={iconography.size.xs}
+            strokeWidth={iconography.strokeWidth}
+            color={semantic.error[theme.mode]}
+            aria-hidden
+          />
+          <Text style={[typography.scale.body, { color: theme.textSecondary, flexShrink: 1 }]}>{t('profile.pastError')}</Text>
+        </View>
       ) : trips.length === 0 ? (
         message('profile.pastEmpty')
       ) : (

@@ -155,9 +155,10 @@ describe('PastTrips (profile-upgrade step 3)', () => {
     expect(screen.getByText('Tu pojawią się Twoje zakończone podróże.')).toBeTruthy();
   });
 
-  it('shows the error text without a retry button', async () => {
+  it('shows the error text paired with a CircleAlert icon and no retry button', async () => {
     await render(<PastTrips trips={[]} state="error" onOpen={jest.fn()} />);
     expect(screen.getByText('Nie udało się wczytać podróży.')).toBeTruthy();
+    expect(screen.getByTestId('past-trips-error-icon', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

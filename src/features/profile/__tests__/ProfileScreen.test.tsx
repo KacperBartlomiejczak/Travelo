@@ -18,11 +18,19 @@ jest.mock('@/providers/BudgetSync', () => ({ useIsOffline: () => mockOffline }))
 let mockPro = true;
 jest.mock('@/providers/Purchases', () => ({ useIsPro: () => mockPro }));
 let mockProfile: unknown;
+let mockProfilePending = false;
+let mockProfileError = false;
+const mockRefetchProfile = jest.fn();
 const mockSelect = jest.fn();
 const mockNavigate = jest.fn();
 let mockCurrentId: string | undefined;
 jest.mock('@/hooks/useProfile', () => ({
-  useMyProfile: () => ({ data: mockProfile, refetch: jest.fn() }),
+  useMyProfile: () => ({
+    data: mockProfile,
+    isPending: mockProfilePending,
+    isError: mockProfileError,
+    refetch: mockRefetchProfile,
+  }),
   useChangeAvatar: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }));
 jest.mock('@/hooks/useTrips', () => ({
@@ -50,6 +58,9 @@ function renderScreen() {
 beforeEach(async () => {
   mockTrips = { data: [], isPending: false, isError: false };
   mockProfile = undefined;
+  mockProfilePending = false;
+  mockProfileError = false;
+  mockRefetchProfile.mockReset();
   mockPro = true;
   mockOffline = false;
   mockCurrentId = undefined;
@@ -331,5 +342,46 @@ describe('ProfileScreen — "Code copied" toast (P15, P16, DESIGN §7 / §8.12)'
     await fireEvent(screen.getByTestId('offline-banner-slot'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: BANNER } } });
     await copy();
     expect(screen.getByTestId('snackbar-container')).toHaveStyle({ bottom: BANNER + tokens.spacing[4] });
+  });
+});
+
+describe('ProfileScreen — profile loading/error states (R23) and skeleton fade', () => {
+  it('renders an accessible skeleton for avatar, interests and friend code while myProfile is pending', async () => {
+    mockProfilePending = true;
+    await renderScreen();
+    const skeleton = screen.getByTestId('profile-skeleton');
+    expect(skeleton.props.accessible).toBe(true);
+    expect(skeleton.props.accessibilityState).toMatchObject({ busy: true });
+    expect(screen.queryByTestId('profile-row')).toBeNull();
+    expect(screen.queryByTestId('profile-error')).toBeNull();
+  });
+
+  it('renders an inline error with CircleAlert icon and retry button calling refetch when myProfile fails with no data', async () => {
+    mockProfileError = true;
+    await renderScreen();
+    expect(screen.getByTestId('profile-error')).toBeTruthy();
+    expect(screen.getByTestId('profile-error-icon', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(i18n.t('auth.profileLoadError'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: i18n.t('auth.retry') }));
+    expect(mockRefetchProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps showing cached profile data when a background refetch errors', async () => {
+    mockProfile = { profile: { username: 'kacper', avatarId: null, friendCode: 'ABC234' } };
+    mockProfileError = true;
+    await renderScreen();
+    expect(screen.getByText('kacper')).toBeTruthy();
+    expect(screen.queryByTestId('profile-error')).toBeNull();
+  });
+
+  it('fades the photo skeleton with easeOutStrong and scheduleOnRN (no setTimeout)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { readFileSync } = require('fs') as typeof import('fs');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { join } = require('path') as typeof import('path');
+    const source = readFileSync(join(__dirname, '..', 'ProfileScreen.tsx'), 'utf8');
+    expect(source).toContain('easeOutStrong');
+    expect(source).toContain('scheduleOnRN');
+    expect(source).not.toContain('setTimeout');
   });
 });

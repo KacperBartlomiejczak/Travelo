@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { useNavigation, useRouter } from 'expo-router';
 import type { DrawerNavigationProp } from 'expo-router/drawer';
-import { Settings, User } from 'lucide-react-native';
+import { CircleAlert, Settings, User } from 'lucide-react-native';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import { IconButton } from '@/components/IconButton';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -30,6 +31,8 @@ import { InterestTags } from './InterestTags';
 import { PastTrips } from './PastTrips';
 import { ProBadge } from './ProBadge';
 import { TravelStatsCard } from './TravelStatsCard';
+
+const [x1, y1, x2, y2] = motion.easing.easeOutStrong;
 
 // The "Profil" screen (profile-screen D10): the title with the settings gear, the round photo and the nick, and the
 // stats card with the numbers of the past trips (D2, D7). The numbers come from the trip list, which the phone keeps a
@@ -120,6 +123,55 @@ export function ProfileScreen() {
           testID="profile-scroll"
           contentContainerStyle={{ gap: spacing[6], paddingTop: spacing[4], paddingBottom: offline ? spacing[6] : clearance + spacing[4] }}
         >
+          {!profile && myProfile.isPending && (
+            <View
+              testID="profile-skeleton"
+              accessible
+              accessibilityLabel={t('app.loading')}
+              accessibilityState={{ busy: true }}
+              style={{ gap: spacing[6] }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[4] }}>
+                <SkeletonBlock width={components.avatar.lg} height={components.avatar.lg} radius={radii.pill} />
+                <SkeletonBlock width={spacing[16] * 2} height={components.skeleton.titleHeight} radius={components.skeleton.radius} />
+              </View>
+              <View style={{ gap: spacing[2] }}>
+                <SkeletonBlock width={spacing[16] * 2} height={components.skeleton.titleHeight} radius={components.skeleton.radius} />
+                <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+                  <SkeletonBlock width={spacing[16]} height={components.chip.visualHeight} radius={radii.pill} />
+                  <SkeletonBlock width={spacing[16] + spacing[4]} height={components.chip.visualHeight} radius={radii.pill} />
+                  <SkeletonBlock width={spacing[12] + spacing[4]} height={components.chip.visualHeight} radius={radii.pill} />
+                </View>
+              </View>
+              <SkeletonBlock width="100%" height={spacing[16] + spacing[6]} radius={components.friendCodeBox.radius} />
+            </View>
+          )}
+          {!profile && myProfile.isError && (
+            <View
+              testID="profile-error"
+              style={{
+                backgroundColor: theme.surfaceSecondary,
+                borderRadius: radii.md,
+                padding: spacing[4],
+                gap: spacing[3],
+                alignItems: 'flex-start',
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+                <CircleAlert
+                  testID="profile-error-icon"
+                  size={iconography.size.sm}
+                  strokeWidth={iconography.strokeWidth}
+                  color={semantic.error[theme.mode]}
+                  aria-hidden
+                />
+                <Text accessibilityRole="alert" style={[typography.scale.body, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
+                  {t('auth.profileLoadError')}
+                </Text>
+              </View>
+              <TextButton variant="secondary" label={t('auth.retry')} onPress={() => void refetchProfile()} />
+            </View>
+          )}
           {profile && (
             <View testID="profile-row" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[4] }}>
               <ProfilePhoto
@@ -150,9 +202,18 @@ export function ProfileScreen() {
           )}
           {profile && <FriendCodeBox code={profile.friendCode} onCopied={onCopied} />}
           {addError && (
-            <Text accessibilityRole="alert" style={[typography.scale.body, { color: semantic.error[theme.mode] }]}>
-              {t(`avatar.${addError}`)}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+              <CircleAlert
+                testID="profile-add-error-icon"
+                size={iconography.size.xs}
+                strokeWidth={iconography.strokeWidth}
+                color={semantic.error[theme.mode]}
+                aria-hidden
+              />
+              <Text accessibilityRole="alert" style={[typography.scale.body, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
+                {t(`avatar.${addError}`)}
+              </Text>
+            </View>
           )}
           <TravelStatsCard stats={stats} loading={trips.isPending} />
           <PastTrips trips={pastTrips} state={trips.data ? 'ready' : trips.isError ? 'error' : 'loading'} onOpen={openTrip} onSeeAll={() => navigation.openDrawer()} />
@@ -311,25 +372,33 @@ function ProfilePhoto({ username, uri, avatarId, offline, adding, onAdd, onOpen 
   );
 }
 
-// The skeleton over the photo (D22). Once the photo has loaded it fades out over `duration.small` (§9.1), opacity only
-// (§9.4), then asks to be removed. With reduced motion on, or not known yet, it is removed at once. The removal is a timer
-// of the same length rather than the animation's own finish callback, which runs on the UI thread and which the Reanimated
-// test mock does not call; the fade itself is on the UI thread, so it does not wait for the JS thread.
+// The skeleton over the photo (D22). Once the photo has loaded it fades out over `duration.fast` with `easeOutStrong`,
+// opacity only (§7.3), then removes itself via `scheduleOnRN` when the timing finishes. With reduced motion on or not
+// known yet, it is removed at once.
 function SkeletonCover({ photoLoaded, onFaded, children }: { photoLoaded: boolean; onFaded: () => void; children: ReactNode }) {
   const reduceMotion = useReduceMotion();
   const opacity = useSharedValue(1);
   useEffect(() => {
     if (!photoLoaded) {
-      opacity.value = 1;
+      cancelAnimation(opacity);
+      opacity.set(1);
       return;
     }
     if (reduceMotion !== false) {
       onFaded();
       return;
     }
-    opacity.value = withTiming(0, { duration: motion.duration.fast });
-    const timer = setTimeout(onFaded, motion.duration.fast);
-    return () => clearTimeout(timer);
+    opacity.set(
+      withTiming(
+        0,
+        { duration: motion.duration.fast, easing: Easing.bezier(x1, y1, x2, y2) },
+        (finished) => {
+          'worklet';
+          if (finished) scheduleOnRN(onFaded);
+        },
+      ),
+    );
+    return () => cancelAnimation(opacity);
   }, [photoLoaded, reduceMotion, opacity, onFaded]);
   const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
