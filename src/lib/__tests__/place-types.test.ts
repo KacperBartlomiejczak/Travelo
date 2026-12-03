@@ -2,15 +2,22 @@
 import { InterestTagSchema } from '@/schemas/interests';
 import { PlaceSchema } from '@/schemas/place';
 import {
+  buildCitySearchBodies,
   buildNearbySearchBody,
+  CITY_FIELD_MASK,
   INTEREST_PLACE_TYPES,
   NEARBY_FIELD_MASK,
+  parseCitySearches,
   parseNearbySearch,
+  PLAN_NEARBY_FIELD_MASK,
   placeTypesFor,
+  planSearchGroups,
   SEARCH_RADIUS_METERS,
 } from '@/lib/place-types';
 
 import fixture from './fixtures/nearby-search.json';
+import cityEmpty from './fixtures/city-search-empty.json';
+import cityJakarta from './fixtures/city-search-jakarta.json';
 
 const ALL_TAGS = InterestTagSchema.options;
 
@@ -54,6 +61,55 @@ describe('buildNearbySearchBody', () => {
   });
 });
 
+describe('buildNearbySearchBody with explicit types', () => {
+  const base = { latitude: 38.7, longitude: -9.1, interests: ['beaches' as const], locale: 'pl' as const };
+
+  it('uses exactly the given types', () => {
+    expect(buildNearbySearchBody({ ...base, types: ['bar', 'pub'] }).includedTypes).toEqual(['bar', 'pub']);
+  });
+
+  it('is unchanged when types are omitted', () => {
+    expect(buildNearbySearchBody(base)).toEqual({
+      includedTypes: ['beach'],
+      maxResultCount: 20,
+      languageCode: 'pl',
+      locationRestriction: { circle: { center: { latitude: 38.7, longitude: -9.1 }, radius: 20000 } },
+    });
+    expect(JSON.stringify(buildNearbySearchBody(base))).toBe(
+      '{"includedTypes":["beach"],"maxResultCount":20,"languageCode":"pl","locationRestriction":{"circle":{"center":{"latitude":38.7,"longitude":-9.1},"radius":20000}}}',
+    );
+  });
+});
+
+describe('planSearchGroups', () => {
+  const interests = ['nightlife', 'museums', 'local_cuisine', 'beaches', 'shopping'] as const;
+
+  it('returns one group with all types for 3 days or fewer', () => {
+    for (const days of [1, 3]) {
+      const groups = planSearchGroups([...interests], days);
+      expect(groups).toHaveLength(1);
+      expect(groups[0].types).toEqual(placeTypesFor([...interests]));
+    }
+  });
+
+  it('splits by category in fixed order for more than 3 days, omitting empty groups', () => {
+    const groups = planSearchGroups([...interests], 4);
+    expect(groups).toEqual([
+      { category: 'food', types: ['restaurant'] },
+      { category: 'museum', types: ['museum', 'art_museum', 'history_museum'] },
+      { category: 'outdoor', types: ['beach'] },
+      { category: 'nightlife', types: ['bar', 'night_club', 'pub'] },
+      { category: 'other', types: ['shopping_mall', 'market'] },
+    ]);
+    expect(planSearchGroups(['beaches'], 5)).toEqual([{ category: 'outdoor', types: ['beach'] }]);
+  });
+
+  it('returns [] when no interests give types', () => {
+    expect(planSearchGroups([], 2)).toEqual([]);
+    expect(planSearchGroups([], 6)).toEqual([]);
+  });
+});
+
 describe('NEARBY_FIELD_MASK', () => {
   it('asks for rating (Enterprise SKU) but no other Enterprise fields', () => {
     expect(NEARBY_FIELD_MASK).not.toMatch(/openingHours|reviews|priceLevel/);
@@ -61,6 +117,20 @@ describe('NEARBY_FIELD_MASK', () => {
     expect(NEARBY_FIELD_MASK).toContain('places.userRatingCount');
     expect(NEARBY_FIELD_MASK).toContain('places.id');
     expect(NEARBY_FIELD_MASK).toContain('places.photos');
+  });
+});
+
+describe('PLAN_NEARBY_FIELD_MASK', () => {
+  it('has no photos or ratings (Pro SKU) but keeps what the plan needs', () => {
+    expect(PLAN_NEARBY_FIELD_MASK).not.toMatch(/photos|rating|userRatingCount|openingHours|reviews|priceLevel/);
+    for (const field of ['id', 'displayName', 'formattedAddress', 'location', 'types', 'googleMapsUri']) {
+      expect(PLAN_NEARBY_FIELD_MASK).toContain(`places.${field}`);
+    }
+  });
+
+  it('is accepted by parseNearbySearch for a response without photos and ratings', () => {
+    const bare = { places: [{ id: 'p1', displayName: { text: 'A' }, location: { latitude: 1, longitude: 2 }, googleMapsUri: 'https://maps.google.com/?cid=1' }] };
+    expect(parseNearbySearch(bare)[0]).toMatchObject({ placeId: 'p1', photoRefs: [] });
   });
 });
 
@@ -137,5 +207,97 @@ describe('parseNearbySearch', () => {
   it('throws on a malformed response', () => {
     expect(() => parseNearbySearch({ places: [{ id: 'x' }] })).toThrow(Error);
     expect(() => parseNearbySearch('nope')).toThrow(Error);
+  });
+});
+
+describe('buildCitySearchBodies', () => {
+  type Circle = { center: { latitude: number; longitude: number }; radius: number };
+  const bodies = (radiusKm: number, latitude = -6.1256, longitude = 106.6559) =>
+    buildCitySearchBodies({ latitude, longitude, radiusKm, locale: 'pl' });
+  const circle = (b: ReturnType<typeof bodies>[number]) => b.locationRestriction.circle as Circle;
+  const haversineKm = (a: Circle['center'], b: Circle['center']) => {
+    const rad = (d: number) => (d * Math.PI) / 180;
+    const h =
+      Math.sin(rad(b.latitude - a.latitude) / 2) ** 2 +
+      Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(rad(b.longitude - a.longitude) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  };
+
+  it('returns 1, 6, 9, 9 bodies for 50, 100, 200, 300 km', () => {
+    expect([50, 100, 200, 300].map((r) => bodies(r).length)).toEqual([1, 6, 9, 9]);
+  });
+
+  it('asks for popular localities only, in the given language', () => {
+    expect(bodies(200)[0]).toEqual({
+      includedTypes: ['locality'],
+      maxResultCount: 20,
+      rankPreference: 'POPULARITY',
+      languageCode: 'pl',
+      locationRestriction: { circle: { center: { latitude: -6.1256, longitude: 106.6559 }, radius: 50000 } },
+    });
+  });
+
+  it('centres the first circle on the destination with radius min(50, R) km', () => {
+    expect(circle(bodies(30)[0]!)).toEqual({ center: { latitude: -6.1256, longitude: 106.6559 }, radius: 30000 });
+    expect(circle(bodies(300)[0]!).radius).toBe(50000);
+  });
+
+  it('places ring circles of 50 km at 0.6R from the destination, the first due north', () => {
+    const [, ...ring] = bodies(200);
+    expect(ring).toHaveLength(8);
+    for (const b of ring) {
+      expect(circle(b).radius).toBe(50000);
+      expect(Math.abs(haversineKm({ latitude: -6.1256, longitude: 106.6559 }, circle(b).center) - 120)).toBeLessThan(1);
+    }
+    expect(circle(ring[0]!).center.longitude).toBeCloseTo(106.6559, 5);
+    expect(circle(ring[0]!).center.latitude).toBeGreaterThan(-6.1256);
+  });
+
+  it('keeps ring longitudes within [-180, 180] across the antimeridian', () => {
+    const lons = bodies(300, 10, 179.5).map((b) => circle(b).center.longitude);
+    expect(lons.every((l) => l >= -180 && l <= 180)).toBe(true);
+    expect(lons.some((l) => l < 0)).toBe(true);
+  });
+});
+
+describe('CITY_FIELD_MASK', () => {
+  it('requests only Pro fields', () => {
+    expect(CITY_FIELD_MASK).toBe(
+      'places.id,places.displayName,places.location,places.types,places.formattedAddress,places.googleMapsUri',
+    );
+  });
+});
+
+describe('parseCitySearches', () => {
+  const city = (id: string) => ({ ...cityJakarta.places[0]!, id });
+  const ids = (raws: unknown[]) => parseCitySearches(raws).map((c) => c.id);
+
+  it('parses the hand-written Jakarta fixture and ignores nextPageToken', () => {
+    const cities = parseCitySearches([cityJakarta]);
+    expect(cities).toHaveLength(12);
+    expect(cities.map((c) => c.displayName.text)).toEqual(expect.arrayContaining(['Bandung', 'Karawang', 'Tasikmalaya']));
+    expect(cities[0]).not.toHaveProperty('nextPageToken');
+  });
+
+  it('returns [] for empty responses', () => {
+    expect(parseCitySearches([cityEmpty])).toEqual([]);
+    expect(parseCitySearches([{}, {}])).toEqual([]);
+  });
+
+  it('merges round-robin: the first of each response, then the second', () => {
+    expect(ids([{ places: [city('a1'), city('a2'), city('a3')] }, { places: [city('b1')] }, { places: [city('c1'), city('c2')] }])).toEqual([
+      'a1', 'b1', 'c1', 'a2', 'c2', 'a3',
+    ]);
+  });
+
+  it('keeps the first of duplicate ids', () => {
+    const dup = { ...city('a1'), displayName: { text: 'Other' } };
+    const cities = parseCitySearches([{ places: [city('a1')] }, { places: [dup, city('b1')] }]);
+    expect(cities.map((c) => c.id)).toEqual(['a1', 'b1']);
+    expect(cities[0]!.displayName.text).not.toBe('Other');
+  });
+
+  it('throws on a malformed record', () => {
+    expect(() => parseCitySearches([cityJakarta, { places: [{ id: 'x' }] }])).toThrow(Error);
   });
 });

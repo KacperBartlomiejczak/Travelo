@@ -2,15 +2,19 @@
 // list are injected, so Jest tests it with fakes. Never log keys, tokens, prompts or request bodies.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { NEARBY_FIELD_MASK } from '../../../src/lib/place-types.ts';
+import { CITY_FIELD_MASK } from '../../../src/lib/place-types.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import { InterestTagSchema } from '../../../src/schemas/interests.ts';
-import { GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
+import { CityPickSchema, GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
 import type { GeneratePlanPorts, PlanTrip } from './handler.ts';
 
-const PLACES_TIMEOUT_MS = 10_000;
-// The app waits 60 s: Places (10 s) + Gemini (40 s) + DB stay under it, so the refund and the error reach the app.
-export const GEMINI_TIMEOUT_MS = 40_000;
+// Two Places stages in a row (city search, then the parallel Nearby Searches), 10 s each.
+export const PLACES_TIMEOUT_MS = 10_000;
+// The short Gemini call that picks the towns, between the two Places stages.
+export const CITY_PICK_TIMEOUT_MS = 15_000;
+// The app waits 120 s: 2 x Places (10 s) + city pick (15 s) + Gemini (80 s) = 115 s + DB stay under it, so the refund
+// and the error reach the app.
+export const GEMINI_TIMEOUT_MS = 80_000;
 const QUOTA_KIND = 'trip_plan';
 
 export interface PortsConfig {
@@ -22,6 +26,8 @@ export interface PortsConfig {
 
 // Gemini's responseJsonSchema takes the plain schema without the `$schema` marker.
 const { $schema: _marker, ...planJsonSchema } = z.toJSONSchema(GeneratedPlanSchema);
+
+const { $schema: _pickMarker, ...cityPickJsonSchema } = z.toJSONSchema(CityPickSchema);
 
 const interests = z.array(InterestTagSchema);
 const TripRowSchema = z.object({
@@ -46,6 +52,38 @@ const SegmentRowsSchema = z.array(
 const ProfileRowSchema = z.object({ interests });
 
 export function createPorts({ admin, fetch, env, airports }: PortsConfig): GeneratePlanPorts {
+  // One Gemini structured-output call; the instruction goes apart from the data. Returns the model's JSON text.
+  async function gemini(
+    { systemInstruction, data }: { systemInstruction: string; data: string },
+    responseJsonSchema: object,
+    timeoutMs: number,
+  ): Promise<string> {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${env.geminiModel}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.geminiApiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: 'user', parts: [{ text: data }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseJsonSchema,
+          thinkingConfig: { thinkingLevel: 'low' }, // Gemini 3 defaults to high, which timed out
+        },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) {
+      // Google's error body carries only code/status/message, no secrets.
+      const detail = (await res.json().catch(() => ({}))) as { error?: { status?: string; message?: string } };
+      const parts = ['Gemini failed:', res.status, detail.error?.status, detail.error?.message];
+      throw new Error(parts.filter(Boolean).join(' '));
+    }
+    const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+    const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (typeof text !== 'string') throw new Error('Gemini returned no text');
+    return text;
+  }
+
   return {
     model: env.geminiModel,
     airports,
@@ -108,13 +146,27 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Gener
       const { error } = await admin.rpc('refund_ai_quota', { p_user_id: userId, p_kind: QUOTA_KIND });
       if (error) throw error;
     },
-    async nearbySearch(body) {
+    async citySearch(body) {
       const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': env.placesApiKey,
-          'X-Goog-FieldMask': NEARBY_FIELD_MASK,
+          'X-Goog-FieldMask': CITY_FIELD_MASK,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`City search failed: ${res.status}`);
+      return res.json();
+    },
+    async nearbySearch(body, fieldMask) {
+      const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': env.placesApiKey,
+          'X-Goog-FieldMask': fieldMask,
         },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
@@ -122,35 +174,8 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Gener
       if (!res.ok) throw new Error(`Nearby Search failed: ${res.status}`);
       return res.json();
     },
-    async generateWithGemini({ systemInstruction, data }) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${env.geminiModel}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.geminiApiKey },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: [{ role: 'user', parts: [{ text: data }] }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              responseJsonSchema: planJsonSchema,
-              thinkingConfig: { thinkingLevel: 'low' }, // Gemini 3 defaults to high, which timed out
-            },
-          }),
-          signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
-        },
-      );
-      if (!res.ok) {
-        // Google's error body carries only code/status/message, no secrets.
-        const detail = (await res.json().catch(() => ({}))) as { error?: { status?: string; message?: string } };
-        const parts = ['Gemini failed:', res.status, detail.error?.status, detail.error?.message];
-        throw new Error(parts.filter(Boolean).join(' '));
-      }
-      const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (typeof text !== 'string') throw new Error('Gemini returned no text');
-      return text;
-    },
+    generateWithGemini: (input) => gemini(input, planJsonSchema, GEMINI_TIMEOUT_MS),
+    pickCitiesWithGemini: (input) => gemini(input, cityPickJsonSchema, CITY_PICK_TIMEOUT_MS),
     async savePlan(plan) {
       const { error } = await admin
         .from('trip_plans')

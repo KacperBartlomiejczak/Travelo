@@ -89,12 +89,12 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
       <PlanDayPicker dates={plan.days.map((d) => d.date)} selected={index} onSelect={setPicked} />
       <View style={{ gap: spacing[0] }}>
         <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
-          {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${cityName(day.cityIata)}`}
+          {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${day.cityPlaceId ? (places[day.cityPlaceId]?.name ?? t('plan.result.cityUnknown')) : cityName(day.cityIata ?? '')}`}
         </Text>
         <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length })}</Text>
       </View>
       {items.length === 0 ? (
-        <Text style={[typography.scale.body, secondary]}>{t('plan.result.emptyDay')}</Text>
+        <Text style={[typography.scale.body, secondary]}>{t('plan.result.freeDay')}</Text>
       ) : (
         <View>
           {items.map((item, i) => {

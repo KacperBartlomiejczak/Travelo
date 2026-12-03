@@ -1,7 +1,14 @@
 import {
+  CityPickSchema,
   GenerateTripPlanRequestSchema,
   GenerateTripPlanResponseSchema,
   GeneratedPlanSchema,
+  MAX_EXTRA_CITIES,
+  MAX_PLACES_CALLS_PER_PLAN,
+  MAX_PLAN_CANDIDATES,
+  MAX_PICKED_CITIES,
+  MAX_PLAN_CITIES,
+  StoredPlanDaySchema,
   PlaceDetailsRequestSchema,
   PlaceDetailsResponseSchema,
   PlanCitySchema,
@@ -94,8 +101,12 @@ describe('GeneratedPlanSchema', () => {
   });
   it('rejects an invalid slot, an invalid cityId and a non-P person id', () => {
     expect(GeneratedPlanSchema.safeParse({ days: [{ ...day, items: [{ ...item, slot: 'night' }] }] }).success).toBe(false);
-    expect(GeneratedPlanSchema.safeParse({ days: [{ ...day, cityId: 'bcn' }] }).success).toBe(false);
+    expect(GeneratedPlanSchema.safeParse({ days: [{ ...day, cityId: '' }] }).success).toBe(false);
     expect(GeneratedPlanSchema.safeParse({ days: [{ ...day, items: [{ ...item, forPeople: ['owner'] }] }] }).success).toBe(false);
+  });
+  it('accepts cityId as an IATA code and as a place id', () => {
+    expect(GeneratedPlanSchema.safeParse({ days: [{ ...day, cityId: 'ChIJ-abc_123' }] }).success).toBe(true);
+    expect(GeneratedPlanSchema.safeParse({ days: [{ ...day, cityId: 'x'.repeat(301) }] }).success).toBe(false);
   });
   it('accepts a 200-char reason', () => {
     expect(GeneratedPlanSchema.safeParse({ days: [{ ...day, items: [{ ...item, reason: 'x'.repeat(200) }] }] }).success).toBe(true);
@@ -113,6 +124,57 @@ describe('stored plan', () => {
     expect(TripPlanSchema.safeParse({ ...plan, days: [] }).success).toBe(false);
     expect(TripPlanSchema.safeParse({ ...plan, model: '' }).success).toBe(false);
     expect(TripPlanSchema.safeParse({ ...plan, createdAt: '2026-11-02T10:15:00' }).success).toBe(false);
+  });
+});
+
+describe('StoredPlanDaySchema', () => {
+  const base = { date: '2026-11-02', items: [{ ...item, forPeople: ['owner'] }] };
+  const ok = (v: object) => StoredPlanDaySchema.safeParse(v).success;
+  it('accepts an old day with cityIata and a new day with cityPlaceId', () => {
+    expect(ok({ ...base, cityIata: 'BCN' })).toBe(true);
+    expect(ok({ ...base, cityPlaceId: 'ChIJ-abc' })).toBe(true);
+  });
+  it('still strips unknown keys', () => {
+    expect(StoredPlanDaySchema.parse({ ...base, cityIata: 'BCN', extra: 1 })).not.toHaveProperty('extra');
+  });
+  it('rejects both, neither, a lowercase IATA and an empty place id', () => {
+    expect(ok({ ...base, cityIata: 'BCN', cityPlaceId: 'ChIJ-abc' })).toBe(false);
+    expect(ok(base)).toBe(false);
+    expect(ok({ ...base, cityIata: 'cgk' })).toBe(false);
+    expect(ok({ ...base, cityPlaceId: '' })).toBe(false);
+  });
+  it('accepts a plan with mixed days', () => {
+    const days = [{ ...base, cityIata: 'BCN' }, { ...base, cityPlaceId: 'ChIJ-abc' }];
+    expect(TripPlanSchema.safeParse({ ...plan, days }).success).toBe(true);
+  });
+});
+
+describe('plan limits', () => {
+  it('has the agreed constants', () => {
+    expect(MAX_PLAN_CITIES).toBe(6);
+    expect(MAX_EXTRA_CITIES).toBe(2);
+    expect(MAX_PLACES_CALLS_PER_PLAN).toBe(33);
+    expect(MAX_PLAN_CANDIDATES).toBe(200);
+  });
+});
+
+describe('CityPickSchema', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `C${i + 1}`);
+
+  it('has the agreed constant', () => {
+    expect(MAX_PICKED_CITIES).toBe(10);
+  });
+
+  it('accepts up to MAX_PICKED_CITIES ids, including none', () => {
+    expect(CityPickSchema.safeParse({ cityIds: [] }).success).toBe(true);
+    expect(CityPickSchema.safeParse({ cityIds: ids(10) }).success).toBe(true);
+  });
+
+  it('rejects too many ids, empty or overlong ids and a missing field', () => {
+    expect(CityPickSchema.safeParse({ cityIds: ids(11) }).success).toBe(false);
+    expect(CityPickSchema.safeParse({ cityIds: [''] }).success).toBe(false);
+    expect(CityPickSchema.safeParse({ cityIds: ['x'.repeat(301)] }).success).toBe(false);
+    expect(CityPickSchema.safeParse({}).success).toBe(false);
   });
 });
 
@@ -140,9 +202,11 @@ describe('TripPlanErrorSchema', () => {
 });
 
 describe('PlanCitySchema', () => {
-  const city = { cityId: 'BCN', name: 'Barcelona', distanceKm: 0, latitude: 41.3, longitude: 2.08 };
+  const city = { kind: 'airport', cityId: 'BCN', name: 'Barcelona', distanceKm: 0, latitude: 41.3, longitude: 2.08 };
   it('accepts a candidate city', () => expect(PlanCitySchema.safeParse(city).success).toBe(true));
-  it.each([{ ...city, cityId: 'bcn' }, { ...city, name: undefined }, { ...city, distanceKm: '5' }])(
+  it('accepts a place city', () =>
+    expect(PlanCitySchema.safeParse({ ...city, kind: 'place', cityId: 'ChIJ-abc' }).success).toBe(true));
+  it.each([{ ...city, cityId: 'ChIJ-abc' }, { ...city, kind: 'town' }, { ...city, kind: undefined }, { ...city, cityId: 'bcn' }, { ...city, name: undefined }, { ...city, distanceKm: '5' }])(
     'rejects %p',
     (value) => expect(PlanCitySchema.safeParse(value).success).toBe(false),
   );

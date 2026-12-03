@@ -1,1 +1,209 @@
-<html><title>Error 400 (Bad Request)!!1</title></html>
+{
+  "places": [
+    {
+      "id": "ChIJ-city-jakarta",
+      "displayName": {
+        "text": "Jakarta",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.2088,
+        "longitude": 106.8456
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Daerah Khusus Ibukota Jakarta, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000000"
+    },
+    {
+      "id": "ChIJ-city-bandung",
+      "displayName": {
+        "text": "Bandung",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.9175,
+        "longitude": 107.6191
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Bandung, Jawa Barat, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000001"
+    },
+    {
+      "id": "ChIJ-city-bekasi",
+      "displayName": {
+        "text": "Bekasi",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.2383,
+        "longitude": 106.9756
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Bekasi, Jawa Barat, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000002"
+    },
+    {
+      "id": "ChIJ-city-bogor",
+      "displayName": {
+        "text": "Bogor",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.595,
+        "longitude": 106.8166
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Bogor, Jawa Barat, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000003"
+    },
+    {
+      "id": "ChIJ-city-karawang",
+      "displayName": {
+        "text": "Karawang",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.3227,
+        "longitude": 107.3376
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Karawang, Jawa Barat, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000004"
+    },
+    {
+      "id": "ChIJ-city-depok",
+      "displayName": {
+        "text": "Depok",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.4025,
+        "longitude": 106.7942
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Depok, Jawa Barat, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000005"
+    },
+    {
+      "id": "ChIJ-city-tangerang",
+      "displayName": {
+        "text": "Tangerang",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.1783,
+        "longitude": 106.6319
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Tangerang, Banten, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000006"
+    },
+    {
+      "id": "ChIJ-city-serang",
+      "displayName": {
+        "text": "Serang",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.12,
+        "longitude": 106.1503
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Serang, Banten, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000007"
+    },
+    {
+      "id": "ChIJ-city-sukabumi",
+      "displayName": {
+        "text": "Sukabumi",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.9277,
+        "longitude": 106.93
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Sukabumi, Jawa Barat, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000008"
+    },
+    {
+      "id": "ChIJ-city-purwakarta",
+      "displayName": {
+        "text": "Purwakarta",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.5569,
+        "longitude": 107.4433
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Purwakarta, Jawa Barat, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000009"
+    },
+    {
+      "id": "ChIJ-city-subang",
+      "displayName": {
+        "text": "Subang",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -6.5715,
+        "longitude": 107.7587
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Subang, Jawa Barat, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000010"
+    },
+    {
+      "id": "ChIJ-city-tasikmalaya",
+      "displayName": {
+        "text": "Tasikmalaya",
+        "languageCode": "en"
+      },
+      "location": {
+        "latitude": -7.3274,
+        "longitude": 108.2207
+      },
+      "types": [
+        "locality",
+        "political"
+      ],
+      "formattedAddress": "Tasikmalaya, Jawa Barat, Indonesia",
+      "googleMapsUri": "https://maps.google.com/?cid=2000000000000000011"
+    }
+  ],
+  "nextPageToken": "AeCrKXsZ-hand-written-page-2"
+}

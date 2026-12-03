@@ -59,7 +59,7 @@ async function invoke(supabase: SupabaseClient<Database>, name: string, body: ob
   throw new TripPlanCallError('failed', error.message);
 }
 
-/** Asks the `generate-trip-plan` Edge Function (waits up to 60 s, see `GENERATE_TRIP_PLAN_TIMEOUT_MS`). Costs one daily request. */
+/** Asks the `generate-trip-plan` Edge Function (waits up to 120 s, see `GENERATE_TRIP_PLAN_TIMEOUT_MS`). Costs one daily request. */
 export async function generateTripPlan(supabase: SupabaseClient<Database>, request: GenerateTripPlanRequest): Promise<GenerateTripPlanResponse> {
   const body = GenerateTripPlanRequestSchema.safeParse(request);
   if (!body.success) throw new TripPlanCallError('failed', body.error.message);
