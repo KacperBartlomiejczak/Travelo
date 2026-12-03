@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
+import { StrictMode } from 'react';
 import { AccessibilityInfo, Share, StyleSheet } from 'react-native';
 
 import i18n from '@/i18n';
@@ -138,6 +139,35 @@ describe('FriendCodeBox (D25, DESIGN §8.12)', () => {
       expect(screen.getByTestId('friend-code-check-icon', { includeHiddenElements: true })).toBeTruthy();
       await act(() => jest.advanceTimersByTime(tokens.motion.copyFeedback - 300));
       expect(screen.getByTestId('friend-code-copy-icon', { includeHiddenElements: true })).toBeTruthy();
+    });
+
+    it('calls onCopied once after a successful write, never when it fails', async () => {
+      await i18n.changeLanguage('en');
+      const onCopied = jest.fn();
+      await render(<FriendCodeBox code="AB12CD" onCopied={onCopied} />);
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      await act(async () => {});
+      expect(onCopied).toHaveBeenCalledTimes(1);
+      jest.mocked(Clipboard.setStringAsync).mockRejectedValueOnce(new Error('denied'));
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      await act(async () => {});
+      expect(onCopied).toHaveBeenCalledTimes(1);
+    });
+
+    it('still gives feedback under StrictMode (mount -> cleanup -> mount)', async () => {
+      await i18n.changeLanguage('en');
+      const onCopied = jest.fn();
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+      await render(
+        <StrictMode>
+          <FriendCodeBox code="AB12CD" onCopied={onCopied} />
+        </StrictMode>,
+      );
+      await fireEvent.press(screen.getByLabelText('Copy code'));
+      await act(async () => {});
+      expect(announce).toHaveBeenCalledWith('Code copied');
+      expect(onCopied).toHaveBeenCalledTimes(1);
+      expect(screen.getByTestId('friend-code-check-icon', { includeHiddenElements: true })).toBeTruthy();
     });
 
     it('shows no check and announces nothing when the clipboard write fails', async () => {

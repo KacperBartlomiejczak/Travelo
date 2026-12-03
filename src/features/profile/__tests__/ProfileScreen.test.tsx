@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
 import { AccessibilityInfo, Share } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -12,6 +13,7 @@ import { ProfileScreen } from '../ProfileScreen';
 type TripsQuery = { data: unknown[] | undefined; isPending: boolean; isError: boolean };
 let mockTrips: TripsQuery = { data: [], isPending: false, isError: false };
 let mockOffline = false;
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 jest.mock('@/providers/BudgetSync', () => ({ useIsOffline: () => mockOffline }));
 let mockPro = true;
 jest.mock('@/providers/Purchases', () => ({ useIsPro: () => mockPro }));
@@ -266,5 +268,68 @@ describe('ProfileScreen — border token (U6, R19)', () => {
     const source = readFileSync(join(__dirname, '..', 'ProfileScreen.tsx'), 'utf8');
     expect(source).not.toMatch(/borderWidth:\s*\d/);
     expect(source).toContain('borderWidth: components.card.borderWidth');
+  });
+});
+
+describe('ProfileScreen — "Code copied" toast (P15, P16, DESIGN §7 / §8.12)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockProfile = { profile: { username: 'kacper', avatarId: null, friendCode: 'ABC234' } };
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  const copy = async () => {
+    await fireEvent.press(screen.getByRole('button', { name: 'Kopiuj kod' }));
+    await act(async () => {});
+  };
+  const advance = async (ms: number) => {
+    await act(async () => {
+      jest.advanceTimersByTime(ms);
+    });
+  };
+
+  it('shows one toast per copy for copyDuration, announced once, and repeated copies never stack', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    announce.mockClear();
+    await renderScreen();
+    await copy();
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith('ABC234');
+    expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+    expect(screen.getByText('Skopiowano kod')).toBeTruthy();
+    expect(announce.mock.calls.filter(([m]) => m === 'Skopiowano kod')).toHaveLength(1);
+    await copy();
+    expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+    expect(announce.mock.calls.filter(([m]) => m === 'Skopiowano kod')).toHaveLength(2);
+    await advance(tokens.components.snackbar.copyDuration);
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+  });
+
+  it('P16: a copy while the toast shows restarts its full copyDuration without remounting it', async () => {
+    await renderScreen();
+    await copy();
+    const toast = screen.getByTestId('snackbar');
+    await advance(2000);
+    await copy();
+    await advance(2000);
+    expect(screen.getByTestId('snackbar')).toBe(toast);
+    await advance(tokens.components.snackbar.copyDuration - 2000);
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+  });
+
+  it('online: the toast sits spacing[4] above the pill, the bottom inset counted once', async () => {
+    await renderScreen();
+    await copy();
+    const clearance = METRICS.insets.bottom + tokens.components.tabBar.inset + tokens.components.tabBar.pillHeight;
+    expect(screen.getByTestId('snackbar-container')).toHaveStyle({ bottom: clearance + tokens.spacing[4] });
+  });
+
+  it('offline: the toast sits above the measured offline banner slot', async () => {
+    mockOffline = true;
+    await renderScreen();
+    const BANNER = 120;
+    await fireEvent(screen.getByTestId('offline-banner-slot'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: BANNER } } });
+    await copy();
+    expect(screen.getByTestId('snackbar-container')).toHaveStyle({ bottom: BANNER + tokens.spacing[4] });
   });
 });

@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '@/components/IconButton';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
+import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
 import { AIRPORTS } from '@/data/airports';
 import { usePillClearance } from '@/features/nav/usePillClearance';
@@ -50,6 +51,16 @@ export function ProfileScreen() {
   const { mutate: select } = useSelectTrip();
   const navigation = useNavigation<DrawerNavigationProp<Record<string, object | undefined>>>();
   const openSettings = () => router.push('/settings');
+  // P15: one "Code copied" toast; a copy while it shows keeps the same one (no stacking).
+  const [copiedToast, setCopiedToast] = useState<string | null>(null);
+  // P16: every copy restarts the toast's full time, so it leaves together with the check.
+  const [copies, setCopies] = useState(0);
+  // Offline the toast sits above the measured banner slot (as ExpensesScreen does for its FAB).
+  const [bannerHeight, setBannerHeight] = useState<number | null>(null);
+  const onCopied = () => {
+    setCopiedToast(t('profile.codeCopied'));
+    setCopies((n) => n + 1);
+  };
 
   // Without a photo a tap opens the gallery and uploads the pick; with one it opens the preview (profile-settings D13).
   const changeAvatar = useChangeAvatar();
@@ -137,7 +148,7 @@ export function ProfileScreen() {
               <InterestTags interests={profile.interests} />
             </View>
           )}
-          {profile && <FriendCodeBox code={profile.friendCode} />}
+          {profile && <FriendCodeBox code={profile.friendCode} onCopied={onCopied} />}
           {addError && (
             <Text accessibilityRole="alert" style={[typography.scale.body, { color: semantic.error[theme.mode] }]}>
               {t(`avatar.${addError}`)}
@@ -148,11 +159,25 @@ export function ProfileScreen() {
         </ScrollView>
 
         {offline && (
-          <View style={{ paddingTop: spacing[3], paddingBottom: clearance + spacing[3] }}>
+          <View
+            testID="offline-banner-slot"
+            onLayout={(event) => setBannerHeight(event.nativeEvent.layout.height)}
+            style={{ paddingTop: spacing[3], paddingBottom: clearance + spacing[3] }}
+          >
             <OfflineBanner />
           </View>
         )}
       </View>
+      {/* FriendCodeBox already announces every copy, so the toast stays silent. */}
+      <Snackbar
+        message={copiedToast}
+        onHide={() => setCopiedToast(null)}
+        duration={components.snackbar.copyDuration}
+        announce={false}
+        restartKey={copies}
+        // The slot already includes the bottom inset; Snackbar adds it again, so take it off here.
+        bottomOffset={offline && bannerHeight !== null ? bannerHeight - insets.bottom : clearance - insets.bottom}
+      />
     </View>
   );
 }

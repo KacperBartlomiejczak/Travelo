@@ -13,6 +13,12 @@ type Props = {
   onHide: () => void;
   /** Extra distance above the usual place, for a screen with an action pinned at the bottom (DESIGN §8.13). */
   bottomOffset?: number;
+  /** How long it stays, in ms; defaults to `snackbar.duration`. */
+  duration?: number;
+  /** Off when the owner already announced the same text, so a screen reader hears it once. */
+  announce?: boolean;
+  /** A new value restarts the full duration while the same message stays on screen (P16). */
+  restartKey?: number;
 };
 
 const { snackbar } = tokens.components;
@@ -22,7 +28,7 @@ const [x1, y1, x2, y2] = tokens.motion.easing.easeOutStrong;
 // `message` is set and calls `onHide` after 3000 ms; the owner clears `message` in `onHide`, and the snackbar then
 // slides down by its own height and fades out (or disappears at once with reduce motion), keeping the last text on
 // screen meanwhile.
-export function Snackbar({ message, onHide, bottomOffset = 0 }: Props) {
+export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackbar.duration, announce = true, restartKey }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const progress = useSharedValue(0); // 0 = hidden below its place, 1 = shown
@@ -67,10 +73,11 @@ export function Snackbar({ message, onHide, bottomOffset = 0 }: Props) {
 
   useEffect(() => {
     if (message === null) return;
-    AccessibilityInfo.announceForAccessibility(message);
-    const timer = setTimeout(() => onHideRef.current(), snackbar.duration);
+    if (announce) AccessibilityInfo.announceForAccessibility(message);
+    const timer = setTimeout(() => onHideRef.current(), duration);
     return () => clearTimeout(timer);
-  }, [message]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new message or restartKey restarts the timer and the announcement
+  }, [message, restartKey]);
 
   if (gone) return null;
   return (

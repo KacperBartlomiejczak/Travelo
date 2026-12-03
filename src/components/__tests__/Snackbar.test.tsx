@@ -200,6 +200,47 @@ describe('Snackbar (DESIGN §8.13)', () => {
     });
   });
 
+  it('stays for the given duration instead of the default (copy toast, P15)', async () => {
+    const onHide = jest.fn();
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Snackbar message="Code copied" onHide={onHide} duration={snackbar.copyDuration} />
+      </SafeAreaProvider>,
+    );
+    await advance(snackbar.copyDuration - 1);
+    expect(onHide).not.toHaveBeenCalled();
+    await advance(1);
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+
+  it('restarts the full duration when restartKey changes with the same message', async () => {
+    const onHide = jest.fn();
+    const at = (key: number) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Snackbar message="Code copied" onHide={onHide} duration={snackbar.copyDuration} restartKey={key} />
+      </SafeAreaProvider>
+    );
+    const view = await render(at(0));
+    await advance(2000);
+    await view.rerender(at(1));
+    await advance(2000);
+    expect(onHide).not.toHaveBeenCalled();
+    await advance(snackbar.copyDuration - 2000);
+    expect(onHide).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not announce when the owner already announced (announce={false})', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    announce.mockClear();
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <Snackbar message="Code copied" onHide={() => {}} announce={false} />
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByText('Code copied')).toBeTruthy();
+    expect(announce).not.toHaveBeenCalled();
+  });
+
   it('restarts the timer when a new message arrives', async () => {
     const onHide = jest.fn();
     const view = await render(ui('Pierwsza.', onHide));

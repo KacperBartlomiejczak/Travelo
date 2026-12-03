@@ -10,7 +10,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-type Props = { code: string; testID?: string };
+type Props = { code: string; testID?: string; onCopied?: () => void };
 
 const { friendCodeBox, iconButton } = tokens.components;
 const { motion } = tokens;
@@ -18,7 +18,7 @@ const [x1, y1, x2, y2] = motion.easing.easeOutStrong;
 
 // Friend-code share box (DESIGN §8.12, D25): label, the code, a ready status line and a share button. Sharing uses the
 // system sheet; cancelling or a failure is silent.
-export function FriendCodeBox({ code, testID }: Props) {
+export function FriendCodeBox({ code, testID, onCopied }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
 
@@ -37,13 +37,13 @@ export function FriendCodeBox({ code, testID }: Props) {
   }));
   const revertTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mounted = useRef(true);
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mounted.current = true; // StrictMode runs mount -> cleanup -> mount
+    return () => {
       mounted.current = false;
       clearTimeout(revertTimer.current);
-    },
-    [],
-  );
+    };
+  }, []);
   const copy = () => {
     Clipboard.setStringAsync(code)
       .then(() => {
@@ -51,6 +51,7 @@ export function FriendCodeBox({ code, testID }: Props) {
         if (!mounted.current) return;
         AccessibilityInfo.announceForAccessibility(t('profile.codeCopied'));
         setCopied(true);
+        onCopied?.();
         // Every copy restarts the full feedback window.
         clearTimeout(revertTimer.current);
         revertTimer.current = setTimeout(() => setCopied(false), motion.copyFeedback);
