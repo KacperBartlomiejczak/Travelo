@@ -134,6 +134,14 @@ describe('WizardScreen and the keyboard (wizard-keyboard)', () => {
     expect(scroll.props.automaticallyAdjustKeyboardInsets).toBeFalsy();
     expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
   });
+
+  it('gives the scroll content bottom padding of spacing[4] so the last field is not flush against the footer', async () => {
+    await openStep();
+    const scroll = screen.getByTestId('wizard-scroll');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
+      paddingBottom: tokens.spacing[4],
+    });
+  });
 });
 
 // Q5 / D6: on iOS `WizardScreen` scrolls the focused field above "Dalej" itself, once the padding is applied.

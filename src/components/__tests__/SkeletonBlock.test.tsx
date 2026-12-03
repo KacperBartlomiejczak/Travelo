@@ -1,5 +1,6 @@
 import { act, isHiddenFromAccessibility, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { colors, tokens } from '@/theme/tokens';
@@ -68,8 +69,9 @@ describe('SkeletonBlock (DESIGN §8.15)', () => {
     expect(style(screen.getByTestId('block', { includeHiddenElements: true })).backgroundColor).toBe(colors.light.primarySoft);
   });
 
-  it.each(['light', 'dark'] as const)('reduced motion off (%s): shimmers the highlight 0 -> 1 -> 0, forever, one pass = motion.skeletonShimmer (1400 ms)', async (scheme) => {
+  it.each(['light', 'dark'] as const)('reduced motion off (%s): shimmers the highlight 0 -> 1 -> 0, forever, one pass = motion.skeletonShimmer (1400 ms) with easeInOut token', async (scheme) => {
     mockScheme = scheme;
+    const bezier = jest.spyOn(Easing, 'bezier');
     await render(<SkeletonBlock testID="block" width={48} height={30} />);
     await act(async () => {});
     expect(mockWithRepeat).toHaveBeenCalled();
@@ -77,6 +79,7 @@ describe('SkeletonBlock (DESIGN §8.15)', () => {
     const legs = mockWithTiming.mock.calls.map(([toValue, config]) => ({ toValue, duration: config?.duration }));
     expect(legs.map((leg) => leg.toValue)).toEqual([1, 0]);
     expect(legs.reduce((sum, leg) => sum + (leg.duration ?? 0), 0)).toBe(shimmer);
+    expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeInOut);
     expect(mockWithSequence).toHaveBeenCalledTimes(1);
     expect(mockWithRepeat).toHaveBeenCalledWith(expect.anything(), -1);
   });

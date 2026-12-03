@@ -100,7 +100,7 @@ export function WizardScreen({ step, children, action, scrollRef }: Props) {
         contentContainerStyle={[
           styles.content,
           // NewTrip1.dc.html: main starts 8 dp under the header, 16 dp between blocks.
-          { maxWidth: layout.maxContentWidth, paddingHorizontal: horizontal, paddingTop: spacing[2], gap: spacing[4] },
+          { maxWidth: layout.maxContentWidth, paddingHorizontal: horizontal, paddingTop: spacing[2], paddingBottom: spacing[4], gap: spacing[4] },
         ]}
       >
         <StepIndicator
