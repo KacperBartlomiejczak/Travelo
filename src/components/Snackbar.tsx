@@ -52,7 +52,8 @@ export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackba
   useEffect(() => {
     visibleRef.current = visible;
     const clearIfHidden = () => !visibleRef.current && setRendered(null);
-    if (reduceMotion) {
+    // Hidden with nothing left on screen (e.g. on mount): already at rest, no animation to start.
+    if (reduceMotion || gone) {
       progress.value = visible ? 1 : 0;
       return;
     }
@@ -64,7 +65,7 @@ export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackba
         if (finished && !visible) scheduleOnRN(clearIfHidden);
       },
     );
-  }, [visible, reduceMotion, measured, progress]);
+  }, [visible, reduceMotion, measured, progress, gone]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: progress.value,

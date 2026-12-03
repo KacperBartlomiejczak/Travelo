@@ -102,6 +102,13 @@ describe('Snackbar (DESIGN §8.13)', () => {
     expect(screen.getByTestId('snackbar-container')).toHaveStyle({ bottom: metrics.insets.bottom + tokens.spacing[4] + 64 });
   });
 
+  it('with no message mounts without starting an animation (already at rest)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(ui(null));
+    await advance(FRAME);
+    expect(mockWithTiming).not.toHaveBeenCalled();
+  });
+
   it('renders nothing without a message', async () => {
     await render(ui(null));
     expect(screen.queryByTestId('snackbar')).toBeNull();
