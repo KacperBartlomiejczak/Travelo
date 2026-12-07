@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -28,12 +28,11 @@ function DayPill({ label, accessibilityLabel, active, focused, onLayout, onPress
   const theme = useTheme();
   const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.chip);
   return (
-    <Animated.View style={motionStyle}>
+    <Animated.View style={motionStyle} onLayout={onLayout}>
       <Pressable
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
         accessibilityLabel={accessibilityLabel}
-        onLayout={onLayout}
         onPress={onPress}
         onFocus={onFocus}
         onBlur={onBlur}
@@ -86,8 +85,11 @@ export function PlanDayPicker({ dates, selected, onSelect }: Props) {
   const full = new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', dateStyle: 'full' });
 
   const reduceMotion = useReduceMotion() !== false;
-  const reveal = (index: number) => scroll.current?.scrollTo({ x: Math.max(0, (xs.current[index] ?? 0) - spacing[4]), animated: !reduceMotion });
-  useEffect(() => reveal(selected), [selected]);
+  const reveal = useCallback(
+    (index: number) => scroll.current?.scrollTo({ x: Math.max(0, (xs.current[index] ?? 0) - spacing[4]), animated: !reduceMotion }),
+    [reduceMotion],
+  );
+  useEffect(() => reveal(selected), [reveal, selected]);
 
   return (
     <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: dayPill.gap }}>

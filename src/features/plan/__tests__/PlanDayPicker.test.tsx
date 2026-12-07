@@ -116,6 +116,21 @@ describe('PlanDayPicker (4A day pills)', () => {
     expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.chip);
   });
 
+  it('measures the pill on its outer wrapper so a later selected day scrolls into view (F2)', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    await render(<PlanDayPicker dates={dates} selected={2} onSelect={jest.fn()} />);
+    // Nearest host ancestor of the tab = the Animated.View press-scale wrapper.
+    let wrapper = screen.getAllByRole('tab')[2].parent;
+    while (wrapper && typeof wrapper.type !== 'string') wrapper = wrapper.parent;
+    if (!wrapper) throw new Error('pill wrapper missing');
+    scrollTo.mockClear();
+    // Native onLayout does not bubble: call the wrapper's own handler (fireEvent would climb to DayPill's prop).
+    const layout = { nativeEvent: { layout: { x: 400, y: 0, width: 100, height: 48 } } };
+    await act(async () => wrapper.props.onLayout?.(layout));
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ x: 400 - tokens.spacing[4] }));
+    jest.restoreAllMocks();
+  });
+
   it('animates scrollTo when reduceMotion is false and skips animation when reduceMotion is true (Step P3-b)', async () => {
     const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
