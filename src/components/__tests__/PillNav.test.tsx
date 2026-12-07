@@ -1,6 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
-import { Easing } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PillNav } from '@/components/PillNav';
@@ -179,23 +178,12 @@ describe('PillNav active-tab motion (ui-polish-motion M3)', () => {
     expect(standardCalls()).toHaveLength(0);
   });
 
-  it('grows only the newly active tab over motion.duration.standard with easeOutStrong', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    const bezier = jest.spyOn(Easing, 'bezier');
+  // R1 (animate frequency gate): tab switches happen tens of times a day, so the active tab switches instantly.
+  it.each([false, true])('reduce motion %s: no animation on a tab change', async (reduce) => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduce);
     const view = await render(ui('index'));
     mockWithTiming.mockClear();
     await view.rerender(ui('plan'));
-    // Only plan (inactive -> active) grows (icon area + label share one value); index, the tab being left, switches instantly.
-    expect(standardCalls()).toHaveLength(1);
-    standardCalls().forEach(([value]) => expect(value).toBe(1));
-    expect(bezier).toHaveBeenCalledWith(...motion.easing.easeOutStrong);
-  });
-
-  it('under reduced motion: no timing on a tab change', async () => {
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    const view = await render(ui('index'));
-    mockWithTiming.mockClear();
-    await view.rerender(ui('plan'));
-    expect(standardCalls()).toHaveLength(0);
+    expect(mockWithTiming).not.toHaveBeenCalled();
   });
 });
