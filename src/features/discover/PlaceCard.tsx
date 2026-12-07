@@ -216,7 +216,7 @@ type PageProps = { photo: PlacePhoto; width: number; label: string };
 // to load (its short-lived address may have expired) leaves the placeholder surface, never a hole.
 function Page({ photo, width, label }: PageProps) {
   const theme = useTheme();
-  const reduceMotion = useReduceMotion() === true;
+  const reduceMotion = useReduceMotion() !== false;
   const [failed, setFailed] = useState(false);
   return (
     <View style={{ width, height: '100%' }}>
@@ -230,7 +230,7 @@ function Page({ photo, width, label }: PageProps) {
           source={{ uri: photo.uri }}
           cachePolicy="memory"
           contentFit="cover"
-          transition={reduceMotion ? 0 : tokens.motion.duration.standard}
+          transition={reduceMotion ? 0 : tokens.motion.imageTransition}
           onError={() => setFailed(true)}
           style={{ flex: 1, backgroundColor: theme.surfaceTertiary }}
         />

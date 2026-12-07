@@ -45,7 +45,7 @@ export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackba
   const [rendered, setRendered] = useState(message);
   if (message !== null && message !== rendered) setRendered(message);
   // DESIGN §7.3: no slide or fade when the system asks to reduce motion.
-  const reduceMotion = useReduceMotion() === true;
+  const reduceMotion = useReduceMotion() !== false;
 
   const visible = message !== null;
   const gone = !visible && (rendered === null || reduceMotion);

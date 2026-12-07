@@ -29,7 +29,7 @@ export function Checkbox({ checked, onChange, label, disabled = false, testID }:
   const theme = useTheme();
   const press = usePressScale();
   const [focused, setFocused] = useState(false);
-  const reduceMotion = useReduceMotion() === true;
+  const reduceMotion = useReduceMotion() !== false;
   const borderColor = disabled ? theme.border : checked ? theme.primary : theme.border;
   const backgroundColor = disabled ? theme.surfaceSecondary : checked ? theme.primary : theme.surface;
   const boxColors = useAnimatedStyle(() => ({ borderColor: ease(borderColor, reduceMotion), backgroundColor: ease(backgroundColor, reduceMotion) }));

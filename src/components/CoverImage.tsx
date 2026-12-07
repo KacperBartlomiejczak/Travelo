@@ -26,7 +26,7 @@ type Props = {
 // of its own id so it shows offline, and a file that fails to load is replaced by the default preset (never a hole).
 export function CoverImage({ cover, urls, variant, style, testID, accessibilityLabel }: Props) {
   const theme = useTheme();
-  const reduceMotion = useReduceMotion() === true;
+  const reduceMotion = useReduceMotion() !== false;
   // What failed, so the default shows once and a changed cover is tried afresh.
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -39,7 +39,7 @@ export function CoverImage({ cover, urls, variant, style, testID, accessibilityL
       testID={testID}
       source={shown.source}
       contentFit="cover"
-      transition={reduceMotion ? 0 : motion.duration.standard}
+      transition={reduceMotion ? 0 : motion.imageTransition}
       // A failing default has nothing left to fall back to, so it is not retried.
       onError={() => {
         if (!requested.isDefault) setFailed(identity);

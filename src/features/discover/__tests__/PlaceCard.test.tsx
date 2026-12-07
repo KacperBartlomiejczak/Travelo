@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking, processColor, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Linking, processColor, StyleSheet } from 'react-native';
 
 import i18n from '@/i18n';
 import type { PlaceRecommendation } from '@/schemas';
@@ -40,6 +40,8 @@ beforeEach(async () => {
   await i18n.changeLanguage('pl');
   jest.spyOn(Linking, 'openURL').mockResolvedValue();
 });
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('PlaceCard photos', () => {
   it('shows no photo area without photos', async () => {
@@ -95,6 +97,20 @@ describe('PlaceCard photos', () => {
     await show([photo(1)]);
     expect(screen.getAllByTestId('place-card-image')).toHaveLength(1);
     expect(screen.queryByText('1/1')).toBeNull();
+  });
+
+  it('fades the photo in over the image transition token', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest.replaceProperty(tokens.motion, 'imageTransition', 999 as typeof tokens.motion.imageTransition); // distinct from duration.standard
+    await show([photo(1)]);
+    await act(async () => {});
+    expect(screen.getByTestId('place-card-image').props.transition).toEqual({ duration: 999 });
+  });
+
+  it('shows the photo at once while reduced motion is still unknown (R3)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    await show([photo(1)]);
+    expect(screen.getByTestId('place-card-image').props.transition).toEqual({ duration: 0 });
   });
 
   it('keeps the photos in memory only', async () => {

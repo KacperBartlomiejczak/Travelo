@@ -118,6 +118,16 @@ describe('Checkbox check motion (M4)', () => {
     expect(checkStyle()).toMatchObject({ opacity: 1, transform: [{ scale: 1 }] });
   });
 
+  it('while reduced motion is still unknown: no timing and no scale on the check (R3)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    const view = await render(<Checkbox checked={false} onChange={() => {}} label="I agree" />);
+    mockWithTiming.mockClear();
+    await view.rerender(<Checkbox checked onChange={() => {}} label="I agree" />);
+    expect(fastCalls()).toHaveLength(0);
+    expect(checkStyle().opacity).toBe(1);
+    expect(checkStyle().transform).toBeUndefined();
+  });
+
   it('under reduced motion: no timing and no scale on the check', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     const view = await render(<Checkbox checked={false} onChange={() => {}} label="I agree" />);

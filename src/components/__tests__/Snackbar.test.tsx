@@ -293,6 +293,7 @@ describe('Snackbar (DESIGN §8.13)', () => {
   });
 
   it('fades out once the message is gone, then removes itself', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     const view = await render(ui('Podróż usunięta.'));
     await view.rerender(ui(null));
     expect(screen.getByText('Podróż usunięta.')).toBeTruthy();
@@ -329,7 +330,10 @@ describe('Snackbar (DESIGN §8.13)', () => {
 
   it('slides up from below by its own height on enter (M8)', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    await render(ui('Podróż usunięta.'));
+    // Cold start: motion is unknown (= reduced, R3) until the answer, so the message arrives after it.
+    const view = await render(ui(null));
+    await act(async () => {});
+    await view.rerender(ui('Podróż usunięta.'));
     await advance(FRAME); // the layout arrives a frame after mount, as on a device
     await layout();
     expect(translateY()).toBe(HEIGHT); // t = 0 of the enter: starts exactly one own height below its place
@@ -370,12 +374,38 @@ describe('Snackbar (DESIGN §8.13)', () => {
 
   it('stays invisible and does not start the enter until it knows its height (first-frame guard, M8b)', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    await render(ui('Podróż usunięta.'));
+    // Cold start: motion is unknown (= reduced, R3) until the answer, so the message arrives after it.
+    const view = await render(ui(null));
+    await act(async () => {});
+    await view.rerender(ui('Podróż usunięta.'));
     await advance(duration.standard + 50);
     expect(containerStyle().opacity ?? 0).toBe(0);
     expect(mockWithTiming).not.toHaveBeenCalledWith(1, expect.anything(), expect.anything());
     await layout();
     expect(translateY()).toBe(HEIGHT);
+  });
+
+  it('does not slide while reduced motion is still unknown: shown at once (R3)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    await render(ui('Podróż usunięta.'));
+    await layout();
+    await advance(FRAME);
+    expect(translateY()).toBe(0);
+    expect(containerStyle().opacity).toBe(1);
+  });
+
+  it('stays shown without re-entering when unknown motion turns out to be allowed before layout (R3)', async () => {
+    let answer: (value: boolean) => void = () => {};
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise<boolean>((resolve) => (answer = resolve)));
+    await render(ui('Podróż usunięta.'));
+    await act(async () => answer(false));
+    await advance(FRAME);
+    expect(containerStyle().opacity).toBe(1);
+    expect(translateY()).toBe(0);
+    await layout();
+    await advance(FRAME);
+    expect(containerStyle().opacity).toBe(1);
+    expect(translateY()).toBe(0);
   });
 
   it('does not slide under reduced motion: shown at once, opacity only (DESIGN §7.3, M8)', async () => {
