@@ -57,16 +57,18 @@ type SegmentProps = { label: string; selected: boolean; focused: boolean; onPres
 function Segment({ label, selected, focused, onPress, onFocus, onBlur }: SegmentProps) {
   const theme = useTheme();
   const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.chip);
+  const slop = (layout.touchTarget - segmented.height) / 2;
   return (
     // The wrapper takes the row's width share; the segment inside keeps its minHeight (no flex, it is a column).
-    <Animated.View testID="segment-motion" style={[{ flex: 1 }, motionStyle]}>
+    // RN never extends hitSlop past the parent bounds, so the wrapper is padded out by the slop; the negative margin keeps its layout size.
+    <Animated.View testID="segment-motion" style={[{ flex: 1, paddingVertical: slop, marginVertical: -slop }, motionStyle]}>
       <Pressable
         accessibilityRole="radio"
         accessibilityLabel={label}
         accessibilityState={{ checked: selected }}
         aria-checked={selected}
         // 44 dp segment + 2 + 2 = the 48 dp touch target.
-        hitSlop={{ top: (layout.touchTarget - segmented.height) / 2, bottom: (layout.touchTarget - segmented.height) / 2 }}
+        hitSlop={{ top: slop, bottom: slop }}
         onPress={onPress}
         onFocus={onFocus}
         onBlur={onBlur}

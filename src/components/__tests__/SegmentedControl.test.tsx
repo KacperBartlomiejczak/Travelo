@@ -105,6 +105,16 @@ describe('SegmentedControl', () => {
     expect(screen.getByRole('radio', { name: 'THB' }).props.accessibilityState).toEqual({ checked: true });
   });
 
+  it('keeps the hitSlop inside the motion wrapper (RN never extends slop past the parent bounds)', async () => {
+    await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />);
+    const { hitSlop } = screen.getByRole('radio', { name: 'PLN' }).props;
+    const wrapper = StyleSheet.flatten(screen.getAllByTestId('segment-motion')[1].props.style);
+    // The wrapper is padded out to cover the slop, and the negative margin keeps the layout size at 44 dp.
+    expect(wrapper.paddingVertical).toBeGreaterThanOrEqual(Math.max(hitSlop.top, hitSlop.bottom));
+    expect(segmented.height + 2 * wrapper.paddingVertical).toBe(layout.touchTarget);
+    expect(wrapper.marginVertical).toBe(-wrapper.paddingVertical);
+  });
+
   it('draws an info focus ring on the focused segment', async () => {
     await render(<SegmentedControl label="Waluta" options={options} value="THB" onChange={() => {}} />);
     await fireEvent(screen.getByRole('radio', { name: 'THB' }), 'focus');
