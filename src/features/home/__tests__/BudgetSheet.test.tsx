@@ -259,4 +259,18 @@ describe('BudgetSheet (trips-supabase D5, sunline-redesign D28)', () => {
     expect(screen.getByLabelText('Kwota dziennie na osobę').props.value).toBe('3000');
     expect(screen.queryByText('Kwota musi być większa od zera')).toBeNull();
   });
+
+  it('keeps typed amounts and adds an empty field when a person joins while the sheet stays open', async () => {
+    const { onClose, view, repository } = await setup(budget(), unequalMembers);
+    await fireEvent.changeText(screen.getByLabelText('Kasia'), '2000');
+    const frame = (members: TripMember[]) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <AppProviders tripRepository={repository}>
+          <BudgetSheet visible trip={trip} members={members} onClose={onClose} />
+        </AppProviders>
+      </SafeAreaProvider>
+    );
+    await view.rerender(frame([...unequalMembers, member('0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a04', 'Ania', 300000)]));
+    expect(['Ty', 'Kasia', 'Ola', 'Ania'].map((name) => screen.getByLabelText(name).props.value)).toEqual(['3000', '2000', '1500', '']);
+  });
 });

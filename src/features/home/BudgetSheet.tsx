@@ -30,7 +30,7 @@ export function BudgetSheet({ visible, trip, members, onClose, onDismissed }: Pr
   const initial = [trip.dailyBudget.amountMinor, ...members.map((member) => member.dailyBudgetMinor)];
   const [mode, setMode] = useState<BudgetMode>(initial.every((amount) => amount === initial[0]) ? 'shared' : 'individual');
   // The organizer first, then the friends in order.
-  const [texts, setTexts] = useState(() => initial.map((amount) => formatAmountInput(amount, currency, i18n.language)));
+  const [storedTexts, setTexts] = useState(() => initial.map((amount) => formatAmountInput(amount, currency, i18n.language)));
   const [submitted, setSubmitted] = useState(false);
   const wasVisible = useRef(visible);
   useEffect(() => {
@@ -44,6 +44,8 @@ export function BudgetSheet({ visible, trip, members, onClose, onDismissed }: Pr
     wasVisible.current = visible;
   }, [visible, trip.dailyBudget.amountMinor, members, currency, i18n.language, setBudget]);
   const individual = !solo && mode === 'individual';
+  // The sheet stays mounted, so people added meanwhile get an empty field instead of a missing one.
+  const texts = Array.from({ length: members.length + 1 }, (_, i) => storedTexts[i] ?? '');
   const scrollRef = useRef<ScrollViewInstance>(null);
   const keyboardScrollProps = useScrollFocusedFieldIntoView(scrollRef, tokens.spacing[4]);
 
@@ -72,11 +74,11 @@ export function BudgetSheet({ visible, trip, members, onClose, onDismissed }: Pr
 
   // Typing the shared amount in Razem sets everyone, so the amounts typed in Osobno survive a Razem round trip untouched.
   const setText = (i: number, text: string) =>
-    setTexts((current) => current.map((old, j) => (individual && j !== i ? old : text)));
+    setTexts(texts.map((old, j) => (individual && j !== i ? old : text)));
   // Razem → Osobno: amounts already typed are kept; an empty one gets the shared amount.
   function changeMode(next: BudgetMode) {
     setMode(next);
-    if (next === 'individual') setTexts((current) => current.map((text) => (text.trim() === '' ? current[0] : text)));
+    if (next === 'individual') setTexts(texts.map((text) => (text.trim() === '' ? texts[0] : text)));
   }
 
   function save() {
