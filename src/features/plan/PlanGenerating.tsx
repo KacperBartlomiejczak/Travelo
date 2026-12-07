@@ -100,7 +100,7 @@ export function PlanGenerating({ testID }: { testID?: string }) {
           <Animated.Text
             key={step}
             testID="plan-generating-message"
-            entering={reduceMotion ? undefined : FadeIn.duration(motion.duration.standard)}
+            entering={reduceMotion ? undefined : FadeIn.duration(motion.duration.standard).easing(Easing.bezier(...motion.easing.easeOutStrong))}
             accessibilityLiveRegion="polite"
             style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}
           >

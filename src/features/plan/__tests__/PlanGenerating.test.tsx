@@ -12,7 +12,13 @@ const mockWithTiming = jest.fn((toValue: number, _config?: { duration?: number; 
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual('react-native-reanimated/mock'),
   withTiming: (toValue: number, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
-  FadeIn: { duration: (ms: number) => ({ durationV: ms }) },
+  Easing: {
+    ...jest.requireActual('react-native-reanimated/mock').Easing,
+    bezier: (...points: number[]) => ({ bezierV: points }),
+  },
+  FadeIn: {
+    duration: (ms: number) => ({ durationV: ms, easing: (fn: unknown) => ({ durationV: ms, easingV: fn }) }),
+  },
 }));
 jest.mock('@/hooks/useReduceMotion');
 const mockReduceMotion = jest.mocked(useReduceMotion);
@@ -104,7 +110,9 @@ describe('PlanGenerating', () => {
   it('crossfades the message over 220 ms, instantly under reduced motion', async () => {
     const view = await render(<PlanGenerating />);
     const { standard } = tokens.motion.duration;
-    expect(screen.getByTestId('plan-generating-message').props.entering.durationV).toBe(standard);
+    const { entering } = screen.getByTestId('plan-generating-message').props;
+    expect(entering.durationV).toBe(standard);
+    expect(entering.easingV).toEqual({ bezierV: [...tokens.motion.easing.easeOutStrong] });
     mockReduceMotion.mockReturnValue(true);
     await view.rerender(<PlanGenerating />);
     expect(screen.getByTestId('plan-generating-message').props.entering).toBeUndefined();
