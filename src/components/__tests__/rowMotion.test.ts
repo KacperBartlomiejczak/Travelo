@@ -1,6 +1,8 @@
+import { act, renderHook } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
-import { rowMotion } from '@/components/rowMotion';
+import { rowMotion, useRowMotion } from '@/components/rowMotion';
 import { tokens } from '@/theme/tokens';
 
 const { motion } = tokens;
@@ -19,12 +21,12 @@ describe('rowMotion (ui-polish-motion M6)', () => {
     expect(timing).toHaveBeenCalledWith(1, expect.objectContaining({ duration: motion.duration.standard }));
   });
 
-  it('exits the same way back', () => {
+  it('exits the same way back, faster (duration.fast)', () => {
     const timing = jest.spyOn(Reanimated, 'withTiming');
     const result = rowMotion(false).exiting();
     expect(result.initialValues).toEqual({ opacity: 1, transform: [{ translateY: 0 }] });
     expect(result.animations).toEqual({ opacity: 0, transform: [{ translateY: motion.addRowOffset }] });
-    expect(timing).toHaveBeenCalledWith(0, expect.objectContaining({ duration: motion.duration.standard }));
+    expect(timing).toHaveBeenCalledWith(0, expect.objectContaining({ duration: motion.duration.fast }));
   });
 
   it('has a layout transition so neighbours move', () => {
@@ -39,5 +41,18 @@ describe('rowMotion (ui-polish-motion M6)', () => {
     expect(JSON.stringify(entering())).not.toContain('translate');
     expect(timing).toHaveBeenCalledWith(1, expect.objectContaining({ duration: motion.reducedMaxDuration }));
     expect(layout).toBeUndefined();
+  });
+
+  it('useRowMotion does not move rows while reduce motion is still unknown (null)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useRowMotion());
+    expect(result.current.layout).toBeUndefined();
+  });
+
+  it('useRowMotion moves rows when reduce motion is off', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const { result } = await renderHook(() => useRowMotion());
+    await act(async () => {});
+    expect(result.current.layout).toBeDefined();
   });
 });

@@ -18,25 +18,27 @@ export function rowMotion(reduceMotion: boolean) {
     'worklet';
     return reduceMotion ? { opacity } : { opacity, transform: [{ translateY }] };
   };
-  const animate = (opacity: number, translateY: number) => {
+  // exit runs faster than entry, like BottomSheet / ConfirmDialog / Snackbar
+  const exitConfig: { duration: number; easing: typeof config.easing } = { ...config, duration: reduceMotion ? motion.reducedMaxDuration : motion.duration.fast };
+  const animate = (opacity: number, translateY: number, timing: typeof exitConfig) => {
     'worklet';
     return reduceMotion
-      ? { opacity: withTiming(opacity, config) }
-      : { opacity: withTiming(opacity, config), transform: [{ translateY: withTiming(translateY, config) }] };
+      ? { opacity: withTiming(opacity, timing) }
+      : { opacity: withTiming(opacity, timing), transform: [{ translateY: withTiming(translateY, timing) }] };
   };
   return {
     entering: () => {
       'worklet';
-      return { initialValues: look(0, offset), animations: animate(1, 0) };
+      return { initialValues: look(0, offset), animations: animate(1, 0, config) };
     },
     exiting: () => {
       'worklet';
-      return { initialValues: look(1, 0), animations: animate(0, offset) };
+      return { initialValues: look(1, 0), animations: animate(0, offset, exitConfig) };
     },
     layout: reduceMotion ? undefined : LinearTransition.duration(motion.duration.standard).easing(config.easing.factory()),
   };
 }
 
 export function useRowMotion() {
-  return rowMotion(useReduceMotion() === true);
+  return rowMotion(useReduceMotion() !== false); // unknown (null) = no movement
 }
