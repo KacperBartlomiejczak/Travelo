@@ -6,10 +6,10 @@ import { tokens } from '@/theme/tokens';
 
 const { easing, welcomeRevealed } = tokens.motion;
 const [x1, y1, x2, y2] = easing.easeOutStrong;
-const { duration, stagger, offsetY } = welcomeRevealed;
+const { duration, delays, offsetY } = welcomeRevealed;
 
 /**
- * Staggered entrance on the UI thread (opacity 0 → 1, translateY offsetY → 0) using `motion.welcomeRevealed` and
+ * Staggered entrance on the UI thread (opacity 0 → 1, translateY offsetY → 0) using `motion.welcomeRevealed` (per-index `delays`, last value past the end) and
  * `easeOutStrong`. Never traps elements at `opacity: 0` while reduced motion is unknown (`null`), and settles
  * immediately to `opacity: 1, translateY: 0` when reduced motion is enabled (`true`).
  */
@@ -34,7 +34,7 @@ export function useStaggerEntrance(index: number = 0) {
       duration,
       easing: Easing.bezier(x1, y1, x2, y2),
     });
-    const delayMs = index * stagger;
+    const delayMs = delays[Math.min(index, delays.length - 1)];
     progress.set(delayMs > 0 ? withDelay(delayMs, timing) : timing);
 
     return () => {

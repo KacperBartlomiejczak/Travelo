@@ -67,11 +67,15 @@ describe('useStaggerEntrance', () => {
     expect(mockWithDelay).not.toHaveBeenCalled();
   });
 
-  it('staggers subsequent items by index * welcomeRevealed.stagger', async () => {
+  it.each([
+    [2, 90],
+    [3, 120],
+    [5, 120],
+  ])('delays item %i by welcomeRevealed.delays (%i ms, last value past the end)', async (index, ms) => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    await render(<Probe index={2} />);
+    await render(<Probe index={index} />);
     await act(async () => {});
-    expect(mockWithDelay).toHaveBeenCalledWith(2 * tokens.motion.welcomeRevealed.stagger, 1);
+    expect(mockWithDelay).toHaveBeenCalledWith(ms, 1);
     expect(mockWithTiming).toHaveBeenCalledWith(
       1,
       expect.objectContaining({ duration: tokens.motion.welcomeRevealed.duration }),

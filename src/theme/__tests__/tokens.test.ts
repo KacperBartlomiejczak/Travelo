@@ -235,11 +235,11 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.motion.spinnerRotation).toBeLessThanOrEqual(800);
     expect(tokens.motion.welcomeRevealed).toMatchObject({
       duration: 320,
-      stagger: 50,
       offsetY: 16,
     });
-    expect(tokens.motion.welcomeRevealed.stagger).toBeGreaterThanOrEqual(45);
-    expect(tokens.motion.welcomeRevealed.stagger).toBeLessThanOrEqual(60);
+    expect(tokens.motion.welcomeRevealed).not.toHaveProperty('stagger');
+    expect(tokens.motion.easing.easeOut).toBeDefined();
+    expect(tokens.motion.easing.emphasis).toBeDefined();
   });
 
   it('has the ui-polish-motion R6 motion tokens (P24, P25)', () => {

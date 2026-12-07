@@ -394,7 +394,7 @@ export const motion = {
   imageTransition: 220,
   skeletonShimmer: 1400,
   spinnerRotation: 800, // D21 / ui-design-audit-fixes 1a: snappy spinner turn (perceived performance)
-  welcomeRevealed: { duration: 320, stagger: 50, offsetY: 16, delays: [0, 50, 90, 120] }, // theme-split-and-profile-prefill D13 + ui-design-audit-fixes 1a
+  welcomeRevealed: { duration: 320, offsetY: 16, delays: [0, 50, 90, 120] }, // theme-split-and-profile-prefill D13 + ui-design-audit-fixes 1a
   planGenerated: { cardEnterDuration: 220, cardStagger: 45, maxStaggeredCards: 6 }, // plan generation reveal
 } as const;
 

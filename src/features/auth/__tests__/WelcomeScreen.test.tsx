@@ -207,7 +207,7 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
   });
 
   describe('entrance animation (useStaggerEntrance, Step 2b)', () => {
-    const { duration, stagger, offsetY } = tokens.motion.welcomeRevealed;
+    const { duration, delays, offsetY } = tokens.motion.welcomeRevealed;
     const parts = ['welcome-title', 'welcome-body', 'welcome-action'] as const;
 
     const look = (testID: (typeof parts)[number]) => {
@@ -220,9 +220,9 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
       jest.restoreAllMocks();
     });
 
-    it('uses the welcomeRevealed tokens: 320 ms duration, 50 ms stagger, 16 dp offsetY', () => {
+    it('uses the welcomeRevealed tokens: 320 ms duration, [0, 50, 90, 120] delays, 16 dp offsetY', () => {
       expect(duration).toBe(320);
-      expect(stagger).toBe(50);
+      expect(delays).toEqual([0, 50, 90, 120]);
       expect(offsetY).toBe(16);
     });
 
@@ -231,7 +231,7 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
         jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
       });
 
-      it('runs Reanimated useStaggerEntrance with 320 ms duration, 50 ms stagger, and easeOutStrong', async () => {
+      it('runs Reanimated useStaggerEntrance with 320 ms duration, welcomeRevealed.delays, and easeOutStrong', async () => {
         const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
         const withDelaySpy = jest.spyOn(Reanimated, 'withDelay');
         const bezier = jest.spyOn(Reanimated.Easing, 'bezier');
@@ -241,7 +241,7 @@ describe('WelcomeScreen (auth-onboarding D5, D6, P4, P5, P6)', () => {
         expect(entranceTimings).toHaveLength(3);
         entranceTimings.forEach(([toValue]) => expect(toValue).toBe(1));
         expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeOutStrong);
-        expect(withDelaySpy.mock.calls.map(([ms]) => ms)).toEqual([stagger, 2 * stagger]);
+        expect(withDelaySpy.mock.calls.map(([ms]) => ms)).toEqual([delays[1], delays[2]]);
       });
 
       it('"Zaloguj się" works immediately', async () => {

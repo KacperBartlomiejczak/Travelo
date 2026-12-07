@@ -34,7 +34,7 @@ async function setup() {
 const done = () => screen.getByRole('button', { name: 'Super!' });
 const hidden = { includeHiddenElements: true };
 const parts = ['pro-welcome-art', 'pro-welcome-title', 'pro-welcome-body', 'pro-welcome-action'] as const;
-const { duration, stagger } = tokens.motion.welcomeRevealed;
+const { duration, delays } = tokens.motion.welcomeRevealed;
 
 const look = (testID: (typeof parts)[number]) => {
   const flat = StyleSheet.flatten(screen.getByTestId(testID, hidden).props.style);
@@ -104,7 +104,7 @@ describe('ProWelcomeScreen (premium-welcome-screen step 1)', () => {
       jest.restoreAllMocks();
     });
 
-    it('with motion: runs Reanimated useStaggerEntrance with 320 ms duration, 50 ms stagger, and easeOutStrong', async () => {
+    it('with motion: runs Reanimated useStaggerEntrance with 320 ms duration, welcomeRevealed.delays, and easeOutStrong', async () => {
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
       const withTimingSpy = jest.spyOn(Reanimated, 'withTiming');
       const withDelaySpy = jest.spyOn(Reanimated, 'withDelay');
@@ -115,7 +115,7 @@ describe('ProWelcomeScreen (premium-welcome-screen step 1)', () => {
       expect(entranceTimings).toHaveLength(4);
       entranceTimings.forEach(([toValue]) => expect(toValue).toBe(1));
       expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeOutStrong);
-      expect(withDelaySpy.mock.calls.map(([ms]) => ms)).toEqual([stagger, 2 * stagger, 3 * stagger]);
+      expect(withDelaySpy.mock.calls.map(([ms]) => ms)).toEqual([delays[1], delays[2], delays[3]]);
     });
 
     it('with motion: "Super!" works immediately', async () => {
