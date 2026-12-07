@@ -234,13 +234,21 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.motion.spinnerRotation).toBeGreaterThanOrEqual(750);
     expect(tokens.motion.spinnerRotation).toBeLessThanOrEqual(800);
     expect(tokens.motion.welcomeRevealed).toMatchObject({
-      itemDuration: 500,
       duration: 320,
       stagger: 50,
       offsetY: 16,
     });
     expect(tokens.motion.welcomeRevealed.stagger).toBeGreaterThanOrEqual(45);
     expect(tokens.motion.welcomeRevealed.stagger).toBeLessThanOrEqual(60);
+  });
+
+  it('has the ui-polish-motion R6 motion tokens (P24, P25)', () => {
+    expect(tokens.motion.imageTransition).toBe(220);
+    expect(tokens.motion.welcomeRevealed.delays).toEqual([0, 50, 90, 120]);
+    expect(tokens.motion).not.toHaveProperty('aiIconRotation');
+    expect(tokens.motion).not.toHaveProperty('reorderLift');
+    expect(tokens.motion.press).not.toHaveProperty('heroImage');
+    expect(tokens.motion.welcomeRevealed).not.toHaveProperty('itemDuration');
   });
 
   it('has the step 3.T tokens (O8, D24)', () => {

@@ -385,18 +385,16 @@ export const motion = {
   reducedMaxDuration: 120,
   tripCreatedHold: 1000, // ui-polish-motion M10/P18: "Trip created" overlay stays this long, then the wizard closes
   enterScale: 0.9, // P14: shared start scale for small pop-in elements (step node, checkbox check, copy icon)
-  press: { button: 0.985, chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99, heroImage: 1.015 },
+  press: { button: 0.985, chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99 },
   pressedOpacityAI: 0.88,
   aiPulseMinOpacity: 0.88,
-  aiIconRotation: 420,
   sheet: { open: 220, close: 180 },
   copyFeedback: 2200, // toast / copied state after copying the friend code
   addRowOffset: 8,
-  reorderLift: 4,
-  imageTransition: 250,
+  imageTransition: 220,
   skeletonShimmer: 1400,
   spinnerRotation: 800, // D21 / ui-design-audit-fixes 1a: snappy spinner turn (perceived performance)
-  welcomeRevealed: { itemDuration: 500, duration: 320, stagger: 50, offsetY: 16 }, // theme-split-and-profile-prefill D13 + ui-design-audit-fixes 1a
+  welcomeRevealed: { duration: 320, stagger: 50, offsetY: 16, delays: [0, 50, 90, 120] }, // theme-split-and-profile-prefill D13 + ui-design-audit-fixes 1a
   planGenerated: { cardEnterDuration: 220, cardStagger: 45, maxStaggeredCards: 6 }, // plan generation reveal
 } as const;
 
