@@ -2,3 +2,6 @@ nodeLinker: hoisted
 allowBuilds:
   unrs-resolver: false
   "@parcel/watcher": false
+overrides:
+  "ws@>=8.0.0 <8.23.0": ^8.23.0
+  "ws@>=7.0.0 <7.5.14": ^7.5.14
