@@ -1,4 +1,5 @@
 import { Redirect, useRouter } from 'expo-router';
+import { usePreventRemove } from 'expo-router/react-navigation';
 import { ChevronRight, Plane, Plus, Users, Wallet, type LucideIcon } from 'lucide-react-native';
 import { Fragment, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +57,8 @@ function Summary() {
   const router = useRouter();
   const { draft, setDraft, isComplete, complete } = useTripDraft();
   const createTrip = useCreateTrip();
+  // Back is blocked (not cancelling) while the trip saves, so the wizard cannot pop under a pending save (P26).
+  usePreventRemove(createTrip.isPending, () => {});
   const locale = i18n.language;
   // The name error appears after the first "Utwórz podróż" and then follows every change.
   const [submitted, setSubmitted] = useState(false);

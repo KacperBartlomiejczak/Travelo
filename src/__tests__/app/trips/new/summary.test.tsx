@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { useRouter } from 'expo-router';
+import { router, useRouter } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import type { ReactElement } from 'react';
@@ -550,6 +550,30 @@ describe('Summary step', () => {
     await act(async () => mockReleaseSave?.());
     await waitOutOverlay();
     expect(await screen.findByText('trips: Warsaw → Bangkok')).toBeTruthy();
+  });
+
+  it('blocks going back while saving, without cancelling the save (P26)', async () => {
+    mockHoldSave = true;
+    const app = await openSummary();
+    await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+    expect(await screen.findByTestId('primary-button-spinner')).toBeTruthy();
+    await act(async () => router.back());
+    expect(app.getPathname()).toBe('/trips/new/summary');
+    await act(async () => mockReleaseSave?.());
+    await waitOutOverlay();
+    expect(await screen.findByText('trips: Warsaw → Bangkok')).toBeTruthy();
+  });
+
+  it('lets going back work before saving and after a failed save', async () => {
+    const app = await openSummary();
+    await act(async () => router.back());
+    expect(app.getPathname()).not.toBe('/trips/new/summary');
+    await act(async () => router.push('/trips/new/summary'));
+    mockSaveFails = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+    expect(await screen.findByText('Nie udało się zapisać podróży. Spróbuj ponownie.')).toBeTruthy();
+    await act(async () => router.back());
+    expect(app.getPathname()).not.toBe('/trips/new/summary');
   });
 
   it('keeps everything, explains and announces when saving fails', async () => {
