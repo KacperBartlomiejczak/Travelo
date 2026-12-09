@@ -1,5 +1,5 @@
 # Zadanie: Podwójny odstęp nad klawiaturą
-Status: w trakcie (zaakceptowany przez Kacpra 2026-12-09)
+Status: zrobione (Kacper potwierdził na telefonie 2026-12-09)
 
 ## Zrozumienie i założenia
 - Zgłoszenie (Kacper, 2026-12-09): na ekranie „New trip” klawiatura wypycha treść za wysoko (za duża przerwa nad klawiaturą), a czasem przycisk „Next” się chowa.
@@ -48,8 +48,8 @@ Fala 2 (równolegle, różne pliki; `DiscoverScreen` ma własny pasek z `insets.
 
 Fala 3:
 - [x] 5. [docs] Zmiana D8 w `known-limitations.md`, wpis w `decisions.md`, hook w `frontend.md` (orchestrator)
-- [ ] 6. Tester na telefonie (po 1b i fali 2): kreator krok 1 i 3, logowanie (email), edycja profilu — „Next”/„Dalej” tuż nad klawiaturą (ok. 16 dp przerwy), nic nie schowane, pole widoczne po fokusie; to samo z zamkniętą klawiaturą — przycisk nad paskiem nawigacji
-- [ ] 7. verifier całej gałęzi (CodeRabbit), pełny `pnpm test --maxWorkers=2`, `pnpm typecheck`, `pnpm lint`
+- [x] 6. Tester na telefonie (po 1b i fali 2): kreator krok 1 i 3, logowanie (email), edycja profilu — „Next”/„Dalej” tuż nad klawiaturą (ok. 16 dp przerwy), nic nie schowane, pole widoczne po fokusie; to samo z zamkniętą klawiaturą — przycisk nad paskiem nawigacji
+- [x] 7. verifier całej gałęzi (CodeRabbit), pełny `pnpm test --maxWorkers=2`, `pnpm typecheck`, `pnpm lint`
 
 ## Dziennik postępu
 - Krok 1: testy napisane (red ✓, brak modułu) · `src/hooks/useKeyboardVisible.ts` + helper `src/test/keyboard.ts` (`mockKeyboard()` → `showKeyboard`/`hideKeyboard`, async) · green ✓ 5/5, typecheck ✓, lint ✓ · verifier PASS · użyty skill: test-driven-development · uwaga: helper w `src/test/` napisał agent frontend (zgodnie z planem)
@@ -57,6 +57,8 @@ Fala 3:
 - Krok 3: testy napisane (red ✓: 50 zamiast 16) · `AuthFormScreen` bez inseta (także `bottomInset`) przy otwartej klawiaturze · green ✓ 289/289 (src/features/auth), typecheck ✓, lint ✓ · verifier PASS · użyty skill: test-driven-development · `bottomInset` w AuthFormScreen nie jest dziś nigdzie przekazywany (Discover embedded ma własny pasek); pill nav zostaje pod klawiaturą — do potwierdzenia na telefonie
 - Krok 4: testy napisane (red ✓: Discover 50 zamiast 16, brak testID w EditProfile) · `DiscoverScreen` (własny pasek) i `EditProfileScreen` bez `insets.bottom` przy otwartej klawiaturze; nowy testID `edit-profile-footer-content` · green ✓ 46/46, typecheck ✓, lint ✓ · verifier PASS · użyty skill: test-driven-development
 - Krok 1b: audyt CVE — CLEAN. 33 zgłoszenia `pnpm audit` (cross-spawn, ws, node-forge, terser, glob, minimatch) wszystkie NOT AFFECTED: tylko narzędzia dev/build/test, nie trafiają do aplikacji. Brak EXISTS/UNKNOWN.
+- Krok 7: verifier gałęzi (Sonnet, CodeRabbit) PASS · typecheck ✓, lint ✓, pełny zestaw 273 suity / 5695 testów ✓ · CodeRabbit: 1 potwierdzone (nieaktualne „on iOS only” w `frontend.md:41` — poprawione w e8fc5cf), 1 odrzucone (typ `act` w helperze — typecheck zielony) · ostrzeżenie „worker failed to exit” pochodzi z innego zestawu trip-create, nie z tej gałęzi
+- Krok 6: pierwsza próba zablokowana (telefon bez Wi-Fi); druga przez `adb reverse` (USB) — tester potwierdził przewijanie pola „Flight no.” nad „Next” na Androidzie, potem test przerwany; Kacper sprawdził sam na telefonie: działa (2026-12-09)
 
 ## Ryzyka i otwarte pytania
 - Na Androidzie `keyboardDidShow` przychodzi po animacji klawiatury — przez ułamek sekundy przycisk może być pod klawiaturą. Bez nowej biblioteki tego nie usuniemy.
