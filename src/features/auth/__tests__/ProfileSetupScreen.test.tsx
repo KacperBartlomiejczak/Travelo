@@ -292,8 +292,8 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       expect(screen.queryAllByTestId('field-error-icon', hidden)).toHaveLength(0);
     });
 
-    it.each([['ab'], ['1abc'], ['a..b'], ['a'.repeat(21)], ['ab..cd'], ['abc.'], ['ab cd'], ['ab-cd'], ['żółw1'], ['   ']])(
-      'the nick "%s" is not valid, so with an interest the button is still disabled and nothing is sent',
+    it.each([['ab'], ['1abc'], ['a..b'], ['a'.repeat(21)], ['ab..cd'], ['abc.'], ['ab cd'], ['ab-cd'], ['żółw1']])(
+      'the nick "%s" is not valid: the schema error shows at the field (P32-a), the button is still disabled and nothing is sent',
       async (nick) => {
         const create = useRepository();
         await openSetup();
@@ -306,11 +306,25 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
 
         expect(create).not.toHaveBeenCalled();
         expect(screen.queryByText(NICK_REQUIRED)).toBeNull();
-        expect(screen.queryByText(NICK_FORMAT_ERROR)).toBeNull();
-        expect(screen.queryAllByTestId('field-error-icon', hidden)).toHaveLength(0);
-        expect(screen.getByText(NICK_HINT)).toBeTruthy();
+        expect(screen.getByText(NICK_FORMAT_ERROR)).toBeTruthy();
+        expect(nickField().props.accessibilityHint).toBe(NICK_FORMAT_ERROR);
+        expect(screen.queryByText(NICK_HINT)).toBeNull();
       },
     );
+
+    it('a nick of only spaces counts as empty: no error, the hint stays, and the button is disabled', async () => {
+      const create = useRepository();
+      await openSetup();
+      await fireEvent.changeText(nickField(), '   ');
+      await fireEvent.press(chip('Muzea'));
+
+      expect(saveButton()).toBeDisabled();
+      await fireEvent(nickField(), 'submitEditing');
+      expect(create).not.toHaveBeenCalled();
+      expect(screen.queryByText(NICK_REQUIRED)).toBeNull();
+      expect(screen.queryByText(NICK_FORMAT_ERROR)).toBeNull();
+      expect(screen.getByText(NICK_HINT)).toBeTruthy();
+    });
 
     it('a valid nick and one interest: the button is enabled', async () => {
       await openSetup();
@@ -355,15 +369,29 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       expect(saveButton()).toBeDisabled();
     });
 
-    it('keeps the nick hint and shows no format error while the nick is not valid', async () => {
+    it('shows the format error for "1abc", drops it for "abc1", and shows only the hint once the field is cleared (P32-a)', async () => {
       await openSetup();
-      await fireEvent.changeText(nickField(), 'ab');
-      expect(screen.getByText(NICK_HINT)).toBeTruthy();
+      await fireEvent.changeText(nickField(), '1abc');
+      expect(screen.getByText(NICK_FORMAT_ERROR)).toBeTruthy();
+      expect(screen.queryByText(NICK_HINT)).toBeNull();
+
+      await fireEvent.changeText(nickField(), 'abc1');
       expect(screen.queryByText(NICK_FORMAT_ERROR)).toBeNull();
-
-      await fireEvent.changeText(nickField(), 'abc');
-
       expect(screen.getByText(NICK_HINT)).toBeTruthy();
+
+      await fireEvent.changeText(nickField(), '1abc');
+      await fireEvent.changeText(nickField(), '');
+      expect(screen.queryByText(NICK_FORMAT_ERROR)).toBeNull();
+      expect(screen.queryByText(NICK_REQUIRED)).toBeNull();
+      expect(screen.getByText(NICK_HINT)).toBeTruthy();
+    });
+
+    it('shows the format error in English on an English phone', async () => {
+      await i18n.changeLanguage('en');
+      await openSetup();
+      await fireEvent.changeText(screen.getByLabelText('Username'), '1abc');
+      expect(screen.getByText(i18n.t('validation.usernameFormat'))).toBeTruthy();
+      expect(screen.queryByText(NICK_FORMAT_ERROR)).toBeNull();
     });
 
     it('the picked photo does not complete the form', async () => {
@@ -1242,6 +1270,15 @@ describe('ProfileSetupScreen (auth-onboarding D7, D20, P1, P2, P4, P5)', () => {
       expect(download).not.toHaveBeenCalled();
       expect(avatarButton().props.accessibilityLabel).toBe(AVATAR);
       expect(screen.getByTestId('avatar-placeholder')).toBeTruthy();
+    });
+
+    it('an invalid suggested nick shows the format error at once, with the button disabled (P32-a)', async () => {
+      suggest({ suggestedUsername: '1anna', avatarUrl: null });
+      await openSetup();
+
+      await waitFor(() => expect(nickField().props.value).toBe('1anna'));
+      expect(screen.getByText(NICK_FORMAT_ERROR)).toBeTruthy();
+      expect(saveButton()).toBeDisabled();
     });
 
     it('an e-mail user: the form starts empty as before, "Dodaj zdjęcie", and nothing is downloaded', async () => {
