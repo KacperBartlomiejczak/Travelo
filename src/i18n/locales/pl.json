@@ -187,6 +187,32 @@
     "close": "Zamknij"
   },
   "plan": {
+    "replan": {
+      "open": "Przebuduj resztę dnia",
+      "title": "Przebuduj resztę dnia",
+      "subtitle": "Zmienimy: {{slots}}",
+      "reasonsLabel": "Co się zmieniło?",
+      "reason": {
+        "rain": "Deszcz / zła pogoda",
+        "heat": "Za gorąco",
+        "place_closed": "Miejsce zamknięte",
+        "tired": "Grupa zmęczona",
+        "other": "Inne"
+      },
+      "otherPlaceholder": "Opisz krótko, co się stało",
+      "submit": "Pokaż propozycję",
+      "previewTitle": "Nowa reszta dnia",
+      "accept": "Zamień",
+      "keep": "Zostaw stary",
+      "error": {
+        "quota": "Wykorzystano 5 przebudów na dziś. Spróbuj jutro.",
+        "noPlaces": "Nie znaleźliśmy innych miejsc w okolicy.",
+        "offline": "Potrzebujesz internetu, aby przebudować dzień.",
+        "generic": "Nie udało się przygotować propozycji."
+      },
+      "retry": "Spróbuj ponownie",
+      "seePro": "Zobacz PRO"
+    },
     "wizard": {
       "scope": {
         "title": "Gdzie zwiedzamy?",

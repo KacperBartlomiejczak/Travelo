@@ -187,6 +187,32 @@
     "close": "Close"
   },
   "plan": {
+    "replan": {
+      "open": "Rebuild the rest of today",
+      "title": "Rebuild the rest of today",
+      "subtitle": "We’ll change: {{slots}}",
+      "reasonsLabel": "What changed?",
+      "reason": {
+        "rain": "Rain / bad weather",
+        "heat": "Too hot",
+        "place_closed": "Place is closed",
+        "tired": "Group is tired",
+        "other": "Other"
+      },
+      "otherPlaceholder": "Briefly describe what happened",
+      "submit": "Show suggestion",
+      "previewTitle": "New rest of the day",
+      "accept": "Replace",
+      "keep": "Keep the old one",
+      "error": {
+        "quota": "You’ve used 5 rebuilds today. Try again tomorrow.",
+        "noPlaces": "We couldn’t find other places nearby.",
+        "offline": "You need a connection to rebuild the day.",
+        "generic": "We couldn’t prepare a suggestion."
+      },
+      "retry": "Try again",
+      "seePro": "See PRO"
+    },
     "wizard": {
       "scope": {
         "title": "Where do we explore?",
