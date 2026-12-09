@@ -209,10 +209,17 @@
         "quota": "Wykorzystano 5 przebudów na dziś. Spróbuj jutro.",
         "noPlaces": "Nie znaleźliśmy innych miejsc w okolicy.",
         "offline": "Potrzebujesz internetu, aby przebudować dzień.",
-        "generic": "Nie udało się przygotować propozycji."
+        "generic": "Nie udało się przygotować propozycji.",
+        "apply": "Nie udało się zamienić planu. Spróbuj ponownie."
       },
       "retry": "Spróbuj ponownie",
-      "seePro": "Zobacz PRO"
+      "seePro": "Zobacz PRO",
+      "slotName": {
+        "morning": "rano",
+        "afternoon": "popołudnie",
+        "evening": "wieczór"
+      },
+      "listAnd": "i"
     },
     "wizard": {
       "scope": {

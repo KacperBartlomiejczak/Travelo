@@ -209,10 +209,17 @@
         "quota": "You’ve used 5 rebuilds today. Try again tomorrow.",
         "noPlaces": "We couldn’t find other places nearby.",
         "offline": "You need a connection to rebuild the day.",
-        "generic": "We couldn’t prepare a suggestion."
+        "generic": "We couldn’t prepare a suggestion.",
+        "apply": "We couldn’t replace the plan. Try again."
       },
       "retry": "Try again",
-      "seePro": "See PRO"
+      "seePro": "See PRO",
+      "slotName": {
+        "morning": "morning",
+        "afternoon": "afternoon",
+        "evening": "evening"
+      },
+      "listAnd": "and"
     },
     "wizard": {
       "scope": {
