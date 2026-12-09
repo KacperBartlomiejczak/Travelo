@@ -144,6 +144,32 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(screen.queryByText('Alfama')).toBeNull();
   });
 
+  it('offline: banner sits below the plan body and directly above the AI button (P36-a)', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await open();
+    await screen.findByRole('button', { name: 'Ułóż plan z AI' });
+    const tree = JSON.stringify(screen.toJSON());
+    const banner = tree.indexOf('offline-banner');
+    expect(banner).toBeGreaterThan(tree.indexOf('Plan wymaga internetu.'));
+    expect(banner).toBeLessThan(tree.indexOf('Ułóż plan z AI'));
+  });
+
+  it('offline without the AI button: banner is the last child of the panel', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await open(LOCAL_PROFILE_ID, '');
+    await waitFor(() => expect(screen.getByTestId('offline-banner')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Ułóż plan z AI' })).toBeNull();
+    // The hidden ConfirmDialog Modal is not visible content, so it does not count.
+    const kids = screen.getByTestId('plan-side').children.filter((c) => typeof c !== 'string' && c.type !== 'Modal');
+    const last = kids[kids.length - 1];
+    expect(typeof last !== 'string' && last.props.testID).toBe('offline-banner');
+  });
+
+  it('online: no offline banner', async () => {
+    await ownerReady();
+    expect(screen.queryByTestId('offline-banner')).toBeNull();
+  });
+
   it('owner without a plan: empty state, wizard with the destination, cancel goes back', async () => {
     await ownerReady();
     expect(screen.getByText('Nie masz jeszcze planu podróży')).toBeTruthy();
