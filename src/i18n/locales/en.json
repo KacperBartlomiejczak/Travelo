@@ -189,6 +189,7 @@
   "plan": {
     "replan": {
       "open": "Rebuild the rest of today",
+      "openPro": "Rebuild the rest of today, PRO feature",
       "title": "Rebuild the rest of today",
       "subtitle": "We’ll change: {{slots}}",
       "reasonsLabel": "What changed?",

@@ -309,3 +309,53 @@ describe('PlanResult scroll under the Plan tab fade (D55)', () => {
     expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({ paddingTop: tokens.spacing[4] });
   });
 });
+
+describe('replan entry (day-replan step 8a)', () => {
+  const renderReplan = async (isPro: boolean, today = '2026-11-20') => {
+    const onOpenReplan = jest.fn();
+    const onUpgrade = jest.fn();
+    await render(
+      <PlanResult
+        plan={plan}
+        places={places}
+        cityName={cityName}
+        resolvePeople={resolvePeople}
+        today={today}
+        onRegenerate={jest.fn()}
+        canRegenerate
+        isPro={isPro}
+        onOpenReplan={onOpenReplan}
+        onUpgrade={onUpgrade}
+      />,
+    );
+    return { onOpenReplan, onUpgrade };
+  };
+
+  it('shows the button when the selected day is today', async () => {
+    await renderReplan(true);
+    expect(screen.getByRole('button', { name: 'Przebuduj resztę dnia' })).toBeTruthy();
+    expect(screen.queryByTestId('pro-badge', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('hides the button for another day', async () => {
+    await renderReplan(true, '2026-01-01');
+    expect(screen.queryByRole('button', { name: 'Przebuduj resztę dnia' })).toBeNull();
+  });
+
+  it('PRO: tap opens the replan', async () => {
+    const { onOpenReplan, onUpgrade } = await renderReplan(true);
+    fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia' }));
+    expect(onOpenReplan).toHaveBeenCalledTimes(1);
+    expect(onUpgrade).not.toHaveBeenCalled();
+  });
+
+  it('not PRO: shows the PRO badge and tap goes to upgrade', async () => {
+    const { onOpenReplan, onUpgrade } = await renderReplan(false);
+    // Visible, but hidden from screen readers: the button label already says PRO.
+    expect(screen.getByTestId('pro-badge', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('pro-badge')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' }));
+    expect(onUpgrade).toHaveBeenCalledTimes(1);
+    expect(onOpenReplan).not.toHaveBeenCalled();
+  });
+});

@@ -189,6 +189,7 @@
   "plan": {
     "replan": {
       "open": "Przebuduj resztę dnia",
+      "openPro": "Przebuduj resztę dnia, funkcja PRO",
       "title": "Przebuduj resztę dnia",
       "subtitle": "Zmienimy: {{slots}}",
       "reasonsLabel": "Co się zmieniło?",

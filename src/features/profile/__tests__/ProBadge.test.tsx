@@ -89,4 +89,10 @@ describe('ProBadge (profile-upgrade D4, D7, D14)', () => {
     expect(screen.queryByTestId('pro-badge')).toBeNull();
     expect(screen.queryByText('PRO')).toBeNull();
   });
+
+  it('shows the pill when forced, even without PRO (day-replan D5)', async () => {
+    mockPro = false;
+    await render(<ProBadge force />);
+    expect(screen.getByTestId('pro-badge')).toBeTruthy();
+  });
 });
