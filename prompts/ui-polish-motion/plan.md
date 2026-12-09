@@ -1,5 +1,5 @@
 # Zadanie: ui-polish-motion — poprawki UI wg `ui-design-critic` + animacje wg `animate`
-Status: w realizacji — gałąź `feature/ui-polish-motion` z `origin/main` (P0 spełnione: #57 zmergowany 2026-12-02)
+Status: zrobione, czeka na PR (2026-12-09); wcześniej: w realizacji — gałąź `feature/ui-polish-motion` z `origin/main` (P0 spełnione: #57 zmergowany 2026-12-02)
 
 ## Zrozumienie i założenia
 - Kacper (2026-12-02): „oceń nasze UI wg /ui-design-critic i /animate, zrób plan naprawy i animacji — aplikacja ma trochę ożyć”.
@@ -158,7 +158,7 @@ Inwentarz (explorer 2026-12-07): wszędzie `easeOutStrong`, brak ease-in i start
 
 Zamknięcie:
 - [x] Z1. Docs: `frontend.md` (rozjazdy doc↔kod), `decisions.md` (nowe decyzje ruchu).
-- [ ] Z2. cve-auditor (pełny audyt; nowa zależność, jeśli P2 = tak) → tester na emulatorze (scenariusze ręczne: każdy krok M przy reduce motion on/off) → verifier całej gałęzi z CodeRabbit.
+- [x] Z2. cve-auditor (pełny audyt; nowa zależność, jeśli P2 = tak) → tester na emulatorze (scenariusze ręczne: każdy krok M przy reduce motion on/off) → verifier całej gałęzi z CodeRabbit.
 
 ### Fale (task-planner, 2026-12-02)
 - **Fala 1:** U1 (+ jedyny właściciel `src/i18n/*` w tej fali), U2, U3, U4 (+ `Card.tsx`, jeśli `grouped` rysuje ramkę), U5, M1 (jedyny właściciel `tokens.ts` w całym zadaniu). Jeśli P1 = nie, M1 odpada, a M4, M5, M7, M8 i M9 wchodzą do fali 1.
@@ -288,6 +288,8 @@ Zamknięcie:
 - 2026-12-09: M12 gotowe — 1. verifier FAIL (testy nie sprawdzały kolejności i czasów; animacja kluczowana na `reduceMotion` mogła się pominąć po zmianie null→false) → poprawki: test pełnej sekwencji z tokenów, stan startowy, reduce motion (true/null), decyzja raz przy montażu. Agent zawiesił się po poprawkach (czekał na nieistniejący proces) — zatrzymany przez orkiestratora; bramka uruchomiona przez orkiestratora: typecheck, lint, 273 zestawy / 5716 testów zielone. Ponowny verifier PASS. Kontrast ptaszka `onPrimary`: 5,31:1 (jasny), 8,26:1 (ciemny). Commit `61c9c9a`. Docs: `decisions.md`, `frontend.md`. Uwaga verifiera: ostrzeżenie Jest „worker failed to exit gracefully” przy całym `src/features/trip-create` pochodzi prawdopodobnie z `TicketImportSheet.test.tsx` (poza tą gałęzią, niepotwierdzone).
 
 - 2026-12-09: Z2 — cve-auditor: CLEAN (bez zmian od `10c8d5c`). Tester M12 na emulatorze (API 37, nagranie ekranu 10 kl./s): PASS w jasnym i ciemnym motywie, Reduce Motion off i on. Kolejność obwódka → wypełnienie → ptaszek → napis, bez kropek; ciemny motyw: jasnozielone kółko, ciemny ptaszek; Reduce Motion: od razu stan końcowy; widoczność ok. 2,4–2,6 s (z przenikaniem); Wstecz na nakładce nic nie robi. Uwagi: (1) zmiana skal animacji działa dopiero po ponownym uruchomieniu Expo Go (Reduce Motion czytane przy starcie — poza zakresem, do decyzji); (2) litera „r” w polu tekstowym przeładowała JS w Expo Go (skrót dev, nie aplikacja). Sprzątanie niepełne: 6 testowych wycieczek „Warsaw → London” na koncie testowym — pętla usuwania zablokowana przez uprawnienia, Kacper usuwa ręcznie.
+
+- 2026-12-09: Z2 zamknięte — verifier całej gałęzi (Sonnet 5.5) PASS: typecheck, lint, 273 zestawy / 5716 testów; F1, F4, M12 potwierdzone w kodzie; zależności tylko `expo-clipboard`, `expo-haptics`. CodeRabbit (osobno `src/app`, `src/hooks`, `src/theme` — limit 150 plików przy 193 w gałęzi): 3 pytania, wszystkie odrzucone (bez wady). Nieobjęte CodeRabbitem po R/F/F4/M12: `src/features`, `src/components`, `src/i18n`, `src/providers`, testy. Do decyzji później: Reduce Motion czytane tylko przy starcie; `=== true` w przejściach stosu, `AnimatedSplash`, `SkeletonBlock`, `PlanWizard`, `BoardingPassScanner` (celowo — nie jednorazowe wejścia).
 
 ## Ryzyka i otwarte pytania
 - **P20 zmiana zakładki:** (a) przenikanie 160 ms (rekomendacja: zmiana co kilka sekund, więc ledwo widoczne; to tylko usuwa „mignięcie” treści); (b) `'shift'`, czyli przesunięcie w bok zgodnie z kolejnością w pigułce (wyraźniejsze, przy dziesiątkach zmian dziennie męczy); (c) zostawić natychmiastową zmianę.
