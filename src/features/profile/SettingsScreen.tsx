@@ -209,9 +209,10 @@ function SettingsGroup({ children }: { children: ReactNode }) {
 }
 
 // Who is signed in: avatar, nick and e-mail, centred. The e-mail line is absent when it is unknown. A profile that
-// could not be read shows nothing (the screen still works).
-function IdentityBlock({ loading, profile, email }: { loading: boolean; profile?: ShownProfile; email: string | null }) {
+// could not be read shows an error line with a retry (A8, P37-a); the rest of the screen still works.
+function IdentityBlock({ loading, profile, email, failed, onRetry }: { loading: boolean; profile?: ShownProfile; email: string | null; failed: boolean; onRetry: () => void }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   if (loading) {
     return (
       <View style={{ alignItems: 'center', gap: spacing[3] }}>
@@ -220,7 +221,15 @@ function IdentityBlock({ loading, profile, email }: { loading: boolean; profile?
       </View>
     );
   }
-  if (!profile) return null;
+  if (!profile) {
+    if (!failed) return null;
+    return (
+      <View style={{ alignItems: 'center', gap: spacing[2] }}>
+        <Text style={[typography.scale.body, { color: theme.textPrimary, textAlign: 'center' }]}>{t('auth.profileLoadError')}</Text>
+        <TextButton variant="secondary" label={t('trips.retry')} onPress={onRetry} />
+      </View>
+    );
+  }
   return (
     <View testID="settings-identity" style={{ alignItems: 'center', gap: spacing[3] }}>
       <View testID="settings-avatar" aria-hidden>
@@ -322,7 +331,7 @@ export function SettingsScreen() {
           paddingBottom: insets.bottom + spacing[4],
         }}
       >
-        <IdentityBlock loading={myProfile.isPending && myProfile.fetchStatus !== 'idle'} profile={myProfile.data?.profile} email={email} />
+        <IdentityBlock loading={myProfile.isPending && myProfile.fetchStatus !== 'idle'} profile={myProfile.data?.profile} email={email} failed={myProfile.isError} onRetry={() => void myProfile.refetch()} />
         <View style={{ gap: spacing[4] }}>
           {!isPro && <ProBanner disabled={offline || !confirmed} onPress={() => confirmed && void present(async () => {
             const result = await RevenueCatUI.presentPaywall();
@@ -392,6 +401,10 @@ export function SettingsScreen() {
           <TextButton variant="secondary" icon={LogOut} label={t('settings.signOut')} onPress={() => void ask()} disabled={offline || checking || pending} />
           <View style={{ gap: spacing[2] }}>
             <TextButton variant="destructive" icon={Trash2} label={t('settings.deleteAccount')} onPress={() => setDeleting(true)} disabled={offline || !hasProfile} />
+            {/* A8 (P37-a): online, say why delete is off after a failed profile read; offline the banner says it. */}
+            {!offline && !hasProfile && myProfile.isError && (
+              <Text style={[typography.scale.caption, { color: theme.textSecondary, textAlign: 'center' }]}>{t('settings.deleteAccountNeedsProfile')}</Text>
+            )}
             <Text style={[typography.scale.caption, { color: theme.textSecondary, textAlign: 'center' }]}>{t('settings.deleteAccountCaption')}</Text>
           </View>
         </View>

@@ -595,6 +595,7 @@
     "signOutOffline": "Połącz się z internetem, żeby się wylogować.",
     "deleteAccount": "Usuń konto",
     "deleteAccountOffline": "Połącz się z internetem, żeby usunąć konto.",
+    "deleteAccountNeedsProfile": "Aby usunąć konto, najpierw wczytaj profil.",
     "deleteAccountCaption": "Usuwa konto i podróże, które organizujesz. Najpierw potwierdzisz.",
     "section": { "preferences": "Preferencje", "legal": "Prawne i informacje o aplikacji" },
     "offlineMaps": { "title": "Mapy offline i zapisane podróże", "soon": "Wkrótce" },

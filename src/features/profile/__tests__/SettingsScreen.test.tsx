@@ -151,6 +151,46 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     expect(screen.queryByTestId('settings-identity')).toBeNull();
   });
 
+  // A8 (P37-a): a profile that could not be read shows an error line with a retry, and why delete is off.
+  it('shows the profile error with a retry that refetches once, and the delete reason (P37-a)', async () => {
+    const myProfile = jest.fn(() => Promise.reject(new Error('boom')));
+    await renderSettings({ patch: { myProfile } });
+    expect(await screen.findByText('Nie udało się wczytać profilu.')).toBeTruthy();
+    expect(screen.getByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Usuń konto' })).toBeDisabled();
+    const calls = myProfile.mock.calls.length;
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' })); });
+    await waitFor(() => expect(myProfile.mock.calls.length).toBe(calls + 1));
+  });
+
+  it('shows the profile error in English', async () => {
+    await i18n.changeLanguage('en');
+    await renderSettings({ patch: { myProfile: () => Promise.reject(new Error('boom')) } });
+    expect(await screen.findByText("Couldn't load your profile.")).toBeTruthy();
+    expect(screen.getByText('Load your profile first to delete your account.')).toBeTruthy();
+  });
+
+  it('shows no profile error and no delete reason while loading', async () => {
+    await renderSettings({ patch: { myProfile: () => new Promise(() => undefined) } });
+    await screen.findByTestId('settings-avatar-skeleton', hidden);
+    expect(screen.queryByText('Nie udało się wczytać profilu.')).toBeNull();
+    expect(screen.queryByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeNull();
+  });
+
+  it('shows no delete reason under the button offline after a profile error (the banner holds it)', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await renderSettings({ patch: { myProfile: () => Promise.reject(new Error('boom')) } });
+    await screen.findByText('Nie udało się wczytać profilu.');
+    expect(screen.queryByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeNull();
+  });
+
+  it('shows none of the profile error lines once the profile is loaded', async () => {
+    await renderSettings();
+    await screen.findByText('kacper');
+    expect(screen.queryByText('Nie udało się wczytać profilu.')).toBeNull();
+    expect(screen.queryByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeNull();
+  });
+
   it('has an avatar that is hidden from screen readers and is not a button', async () => {
     await renderSettings({ photo: true });
     await screen.findByText('kacper');

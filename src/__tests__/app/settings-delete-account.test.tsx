@@ -103,6 +103,7 @@ describe('Settings — delete account entry (profile-settings step 11)', () => {
     setAppProfileRepository(withMyProfile(base, () => new Promise(() => {})));
     await renderScreenOnly();
     expect(deleteButton()).toBeDisabled();
+    expect(screen.queryByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeNull();
     await fireEvent.press(deleteButton());
     expect(screen.queryByText('Usunąć konto?')).toBeNull();
   });
@@ -120,6 +121,7 @@ describe('Settings — delete account entry (profile-settings step 11)', () => {
     setAppProfileRepository(withMyProfile(base, async () => Promise.reject(new Error('read failed'))));
     await renderScreenOnly();
     await waitFor(() => expect(deleteButton()).toBeDisabled());
+    expect(await screen.findByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeTruthy();
     await fireEvent.press(deleteButton());
     expect(screen.queryByText('Usunąć konto?')).toBeNull();
   });
