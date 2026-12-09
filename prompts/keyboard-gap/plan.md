@@ -44,7 +44,7 @@ Fala 1 (równolegle):
 Fala 2 (równolegle, różne pliki; `DiscoverScreen` ma własny pasek z `insets.bottom` w linii 197, a gałąź z `AuthFormScreen` pokrywa krok 3 — test kroku 4 sprawdza tylko własny pasek Discover):
 - [ ] 2. [frontend] `WizardScreen`: padding paska bez `insets.bottom` przy otwartej klawiaturze + przewijanie do pola na Androidzie — skill: test-driven-development, ui-design-critic — najpierw testy: `WizardScreen.test.tsx` — weryfikacja: verifier
 - [ ] 3. [frontend] `AuthFormScreen`: to samo dla paska akcji — skill: test-driven-development — najpierw testy: testy `AuthFormScreen`/`EmailScreen` — weryfikacja: verifier
-- [ ] 4. [frontend] `DiscoverScreen` i `EditProfileScreen`: to samo — skill: test-driven-development — najpierw testy: ich testy — weryfikacja: verifier
+- [x] 4. [frontend] `DiscoverScreen` i `EditProfileScreen`: to samo — skill: test-driven-development — najpierw testy: ich testy — weryfikacja: verifier
 
 Fala 3:
 - [ ] 5. [docs] Zmiana D8 w `known-limitations.md`, wpis w `decisions.md`, hook w `frontend.md` (orchestrator)
@@ -53,6 +53,7 @@ Fala 3:
 
 ## Dziennik postępu
 - Krok 1: testy napisane (red ✓, brak modułu) · `src/hooks/useKeyboardVisible.ts` + helper `src/test/keyboard.ts` (`mockKeyboard()` → `showKeyboard`/`hideKeyboard`, async) · green ✓ 5/5, typecheck ✓, lint ✓ · verifier PASS · użyty skill: test-driven-development · uwaga: helper w `src/test/` napisał agent frontend (zgodnie z planem)
+- Krok 4: testy napisane (red ✓: Discover 50 zamiast 16, brak testID w EditProfile) · `DiscoverScreen` (własny pasek) i `EditProfileScreen` bez `insets.bottom` przy otwartej klawiaturze; nowy testID `edit-profile-footer-content` · green ✓ 46/46, typecheck ✓, lint ✓ · verifier PASS · użyty skill: test-driven-development
 - Krok 1b: audyt CVE — CLEAN. 33 zgłoszenia `pnpm audit` (cross-spawn, ws, node-forge, terser, glob, minimatch) wszystkie NOT AFFECTED: tylko narzędzia dev/build/test, nie trafiają do aplikacji. Brak EXISTS/UNKNOWN.
 
 ## Ryzyka i otwarte pytania
