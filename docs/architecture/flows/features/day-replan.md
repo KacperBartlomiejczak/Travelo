@@ -1,0 +1,16 @@
+# Rebuild the rest of today (PRO)
+
+Entry: the "Rebuild the rest of today" ghost button under the day header in `PlanResult` (Plan tab, "Plan" side). It shows only when the selected day is today (device date) and the trip has a plan.
+
+Plan and decisions: `prompts/day-replan/plan.md` (D1–D8).
+
+- **Gate:** with PRO (`useIsPro`) the tap opens `ReplanDaySheet`; without PRO the button carries the PRO pill (`ProBadge force`, hidden from screen readers; the button's label is "…, PRO feature") and the tap opens the RevenueCat paywall (`RevenueCatUI.presentPaywall()`). The server checks PRO again (see below).
+- **Which slots:** `slotsFrom(new Date())` (`src/lib/replan-slots.ts`, device hour): before 12:00 morning + afternoon + evening, 12:00–16:59 afternoon + evening, from 17:00 evening only. Earlier slots of the day stay unchanged. The sheet subtitle lists them in lowercase ("We'll change: afternoon and evening").
+- **Form** (`ReplanDaySheet`, presentational, on `BottomSheet`): reason chips (multi-select) rain / heat / place closed / tired / other; "other" reveals a text field (≤ 120 chars, required when "other" is picked). "Show suggestion" is disabled without a reason and offline.
+- **Propose** (`useReplanDay(tripId).propose` → `proposeAppDayReplan` → `proposeDayReplan` in `src/data/trip-plan.ts` → `replan-day` with `action: 'propose'`): the form pulses while loading. Success → preview; the returned place details go into the place-details cache. The trip-plan cache is not touched.
+- **Preview:** the new items for the remaining slots (AI timeline rows), "Replace" (primary) and "Keep the old one" (closes, nothing changes).
+- **Apply** (`useReplanDay(tripId).apply` → `applyDayReplan` → `replan-day` with `action: 'apply', draftId`): the server merges the draft into `trip_plans.days` and returns the whole plan, which is written into `tripPlanKey(tripId)`; the sheet closes and the timeline re-renders. On failure the preview shows "We couldn't replace the plan. Try again." and "Replace" retries.
+- **Errors in the form:** daily limit (`limit_reached` → "You've used 5 rebuilds today…", no retry), no other places nearby (`no_places`, no retry), PRO required (`pro_required` → "See PRO" → paywall), anything else → generic text + "Try again". Offline: submit and "Replace" disabled with the offline caption. Mapping in one place: `replanErrorCode()` in `src/hooks/useReplanDay.ts`.
+- **Motion:** sheet 220 ms open / 180 ms close (BottomSheet); "other" field and preview enter with opacity + 8 dp rise (160 / 220 ms), form leaves with a 160 ms fade; preview items stagger (`planGenerated.cardStagger`); reduce motion → fade only, ≤ `reducedMaxDuration`.
+- **Server** (`replan-day`, see `backend.md`): propose = owner only → plan day exists → RevenueCat PRO check → one unit of the `day_replan` quota (5 per user per UTC day) → Nearby Search for the day's city minus every place already in the plan → Gemini (schema from `GeneratedReplanSchema`) → strict `validateGeneratedReplan` → draft saved in `trip_plan_drafts` (one per trip + user). Apply = draft by id + trip + user → `mergeReplannedDay` → save → delete draft. Any failure after the quota is spent refunds it.
+- **Needs internet:** yes.
