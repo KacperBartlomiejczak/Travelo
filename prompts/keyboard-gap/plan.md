@@ -42,7 +42,7 @@ Fala 1 (równolegle):
 - [x] 1b. cve-auditor (pełny audyt) — brak nowych zależności, więc nie czeka na kod
 
 Fala 2 (równolegle, różne pliki; `DiscoverScreen` ma własny pasek z `insets.bottom` w linii 197, a gałąź z `AuthFormScreen` pokrywa krok 3 — test kroku 4 sprawdza tylko własny pasek Discover):
-- [ ] 2. [frontend] `WizardScreen`: padding paska bez `insets.bottom` przy otwartej klawiaturze + przewijanie do pola na Androidzie — skill: test-driven-development, ui-design-critic — najpierw testy: `WizardScreen.test.tsx` — weryfikacja: verifier
+- [x] 2. [frontend] `WizardScreen`: padding paska bez `insets.bottom` przy otwartej klawiaturze + przewijanie do pola na Androidzie — skill: test-driven-development, ui-design-critic — najpierw testy: `WizardScreen.test.tsx` — weryfikacja: verifier
 - [x] 3. [frontend] `AuthFormScreen`: to samo dla paska akcji — skill: test-driven-development — najpierw testy: testy `AuthFormScreen`/`EmailScreen` — weryfikacja: verifier
 - [x] 4. [frontend] `DiscoverScreen` i `EditProfileScreen`: to samo — skill: test-driven-development — najpierw testy: ich testy — weryfikacja: verifier
 
@@ -53,6 +53,7 @@ Fala 3:
 
 ## Dziennik postępu
 - Krok 1: testy napisane (red ✓, brak modułu) · `src/hooks/useKeyboardVisible.ts` + helper `src/test/keyboard.ts` (`mockKeyboard()` → `showKeyboard`/`hideKeyboard`, async) · green ✓ 5/5, typecheck ✓, lint ✓ · verifier PASS · użyty skill: test-driven-development · uwaga: helper w `src/test/` napisał agent frontend (zgodnie z planem)
+- Krok 2: testy napisane (red ✓: 50 zamiast 16; na Androidzie brak `scrollTo`) · `WizardScreen`: pasek bez `insets.bottom` przy otwartej klawiaturze, przewijanie do aktywnego pola także na Androidzie (stary test „Android nie przewija” zastąpiony testem nowego zachowania — zmiana zatwierdzona w planie; testy iOS bez zmian) · green ✓ 356/356, typecheck ✓, lint ✓ · verifier PASS · użyty skill: test-driven-development · uwaga: jest zgłosił „worker failed to exit gracefully” — sprawdzić w kroku 7
 - Krok 3: testy napisane (red ✓: 50 zamiast 16) · `AuthFormScreen` bez inseta (także `bottomInset`) przy otwartej klawiaturze · green ✓ 289/289 (src/features/auth), typecheck ✓, lint ✓ · verifier PASS · użyty skill: test-driven-development · `bottomInset` w AuthFormScreen nie jest dziś nigdzie przekazywany (Discover embedded ma własny pasek); pill nav zostaje pod klawiaturą — do potwierdzenia na telefonie
 - Krok 4: testy napisane (red ✓: Discover 50 zamiast 16, brak testID w EditProfile) · `DiscoverScreen` (własny pasek) i `EditProfileScreen` bez `insets.bottom` przy otwartej klawiaturze; nowy testID `edit-profile-footer-content` · green ✓ 46/46, typecheck ✓, lint ✓ · verifier PASS · użyty skill: test-driven-development
 - Krok 1b: audyt CVE — CLEAN. 33 zgłoszenia `pnpm audit` (cross-spawn, ws, node-forge, terser, glob, minimatch) wszystkie NOT AFFECTED: tylko narzędzia dev/build/test, nie trafiają do aplikacji. Brak EXISTS/UNKNOWN.
