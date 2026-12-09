@@ -16,6 +16,7 @@ import { AppProviders } from '@/providers/AppProviders';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { semantic, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+import { mockKeyboard } from '@/test/keyboard';
 
 import { AuthFormScreen, FormError } from '../AuthFormScreen';
 
@@ -111,5 +112,22 @@ describe('AuthFormScreen keyboard scroll (iOS)', () => {
 
     expect(scrollTo).toHaveBeenCalledTimes(1);
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 650 + 48 + tokens.spacing[4] - 600, animated: true });
+  });
+});
+
+// KAV padding already covers the nav bar while the keyboard is open, so the footer drops the inset then (keyboard-gap step 3).
+describe('AuthFormScreen footer inset with the keyboard', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('drops the bottom inset while the keyboard is open and restores it after', async () => {
+    const keyboard = mockKeyboard();
+    await setup(false);
+    expect(screen.getByTestId('form-footer')).toHaveStyle({ paddingBottom: 34 + tokens.spacing[4] });
+    await keyboard.showKeyboard();
+    expect(screen.getByTestId('form-footer')).toHaveStyle({ paddingBottom: tokens.spacing[4] });
+    await keyboard.hideKeyboard();
+    expect(screen.getByTestId('form-footer')).toHaveStyle({ paddingBottom: 34 + tokens.spacing[4] });
   });
 });
