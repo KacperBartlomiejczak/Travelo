@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, useWindowDimensions
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { useScrollFocusedFieldIntoView } from '@/features/trip-create/WizardScreen';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { semantic, tokens } from '@/theme/tokens';
@@ -41,6 +42,8 @@ export function AuthFormScreen({ testID, title, hint, children, footer, topInset
   const headerHeight = useHeaderHeight();
   const { width } = useWindowDimensions();
   const offline = useIsOffline();
+  // While open, the keyboard padding already covers the nav bar; adding the inset again doubles the gap.
+  const keyboardVisible = useKeyboardVisible();
   const { spacing, typography } = tokens;
   const side = width < tokens.layout.compactBreakpoint ? spacing[4] : spacing[5];
   const ownScrollRef = useRef<ScrollViewInstance>(null);
@@ -79,7 +82,7 @@ export function AuthFormScreen({ testID, title, hint, children, footer, topInset
         testID={`${testID}-footer`}
         style={[
           styles.column,
-          { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[3], paddingBottom: (bottomInset ?? insets.bottom) + spacing[4], gap: spacing[3] },
+          { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[3], paddingBottom: (keyboardVisible ? 0 : (bottomInset ?? insets.bottom)) + spacing[4], gap: spacing[3] },
         ]}
       >
         {footer}
