@@ -37,10 +37,10 @@ export default function BudgetStep() {
   const input = toCreateTripInput(draft, i18n.language).budget;
   const result = BudgetStepInputSchema.safeParse(input);
 
-  // §10.5: an amount that is not a number is flagged while typing; empty or zero only after "Next".
+  // P35-a: like every wizard step, errors show only after the first "Next", then update live.
   function errorFor(text: string): string | undefined {
     const amountMinor = parseAmountToMinor(text, currency, i18n.language);
-    if (text.trim() !== '' && amountMinor === null) {
+    if (submitted && text.trim() !== '' && amountMinor === null) {
       return t(currencyMinorDigits(currency) === 0 ? 'validation.amountInvalidWhole' : 'validation.amountInvalid');
     }
     if (submitted && text.trim() === '') return t('validation.amountRequired');
