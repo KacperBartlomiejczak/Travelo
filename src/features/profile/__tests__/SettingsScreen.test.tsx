@@ -92,11 +92,19 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     expect(screen.queryByText('-')).toBeNull();
   });
 
-  it('keeps a long e-mail on one line with an ellipsis', async () => {
-    await renderSettings({ email: `${'a'.repeat(60)}@example.com` });
+  // ui-polish-motion A9 (P38-a): nick and e-mail wrap, centred, never truncate (design-context §3.3).
+  it('wraps a long e-mail and the nick instead of truncating, centred', async () => {
+    const longEmail = `${'a'.repeat(40)}@example.com`;
+    await renderSettings({ email: longEmail });
     const line = await screen.findByTestId('settings-email');
-    expect(line.props.numberOfLines).toBe(1);
-    expect(line.props.ellipsizeMode).toBe('tail');
+    expect(line.props.children).toBe(longEmail);
+    expect(line.props.numberOfLines).toBeUndefined();
+    expect(line.props.ellipsizeMode).toBeUndefined();
+    expect(StyleSheet.flatten(line.props.style)).toMatchObject({ textAlign: 'center' });
+    const nick = screen.getByText('kacper');
+    expect(nick.props.numberOfLines).toBeUndefined();
+    expect(nick.props.ellipsizeMode).toBeUndefined();
+    expect(StyleSheet.flatten(nick.props.style)).toMatchObject({ textAlign: 'center' });
   });
 
   it('shows the photo from avatarUrl via shared Avatar', async () => {

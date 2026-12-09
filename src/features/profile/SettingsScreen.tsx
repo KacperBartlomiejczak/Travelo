@@ -232,11 +232,12 @@ function IdentityBlock({ loading, profile, email }: { loading: boolean; profile?
         />
       </View>
       <View style={{ alignItems: 'center', gap: spacing[1], maxWidth: '100%' }}>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={[typography.scale.h3, { color: theme.textPrimary }]}>
+        {/* A9 (P38-a): wrap, never truncate (design-context §3.3). */}
+        <Text style={[typography.scale.h3, { color: theme.textPrimary, textAlign: 'center' }]}>
           {profile.username}
         </Text>
         {email !== null && (
-          <Text testID="settings-email" numberOfLines={1} ellipsizeMode="tail" style={[typography.scale.body, { color: theme.textSecondary }]}>
+          <Text testID="settings-email" style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>
             {email}
           </Text>
         )}
