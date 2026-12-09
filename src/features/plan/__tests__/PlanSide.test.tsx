@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { StyleSheet, View } from 'react-native';
 
 import { fetchAppPlaceDetails, fetchAppTripPlan, generateAppTripPlan } from '@/data/app-trip-plan';
@@ -162,7 +162,17 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     // The hidden ConfirmDialog Modal is not visible content, so it does not count.
     const kids = screen.getByTestId('plan-side').children.filter((c) => typeof c !== 'string' && c.type !== 'Modal');
     const last = kids[kids.length - 1];
-    expect(typeof last !== 'string' && last.props.testID).toBe('offline-banner');
+    expect(typeof last !== 'string' && last.props.testID).toBe('plan-side-offline-slot');
+    expect(within(screen.getByTestId('plan-side-offline-slot')).getByTestId('offline-banner')).toBeTruthy();
+  });
+
+  it('offline: 12 dp above the banner like Home and Expenses, 16 dp between banner and AI button (A11)', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await open();
+    await screen.findByRole('button', { name: 'Ułóż plan z AI' });
+    expect(StyleSheet.flatten(screen.getByTestId('plan-side').props.style).gap).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByTestId('plan-side-offline-slot').props.style)).toMatchObject({ paddingTop: tokens.spacing[3] });
+    expect(StyleSheet.flatten(screen.getByTestId('plan-side-action-slot').props.style)).toMatchObject({ paddingTop: tokens.spacing[4] });
   });
 
   it('online: no offline banner', async () => {

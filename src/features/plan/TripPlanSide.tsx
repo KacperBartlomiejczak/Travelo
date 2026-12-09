@@ -193,15 +193,21 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
 
   const noPlan = offline || (!plan.data && !plan.isError && !plan.isPending);
   return (
-    <View testID="plan-side" style={{ flex: 1, gap: spacing[4] }}>
+    <View testID="plan-side" style={{ flex: 1 }}>
       <View style={{ flex: 1, gap: spacing[4] }}>
         {inlineError}
         <View style={{ flex: 1 }}>{body}</View>
       </View>
-      {/* P36-a: offline banner at the bottom, directly above the main action. */}
-      {offline && <OfflineBanner />}
+      {/* P36-a: offline banner at the bottom, directly above the main action; A11: 12 dp above it, like Home and Expenses. */}
+      {offline && (
+        <View testID="plan-side-offline-slot" style={{ paddingTop: spacing[3] }}>
+          <OfflineBanner />
+        </View>
+      )}
       {owner && !!destination && noPlan && !wizard && !generate.isPending && !generate.isError && (
-        <AIButton label={t('plan.side.emptyAction')} disabled={!canGenerate} onPress={openWizard} />
+        <View testID="plan-side-action-slot" style={{ paddingTop: spacing[4] }}>
+          <AIButton label={t('plan.side.emptyAction')} disabled={!canGenerate} onPress={openWizard} />
+        </View>
       )}
       <ConfirmDialog
         visible={confirmReplace}

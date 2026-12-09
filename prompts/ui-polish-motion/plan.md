@@ -154,6 +154,10 @@ Inwentarz (explorer 2026-12-07): wszędzie `easeOutStrong`, brak ease-in i start
   - Najpierw testy: błąd → tekst błędu i przycisk ponowienia; tap → `refetch` raz; ładowanie → skeleton jak dziś, bez błędu i powodu; błąd online → powód pod wyłączonym „Usuń konto”; offline → bez nowego powodu; profil wczytany → żadnej nowej linii; klucze w obu locale.
   - Ręcznie: wejście bez sieci, potem sieć wraca → „Spróbuj ponownie” wczytuje profil; TalkBack czyta powód przy przycisku.
 - [x] A10. [orkiestrator] Docs: `decisions.md` (P31–P38), `frontend.md` (BottomSheet: projekcja i prędkość; baner offline na dole nad główną akcją; błędy kreatora po pierwszym „Dalej”), `known-limitations.md` (usunąć wpis o progu flicka 0,5; dopisać „przeciąganie arkusza na wątku JS przez PanResponder — P33, wrócić, jeśli tester zobaczy przycinanie”). Kontrola: grep `SWIPE_TO_CLOSE|FLICK_VELOCITY` w `docs/` = 0.
+- [x] A11. [frontend] (Kacper po testerze, 2026-12-09: „Tak, wyrównaj”) Plan offline: odstęp nad banerem 12 dp jak na Home i w Wydatkach (dziś 16 dp z `gap` panelu) — skill: ui-design-critic, test-driven-development.
+  - Pliki: `src/features/plan/TripPlanSide.tsx`, `src/features/plan/__tests__/PlanSide.test.tsx`.
+  - Zmiana: baner w slocie wzorem `ExpensesScreen.tsx:233-237` / `CurrentTrip.tsx:262-276` (`paddingTop: spacing[3]`), tak by odstęp nad banerem = 12 dp; odstęp do przycisku AI bez zmian.
+  - Najpierw test: offline → odstęp nad banerem odpowiada `spacing[3]` (np. styl slotu banera lub brak `gap` między treścią a slotem).
 - Zamknięcie ścieżki A: cve-auditor (bez nowych zależności) → tester (scenariusze ręczne A1–A9, Reduce Motion on/off) → verifier całej gałęzi z CodeRabbit.
 
 Zamknięcie:
