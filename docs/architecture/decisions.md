@@ -8,6 +8,7 @@
 - When to switch the Gemini key to the paid tier (before release, D17).
 
 ## Key decisions
+- 2026-12-09 — Design audit fixes (`emil-design-eng` + `apple-design`, `prompts/ui-polish-motion/plan.md` path A, P31–P38): `BottomSheet` release uses momentum projection against half the sheet height and hands the finger velocity to the settle spring and the swipe close; button / backdrop / back close stay 180 ms (P31-a). Invalid non-empty nick shows the schema error at the field, save button stays disabled (P32-a, auth-onboarding D4 unchanged). Gesture Handler for the sheet drag deferred (P33-b). Screen titles unchanged: h1 in content on Edit profile and Discover (P34-a). Wizard shows errors after the first "Dalej", then live (P35-a). Offline banner at the bottom above the main action on every tab (P36-a). Settings shows a profile load error with retry and, online, why "Usuń konto" is disabled (P37-a). Nick and e-mail in Settings wrap (P38-a).
 - 2026-12-02…03 — UI polish and motion (`prompts/ui-polish-motion/plan.md` P0–P22): `ui-design-critic` fixes and motion per the `animate` skill.
   - Motion tokens: `easing.easeOutStrong`, `spring.gentle` (no overshoot), `enterScale` 0.9 (P14), `tripCreatedHold` 1000. Reduce motion = no translate or scale, only opacity ≤ `reducedMaxDuration` or instant (design-context §7.3).
   - `SegmentedControl` gets no sliding indicator (P4); `PillNav` has no selection grow (M3 reverted by R1, 2026-12-07).

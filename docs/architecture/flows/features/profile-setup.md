@@ -14,7 +14,7 @@ Entry: the onboarding screen after the first sign-in.
 
 - **Screen** (`ProfileSetupScreen`, route `src/app/onboarding.tsx`), title "Create your profile":
   - The form is prefilled from the account. A typed nick and a photo picked from the gallery always win over the prefill.
-  - The nick is forced to lowercase. "Save and start" stays disabled until `ProfileSetupInputSchema` accepts the input, and while offline.
+  - The nick is forced to lowercase. "Save and start" stays disabled until `ProfileSetupInputSchema` accepts the input, and while offline. A non-empty invalid nick (typed or prefilled) shows the schema reason at the field instead of the hint (ui-polish-motion A2 / P32-a).
   - A taken nick → a field error and focus on the nick. Any other failure → the announced message `auth.profile.saveError` and a `profile-save-error` line.
   - A photo that arrives late (after the user already typed) never overwrites the user's choice.
   - Labels: "Username", "Your interests".

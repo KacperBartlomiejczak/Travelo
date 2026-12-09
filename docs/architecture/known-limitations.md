@@ -150,4 +150,4 @@
 - UI motion (`prompts/ui-polish-motion/plan.md`, 2026-12-07):
   - The trips drawer slides even with reduce motion on: `react-native-drawer-layout` 4.2.12 hard-codes `reduceMotion: ReduceMotion.Never` (`Drawer.native.tsx:207`) and neither expo-router nor react-navigation exposes it. Kept without a patch (P23).
   - The budget sheet keeps typed per-person amounts by position: if a person is removed while it is open, the typed amounts can shift to the wrong person (no crash; F1 only fixed a person joining).
-  - The bottom sheet's flick-to-close threshold (`FLICK_VELOCITY_TO_CLOSE` 0.5 dp/ms) is stricter than Emil Kowalski's ~0.11; to be judged on a device before changing.
+  - The bottom sheet reads the finger through `PanResponder` on the JS thread (the animations run on the UI thread). Moving the drag to `react-native-gesture-handler` was deferred (P33-b, 2026-12-09); revisit if the tester sees the sheet lag behind the finger while JS is busy.
