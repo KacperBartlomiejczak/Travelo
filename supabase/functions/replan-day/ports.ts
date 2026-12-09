@@ -1,0 +1,119 @@
+// The real ports of the day replan handler. Auth, trip loading and Places come from generate-trip-plan's ports;
+// the Supabase client, `fetch` and the secrets are injected. Never log keys, tokens, prompts or request bodies.
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+import type { Airport } from '../../../src/schemas/airport.ts';
+import { GeneratedReplanSchema } from '../../../src/schemas/day-replan.ts';
+import { PlanSlotSchema, StoredPlanItemSchema, TripPlanSchema } from '../../../src/schemas/trip-plan.ts';
+import { createPorts as createPlanPorts, generateJsonWithGemini } from '../generate-trip-plan/ports.ts';
+import type { ReplanPorts } from './handler.ts';
+
+const QUOTA_KIND = 'day_replan';
+const REVENUECAT_TIMEOUT_MS = 5_000;
+const PRO_ENTITLEMENT = 'travelo_pro';
+
+export interface ReplanPortsConfig {
+  admin: SupabaseClient;
+  fetch: typeof fetch;
+  env: { placesApiKey: string; geminiApiKey: string; geminiModel: string; revenueCatSecretKey: string };
+  airports: readonly Airport[];
+}
+
+const { $schema: _marker, ...replanJsonSchema } = z.toJSONSchema(GeneratedReplanSchema);
+
+const PlanRowSchema = z.object({ days: TripPlanSchema.shape.days, model: z.string(), created_at: z.string() });
+const DraftRowSchema = z.object({ id: z.string(), date: z.string(), from_slot: PlanSlotSchema, items: z.array(StoredPlanItemSchema) });
+// Only the fields we read; RevenueCat sends many more.
+const SubscriberSchema = z.object({
+  subscriber: z.object({
+    entitlements: z.record(z.string(), z.object({ expires_date: z.string().nullable().optional() })),
+  }),
+});
+
+export function createReplanPorts({ admin, fetch, env, airports }: ReplanPortsConfig): ReplanPorts {
+  const { authenticate, loadTrip, nearbySearch } = createPlanPorts({ admin, fetch, env, airports });
+  return {
+    airports,
+    authenticate,
+    loadTrip,
+    nearbySearch,
+    async loadPlan(tripId) {
+      const { data, error } = await admin
+        .from('trip_plans')
+        .select('days,model,created_at')
+        .eq('trip_id', tripId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const row = PlanRowSchema.parse(data);
+      return TripPlanSchema.parse({
+        tripId,
+        days: row.days,
+        model: row.model,
+        createdAt: new Date(row.created_at).toISOString(),
+      });
+    },
+    async isPro(userId) {
+      const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
+        headers: { Authorization: `Bearer ${env.revenueCatSecretKey}` },
+        signal: AbortSignal.timeout(REVENUECAT_TIMEOUT_MS),
+      });
+      if (res.status === 404) return false; // unknown subscriber: never bought anything
+      if (!res.ok) throw new Error(`RevenueCat failed: ${res.status}`);
+      const entitlement = SubscriberSchema.parse(await res.json()).subscriber.entitlements[PRO_ENTITLEMENT];
+      if (!entitlement) return false;
+      return !entitlement.expires_date || Date.parse(entitlement.expires_date) > Date.now();
+    },
+    async consumeQuota(userId, limit) {
+      const { data, error } = await admin.rpc('consume_ai_quota', {
+        p_user_id: userId,
+        p_limit: limit,
+        p_kind: QUOTA_KIND,
+      });
+      if (error) throw error;
+      return z.number().int().nonnegative().nullable().parse(data);
+    },
+    async refundQuota(userId) {
+      const { error } = await admin.rpc('refund_ai_quota', { p_user_id: userId, p_kind: QUOTA_KIND });
+      if (error) throw error;
+    },
+    generateWithGemini: (input) =>
+      generateJsonWithGemini(
+        { fetch, apiKey: env.geminiApiKey, model: env.geminiModel, jsonSchema: replanJsonSchema },
+        input,
+      ),
+    async saveDraft({ tripId, userId, date, fromSlot, items }) {
+      const { data, error } = await admin
+        .from('trip_plan_drafts')
+        .upsert(
+          { trip_id: tripId, user_id: userId, date, from_slot: fromSlot, items, created_at: new Date().toISOString() },
+          { onConflict: 'trip_id,user_id' },
+        )
+        .select('id')
+        .single();
+      if (error) throw error;
+      return z.object({ id: z.uuid() }).parse(data).id;
+    },
+    async loadDraft(draftId, tripId, userId) {
+      const { data, error } = await admin
+        .from('trip_plan_drafts')
+        .select('id,date,from_slot,items')
+        .eq('id', draftId)
+        .eq('trip_id', tripId)
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return null;
+      const row = DraftRowSchema.parse(data);
+      return { id: row.id, date: row.date, fromSlot: row.from_slot, items: row.items };
+    },
+    async savePlanDays(tripId, days) {
+      const { error } = await admin.from('trip_plans').update({ days }).eq('trip_id', tripId);
+      if (error) throw error;
+    },
+    async deleteDraft(draftId) {
+      const { error } = await admin.from('trip_plan_drafts').delete().eq('id', draftId);
+      if (error) throw error;
+    },
+  };
+}
