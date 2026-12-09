@@ -311,7 +311,7 @@ describe('PlanResult scroll under the Plan tab fade (D55)', () => {
 });
 
 describe('replan entry (day-replan step 8a)', () => {
-  const renderReplan = async (isPro: boolean, today = '2026-11-20') => {
+  const renderReplan = async (isPro: boolean, today = '2026-11-20', isOffline = false) => {
     const onOpenReplan = jest.fn();
     const onUpgrade = jest.fn();
     await render(
@@ -326,6 +326,7 @@ describe('replan entry (day-replan step 8a)', () => {
         isPro={isPro}
         onOpenReplan={onOpenReplan}
         onUpgrade={onUpgrade}
+        isOffline={isOffline}
       />,
     );
     return { onOpenReplan, onUpgrade };
@@ -357,5 +358,19 @@ describe('replan entry (day-replan step 8a)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' }));
     expect(onUpgrade).toHaveBeenCalledTimes(1);
     expect(onOpenReplan).not.toHaveBeenCalled();
+  });
+
+  it('not PRO and offline: the button is disabled, like the PRO banner in Settings', async () => {
+    const { onUpgrade } = await renderReplan(false, '2026-11-20', true);
+    const button = screen.getByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' });
+    expect(button).toBeDisabled();
+    fireEvent.press(button);
+    expect(onUpgrade).not.toHaveBeenCalled();
+  });
+
+  it('PRO and offline: the button still opens the sheet (it shows its own offline state)', async () => {
+    const { onOpenReplan } = await renderReplan(true, '2026-11-20', true);
+    fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia' }));
+    expect(onOpenReplan).toHaveBeenCalledTimes(1);
   });
 });

@@ -33,6 +33,8 @@ type Props = {
   /** Replan entry (day-replan); the button is not rendered without it. */
   onOpenReplan?: () => void;
   onUpgrade?: () => void;
+  /** Offline disables the upgrade path only; PRO still opens the sheet, which has its own offline state. */
+  isOffline?: boolean;
 };
 
 const { spacing, typography, motion } = tokens;
@@ -47,7 +49,7 @@ const localToday = () => {
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
 // rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add/Adjust yet (Part B). Cards enter with
 // tokens.motion.planGenerated (DESIGN §7.3 under reduced motion) and again when the day changes.
-export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today, isPro = false, onOpenReplan, onUpgrade }: Props) {
+export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today, isPro = false, onOpenReplan, onUpgrade, isOffline = false }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const reduceMotion = useReduceMotion() === true;
@@ -107,6 +109,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
               label={t('plan.replan.open')}
               accessibilityLabel={isPro ? undefined : t('plan.replan.openPro')}
               onPress={isPro ? onOpenReplan : () => onUpgrade?.()}
+              disabled={!isPro && isOffline}
             />
             {isPro ? null : (
               // The button label already says "PRO feature"; keep the badge out of the reading order.
