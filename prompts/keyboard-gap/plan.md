@@ -47,7 +47,7 @@ Fala 2 (równolegle, różne pliki; `DiscoverScreen` ma własny pasek z `insets.
 - [x] 4. [frontend] `DiscoverScreen` i `EditProfileScreen`: to samo — skill: test-driven-development — najpierw testy: ich testy — weryfikacja: verifier
 
 Fala 3:
-- [ ] 5. [docs] Zmiana D8 w `known-limitations.md`, wpis w `decisions.md`, hook w `frontend.md` (orchestrator)
+- [x] 5. [docs] Zmiana D8 w `known-limitations.md`, wpis w `decisions.md`, hook w `frontend.md` (orchestrator)
 - [ ] 6. Tester na telefonie (po 1b i fali 2): kreator krok 1 i 3, logowanie (email), edycja profilu — „Next”/„Dalej” tuż nad klawiaturą (ok. 16 dp przerwy), nic nie schowane, pole widoczne po fokusie; to samo z zamkniętą klawiaturą — przycisk nad paskiem nawigacji
 - [ ] 7. verifier całej gałęzi (CodeRabbit), pełny `pnpm test --maxWorkers=2`, `pnpm typecheck`, `pnpm lint`
 
