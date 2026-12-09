@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import {
   Keyboard,
   KeyboardAvoidingView,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -20,6 +19,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { StepIndicator } from '@/components/StepIndicator';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -35,16 +35,14 @@ type Props = {
   scrollRef?: RefObject<ScrollViewInstance | null>;
 };
 
-// iOS only (wizard-keyboard Q5, D6): the frame's padding already makes room for the keyboard, so the scroll view must not
-// adjust by itself too (`automaticallyAdjustKeyboardInsets`). Once the keyboard is shown, a focused field still below the
-// visible part is scrolled up to sit `gap` above "Dalej". Returns the scroll view props it needs; Android gets none (D4).
+// iOS and Android (wizard-keyboard Q5, D6; keyboard-gap): the frame's padding already makes room for the keyboard, so the
+// scroll view must not adjust by itself too (`automaticallyAdjustKeyboardInsets`). Once the keyboard is shown, a focused
+// field still below the visible part is scrolled up to sit `gap` above "Dalej". Returns the scroll view props it needs.
 export function useScrollFocusedFieldIntoView(scroll: RefObject<ScrollViewInstance | null>, gap: number): ScrollViewProps {
-  const ios = Platform.OS === 'ios';
   // `scrollTo` wants an absolute offset, so the current one is tracked.
   const scrolledY = useRef(0);
 
   useEffect(() => {
-    if (!ios) return;
     const subscription = Keyboard.addListener('keyboardDidShow', () => {
       const field = TextInput.State.currentlyFocusedInput();
       const view = scroll.current?.getNativeScrollRef();
@@ -58,9 +56,8 @@ export function useScrollFocusedFieldIntoView(scroll: RefObject<ScrollViewInstan
       });
     });
     return () => subscription.remove();
-  }, [ios, scroll, gap]);
+  }, [scroll, gap]);
 
-  if (!ios) return {};
   return {
     onScroll: (event) => (scrolledY.current = event.nativeEvent.contentOffset.y),
     scrollEventThrottle: 16,
@@ -83,6 +80,8 @@ export function WizardScreen({ step, children, action, scrollRef }: Props) {
   const ownScrollRef = useRef<ScrollViewInstance>(null);
   const scroll = scrollRef ?? ownScrollRef;
   const keyboardScrollProps = useScrollFocusedFieldIntoView(scroll, spacing[4]);
+  // With the keyboard open the frame's padding already covers the nav bar inset (keyboard-gap).
+  const keyboardVisible = useKeyboardVisible();
 
   return (
     // `padding` on Android too: with edge-to-edge the window is not resized for the keyboard (D3).
@@ -119,7 +118,7 @@ export function WizardScreen({ step, children, action, scrollRef }: Props) {
               maxWidth: layout.maxContentWidth,
               paddingHorizontal: horizontal,
               paddingTop: spacing[3],
-              paddingBottom: insets.bottom + spacing[4],
+              paddingBottom: (keyboardVisible ? 0 : insets.bottom) + spacing[4],
             },
           ]}
         >

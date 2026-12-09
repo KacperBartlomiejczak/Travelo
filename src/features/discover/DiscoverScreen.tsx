@@ -11,6 +11,7 @@ import { OfflineBanner } from '@/components/OfflineBanner';
 import { TextButton } from '@/components/TextButton';
 import { AuthFormScreen } from '@/features/auth/AuthFormScreen';
 import { useScrollFocusedFieldIntoView } from '@/features/trip-create/WizardScreen';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { usePlaceRecommendations } from '@/hooks/usePlaceRecommendations';
 import { useMyProfile } from '@/hooks/useProfile';
 import { findAirport } from '@/lib/airport-search';
@@ -50,6 +51,7 @@ export function DiscoverScreen({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  const keyboardVisible = useKeyboardVisible();
   const { width } = useWindowDimensions();
   const scrollRef = useRef<ScrollViewInstance>(null);
   const keyboardScrollProps = useScrollFocusedFieldIntoView(scrollRef, spacing[4]);
@@ -194,7 +196,8 @@ export function DiscoverScreen({
           testID="discover-screen-footer"
           style={[
             styles.column,
-            { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[3], paddingBottom: (bottomInset ?? insets.bottom) + spacing[4], gap: spacing[3] },
+            { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[3], // The padding KAV adds already covers the bottom inset while the keyboard is open.
+            paddingBottom: (keyboardVisible ? 0 : (bottomInset ?? insets.bottom)) + spacing[4], gap: spacing[3] },
           ]}
         >
           {footer}
