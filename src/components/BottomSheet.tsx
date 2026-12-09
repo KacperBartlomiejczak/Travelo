@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { IconButton } from '@/components/IconButton';
+import { shouldClose } from '@/components/sheetGesture';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -26,8 +27,6 @@ type Props = {
 const { bottomSheet } = tokens.components;
 const { motion } = tokens;
 const easeOutStrong = motion.easing.easeOutStrong;
-const SWIPE_TO_CLOSE = 60; // dp pulled down on the header (handle and title) before the sheet closes
-const FLICK_VELOCITY_TO_CLOSE = 0.5; // dp/ms downward velocity that dismisses even below SWIPE_TO_CLOSE
 const UPWARD_DAMPING = 0.15; // initial rubber-band resistance when dragging upward past rest
 const MAX_UPWARD_OFFSET = 24; // asymptotic cap (dp) so the sheet never detaches from the bottom edge
 
@@ -39,14 +38,13 @@ const dragOffset = (gesture: PanResponderGestureState) => {
   const absDy = -gesture.dy;
   return -(MAX_UPWARD_OFFSET * UPWARD_DAMPING * absDy) / (MAX_UPWARD_OFFSET + UPWARD_DAMPING * absDy);
 };
-const shouldCloseOnRelease = (gesture: PanResponderGestureState) =>
-  gesture.dy > 0 && isVerticalDrag(gesture) && (gesture.dy > SWIPE_TO_CLOSE || gesture.vy > FLICK_VELOCITY_TO_CLOSE);
 
 // Bottom sheet (DESIGN §8.10): 24dp top corners, at most 90 % of the screen, a handle, a title row with a close button,
 // closed by that button, a swipe down, a backdrop tap or the system back button. Motion runs on Reanimated (UI thread): it
 // slides in over `motion.sheet.open` and out over `motion.sheet.close`, both `easeOutStrong`; with reduce motion it fades
 // over at most `motion.reducedMaxDuration`, without vertical travel. The sheet follows a finger dragged down from its
-// header (trip-edit-menu D18) and springs back (`motion.spring.gentle`) when released before SWIPE_TO_CLOSE. With `dismissible={false}` (a delete
+// header (trip-edit-menu D18) and springs back (`motion.spring.gentle`, with the finger's velocity) unless the release, projected with its momentum
+// (P31-a, `sheetGesture.ts`), passes half the sheet; a swipe close then slides out on a spring carrying that velocity. With `dismissible={false}` (a delete
 // is in flight) none of the three closes it: the backdrop and back button do nothing and a swipe always springs back.
 export function BottomSheet({ visible, title, subtitle, leading, onClose, dismissible = true, onDismissed, children }: Props) {
   const { t } = useTranslation();
@@ -62,17 +60,22 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
   const [mounted, setMounted] = useState(visible);
   if (visible && !mounted) setMounted(true);
   const open = visible || mounted;
+  const closeVelocity = useRef(0); // dp/s of the swipe that closed the sheet; 0 for the button, backdrop and back
   useEffect(() => {
     // Reduced motion (DESIGN §8.10, §7.3): the same progress drives an opacity fade instead of a slide, capped at reducedMaxDuration.
     const base = visible ? motion.sheet.open : motion.sheet.close;
     const duration = reduceMotion ? Math.min(base, motion.reducedMaxDuration) : base;
+    const velocity = visible ? 0 : closeVelocity.current;
+    closeVelocity.current = 0;
+    const done = (finished?: boolean) => {
+      if (finished && !visible) scheduleOnRN(setMounted, false);
+    };
     // A new animation on the same value cancels the running one, which then reports finished = false (no unmount).
-    progress.set(
-      withTiming(visible ? 1 : 0, { duration, easing: Easing.bezier(...easeOutStrong) }, (finished) => {
-        if (finished && !visible) scheduleOnRN(setMounted, false);
-      }),
-    );
-  }, [visible, reduceMotion, progress]);
+    if (velocity !== 0 && !reduceMotion) {
+      const travel = sheetHeight.get() > 0 ? sheetHeight.get() : windowHeight;
+      progress.set(withSpring(0, { ...motion.spring.gentle, velocity: -velocity / travel }, done));
+    } else progress.set(withTiming(visible ? 1 : 0, { duration, easing: Easing.bezier(...easeOutStrong) }, done));
+  }, [visible, reduceMotion, progress, sheetHeight, windowHeight]);
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const sheetStyle = useAnimatedStyle(() => {
     const travel = sheetHeight.value > 0 ? sheetHeight.value : windowHeight;
@@ -84,11 +87,12 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
   // The gesture lives as long as the sheet: callers pass new inline lambdas, and a PanResponder rebuilt on every render
   // would lose its state in the middle of a drag. So it is created once, after the first render (the handlers read the
   // latest values from a ref when they run, which React only allows outside of render).
-  const latest = useRef({ onClose, dismissible, reduceMotion, onDismissed, offset });
+  const latest = useRef({ onClose, dismissible, reduceMotion, onDismissed, offset, sheetHeight, windowHeight });
   useEffect(() => {
-    latest.current = { onClose, dismissible, reduceMotion, onDismissed, offset };
-  }, [onClose, dismissible, reduceMotion, onDismissed, offset]);
+    latest.current = { onClose, dismissible, reduceMotion, onDismissed, offset, sheetHeight, windowHeight };
+  }, [onClose, dismissible, reduceMotion, onDismissed, offset, sheetHeight, windowHeight]);
   const dismiss = () => {
+    closeVelocity.current = 0; // a swipe close the parent ignored must not carry its velocity into this one
     if (dismissible) onClose();
   };
   useEffect(() => {
@@ -103,8 +107,8 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
   const [swipe, setSwipe] = useState<PanResponderInstance | null>(null);
   useEffect(() => {
     // The JS-thread responder writes the shared value; the UI thread draws it. Released early: a spring with no overshoot.
-    const settle = () => {
-      latest.current.offset.set(latest.current.reduceMotion ? 0 : withSpring(0, motion.spring.gentle));
+    const settle = (velocity = 0) => {
+      latest.current.offset.set(latest.current.reduceMotion ? 0 : withSpring(0, { ...motion.spring.gentle, velocity }));
     };
     setSwipe(
       PanResponder.create({
@@ -120,10 +124,16 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
             settle();
             return;
           }
-          if (latest.current.dismissible && shouldCloseOnRelease(gesture)) latest.current.onClose();
-          else settle();
+          const { dismissible: canClose, sheetHeight: measured, windowHeight: height } = latest.current;
+          const velocity = isVerticalDrag(gesture) ? gesture.vy * 1000 : 0; // PanResponder reports dp/ms
+          const offsetNow = dragOffset(gesture);
+          if (canClose && offsetNow > 0 && shouldClose(offsetNow, velocity, measured.get() > 0 ? measured.get() : height)) {
+            closeVelocity.current = velocity;
+            if (latest.current.reduceMotion) latest.current.offset.set(0); // the fade-out has no vertical travel
+            latest.current.onClose();
+          } else settle(velocity);
         },
-        onPanResponderTerminate: settle,
+        onPanResponderTerminate: () => settle(),
       }),
     );
   }, []);

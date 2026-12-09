@@ -446,7 +446,8 @@ describe('BottomSheet and the keyboard (wizard-keyboard D5)', () => {
   });
 });
 
-// trip-edit-menu D18: the sheet follows a finger dragged down from its header (handle and title) and closes past 60dp.
+// trip-edit-menu D18: the sheet follows a finger dragged down from its header (handle and title). P31-a: it closes when the
+// release, projected with the finger's momentum, passes half the sheet height.
 // Jest has no responder system, so the helper below plays its part for one finger, the way RN's ResponderEventPlugin does:
 // on touch start it asks the touched element's ancestors, capture phase from the root down and then bubble phase from the
 // touched element up, whether one of them wants to become the responder; the first that does gets the grant. While
@@ -477,10 +478,15 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
       </View>
     </SafeAreaProvider>
   );
+  // The tests measure a 400dp sheet, so half of it (the close threshold) is 200dp.
+  const layoutSheet = () =>
+    fireEvent(screen.getByTestId('bottom-sheet'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } } });
   async function open(onClose = jest.fn()) {
     await render(sheetWith(true, onClose));
+    await layoutSheet();
     return onClose;
   }
+  const springTo = (toValue: number) => mockWithSpring.mock.calls.filter(([value]) => value === toValue).map(([, config]) => config as { velocity?: number });
 
   // The host elements from the root down to `touched`.
   function chainTo(touched: Element): Element[] {
@@ -636,14 +642,72 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     expect(translateY()).toBe(0);
   });
 
-  it('closes on a quick downward flick (vy > 0.5) even when dragged less than 60dp', async () => {
-    const onClose = await open();
+  it('closes on a quick downward flick whose projection passes half the sheet, and slides out with the finger velocity', async () => {
+    const onClose = jest.fn();
+    const view = await render(sheetWith(true, onClose));
+    await layoutSheet();
     const f = finger(title);
     await f.down();
-    await f.moveBy(0, 20, 16); // vy = 1.25 > 0.5, dy = 20 < 60
+    await f.moveBy(0, 20, 16); // vy = 1.25 dp/ms: 20 + 1250 / 1000 * 499 ≈ 644 > 200
     expect(onClose).not.toHaveBeenCalled();
     await f.up();
     expect(onClose).toHaveBeenCalledTimes(1);
+    mockWithSpring.mockClear();
+    mockWithTiming.mockClear();
+    await view.rerender(sheetWith(false, onClose));
+    expect(timingTo(0)).toHaveLength(0);
+    const progressSpring = springTo(0).at(-1);
+    expect(progressSpring).toMatchObject(tokens.motion.spring.gentle);
+    expect(progressSpring?.velocity).toBeCloseTo(-1250 / 400);
+    await waitFor(() => expect(screen.queryByText('content')).toBeNull());
+  });
+
+  it('with reduce motion a flick close fades out over at most reducedMaxDuration, without a spring, at offset 0', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const onClose = jest.fn();
+    const view = await render(sheetWith(true, onClose));
+    await layoutSheet();
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 20, 16);
+    mockWithSpring.mockClear();
+    mockWithTiming.mockClear();
+    await f.up();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await view.rerender(sheetWith(false, onClose));
+    expect(mockWithSpring).not.toHaveBeenCalled();
+    expect(timingTo(0).at(-1)?.duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+    expect(translateY()).toBe(0);
+  });
+
+  it('does not reuse a flick velocity the parent ignored when it later closes by the close button', async () => {
+    const onClose = jest.fn();
+    const view = await render(sheetWith(true, onClose));
+    await layoutSheet();
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 20, 16);
+    await f.up();
+    expect(onClose).toHaveBeenCalledTimes(1); // the parent keeps the sheet open
+    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    mockWithSpring.mockClear();
+    mockWithTiming.mockClear();
+    await view.rerender(sheetWith(false, onClose));
+    expect(timingTo(0).at(-1)).toMatchObject({ duration: tokens.motion.sheet.close });
+    expect(mockWithSpring).not.toHaveBeenCalled();
+  });
+
+  it('still closes over motion.sheet.close with a timing when the close button is pressed after a drag', async () => {
+    const onClose = jest.fn();
+    const view = await render(sheetWith(true, onClose));
+    await layoutSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    mockWithSpring.mockClear();
+    mockWithTiming.mockClear();
+    await view.rerender(sheetWith(false, onClose));
+    expect(timingTo(0).at(-1)).toMatchObject({ duration: tokens.motion.sheet.close });
+    expect(mockWithSpring).not.toHaveBeenCalled();
   });
 
   it('ignores pan movement and does not dismiss when multiple fingers are active', async () => {
@@ -661,31 +725,35 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     expect(translateY()).toBe(0);
   });
 
-  it('closes once, when released after more than 60dp', async () => {
+  it('closes once, when slowly released past half the sheet', async () => {
     const onClose = await open();
-    const f = await drag(title, 61);
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 210, 2000);
     expect(onClose).not.toHaveBeenCalled();
     await f.up();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('closes when released after a drag from the handle past 60dp', async () => {
+  it('closes when released after a drag from the handle whose projection passes half the sheet', async () => {
     const onClose = await open();
-    const f = await drag(handle, 80);
+    const f = await drag(handle, 80); // 80 + 0.4 dp/ms * 499 ≈ 280 > 200
     await f.up();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('stays open and springs back to its place with spring.gentle (no bounce) when released before 60dp', async () => {
+  it('stays open and springs back with spring.gentle (no bounce) and the finger velocity when the projection stays under half', async () => {
     const onClose = await open();
-    const f = await drag(title, 50);
+    const f = await drag(title, 50); // 50 + 0.25 dp/ms * 499 ≈ 175 < 200
     expect(translateY()).toBe(50);
     mockWithSpring.mockClear();
     await f.up();
     expect(onClose).not.toHaveBeenCalled();
     // animating, not jumping
     expect(mockWithSpring).toHaveBeenCalledTimes(1);
-    expect(mockWithSpring.mock.calls[0].slice(0, 2)).toEqual([0, tokens.motion.spring.gentle]);
+    expect(mockWithSpring.mock.calls[0][0]).toBe(0);
+    expect(mockWithSpring.mock.calls[0][1]).toMatchObject(tokens.motion.spring.gentle);
+    expect((mockWithSpring.mock.calls[0][1] as { velocity: number }).velocity).toBeCloseTo(250);
     expect(tokens.motion.spring.gentle.overshootClamping).toBe(true);
     expect(translateY()).toBe(0);
     expect(onClose).not.toHaveBeenCalled();
@@ -752,12 +820,13 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     const first = jest.fn();
     const second = jest.fn();
     const view = await render(sheetWith(true, first));
+    await layoutSheet();
     const f = finger(title);
     await f.down();
     await f.moveBy(0, 30);
     await view.rerender(sheetWith(true, second)); // callers pass a new inline lambda on every render
     expect(translateY()).toBe(30);
-    await f.moveBy(0, 40);
+    await f.moveBy(0, 40, 16); // a flick: 70 + 2.5 dp/ms * 499 > 200
     expect(translateY()).toBe(70);
     await f.up();
     expect(second).toHaveBeenCalledTimes(1);
@@ -801,13 +870,15 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
 
-    it('does not close on a fast downward flick and springs back', async () => {
+    it('does not close on a fast downward flick and springs back with the finger velocity', async () => {
       const onClose = await openLocked();
       const f = finger(title);
       await f.down();
       await f.moveBy(0, 20, 16);
+      mockWithSpring.mockClear();
       await f.up();
       expect(onClose).not.toHaveBeenCalled();
+      expect(springTo(0).at(-1)?.velocity).toBeCloseTo(1250);
       expect(translateY()).toBe(0);
     });
 
@@ -836,6 +907,7 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     it('closes by swipe, backdrop and back button again once it becomes dismissible during its life', async () => {
       const onClose = jest.fn();
       const view = await render(sheetWith(true, onClose, <Text>content</Text>, false));
+      await layoutSheet();
       await view.rerender(sheetWith(true, onClose, <Text>content</Text>, true));
       const f = await drag(title, 80);
       await f.up();
