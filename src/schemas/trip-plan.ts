@@ -15,7 +15,7 @@ export const PLANS_PER_DAY = 3;
 export const MAX_EXTRA_CITIES = 2;
 
 const isUnique = (items: readonly unknown[]) => new Set(items).size === items.length;
-const LocaleSchema = z.enum(['pl', 'en']);
+export const LocaleSchema = z.enum(['pl', 'en']);
 
 export const PlanScopeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('city_only') }),
