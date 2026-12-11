@@ -1,4 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+import type { StoredPlanDay } from '../../../../src/schemas/trip-plan';
 import { createReplanPorts } from '../ports';
 
 const env = { placesApiKey: 'p', geminiApiKey: 'g', geminiModel: 'm', revenueCatSecretKey: 'rc-secret' };
@@ -52,5 +54,160 @@ describe('replan-day ports: RevenueCat Pro check', () => {
     await expect(isPro(withEntitlements({ travelo_pro: { expires_date: 5 } }))).rejects.toThrow();
     const timeout = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
     await expect(setup(async () => Promise.reject(timeout)).ports.isPro('u')).rejects.toThrow('timed out');
+  });
+});
+
+function createAdminPorts(admin: { from: (table: string) => unknown }) {
+  return createReplanPorts({
+    admin: admin as unknown as SupabaseClient,
+    fetch: jest.fn() as unknown as typeof fetch,
+    env,
+    airports: [],
+  });
+}
+
+describe('replan-day ports: saveDraft', () => {
+  it('passes a fresh UUID id on upsert with onConflict trip_id,user_id and rotates it across calls', async () => {
+    interface DraftUpsertPayload {
+      id?: string;
+      trip_id: string;
+      user_id: string;
+      date: string;
+      from_slot: string;
+      items: unknown;
+      created_at: string;
+    }
+    const fallbackId = '55555555-5555-4555-8555-555555555555';
+    const payloads: DraftUpsertPayload[] = [];
+    const single = jest.fn(async () => ({
+      data: { id: payloads[payloads.length - 1]?.id ?? fallbackId },
+      error: null,
+    }));
+    const select = jest.fn((_cols: string) => ({ single }));
+    const upsert = jest.fn((payload: DraftUpsertPayload, _options: { onConflict: string }) => {
+      payloads.push(payload);
+      return { select };
+    });
+    const from = jest.fn((_table: string) => ({ upsert }));
+    const ports = createAdminPorts({ from });
+
+    const draftInput = {
+      tripId: '22222222-2222-4222-8222-222222222222',
+      userId: '11111111-1111-4111-8111-111111111111',
+      date: '2026-12-02',
+      fromSlot: 'afternoon' as const,
+      items: [{ placeId: 'ChIJ-1', slot: 'afternoon' as const, reason: 'Indoors.', forPeople: ['owner' as const] }],
+    };
+
+    const firstId = await ports.saveDraft(draftInput);
+    const secondId = await ports.saveDraft(draftInput);
+
+    expect(from).toHaveBeenCalledWith('trip_plan_drafts');
+    expect(upsert).toHaveBeenCalledTimes(2);
+    expect(upsert.mock.calls[0]?.[1]).toEqual({ onConflict: 'trip_id,user_id' });
+    expect(upsert.mock.calls[1]?.[1]).toEqual({ onConflict: 'trip_id,user_id' });
+    expect(select).toHaveBeenCalledWith('id');
+    expect(z.uuid().safeParse(payloads[0]?.id).success).toBe(true);
+    expect(z.uuid().safeParse(payloads[1]?.id).success).toBe(true);
+    expect(payloads[0]?.id).not.toBe(payloads[1]?.id);
+    expect(firstId).toBe(payloads[0]?.id);
+    expect(secondId).toBe(payloads[1]?.id);
+  });
+});
+
+describe('replan-day ports: loadPlan', () => {
+  const tripId = '22222222-2222-4222-8222-222222222222';
+  const days: StoredPlanDay[] = [
+    {
+      date: '2026-12-01',
+      cityIata: 'LIS',
+      items: [{ placeId: 'ChIJ-1', slot: 'morning', reason: 'Coffee.', forPeople: ['owner'] }],
+    },
+  ];
+
+  function setupLoadPlan(result: { data: unknown; error: Error | null }) {
+    const maybeSingle = jest.fn(async () => result);
+    const eq = jest.fn((_col: string, _val: string) => ({ maybeSingle }));
+    const select = jest.fn((_cols: string) => ({ eq }));
+    const from = jest.fn((_table: string) => ({ select }));
+    return { ports: createAdminPorts({ from }), from, select, eq, maybeSingle };
+  }
+
+  it('returns { plan, version } preserving microsecond created_at in version while normalizing plan.createdAt', async () => {
+    const rawCreatedAt = '2026-12-11T10:00:00.123456+00:00';
+    const { ports, from, select, eq } = setupLoadPlan({
+      data: { days, model: 'gemini-m', created_at: rawCreatedAt },
+      error: null,
+    });
+
+    const loaded = await ports.loadPlan(tripId);
+
+    expect(from).toHaveBeenCalledWith('trip_plans');
+    expect(select).toHaveBeenCalledWith('days,model,created_at');
+    expect(eq).toHaveBeenCalledWith('trip_id', tripId);
+    expect(loaded).toEqual({
+      plan: {
+        tripId,
+        days,
+        model: 'gemini-m',
+        createdAt: '2026-12-11T10:00:00.123Z',
+      },
+      version: rawCreatedAt,
+    });
+  });
+
+  it('returns null when the plan row is missing', async () => {
+    const { ports } = setupLoadPlan({ data: null, error: null });
+    expect(await ports.loadPlan(tripId)).toBeNull();
+  });
+});
+
+describe('replan-day ports: savePlanDays', () => {
+  const tripId = '22222222-2222-4222-8222-222222222222';
+  const days: StoredPlanDay[] = [
+    {
+      date: '2026-12-01',
+      cityIata: 'LIS',
+      items: [{ placeId: 'ChIJ-1', slot: 'morning', reason: 'Coffee.', forPeople: ['owner'] }],
+    },
+  ];
+  const expectedVersion = '2026-12-11T10:00:00.123456+00:00';
+  const nextCreatedAt = '2026-12-11T10:05:00.000Z';
+
+  function setupSavePlanDays(result: { data: { trip_id: string } | null; error: Error | null }) {
+    const maybeSingle = jest.fn(async () => result);
+    const select = jest.fn((_cols: string) => ({ maybeSingle }));
+    const eqVersion = jest.fn((_col: string, _val: string) => ({ select }));
+    const eqTrip = jest.fn((_col: string, _val: string) => ({ eq: eqVersion }));
+    const update = jest.fn((_values: { days: StoredPlanDay[]; created_at: string }) => ({ eq: eqTrip }));
+    const from = jest.fn((_table: string) => ({ update }));
+    return { ports: createAdminPorts({ from }), from, update, eqTrip, eqVersion, select, maybeSingle };
+  }
+
+  it('updates days and created_at conditioned on trip_id and expectedVersion and returns true when data is non-null', async () => {
+    const { ports, from, update, eqTrip, eqVersion, select, maybeSingle } = setupSavePlanDays({
+      data: { trip_id: tripId },
+      error: null,
+    });
+
+    const saved = await ports.savePlanDays(tripId, days, expectedVersion, nextCreatedAt);
+
+    expect(saved).toBe(true);
+    expect(from).toHaveBeenCalledWith('trip_plans');
+    expect(update).toHaveBeenCalledWith({ days, created_at: nextCreatedAt });
+    expect(eqTrip).toHaveBeenCalledWith('trip_id', tripId);
+    expect(eqVersion).toHaveBeenCalledWith('created_at', expectedVersion);
+    expect(select).toHaveBeenCalledWith('trip_id');
+    expect(maybeSingle).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns false when data is null (stale expectedVersion)', async () => {
+    const { ports } = setupSavePlanDays({ data: null, error: null });
+    expect(await ports.savePlanDays(tripId, days, expectedVersion, nextCreatedAt)).toBe(false);
+  });
+
+  it('throws on database error', async () => {
+    const { ports } = setupSavePlanDays({ data: null, error: new Error('db failure') });
+    await expect(ports.savePlanDays(tripId, days, expectedVersion, nextCreatedAt)).rejects.toThrow('db failure');
   });
 });

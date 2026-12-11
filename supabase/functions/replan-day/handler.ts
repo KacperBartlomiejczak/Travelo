@@ -33,12 +33,17 @@ export interface ReplanDraft {
   items: StoredPlanItem[];
 }
 
+export interface LoadedPlan {
+  plan: TripPlan;
+  version: string;
+}
+
 /** Every port throws on an unexpected failure. */
 export interface ReplanPorts {
   airports: readonly Airport[];
   authenticate(jwt: string): Promise<AuthResult>;
   loadTrip(tripId: string): Promise<PlanTrip | null>;
-  loadPlan(tripId: string): Promise<TripPlan | null>;
+  loadPlan(tripId: string): Promise<LoadedPlan | null>;
   /** RevenueCat `travelo_pro` entitlement is active. */
   isPro(userId: string): Promise<boolean>;
   /** Remaining replans today, or null when the limit was already reached. */
@@ -50,7 +55,7 @@ export interface ReplanPorts {
   saveDraft(draft: Omit<ReplanDraft, 'id'> & { tripId: string; userId: string }): Promise<string>;
   /** Null unless the draft belongs to this trip and user. */
   loadDraft(draftId: string, tripId: string, userId: string): Promise<ReplanDraft | null>;
-  savePlanDays(tripId: string, days: StoredPlanDay[]): Promise<void>;
+  savePlanDays(tripId: string, days: StoredPlanDay[], expectedVersion: string, nextCreatedAt: string): Promise<boolean>;
   deleteDraft(draftId: string): Promise<void>;
 }
 
@@ -104,11 +109,13 @@ export async function handleReplanDay(
 async function apply(request: ReplanDayApply, userId: string, ports: ReplanPorts): Promise<HandlerResponse> {
   try {
     const draft = await ports.loadDraft(request.draftId, request.tripId, userId);
-    const plan = draft && (await ports.loadPlan(request.tripId));
-    if (!draft || !plan || !plan.days.some((d) => d.date === draft.date)) return fail(404, 'not_found');
-    const days = mergeReplannedDay(plan.days, draft.date, draft.fromSlot, draft.items);
-    const response = ReplanDayApplyResponseSchema.parse({ ...plan, days });
-    await ports.savePlanDays(request.tripId, days);
+    const loaded = draft && (await ports.loadPlan(request.tripId));
+    if (!draft || !loaded || !loaded.plan.days.some((d) => d.date === draft.date)) return fail(404, 'not_found');
+    const days = mergeReplannedDay(loaded.plan.days, draft.date, draft.fromSlot, draft.items);
+    const nextCreatedAt = new Date().toISOString();
+    const response = ReplanDayApplyResponseSchema.parse({ ...loaded.plan, days, createdAt: nextCreatedAt });
+    const saved = await ports.savePlanDays(request.tripId, days, loaded.version, nextCreatedAt);
+    if (!saved) return fail(404, 'not_found');
     await ports.deleteDraft(draft.id);
     return { status: 200, body: response };
   } catch {
@@ -123,12 +130,13 @@ async function propose(
   userId: string,
   ports: ReplanPorts,
 ): Promise<HandlerResponse> {
-  let plan: TripPlan | null;
+  let loaded: LoadedPlan | null;
   try {
-    plan = await ports.loadPlan(request.tripId);
+    loaded = await ports.loadPlan(request.tripId);
   } catch {
     return fail(500, 'upstream_failed');
   }
+  const plan = loaded?.plan ?? null;
   const day = plan?.days.find((d) => d.date === request.date);
   if (!plan || !day) return fail(404, 'not_found');
   const city = ports.airports.find((a) => a.iata === day.cityIata);

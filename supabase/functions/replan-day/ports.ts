@@ -46,12 +46,15 @@ export function createReplanPorts({ admin, fetch, env, airports }: ReplanPortsCo
       if (error) throw error;
       if (!data) return null;
       const row = PlanRowSchema.parse(data);
-      return TripPlanSchema.parse({
-        tripId,
-        days: row.days,
-        model: row.model,
-        createdAt: new Date(row.created_at).toISOString(),
-      });
+      return {
+        plan: TripPlanSchema.parse({
+          tripId,
+          days: row.days,
+          model: row.model,
+          createdAt: new Date(row.created_at).toISOString(),
+        }),
+        version: row.created_at,
+      };
     },
     async isPro(userId) {
       const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
@@ -86,7 +89,15 @@ export function createReplanPorts({ admin, fetch, env, airports }: ReplanPortsCo
       const { data, error } = await admin
         .from('trip_plan_drafts')
         .upsert(
-          { trip_id: tripId, user_id: userId, date, from_slot: fromSlot, items, created_at: new Date().toISOString() },
+          {
+            id: crypto.randomUUID(),
+            trip_id: tripId,
+            user_id: userId,
+            date,
+            from_slot: fromSlot,
+            items,
+            created_at: new Date().toISOString(),
+          },
           { onConflict: 'trip_id,user_id' },
         )
         .select('id')
@@ -107,9 +118,16 @@ export function createReplanPorts({ admin, fetch, env, airports }: ReplanPortsCo
       const row = DraftRowSchema.parse(data);
       return { id: row.id, date: row.date, fromSlot: row.from_slot, items: row.items };
     },
-    async savePlanDays(tripId, days) {
-      const { error } = await admin.from('trip_plans').update({ days }).eq('trip_id', tripId);
+    async savePlanDays(tripId, days, expectedVersion, nextCreatedAt) {
+      const { data, error } = await admin
+        .from('trip_plans')
+        .update({ days, created_at: nextCreatedAt })
+        .eq('trip_id', tripId)
+        .eq('created_at', expectedVersion)
+        .select('trip_id')
+        .maybeSingle();
       if (error) throw error;
+      return data !== null;
     },
     async deleteDraft(draftId) {
       const { error } = await admin.from('trip_plan_drafts').delete().eq('id', draftId);

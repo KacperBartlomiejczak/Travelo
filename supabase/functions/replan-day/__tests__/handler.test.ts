@@ -61,9 +61,17 @@ const DRAFT: ReplanDraft = {
   items: [{ placeId: 'ChIJ-lisbon-museum', slot: 'evening', reason: 'Art.', forPeople: ['owner'] }],
 };
 
+const PLAN_VERSION = '2026-12-01T10:00:00.123456+00:00';
+
 function makePorts(overrides: Partial<ReplanPorts> = {}) {
   const calls: string[] = [];
-  const seen: { draft?: unknown; savedDays?: unknown; data?: string; quota?: [string, number] } = {};
+  const seen: {
+    draft?: unknown;
+    savedDays?: unknown;
+    savedPlanArgs?: [string, unknown, string, string];
+    data?: string;
+    quota?: [string, number];
+  } = {};
   const ports: ReplanPorts = {
     airports: AIRPORTS,
     authenticate: async () => {
@@ -76,7 +84,7 @@ function makePorts(overrides: Partial<ReplanPorts> = {}) {
     },
     loadPlan: async () => {
       calls.push('loadPlan');
-      return PLAN;
+      return { plan: PLAN, version: PLAN_VERSION };
     },
     isPro: async () => {
       calls.push('isPro');
@@ -108,9 +116,11 @@ function makePorts(overrides: Partial<ReplanPorts> = {}) {
       calls.push('loadDraft');
       return DRAFT;
     },
-    savePlanDays: async (_tripId, days) => {
+    savePlanDays: async (tripId, days, expectedVersion, nextCreatedAt) => {
       calls.push('savePlanDays');
       seen.savedDays = days;
+      seen.savedPlanArgs = [tripId, days, expectedVersion, nextCreatedAt];
+      return true;
     },
     deleteDraft: async () => {
       calls.push('deleteDraft');
@@ -240,17 +250,37 @@ describe('handleReplanDay', () => {
     expect(calls).not.toContain('refundQuota');
   });
 
-  it('apply merges the day, saves it, deletes the draft and returns the plan, without Pro or quota', async () => {
+  it('apply merges the day, saves it with version guard, deletes the draft and returns the plan with updated createdAt, without Pro or quota', async () => {
     const { ports, calls, seen } = makePorts();
     const res = await handleReplanDay(req({ body: APPLY }), ports);
     expect(res.status).toBe(200);
     const plan = TripPlanSchema.parse(res.body);
-    expect(plan.days[1]!.items.map((i) => i.placeId)).toEqual(['ChIJ-lisbon-cafe', 'ChIJ-lisbon-museum']);
-    expect(plan.days[0]).toEqual(PLAN.days[0]);
-    expect(seen.savedDays).toEqual(plan.days);
+    const expectedDays = [
+      PLAN.days[0],
+      {
+        date: '2026-12-02',
+        cityIata: 'LIS',
+        items: [
+          { placeId: 'ChIJ-lisbon-cafe', slot: 'morning', reason: 'Coffee.', forPeople: ['owner'] },
+          { placeId: 'ChIJ-lisbon-museum', slot: 'evening', reason: 'Art.', forPeople: ['owner'] },
+        ],
+      },
+    ];
+    expect(plan.days).toEqual(expectedDays);
+    const [, , , nextCreatedAt] = seen.savedPlanArgs!;
+    expect(seen.savedPlanArgs).toEqual([TRIP_ID, expectedDays, PLAN_VERSION, nextCreatedAt]);
+    expect(plan.createdAt).toBe(nextCreatedAt);
     expect(calls).toContain('deleteDraft');
     expect(calls).not.toContain('isPro');
     expect(calls).not.toContain('consumeQuota');
+  });
+
+  it('apply returns 404 not_found and does not delete draft when savePlanDays returns false', async () => {
+    const savePlanDays = jest.fn(async () => false);
+    const { ports, calls } = makePorts({ savePlanDays });
+    expect(await handleReplanDay(req({ body: APPLY }), ports)).toEqual({ status: 404, body: { error: 'not_found' } });
+    expect(savePlanDays).toHaveBeenCalledTimes(1);
+    expect(calls).not.toContain('deleteDraft');
   });
 
   it('apply with a missing or foreign draft is 404', async () => {
