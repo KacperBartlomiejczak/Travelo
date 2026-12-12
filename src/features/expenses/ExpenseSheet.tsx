@@ -253,9 +253,10 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
           locale={i18n.language}
           accentColor={theme.primary}
           onDismiss={() => setOpen(false)}
-          onValueChange={(_, date) => {
-            onChange(date.toISOString().slice(0, 10));
+          onValueChange={(_, date: Date | undefined) => {
             if (Platform.OS === 'android') setOpen(false);
+            if (!date) return;
+            onChange(date.toISOString().slice(0, 10));
           }}
         />
       )}

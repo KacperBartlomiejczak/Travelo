@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSaveExpense } from '@/hooks/useExpenses';
@@ -30,12 +30,13 @@ jest.mock('@/hooks/useExpenses', () => {
 });
 jest.mock('@/providers/BudgetSync', () => ({ ...jest.requireActual('@/providers/BudgetSync'), useIsOffline: jest.fn() }));
 jest.mock('@/lib/time', () => ({ ...jest.requireActual('@/lib/time'), todayIn: jest.fn() }));
-// The native picker is replaced by a button that "picks" 5 Nov 2026.
+// The native picker is replaced by a button that "picks" 5 Nov 2026 by default (tests may override `mockPickedDate`).
+let mockPickedDate: Date | undefined = new Date(Date.UTC(2026, 10, 5, 12, 0));
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
-    DateTimePicker: (props: { mode: string; value: Date; onValueChange: (e: object, d: Date) => void }) => (
-      <Pressable testID="picker" onPress={() => props.onValueChange({}, new Date(Date.UTC(2026, 10, 5, 12, 0)))}>
+    DateTimePicker: (props: { mode: string; value: Date; onValueChange: (e: object, d: Date | undefined) => void }) => (
+      <Pressable testID="picker" onPress={() => props.onValueChange({}, mockPickedDate)}>
         <Text>{`picker ${props.mode} ${props.value.toISOString()}`}</Text>
       </Pressable>
     ),
@@ -125,6 +126,7 @@ async function addExpense(fields: { amount: string; category: string; name: stri
 
 beforeEach(async () => {
   jest.clearAllMocks();
+  mockPickedDate = new Date(Date.UTC(2026, 10, 5, 12, 0));
   const actual = jest.requireActual('@/hooks/useExpenses');
   jest.mocked(useSaveExpense).mockImplementation(actual.useSaveExpense);
   await i18n.changeLanguage('pl');
@@ -260,6 +262,31 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
     await fill({ amount: '12', category: 'Inne', name: 'Pamiątka' });
     await fireEvent.press(saveButton());
     expect(await screen.findByTestId('expense-day-2026-11-05')).toBeOnTheScreen();
+  });
+
+  it('ignores an undefined date from the date picker without throwing', async () => {
+    mockPickedDate = undefined;
+    await setup();
+    await openAdd();
+    await fireEvent.press(screen.getByRole('button', { name: 'Data' }));
+    await fireEvent.press(screen.getByTestId('picker'));
+    expect(screen.getByRole('button', { name: 'Data' })).toHaveTextContent('1 lis 2026');
+  });
+
+  it('closes the Android date picker without throwing when onValueChange receives undefined', async () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    try {
+      mockPickedDate = undefined;
+      await setup();
+      await openAdd();
+      await fireEvent.press(screen.getByRole('button', { name: 'Data' }));
+      expect(screen.getByTestId('picker')).toBeOnTheScreen();
+      await fireEvent.press(screen.getByTestId('picker'));
+      expect(screen.getByRole('button', { name: 'Data' })).toHaveTextContent('1 lis 2026');
+      expect(screen.queryByTestId('picker')).toBeNull();
+    } finally {
+      os.restore();
+    }
   });
 
   it('closing the sheet discards what was typed', async () => {
