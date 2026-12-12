@@ -11,11 +11,21 @@ const { scale } = tokens.typography;
 
 // The native picker is replaced by a button that "picks" 2 Nov 2026, 10:15 shown in UTC.
 let mockOnValueChange: ((e: object, d: Date | undefined) => void) | undefined;
+let mockThemeVariant: 'light' | 'dark' | undefined;
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
-    DateTimePicker: (props: { mode: string; display?: string; timeZoneName?: string; accentColor?: string; value: Date; onValueChange: (e: object, d: Date | undefined) => void }) => {
+    DateTimePicker: (props: {
+      mode: string;
+      display?: string;
+      timeZoneName?: string;
+      accentColor?: string;
+      themeVariant?: 'light' | 'dark';
+      value: Date;
+      onValueChange: (e: object, d: Date | undefined) => void;
+    }) => {
       mockOnValueChange = props.onValueChange;
+      mockThemeVariant = props.themeVariant;
       return (
         <Pressable testID="picker" accessibilityHint={props.accentColor} onPress={() => props.onValueChange({}, new Date(Date.UTC(2026, 10, 2, 10, 15)))}>
           <Text>{`picker ${props.mode} ${props.display ?? ''} ${props.timeZoneName ?? ''} ${props.value.toISOString()}`}</Text>
@@ -27,6 +37,7 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
 
 beforeEach(async () => {
   mockOnValueChange = undefined;
+  mockThemeVariant = undefined;
   await i18n.changeLanguage('pl');
 });
 
@@ -162,13 +173,14 @@ describe('DateTimeField (iOS)', () => {
       });
     });
 
-    it('tints the wheel with theme.primary', async () => {
+    it('tints the wheel with theme.primary and sets themeVariant="light" in light mode', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />);
       await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
       expect(screen.getByTestId('picker').props.accessibilityHint).toBe(lightTheme.primary);
+      expect(mockThemeVariant).toBe('light');
     });
 
-    it('uses the dark colors in dark mode', async () => {
+    it('uses the dark colors and sets themeVariant="dark" in dark mode', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />, { wrapper: DarkThemeScope });
       await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
       expect(screen.getByRole('button', { name: 'Wylot' })).toHaveStyle({
@@ -176,6 +188,7 @@ describe('DateTimeField (iOS)', () => {
         borderColor: darkTheme.primary,
       });
       expect(screen.getByTestId('picker').props.accessibilityHint).toBe(darkTheme.primary);
+      expect(mockThemeVariant).toBe('dark');
     });
   });
 });

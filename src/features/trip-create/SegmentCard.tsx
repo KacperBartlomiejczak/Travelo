@@ -98,7 +98,20 @@ export function SegmentCard({ title, segment, onChange, errors, suggestedDepartu
         })}
       </View>
       {ExternalPicker && openField !== null && (
-        <View testID="segment-time-picker" style={{ width: '100%' }}>
+        <View
+          testID="segment-time-picker"
+          accessibilityLabel={timeFields[openField].label}
+          style={{
+            width: '100%',
+            backgroundColor: theme.surfaceSecondary,
+            borderRadius: tokens.radii.md,
+            padding: tokens.spacing[3],
+            gap: tokens.spacing[1],
+          }}
+        >
+          <Text style={[tokens.typography.scale.label, { color: theme.textSecondary }]}>
+            {timeFields[openField].label}
+          </Text>
           <ExternalPicker
             key={openField}
             value={timeFields[openField].value}

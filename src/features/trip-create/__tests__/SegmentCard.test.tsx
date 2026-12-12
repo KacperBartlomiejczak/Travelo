@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { fireEvent, render, within } from '@testing-library/react-native';
 
+import { lightTheme } from '@/theme/theme';
+import { tokens } from '@/theme/tokens';
+
 import { SegmentCard } from '../SegmentCard';
 import type { SegmentDraft } from '../draft';
 
@@ -96,7 +99,18 @@ describe('SegmentCard layout (alpine-redesign 2A)', () => {
     expect(within(getByTestId('segment-times')).queryByTestId('picker')).toBeNull();
     const pickerContainer = getByTestId('segment-time-picker');
     expect(within(pickerContainer).getByTestId('picker')).toBeTruthy();
-    expect(pickerContainer).toHaveStyle({ width: '100%' });
+    expect(pickerContainer).toHaveStyle({
+      width: '100%',
+      backgroundColor: lightTheme.surfaceSecondary,
+      borderRadius: tokens.radii.md,
+      padding: tokens.spacing[3],
+      gap: tokens.spacing[1],
+    });
+    expect(pickerContainer.props.accessibilityLabel).toBe('newTrip.flights.departAt');
+    expect(within(pickerContainer).getByText('newTrip.flights.departAt')).toHaveStyle({
+      ...tokens.typography.scale.label,
+      color: lightTheme.textSecondary,
+    });
 
     const rootChildren = getByTestId('segment-card').children;
     const timesIndex = rootChildren.findIndex((child) => typeof child !== 'string' && child.props.testID === 'segment-times');
@@ -130,11 +144,16 @@ describe('SegmentCard layout (alpine-redesign 2A)', () => {
     await fireEvent.press(getByRole('button', { name: 'newTrip.flights.departAt' }));
     expect(getAllByTestId('picker')).toHaveLength(1);
     expect(getByRole('button', { name: 'newTrip.flights.departAt' }).props.accessibilityState).toEqual({ expanded: true });
+    expect(getByTestId('segment-time-picker').props.accessibilityLabel).toBe('newTrip.flights.departAt');
+    expect(within(getByTestId('segment-time-picker')).getByText('newTrip.flights.departAt')).toBeTruthy();
 
     await fireEvent.press(getByRole('button', { name: 'newTrip.flights.arriveAt' }));
     expect(getAllByTestId('picker')).toHaveLength(1);
     expect(getByRole('button', { name: 'newTrip.flights.departAt' }).props.accessibilityState).toEqual({ expanded: false });
     expect(getByRole('button', { name: 'newTrip.flights.arriveAt' }).props.accessibilityState).toEqual({ expanded: true });
+    expect(getByTestId('segment-time-picker').props.accessibilityLabel).toBe('newTrip.flights.arriveAt');
+    expect(within(getByTestId('segment-time-picker')).getByText('newTrip.flights.arriveAt')).toBeTruthy();
+    expect(within(getByTestId('segment-time-picker')).queryByText('newTrip.flights.departAt')).toBeNull();
 
     await fireEvent.press(getByTestId('picker'));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ arriveAt: '2026-11-02T10:15' }));

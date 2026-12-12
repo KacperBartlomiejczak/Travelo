@@ -31,6 +31,7 @@ function DateTimeFieldPicker({ value, suggested, onChange }: DateTimeFieldPicker
       timeZoneName="UTC"
       locale={i18n.language}
       accentColor={theme.primary}
+      themeVariant={theme.mode}
       onValueChange={(_, date?: Date) => {
         if (!date) return;
         onChange(fromPickerDate(date));

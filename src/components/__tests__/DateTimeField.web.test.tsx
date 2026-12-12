@@ -61,13 +61,14 @@ describe('DateTimeField (web)', () => {
     });
   });
 
-  it('constrains input width inside flex columns so sibling fields do not overlap', async () => {
+  it('constrains input width inside flex columns so sibling fields do not overlap and uses tabular-nums', async () => {
     await render(<DateTimeField label="Wylot" value="" onChange={() => {}} />);
     expect(screen.getByLabelText('Wylot').props.style).toMatchObject({
       boxSizing: 'border-box',
       width: '100%',
       minWidth: 0,
       maxWidth: '100%',
+      fontVariantNumeric: 'tabular-nums',
     });
   });
 });

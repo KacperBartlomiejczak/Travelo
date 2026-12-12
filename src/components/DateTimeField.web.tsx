@@ -34,6 +34,7 @@ export function DateTimeField({ label, value, onChange, error }: DateTimeFieldPr
           color: theme.textPrimary,
           fontFamily: tokens.typography.scale.bodyLarge.fontFamily,
           fontSize: tokens.typography.scale.bodyLarge.fontSize,
+          fontVariantNumeric: 'tabular-nums',
           colorScheme: theme.mode,
         }}
       />
