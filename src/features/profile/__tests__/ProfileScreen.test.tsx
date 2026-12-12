@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Clipboard from 'expo-clipboard';
 import { AccessibilityInfo, Share } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -12,15 +13,24 @@ import { ProfileScreen } from '../ProfileScreen';
 type TripsQuery = { data: unknown[] | undefined; isPending: boolean; isError: boolean };
 let mockTrips: TripsQuery = { data: [], isPending: false, isError: false };
 let mockOffline = false;
+jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 jest.mock('@/providers/BudgetSync', () => ({ useIsOffline: () => mockOffline }));
 let mockPro = true;
 jest.mock('@/providers/Purchases', () => ({ useIsPro: () => mockPro }));
 let mockProfile: unknown;
+let mockProfilePending = false;
+let mockProfileError = false;
+const mockRefetchProfile = jest.fn();
 const mockSelect = jest.fn();
 const mockNavigate = jest.fn();
 let mockCurrentId: string | undefined;
 jest.mock('@/hooks/useProfile', () => ({
-  useMyProfile: () => ({ data: mockProfile, refetch: jest.fn() }),
+  useMyProfile: () => ({
+    data: mockProfile,
+    isPending: mockProfilePending,
+    isError: mockProfileError,
+    refetch: mockRefetchProfile,
+  }),
   useChangeAvatar: () => ({ mutateAsync: jest.fn(), isPending: false }),
 }));
 jest.mock('@/hooks/useTrips', () => ({
@@ -48,6 +58,9 @@ function renderScreen() {
 beforeEach(async () => {
   mockTrips = { data: [], isPending: false, isError: false };
   mockProfile = undefined;
+  mockProfilePending = false;
+  mockProfileError = false;
+  mockRefetchProfile.mockReset();
   mockPro = true;
   mockOffline = false;
   mockCurrentId = undefined;
@@ -253,5 +266,122 @@ describe('ProfileScreen — 5A interests and past trips (step 19)', () => {
     await renderScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Zobacz wszystkie' }));
     expect(mockOpenDrawer).toHaveBeenCalled();
+  });
+});
+
+describe('ProfileScreen — border token (U6, R19)', () => {
+  it('uses components.card.borderWidth for the photo placeholder, not a literal', () => {
+    // The token value is 1 too, so only the source can tell a literal from the token.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { readFileSync } = require('fs') as typeof import('fs');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { join } = require('path') as typeof import('path');
+    const source = readFileSync(join(__dirname, '..', 'ProfileScreen.tsx'), 'utf8');
+    expect(source).not.toMatch(/borderWidth:\s*\d/);
+    expect(source).toContain('borderWidth: components.card.borderWidth');
+  });
+});
+
+describe('ProfileScreen — "Code copied" toast (P15, P16, DESIGN §7 / §8.12)', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockProfile = { profile: { username: 'kacper', avatarId: null, friendCode: 'ABC234' } };
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+  const copy = async () => {
+    await fireEvent.press(screen.getByRole('button', { name: 'Kopiuj kod' }));
+    await act(async () => {});
+  };
+  const advance = async (ms: number) => {
+    await act(async () => {
+      jest.advanceTimersByTime(ms);
+    });
+  };
+
+  it('shows one toast per copy for copyDuration, announced once, and repeated copies never stack', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+    announce.mockClear();
+    await renderScreen();
+    await copy();
+    expect(Clipboard.setStringAsync).toHaveBeenCalledWith('ABC234');
+    expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+    expect(screen.getByText('Skopiowano kod')).toBeTruthy();
+    expect(announce.mock.calls.filter(([m]) => m === 'Skopiowano kod')).toHaveLength(1);
+    await copy();
+    expect(screen.getAllByTestId('snackbar')).toHaveLength(1);
+    expect(announce.mock.calls.filter(([m]) => m === 'Skopiowano kod')).toHaveLength(2);
+    await advance(tokens.components.snackbar.copyDuration);
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+  });
+
+  it('P16: a copy while the toast shows restarts its full copyDuration without remounting it', async () => {
+    await renderScreen();
+    await copy();
+    const toast = screen.getByTestId('snackbar');
+    await advance(2000);
+    await copy();
+    await advance(2000);
+    expect(screen.getByTestId('snackbar')).toBe(toast);
+    await advance(tokens.components.snackbar.copyDuration - 2000);
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+  });
+
+  it('online: the toast sits spacing[4] above the pill, the bottom inset counted once', async () => {
+    await renderScreen();
+    await copy();
+    const clearance = METRICS.insets.bottom + tokens.components.tabBar.inset + tokens.components.tabBar.pillHeight;
+    expect(screen.getByTestId('snackbar-container')).toHaveStyle({ bottom: clearance + tokens.spacing[4] });
+  });
+
+  it('offline: the toast sits above the measured offline banner slot', async () => {
+    mockOffline = true;
+    await renderScreen();
+    const BANNER = 120;
+    await fireEvent(screen.getByTestId('offline-banner-slot'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 375, height: BANNER } } });
+    await copy();
+    expect(screen.getByTestId('snackbar-container')).toHaveStyle({ bottom: BANNER + tokens.spacing[4] });
+  });
+});
+
+describe('ProfileScreen — profile loading/error states (R23) and skeleton fade', () => {
+  it('renders an accessible skeleton for avatar, interests and friend code while myProfile is pending', async () => {
+    mockProfilePending = true;
+    await renderScreen();
+    const skeleton = screen.getByTestId('profile-skeleton');
+    expect(skeleton.props.accessible).toBe(true);
+    expect(skeleton.props.accessibilityState).toMatchObject({ busy: true });
+    expect(screen.queryByTestId('profile-row')).toBeNull();
+    expect(screen.queryByTestId('profile-error')).toBeNull();
+  });
+
+  it('renders an inline error with CircleAlert icon and retry button calling refetch when myProfile fails with no data', async () => {
+    mockProfileError = true;
+    await renderScreen();
+    expect(screen.getByTestId('profile-error')).toBeTruthy();
+    expect(screen.getByTestId('profile-error-icon', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(i18n.t('auth.profileLoadError'))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: i18n.t('auth.retry') }));
+    expect(mockRefetchProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps showing cached profile data when a background refetch errors', async () => {
+    mockProfile = { profile: { username: 'kacper', avatarId: null, friendCode: 'ABC234' } };
+    mockProfileError = true;
+    await renderScreen();
+    expect(screen.getByText('kacper')).toBeTruthy();
+    expect(screen.queryByTestId('profile-error')).toBeNull();
+  });
+
+  it('fades the photo skeleton with easeOutStrong and scheduleOnRN (no setTimeout)', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { readFileSync } = require('fs') as typeof import('fs');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { join } = require('path') as typeof import('path');
+    const source = readFileSync(join(__dirname, '..', 'ProfileScreen.tsx'), 'utf8');
+    expect(source).toContain('easeOutStrong');
+    expect(source).toContain('scheduleOnRN');
+    expect(source).not.toContain('setTimeout');
   });
 });

@@ -1,10 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient as SvgGradient, Path, Stop } from 'react-native-svg';
 
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { aiGradients, brand, neutral, semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -22,13 +23,13 @@ type Props = {
 const { aiButton, button } = tokens.components;
 const { focusRing, motion } = tokens;
 const gradient = aiGradients.button;
-const gradientId = 'ai-button-sparkles';
 
 // Lucide "sparkles" outline, drawn here because lucide icons cannot take a gradient stroke.
 const sparklesPath =
   'M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z';
 
 function GradientSparkles() {
+  const gradientId = `ai-button-sparkles-${useId()}`;
   return (
     <Svg testID="ai-button-icon" width={button.leadingIconSize} height={button.leadingIconSize} viewBox="0 0 24 24" aria-hidden>
       <Defs>
@@ -59,9 +60,26 @@ export function AIButton({ label, onPress, loading = false, disabled = false, ac
   const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.ai);
   const text = loading ? t('ai.thinking') : label;
   const labelColor = disabled ? theme.textTertiary : neutral[0];
+  // §7: the AI surface pulses 0.88–1 while working; reduce motion (or unknown) drops the loop.
+  const reduceMotion = useReduceMotion();
+  const pulsing = loading && reduceMotion === false;
+  const pulse = useSharedValue(1);
+  useEffect(() => {
+    if (!pulsing) {
+      pulse.value = 1;
+      return;
+    }
+    pulse.value = withRepeat(
+      withTiming(motion.aiPulseMinOpacity, { duration: motion.duration.aiPulse / 2, easing: Easing.bezier(...motion.easing.easeInOut) }),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(pulse);
+  }, [pulsing, pulse]);
+  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
 
   return (
-    <Animated.View testID="ai-button-motion" style={motionStyle}>
+    <Animated.View testID="ai-button-motion" style={[motionStyle, pulseStyle]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={loading ? text : (accessibilityLabel ?? label)}
@@ -108,7 +126,7 @@ export function AIButton({ label, onPress, loading = false, disabled = false, ac
           ]}
         >
           {loading ? (
-            <ButtonSpinner testID="ai-button-spinner" color={labelColor} duration={tokens.motion.duration.aiPulse} />
+            <ButtonSpinner testID="ai-button-spinner" color={labelColor} duration={tokens.motion.spinnerRotation} />
           ) : (
             !disabled && <GradientSparkles />
           )}

@@ -1,5 +1,5 @@
 import { useFonts } from 'expo-font';
-import { useRouter } from 'expo-router';
+import { router, useRouter } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 import type { ReactElement } from 'react';
@@ -19,7 +19,20 @@ import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/money';
+import { lightTheme } from '@/theme/theme';
 import { tokens } from '@/theme/tokens';
+
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
@@ -149,6 +162,18 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+async function passTime(ms: number) {
+  await act(async () => {
+    await jest.advanceTimersByTimeAsync(ms);
+  });
+}
+
+// M10: after a save the "Podróż utworzona" overlay holds the screen; the wizard closes after the hold time.
+async function waitOutOverlay() {
+  await screen.findByText('Podróż utworzona');
+  await passTime(tokens.motion.tripCreatedHold);
+}
+
 describe('Summary step', () => {
   it('aligns the layover label with the flight lines, no left inset (friend-invite D8)', async () => {
     await openSummary();
@@ -177,20 +202,33 @@ describe('Summary step', () => {
     expect(people.getByRole('image', { name: 'Kasia' })).toBeTruthy();
     expect(people.getByRole('image', { name: 'Ola' })).toBeTruthy();
     expect(people.getByText('Ty')).toBeTruthy();
-    expect(people.getByText('Kasia — Plaże, Imprezy i nocne życie')).toBeTruthy();
-    expect(people.getByText('Ola — bez zainteresowań')).toBeTruthy();
+    expect(people.getByText('Kasia')).toBeTruthy();
+    expect(people.getByText('Plaże, Imprezy i nocne życie')).toBeTruthy();
+    expect(people.getByText('Ola')).toBeTruthy();
+    expect(people.getByText('Bez zainteresowań')).toBeTruthy();
+  });
+
+  it('gives each friend row two levels: the name in bodyMedium, the interests in caption textSecondary, 4dp apart (P3-a)', async () => {
+    await openSummary();
+    const people = section('travellers');
+    const { scale } = tokens.typography;
+    expect(people.getByText('Kasia')).toHaveStyle({ ...scale.bodyMedium, color: lightTheme.textPrimary });
+    expect(people.getByText('Plaże, Imprezy i nocne życie')).toHaveStyle({ ...scale.caption, color: lightTheme.textSecondary });
+    expect(people.getByText('Kasia').parent).toHaveStyle({ gap: tokens.spacing[1] });
   });
 
   it('lists a friend linked by a code by the nick, like any friend (friend-invite D6)', async () => {
     await openSummary(2, TripsProbe, true);
     const people = section('travellers');
-    expect(people.getByText('ola_b — Muzea')).toBeTruthy();
-    expect(people.getByText('Ola — bez zainteresowań')).toBeTruthy();
+    expect(people.getByText('ola_b')).toBeTruthy();
+    expect(people.getByText('Muzea')).toBeTruthy();
+    expect(people.getByText('Bez zainteresowań')).toBeTruthy();
   });
 
   it('sends the friend code of a linked friend to the repository, and no typed code text (friend-invite)', async () => {
     await openSummary(2, TripsProbe, true);
     await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+    await waitOutOverlay();
     expect(await screen.findByText('trips: Warsaw → Bangkok')).toBeTruthy();
     expect(mockCreateInput).toEqual(
       expect.objectContaining({
@@ -248,6 +286,7 @@ describe('Summary step', () => {
     expect(budget.getByText('Ola: 1000 THB dziennie')).toBeTruthy();
     expect(budget.getByText(`Razem ${thb(78000)} na podróż`)).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+    await waitOutOverlay();
     expect(await screen.findByText('trips: Warsaw → Bangkok')).toBeTruthy();
     expect(mockCreateInput).toEqual(
       expect.objectContaining({
@@ -260,10 +299,20 @@ describe('Summary step', () => {
     ['trip', 'Zmień: Bangkok', '/trips/new'],
     ['travellers', 'Zmień: Podróżni · 3 osoby', '/trips/new/friends'],
     ['budget', 'Zmień: Budżet', '/trips/new/budget'],
-  ])('"Zmień" in %s (read as "%s") goes back to that step', async (name, label, path) => {
+  ])('the chevron in %s (read as "%s") goes back to that step, with no repeated "Zmień" text link (R11)', async (name, label, path) => {
     const app = await openSummary();
-    expect(section(name).getByText('Zmień')).toBeTruthy();
+    expect(section(name).queryByText('Zmień')).toBeNull();
+    expect(within(section(name).getByRole('button', { name: label })).getByTestId('icon-button-icon', { includeHiddenElements: true })).toBeTruthy();
     await fireEvent.press(section(name).getByRole('button', { name: label }));
+    expect(app.getPathname()).toBe(path);
+  });
+
+  it.each([
+    ['trip', '/trips/new'],
+    ['budget', '/trips/new/budget'],
+  ])('pressing anywhere on the %s tile goes back to that step', async (name, path) => {
+    const app = await openSummary();
+    await fireEvent.press(screen.getByTestId(`summary-${name}`));
     expect(app.getPathname()).toBe(path);
   });
 
@@ -276,6 +325,11 @@ describe('Summary step', () => {
   it('saves the trip and returns to the trips list without asking to discard (D6)', async () => {
     const app = await openSummary();
     await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+    // M10 (P18): a "Podróż utworzona" overlay first; the wizard closes on its own after the hold time.
+    expect(await screen.findByText('Podróż utworzona')).toBeTruthy();
+    await passTime(tokens.motion.tripCreatedHold - 50);
+    expect(app.getPathname()).toBe('/trips/new/summary');
+    await passTime(50);
     expect(await screen.findByText('trips: Warsaw → Bangkok')).toBeTruthy();
     expect(app.getPathname()).toBe('/');
     expect(screen.queryByTestId('confirm-dialog')).toBeNull();
@@ -303,6 +357,7 @@ describe('Summary step', () => {
     it('saves the default cover when it was not touched', async () => {
       await openSummary();
       await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+      await waitOutOverlay();
       expect(await screen.findByText('cover: preset:auckland')).toBeTruthy();
     });
 
@@ -311,6 +366,7 @@ describe('Summary step', () => {
       await fireEvent.press(details().getByRole('radio', { name: 'Bali' }));
       expect(details().getByRole('radio', { name: 'Bali', checked: true })).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+      await waitOutOverlay();
       expect(await screen.findByText('cover: preset:bali')).toBeTruthy();
     });
 
@@ -318,6 +374,7 @@ describe('Summary step', () => {
       await openSummary();
       await fireEvent.changeText(details().getByLabelText('Nazwa podróży'), 'Tajlandia z ekipą');
       await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+      await waitOutOverlay();
       expect(await screen.findByText('trips: Tajlandia z ekipą')).toBeTruthy();
     });
 
@@ -342,6 +399,7 @@ describe('Summary step', () => {
       await fireEvent.press(details().getByRole('button', { name: 'Z galerii' }));
       expect(await details().findByRole('radio', { name: 'Twoje zdjęcie', checked: true })).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+      await waitOutOverlay();
       // The repository uploads the photo and keeps it as a stored cover, so the saved trip has photo:<id>, not the picked file.
       expect(await screen.findByText(/^cover: photo:[0-9a-f-]{36}$/)).toBeTruthy();
     });
@@ -359,7 +417,11 @@ describe('Summary step', () => {
       await fireEvent.press(section('details').getByRole('button', { name: gallery }));
       await section('details').findByRole('radio', { name: yours, checked: true });
     };
-    const create = () => fireEvent.press(screen.getByRole('button', { name: i18n.t('newTrip.summary.create') }));
+    const create = async () => {
+      await fireEvent.press(screen.getByRole('button', { name: i18n.t('newTrip.summary.create') }));
+      await screen.findByText(i18n.t('newTrip.summary.created'));
+      await passTime(tokens.motion.tripCreatedHold);
+    };
 
     it('lands on the home screen with the snackbar once, and clears the flag', async () => {
       mockCoverUploadFails = true;
@@ -486,7 +548,32 @@ describe('Summary step', () => {
     expect(button).toBeBusy();
     expect(button).toBeDisabled();
     await act(async () => mockReleaseSave?.());
+    await waitOutOverlay();
     expect(await screen.findByText('trips: Warsaw → Bangkok')).toBeTruthy();
+  });
+
+  it('blocks going back while saving, without cancelling the save (P26)', async () => {
+    mockHoldSave = true;
+    const app = await openSummary();
+    await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+    expect(await screen.findByTestId('primary-button-spinner')).toBeTruthy();
+    await act(async () => router.back());
+    expect(app.getPathname()).toBe('/trips/new/summary');
+    await act(async () => mockReleaseSave?.());
+    await waitOutOverlay();
+    expect(await screen.findByText('trips: Warsaw → Bangkok')).toBeTruthy();
+  });
+
+  it('lets going back work before saving and after a failed save', async () => {
+    const app = await openSummary();
+    await act(async () => router.back());
+    expect(app.getPathname()).not.toBe('/trips/new/summary');
+    await act(async () => router.push('/trips/new/summary'));
+    mockSaveFails = true;
+    await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
+    expect(await screen.findByText('Nie udało się zapisać podróży. Spróbuj ponownie.')).toBeTruthy();
+    await act(async () => router.back());
+    expect(app.getPathname()).not.toBe('/trips/new/summary');
   });
 
   it('keeps everything, explains and announces when saving fails', async () => {
@@ -496,6 +583,7 @@ describe('Summary step', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
     expect(await screen.findByText('Nie udało się zapisać podróży. Spróbuj ponownie.')).toBeTruthy();
     expect(announce).toHaveBeenCalledWith('Nie udało się zapisać podróży. Spróbuj ponownie.');
+    expect(screen.queryByText('Podróż utworzona')).toBeNull();
     expect(app.getPathname()).toBe('/trips/new/summary');
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeEnabled();
     expect(section('trip').getByText('Bangkok')).toBeTruthy();
@@ -517,7 +605,7 @@ describe('Summary step', () => {
       expect(announce).toHaveBeenCalledWith(message);
       expect(app.getPathname()).toBe('/trips/new/summary');
       expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeEnabled();
-      expect(section('travellers').getByText('ola_b — Muzea')).toBeTruthy();
+      expect(section('travellers').getByText('ola_b')).toBeTruthy();
     });
 
     it('reads in English', async () => {
@@ -534,5 +622,13 @@ describe('Summary step', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
       expect(await screen.findByText('Nie udało się zapisać podróży. Spróbuj ponownie.')).toBeTruthy();
     });
+  });
+});
+
+describe('Summary tile press motion (ui-polish-motion M2)', () => {
+  it('scales a pressed tile by motion.press.card', async () => {
+    await openSummary();
+    await fireEvent(screen.getByTestId('summary-trip'), 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.card);
   });
 });

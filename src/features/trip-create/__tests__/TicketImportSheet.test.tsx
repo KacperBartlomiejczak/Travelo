@@ -320,7 +320,8 @@ describe('TicketImportSheet', () => {
     await accept();
     await send();
     await screen.findByText('Odczytujemy bilet…');
-    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    // The scrim sits behind the sheet's accessibilityViewIsModal, so it is hidden from screen readers.
+    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij', includeHiddenElements: true }));
     expect(onClose).not.toHaveBeenCalled();
   });
 

@@ -42,17 +42,17 @@ type Update = jest.Mock<Promise<void>, [string, Input]>;
 // A mock `updateDetails` that answers with `impl`.
 const update = (impl: () => Promise<void> = async () => {}): Update => jest.fn((_tripId: string, _input: Input) => impl());
 
-async function setup(patch: Partial<TripSummary> = {}, updateDetails: Update = update()) {
+async function setup(patch: Partial<TripSummary> = {}, updateDetails: Update = update(), visible = true) {
   const onClose = jest.fn();
   const repository: TripRepository = { ...createInMemoryTripRepository(), updateDetails };
-  await render(
+  const view = await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <AppProviders tripRepository={repository}>
-        <TripDetailsSheet trip={trip(patch)} onClose={onClose} />
+        <TripDetailsSheet visible={visible} trip={trip(patch)} onClose={onClose} />
       </AppProviders>
     </SafeAreaProvider>,
   );
-  return { onClose, updateDetails };
+  return { onClose, updateDetails, view, repository };
 }
 
 const NAME = 'Nazwa podróży';
@@ -203,6 +203,25 @@ describe('TripDetailsSheet (trip-edit-menu A2, A3, D5, D12)', () => {
     expect(save()).toBeDisabled();
     await fireEvent.press(save());
     expect(updateDetails).not.toHaveBeenCalled();
+  });
+
+  it('resets edited name and validation state when reopened (visible false -> true)', async () => {
+    const { onClose, view, repository } = await setup();
+    await fireEvent.changeText(screen.getByLabelText(NAME), '');
+    await fireEvent.press(save());
+    expect(screen.getByText('Podaj nazwę podróży')).toBeTruthy();
+
+    const frame = (visible: boolean) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <AppProviders tripRepository={repository}>
+          <TripDetailsSheet visible={visible} trip={trip()} onClose={onClose} />
+        </AppProviders>
+      </SafeAreaProvider>
+    );
+    await view.rerender(frame(false));
+    await view.rerender(frame(true));
+    expect(screen.getByLabelText(NAME).props.value).toBe('Warsaw → Bangkok');
+    expect(screen.queryByText('Podaj nazwę podróży')).toBeNull();
   });
 
   it('reads in English', async () => {

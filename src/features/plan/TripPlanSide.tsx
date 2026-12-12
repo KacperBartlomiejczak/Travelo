@@ -1,12 +1,13 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
-import { CircleAlert } from 'lucide-react-native';
+import { CircleAlert, Sparkles } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
+import { AIButton } from '@/components/AIButton';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { OfflineBanner } from '@/components/OfflineBanner';
-import { PrimaryButton } from '@/components/PrimaryButton';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
@@ -84,7 +85,13 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     </View>
   );
   const skeleton = (
-    <View accessibilityLabel={t('plan.side.loading')} style={{ gap: spacing[3] }}>
+    <View
+      testID="plan-side-loading-skeleton"
+      accessible
+      accessibilityLabel={t('plan.side.loading')}
+      accessibilityState={{ busy: true }}
+      style={{ gap: spacing[3] }}
+    >
       <SkeletonBlock width="100%" height={spacing[10]} />
       <SkeletonBlock width="100%" height={spacing[10]} />
     </View>
@@ -176,10 +183,37 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           />
         : skeleton;
   } else {
+    const surface = tokens.aiGradients.surface[theme.mode];
     body = owner ? (
-      <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
-        {t('plan.side.emptyTitle')}
-      </Text>
+      <View testID="plan-side-empty" style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: spacing[3] }}>
+        <LinearGradient
+          testID="plan-side-empty-icon"
+          colors={[...surface.colors]}
+          locations={[...surface.locations]}
+          start={surface.start}
+          end={surface.end}
+          style={{
+            width: tokens.components.fab.size,
+            height: tokens.components.fab.size,
+            borderRadius: tokens.radii.pill,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Sparkles
+            size={iconography.size.lg}
+            strokeWidth={iconography.strokeWidth}
+            color={tokens.aiGradients.signature.colors[0]}
+            aria-hidden
+          />
+        </LinearGradient>
+        <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary, textAlign: 'center' }]}>
+          {t('plan.side.emptyTitle')}
+        </Text>
+        <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>
+          {t('plan.side.emptyDescription')}
+        </Text>
+      </View>
     ) : (
       message(t('plan.side.friendEmpty'))
     );
@@ -190,14 +224,21 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
 
   const noPlan = offline || (!plan.data && !plan.isError && !plan.isPending);
   return (
-    <View testID="plan-side" style={{ flex: 1, gap: spacing[4] }}>
-      {offline && <OfflineBanner />}
+    <View testID="plan-side" style={{ flex: 1 }}>
       <View style={{ flex: 1, gap: spacing[4] }}>
         {inlineError}
         <View style={{ flex: 1 }}>{body}</View>
       </View>
+      {/* P36-a: offline banner at the bottom, directly above the main action; A11: 12 dp above it, like Home and Expenses. */}
+      {offline && (
+        <View testID="plan-side-offline-slot" style={{ paddingTop: spacing[3] }}>
+          <OfflineBanner />
+        </View>
+      )}
       {owner && !!destination && noPlan && !wizard && !generate.isPending && !generate.isError && (
-        <PrimaryButton label={t('plan.side.emptyAction')} disabled={!canGenerate} onPress={openWizard} />
+        <View testID="plan-side-action-slot" style={{ paddingTop: spacing[4] }}>
+          <AIButton label={t('plan.side.emptyAction')} disabled={!canGenerate} onPress={openWizard} />
+        </View>
       )}
       {replanFrom && (
         <ReplanDaySheet

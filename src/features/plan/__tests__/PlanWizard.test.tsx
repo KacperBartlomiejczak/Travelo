@@ -41,13 +41,20 @@ async function addCity(query: string, option: RegExp) {
 }
 
 describe('PlanWizard', () => {
-  it('shows every section at once, without steps or Next/Back buttons', async () => {
+  it('shows every section at once, with AIButton CTA and a top-left IconButton back control instead of bottom Cancel', async () => {
     await setup();
     expect(screen.getByText('Gdzie zwiedzamy?')).toBeOnTheScreen();
     expect(screen.getByLabelText('Dodaj miasto')).toBeOnTheScreen();
     expect(screen.getByRole('checkbox', { name: 'Spokojne tempo' })).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Ułóż plan' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Anuluj' })).toBeOnTheScreen();
+    expect(screen.getByTestId('ai-button-gradient')).toBeTruthy();
+    const cancelBtn = screen.getByRole('button', { name: 'Anuluj' });
+    expect(StyleSheet.flatten(cancelBtn.props.style)).toMatchObject({
+      width: components.iconButton.size,
+      height: components.iconButton.size,
+    });
+    expect(screen.queryByText('Anuluj')).toBeNull();
+    expect(screen.getByTestId('plan-wizard-header')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Dalej' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Wstecz' })).toBeNull();
     expect(screen.queryByText(/Krok .* z /)).toBeNull();

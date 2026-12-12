@@ -320,6 +320,7 @@ export const layout = {
   tabBarHeight: 60,
   timeColumnWidth: 68,
   scrollBottomExtra: 24,
+  tightGap: 2, // P3-a: stacked label/value text and bar segments (Profile.dc.html, Main.dc.html:99); below the 4 dp spacing scale
 } as const;
 
 // DESIGN §5: iOS values from the table, Android elevation 1/3/6/12. Dark mode is tonal: no shadow, a visible border.
@@ -377,20 +378,23 @@ export const motion = {
     easeOut: [0, 0, 0.58, 1],
     easeInOut: [0.42, 0, 0.58, 1],
     emphasis: [0.2, 0.8, 0.2, 1],
+    easeOutStrong: [0.23, 1, 0.32, 1], // ui-polish-motion M1: entrances / reveals
   },
+  // Reanimated withSpring configs. gentle: slightly overdamped (critical = 2*sqrt(180) ≈ 26.8), no overshoot; sheet release.
+  spring: { gentle: { damping: 28, stiffness: 180, mass: 1, overshootClamping: true } },
   reducedMaxDuration: 120,
-  press: { button: 0.985, chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99, heroImage: 1.015 },
+  tripCreatedHold: 2400, // ui-polish-motion M12/P28: "Trip created" overlay stays this long, then the wizard closes
+  enterScale: 0.9, // P14: shared start scale for small pop-in elements (step node, checkbox check, copy icon)
+  press: { button: 0.985, chip: 0.97, fab: 0.97, ai: 0.985, card: 0.99 },
   pressedOpacityAI: 0.88,
   aiPulseMinOpacity: 0.88,
-  aiIconRotation: 420,
   sheet: { open: 220, close: 180 },
   copyFeedback: 2200, // toast / copied state after copying the friend code
   addRowOffset: 8,
-  reorderLift: 4,
-  imageTransition: 250,
+  imageTransition: 220,
   skeletonShimmer: 1400,
-  spinnerRotation: 1000, // D21: one turn of a button spinner
-  welcomeRevealed: { itemDuration: 500 }, // theme-split-and-profile-prefill D13
+  spinnerRotation: 800, // D21 / ui-design-audit-fixes 1a: snappy spinner turn (perceived performance)
+  welcomeRevealed: { duration: 320, offsetY: 16, delays: [0, 50, 90, 120] }, // theme-split-and-profile-prefill D13 + ui-design-audit-fixes 1a
   planGenerated: { cardEnterDuration: 220, cardStagger: 45, maxStaggeredCards: 6 }, // plan generation reveal
 } as const;
 

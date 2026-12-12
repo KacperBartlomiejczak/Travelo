@@ -3,13 +3,11 @@ import { Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from "@exp
 import { useFonts } from "expo-font";
 import { ArrowLeft } from "lucide-react-native";
 import { router, Stack } from "expo-router";
-import { HeaderBackButton } from "expo-router/react-navigation";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { Platform } from "react-native";
 
 import "@/i18n";
 import { readThemePreference } from "@/data/preferences";
@@ -19,9 +17,10 @@ import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { AppLoading } from "@/features/auth/AppLoading";
 import { FullScreenError } from "@/features/auth/FullScreenError";
 import { useGateView } from "@/features/auth/useGateView";
+import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { LegalDocSchema } from "@/schemas/legal";
 import { AppProviders } from "@/providers/AppProviders";
-import { layout, typography } from "@/theme/tokens";
+import { typography } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
 
 // The header title of a legal document; empty for an unknown one (the screen itself shows the error).
@@ -92,6 +91,9 @@ function Gate() {
 function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
   const { t } = useTranslation();
   const theme = useTheme();
+  // Pushes slide in from the right on both platforms, full-screen modals from below; reduced motion only fades (null = not reduced).
+  const reduceMotion = useReduceMotion() === true;
+  const modalAnimation = reduceMotion ? "fade" : "slide_from_bottom";
 
   if (view === "loading") {
     return <AppLoading />;
@@ -106,8 +108,15 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
   // Where a failed guard sends the user (expo-router 58): the screen of the current state. Its default, the first unguarded route, can
   // be a pathless group that shares the URL "/" with the guarded home, which leaves "Unmatched Route".
   const redirectTo = view === "signedOut" ? "/welcome" : view === "onboarding" ? "/onboarding" : "/";
+  const stackHeader = {
+    headerStyle: { backgroundColor: theme.background },
+    headerTintColor: theme.icon,
+    headerTitleStyle: { ...typography.scale.h4, color: theme.textPrimary },
+    headerShadowVisible: false,
+    headerTitleAlign: "center" as const,
+  };
   return (
-    <Stack>
+    <Stack screenOptions={{ animation: reduceMotion ? "fade" : "slide_from_right" }}>
       <Stack.Protected guard={view === "signedOut"} redirectTo={redirectTo}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>
@@ -121,12 +130,8 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
         <Stack.Screen
           name="settings"
           options={{
+            ...stackHeader,
             title: t("profile.settings"),
-            headerStyle: { backgroundColor: theme.background },
-            headerTintColor: theme.icon,
-            headerTitleStyle: typography.scale.h4,
-            headerShadowVisible: false,
-            headerTitleAlign: "center",
             headerLeft: () => <IconButton icon={ArrowLeft} label={t("settings.back")} onPress={() => router.back()} />,
           }}
         />
@@ -134,53 +139,26 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
         <Stack.Screen
           name="edit-profile"
           options={{
+            ...stackHeader,
             title: "",
-            headerStyle: { backgroundColor: theme.background },
-            headerTintColor: theme.icon,
-            headerShadowVisible: false,
-            headerLeft: ({ tintColor }) => (
-              <HeaderBackButton
-                label={t("profile.settings")}
-                accessibilityLabel={t("settings.backFromEdit")}
-                tintColor={tintColor}
-                style={
-                  Platform.OS === "ios"
-                    ? { minWidth: layout.touchTarget, minHeight: layout.touchTarget }
-                    : { minHeight: layout.touchTarget }
-                }
-                onPress={() => router.back()}
-              />
-            ),
+            headerLeft: () => <IconButton icon={ArrowLeft} label={t("settings.backFromEdit")} onPress={() => router.back()} />,
           }}
         />
         {/* Discover places above the drawer (places step C5); its back button returns to where it was opened. */}
         <Stack.Screen
           name="discover"
           options={{
+            ...stackHeader,
             title: "",
-            headerStyle: { backgroundColor: theme.background },
-            headerTintColor: theme.icon,
-            headerShadowVisible: false,
-            headerLeft: ({ tintColor }) => (
-              <HeaderBackButton
-                accessibilityLabel={t("discover.back")}
-                tintColor={tintColor}
-                style={
-                  Platform.OS === "ios"
-                    ? { minWidth: layout.touchTarget, minHeight: layout.touchTarget }
-                    : { minHeight: layout.touchTarget }
-                }
-                onPress={() => router.back()}
-              />
-            ),
+            headerLeft: () => <IconButton icon={ArrowLeft} label={t("discover.back")} onPress={() => router.back()} />,
           }}
         />
         {/* The profile photo full screen over the profile screen (profile-settings D13). */}
-        <Stack.Screen name="avatar" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="avatar" options={{ headerShown: false, presentation: 'fullScreenModal', animation: modalAnimation }} />
         {/* The thank-you after a PRO subscription starts (premium-welcome-screen D2). */}
-        <Stack.Screen name="pro-welcome" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="pro-welcome" options={{ headerShown: false, presentation: 'fullScreenModal', animation: modalAnimation }} />
         {/* The trip's photos full screen over the home screen (trip-photos D6, P4). */}
-        <Stack.Screen name="trips/[tripId]/photos" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+        <Stack.Screen name="trips/[tripId]/photos" options={{ headerShown: false, presentation: 'fullScreenModal', animation: modalAnimation }} />
       </Stack.Protected>
       {/* The OAuth redirect can open the app here in any state; the screen only redirects to /. */}
       <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
@@ -188,21 +166,12 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
       <Stack.Screen
         name="legal/[doc]"
         options={({ route }) => ({
+          ...stackHeader,
           title: legalTitle(t, (route.params as { doc?: string } | undefined)?.doc),
-          headerStyle: { backgroundColor: theme.background },
-          headerTintColor: theme.icon,
-          headerTitleStyle: typography.scale.h4,
-          headerShadowVisible: false,
-          headerLeft: ({ tintColor }) => (
-            <HeaderBackButton
+          headerLeft: () => (
+            <IconButton
+              icon={ArrowLeft}
               label={t("legal.back")}
-              accessibilityLabel={t("legal.back")}
-              tintColor={tintColor}
-              style={
-                Platform.OS === "ios"
-                  ? { minWidth: layout.touchTarget, minHeight: layout.touchTarget }
-                  : { minHeight: layout.touchTarget }
-              }
               onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
             />
           ),

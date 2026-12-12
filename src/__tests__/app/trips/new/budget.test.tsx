@@ -261,22 +261,34 @@ describe('Budget step', () => {
     expect(screen.getByTestId('budget-summary-total')).toHaveTextContent(`${money(39000)}`);
   });
 
-  it('flags an amount that is not a number while typing (§10.5)', async () => {
+  // P35-a: a non-number is flagged only after the first Dalej, then live.
+  it('flags an amount that is not a number only after Dalej, then clears it live', async () => {
     await openBudget();
+    await fireEvent.changeText(screen.getByLabelText(SHARED), 'abc');
+    expect(screen.queryByText('Wpisz kwotę liczbą, np. 2500 lub 2500,50')).toBeNull();
+    expect(screen.queryByTestId('budget-summary')).toBeNull();
+    await fireEvent.press(screen.getByText('Dalej'));
+    expect(screen.getByText('Wpisz kwotę liczbą, np. 2500 lub 2500,50')).toBeTruthy();
+    expect(screen.queryByTestId('budget-summary')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText(SHARED), '12,5,0');
     expect(screen.getByText('Wpisz kwotę liczbą, np. 2500 lub 2500,50')).toBeTruthy();
+    await fireEvent.changeText(screen.getByLabelText(SHARED), '100');
+    expect(screen.queryByText('Wpisz kwotę liczbą, np. 2500 lub 2500,50')).toBeNull();
   });
 
-  it('flags a friend amount that is not a number while typing', async () => {
+  it('flags a friend amount that is not a number only after Dalej', async () => {
     await openBudget();
     await fireEvent.press(screen.getByRole('radio', { name: 'Osobno' }));
     await fireEvent.changeText(screen.getByLabelText('Kasia'), 'abc');
+    expect(screen.queryByText('Wpisz kwotę liczbą, np. 2500 lub 2500,50')).toBeNull();
+    await fireEvent.press(screen.getByText('Dalej'));
     expect(screen.getByText('Wpisz kwotę liczbą, np. 2500 lub 2500,50')).toBeTruthy();
   });
 
   it('gives a whole-number example for currencies without minor units', async () => {
     await openBudget(2, NRT);
     await fireEvent.changeText(screen.getByLabelText(SHARED), '2500,50');
+    await fireEvent.press(screen.getByText('Dalej'));
     expect(screen.getByText('Wpisz kwotę liczbą, np. 2500')).toBeTruthy();
   });
 

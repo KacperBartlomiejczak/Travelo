@@ -190,7 +190,18 @@ function Pager({ photos, photoId, canDelete, onClose }: PagerProps) {
   const [initialIndex] = useState(() => Math.max(0, photos.findIndex((photo) => photo.id === photoId)));
   // The photo in view (trip-photos D34) and the page the list is scrolled to. A swipe sets both.
   const [view, setView] = useState(() => ({ id: photos[initialIndex].id, index: initialIndex }));
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const deleteOpenRef = useRef(false);
   const [toDelete, setToDelete] = useState<ShownTripPhoto | null>(null);
+  const openDelete = (photo: ShownTripPhoto) => {
+    deleteOpenRef.current = true;
+    setToDelete(photo);
+    setDeleteOpen(true);
+  };
+  const closeDelete = () => {
+    deleteOpenRef.current = false;
+    setDeleteOpen(false);
+  };
   const listRef = useRef<FlatList<ShownTripPhoto>>(null);
 
   // The viewer stays on the same photo when the list changes: a photo that sorts before it only moves its place. A deleted
@@ -212,11 +223,12 @@ function Pager({ photos, photoId, canDelete, onClose }: PagerProps) {
   };
 
   const place = { index: shown + 1, count: photos.length };
+  const sheetPhoto: ShownTripPhoto | undefined = toDelete ?? photos[shown];
   return (
     <>
       <Chrome
         onClose={onClose}
-        onDelete={canDelete ? () => setToDelete(photos[shown]) : undefined}
+        onDelete={canDelete ? () => openDelete(photos[shown]) : undefined}
         deleteDisabled={offline}
         counter={
           // A pill in the backing of the round buttons (trip-photos D32), so the counter reads over any photo.
@@ -250,7 +262,18 @@ function Pager({ photos, photoId, canDelete, onClose }: PagerProps) {
         scrollEventThrottle={16}
         showsHorizontalScrollIndicator={false}
       />
-      {toDelete && <DeletePhotoSheet photo={toDelete} onClose={() => setToDelete(null)} onDeleted={() => setToDelete(null)} />}
+      {/* Always mounted (exit slide); the guard only covers an index outside the list, the Pager itself needs a photo. */}
+      {sheetPhoto && (
+        <DeletePhotoSheet
+          visible={deleteOpen}
+          photo={sheetPhoto}
+          onClose={closeDelete}
+          onDismissed={() => {
+            if (!deleteOpenRef.current) setToDelete(null);
+          }}
+          onDeleted={closeDelete}
+        />
+      )}
     </>
   );
 }

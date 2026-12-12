@@ -1,12 +1,17 @@
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { CircleAlert, Info } from 'lucide-react-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AIButton } from '@/components/AIButton';
 import { AirportField } from '@/components/AirportField';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { TextButton } from '@/components/TextButton';
 import { AuthFormScreen } from '@/features/auth/AuthFormScreen';
+import { useScrollFocusedFieldIntoView } from '@/features/trip-create/WizardScreen';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { usePlaceRecommendations } from '@/hooks/usePlaceRecommendations';
 import { useMyProfile } from '@/hooks/useProfile';
 import { findAirport } from '@/lib/airport-search';
@@ -33,14 +38,23 @@ export function DiscoverScreen({
   fetcher,
   bottomInset,
   destination,
+  embedded = false,
 }: {
   fetcher?: (request: RecommendPlacesRequest) => Promise<RecommendPlacesResponse>;
   bottomInset?: number;
   /** Trip destination (IATA): prefilled as the city; searching still needs the button. */
   destination?: string;
+  /** True when hosted inside the Plan tab, which already renders the "Discover" header above the switch. */
+  embedded?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const headerHeight = useHeaderHeight();
+  const keyboardVisible = useKeyboardVisible();
+  const { width } = useWindowDimensions();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const keyboardScrollProps = useScrollFocusedFieldIntoView(scrollRef, spacing[4]);
   const offline = useIsOffline();
   const profile = useMyProfile();
   // undefined = follow the trip destination; an airport or null (typed text, not picked yet) = the user's own choice.
@@ -121,6 +135,77 @@ export function DiscoverScreen({
       );
   }
 
+  const footer = (
+    <>
+      {remainingToday !== undefined && (
+        <View
+          testID="discover-remaining"
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[1] }}
+        >
+          <Info
+            testID="discover-remaining-icon"
+            size={tokens.iconography.size.xxs}
+            strokeWidth={tokens.iconography.strokeWidth}
+            color={theme.textSecondary}
+            aria-hidden
+          />
+          <Text style={[scale.caption, { color: theme.textSecondary, fontVariant: ['tabular-nums'], flexShrink: 1 }]}>
+            {t('discover.remaining', { count: remainingToday })}
+          </Text>
+        </View>
+      )}
+      <AIButton
+        label={t('discover.search')}
+        loading={loading}
+        disabled={!ready}
+        onPress={() => {
+          if (canSearch && request.success) {
+            search(request.data);
+            setSearched(request.data);
+          }
+        }}
+      />
+    </>
+  );
+
+  if (embedded) {
+    const side = width < tokens.layout.compactBreakpoint ? spacing[4] : spacing[5];
+    return (
+      <KeyboardAvoidingView
+        testID="discover-screen"
+        behavior="padding"
+        keyboardVerticalOffset={headerHeight}
+        style={[styles.screen, { backgroundColor: theme.background }]}
+      >
+        <ScrollView
+          ref={scrollRef}
+          testID="discover-screen-scroll"
+          keyboardShouldPersistTaps="handled"
+          {...keyboardScrollProps}
+          contentContainerStyle={[
+            styles.column,
+            { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[4], paddingBottom: spacing[4], gap: spacing[6] },
+          ]}
+        >
+          <Text style={[scale.body, { color: theme.textSecondary }]}>{t('discover.hint')}</Text>
+          {offline && <OfflineBanner text={t('discover.offline')} />}
+          <AirportField label={t('discover.city')} iata={airport?.iata ?? ''} onSelect={setManual} />
+          {results}
+        </ScrollView>
+        <View
+          testID="discover-screen-footer"
+          style={[
+            styles.column,
+            { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[3], // The padding KAV adds already covers the bottom inset while the keyboard is open.
+            paddingBottom: (keyboardVisible ? 0 : (bottomInset ?? insets.bottom)) + spacing[4], gap: spacing[3] },
+          ]}
+        >
+          {footer}
+        </View>
+      </KeyboardAvoidingView>
+    );
+  }
+
   return (
     <AuthFormScreen
       testID="discover-screen"
@@ -128,41 +213,15 @@ export function DiscoverScreen({
       hint={t('discover.hint')}
       offlineText={t('discover.offline')}
       bottomInset={bottomInset}
-      footer={
-        <>
-          {remainingToday !== undefined && (
-            <View
-              testID="discover-remaining"
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing[1] }}
-            >
-              <Info
-                testID="discover-remaining-icon"
-                size={tokens.iconography.size.xxs}
-                strokeWidth={tokens.iconography.strokeWidth}
-                color={theme.textSecondary}
-                aria-hidden
-              />
-              <Text style={[scale.caption, { color: theme.textSecondary, fontVariant: ['tabular-nums'], flexShrink: 1 }]}>
-                {t('discover.remaining', { count: remainingToday })}
-              </Text>
-            </View>
-          )}
-          <AIButton
-            label={t('discover.search')}
-            loading={loading}
-            disabled={!ready}
-            onPress={() => {
-              if (canSearch && request.success) {
-                search(request.data);
-                setSearched(request.data);
-              }
-            }}
-          />
-        </>
-      }
+      footer={footer}
     >
       <AirportField label={t('discover.city')} iata={airport?.iata ?? ''} onSelect={setManual} />
       {results}
     </AuthFormScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  column: { width: '100%', alignSelf: 'center' },
+});

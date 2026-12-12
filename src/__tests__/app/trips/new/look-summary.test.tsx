@@ -144,7 +144,7 @@ describe('Summary step look', () => {
         fontVariant: ['tabular-nums'],
       });
 
-      expect(section('travellers').getByText('Ty')).toHaveStyle({ ...scale.body, color: theme.textPrimary });
+      expect(section('travellers').getByText('Ty')).toHaveStyle({ ...scale.bodyMedium, color: theme.textPrimary });
       expect(section('travellers').getByRole('image', { name: 'Ty' })).toHaveStyle({
         width: tokens.components.avatar.md,
         height: tokens.components.avatar.md,
@@ -170,6 +170,15 @@ describe('Summary step look', () => {
     expect(section('budget').getByText(amount)).toHaveStyle({ ...scale.numericLarge, color: theme.textPrimary });
   });
 
+  it('uses tabular-nums on individual per-person daily budget lines', async () => {
+    await open('budget');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Osobno' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Dalej' }));
+    await screen.findByTestId('summary-budget');
+    expect(section('budget').getByText(/^Ty:/)).toHaveStyle({ fontVariant: ['tabular-nums'] });
+    expect(section('budget').getByText(/^Kasia:/)).toHaveStyle({ fontVariant: ['tabular-nums'] });
+  });
+
   it('gives every Change button at least a 48 dp touch target', async () => {
     await open('summary');
     for (const [name, label] of [
@@ -177,7 +186,7 @@ describe('Summary step look', () => {
       ['travellers', 'Zmień: Podróżni · 3 osoby'],
       ['budget', 'Zmień: Budżet'],
     ] as const) {
-      expect(section(name).getByRole('button', { name: label })).toHaveStyle({ minHeight: tokens.layout.touchTarget });
+      expect(section(name).getByRole('button', { name: label })).toHaveStyle({ height: tokens.components.iconButton.size });
     }
   });
 });

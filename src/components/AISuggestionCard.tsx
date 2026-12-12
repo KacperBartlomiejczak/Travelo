@@ -1,12 +1,13 @@
-import { ExternalLink, MapPin } from 'lucide-react-native';
+import { ArrowUpRight, MapPin } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { AIBadge } from './AIBadge';
 import { AICardFrame } from './AICardFrame';
+import { IconButton } from './IconButton';
 
 type Props = {
   title: string;
@@ -26,54 +27,42 @@ export function AISuggestionCard({ title, reason, address, matches = [], onOpenM
   const theme = useTheme();
   return (
     <AICardFrame>
-        <AIBadge />
-        <Text accessibilityRole="header" style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>
-          {title}
-        </Text>
-        {address ? (
-          <View style={[styles.row, { gap: tokens.spacing[1] }]}>
-            <MapPin
-              testID="ai-card-address-icon"
-              size={tokens.iconography.size.xxs}
-              strokeWidth={tokens.iconography.strokeWidth}
-              color={theme.textSecondary}
-              aria-hidden
-            />
-            <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary, flexShrink: 1 }]}>{address}</Text>
-          </View>
-        ) : null}
-        {reason ? <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{reason}</Text> : null}
-        {matches.map((line) => (
-          <Text key={line} style={[tokens.typography.scale.label, { color: theme.textSecondary }]}>
-            {line}
-          </Text>
-        ))}
-        {onOpenMaps ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('plan.result.openMapsLabel', { place: title })}
-          onPress={onOpenMaps}
-          style={({ pressed }) => [
-            styles.action,
-            { minHeight: tokens.layout.touchTarget, gap: tokens.spacing[2] },
-            pressed && { opacity: tokens.motion.pressedOpacityAI },
-          ]}
-        >
-          <ExternalLink
-            testID="ai-card-maps-icon"
-            size={tokens.iconography.size.xs}
+      <AIBadge />
+      <Text accessibilityRole="header" style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>
+        {title}
+      </Text>
+      {address ? (
+        <View style={[styles.row, { gap: tokens.spacing[1] }]}>
+          <MapPin
+            testID="ai-card-address-icon"
+            size={tokens.iconography.size.xxs}
             strokeWidth={tokens.iconography.strokeWidth}
-            color={theme.primary}
+            color={theme.textSecondary}
             aria-hidden
           />
-          <Text style={[tokens.typography.scale.buttonSmall, { color: theme.primary, flexShrink: 1 }]}>{t('plan.result.openMaps')}</Text>
-        </Pressable>
-        ) : null}
+          <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary, flexShrink: 1 }]}>{address}</Text>
+        </View>
+      ) : null}
+      {reason ? <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{reason}</Text> : null}
+      {matches.map((line) => (
+        <Text key={line} style={[tokens.typography.scale.label, { color: theme.textSecondary }]}>
+          {line}
+        </Text>
+      ))}
+      {onOpenMaps ? (
+        <View style={{ alignSelf: 'flex-end' }}>
+          <IconButton
+            icon={ArrowUpRight}
+            iconTestID="ai-card-maps-icon"
+            label={t('plan.result.openMapsLabel', { place: title })}
+            onPress={onOpenMaps}
+          />
+        </View>
+      ) : null}
     </AICardFrame>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  action: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%' },
 });

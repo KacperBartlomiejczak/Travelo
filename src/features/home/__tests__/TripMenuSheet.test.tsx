@@ -41,11 +41,11 @@ const OLA = '0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a03';
 const equalMembers = [member(KASIA, 300000), member(OLA, 300000)];
 const unequalMembers = [member(KASIA, 300000), member(OLA, 150000)];
 
-async function setup(offline: boolean, members: TripMember[] = equalMembers, wrapper?: typeof DarkThemeScope) {
+async function setup(offline: boolean, members: TripMember[] = equalMembers, wrapper?: typeof DarkThemeScope, visible = true) {
   const handlers = { onEditDetails: jest.fn(), onChangeBudget: jest.fn(), onDelete: jest.fn(), onClose: jest.fn() };
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
-      <TripMenuSheet trip={trip} members={members} offline={offline} {...handlers} />
+      <TripMenuSheet visible={visible} trip={trip} members={members} offline={offline} {...handlers} />
     </SafeAreaProvider>,
     wrapper ? { wrapper } : undefined,
   );
@@ -242,6 +242,19 @@ describe('TripMenuSheet (trip-edit-menu D3, D15, alpine-redesign step 11, TripMe
     const { onClose } = await setup(false);
     await fireEvent.press(within(screen.getByTestId('bottom-sheet-modal')).getByRole('button', { name: 'Zamknij' }));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('adds spacing[1] gap between the title and caption in each menu row', async () => {
+    await setup(false);
+    for (const title of [EDIT, BUDGET, DELETE]) {
+      const column = screen.getByText(title).parent;
+      expect(StyleSheet.flatten(column?.props.style)).toMatchObject({ flex: 1, gap: tokens.spacing[1] });
+    }
+  });
+
+  it('forwards visible={false} to BottomSheet so it renders hidden when closed', async () => {
+    await setup(false, equalMembers, undefined, false);
+    expect(screen.queryByTestId('bottom-sheet')).toBeNull();
   });
 
   it('reads in English', async () => {

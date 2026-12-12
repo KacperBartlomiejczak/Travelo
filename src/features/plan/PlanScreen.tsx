@@ -1,12 +1,19 @@
 import { LinearGradient } from 'expo-linear-gradient';
+import { useNavigation, useRouter } from 'expo-router';
+import type { DrawerNavigationProp } from 'expo-router/drawer';
+import { CircleAlert, Menu, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { IconButton } from '@/components/IconButton';
+import { PrimaryButton } from '@/components/PrimaryButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
+import { SkeletonBlock } from '@/components/SkeletonBlock';
+import { TextButton } from '@/components/TextButton';
+import { TripsEmptyIllustration } from '@/components/TripsEmptyIllustration';
 import { DiscoverScreen } from '@/features/discover/DiscoverScreen';
-import { EmptyScreen } from '@/features/nav/EmptyScreen';
 import { TripPlanSide } from '@/features/plan/TripPlanSide';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import { usePillClearance } from '@/features/nav/usePillClearance';
@@ -22,6 +29,8 @@ type Mode = 'plan' | 'discover';
 export function PlanScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
+  const router = useRouter();
+  const navigation = useNavigation<DrawerNavigationProp<Record<string, object | undefined>>>();
   const insets = useSafeAreaInsets();
   const clearance = usePillClearance();
   const { width } = useWindowDimensions();
@@ -31,12 +40,72 @@ export function PlanScreen() {
   const gutter = width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter;
   const column = { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' } as const;
 
-  // Without a current trip (loading, error, none) the screen stays the plain placeholder, no switch (D3).
+  // Without a current trip (loading, error, none) there is no switch (D3).
   // Exception (D8): a reload after the first load (trip switch) keeps the tree so Discover state survives.
   const [hadTrip, setHadTrip] = useState(false);
   const show = !!trips.data || (hadTrip && trips.isPending);
   if (hadTrip !== show) setHadTrip(show);
-  if (!show) return <EmptyScreen title={t('nav.plan')} message={t('nav.comingSoon')} />;
+  // U1/U1b: loading is a skeleton, an error has a retry, no trip is the Expenses no-trip state; no switch until a trip exists (D3).
+  if (!show) {
+    return (
+      <View style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top + spacing[4], paddingHorizontal: gutter }}>
+        <View style={[column, { flex: 1, gap: spacing[4] }]}>
+          {/* U1c: like Expenses without a trip, the trips panel stays one tap away (only with no trip at all). */}
+          {!trips.isPending && !trips.isError && (
+            <View style={{ alignSelf: 'flex-start' }}>
+              <IconButton icon={Menu} label={t('trips.openList')} onPress={() => navigation.openDrawer()} />
+            </View>
+          )}
+          <Text accessibilityRole="header" style={[typography.scale.h1, { color: theme.textPrimary }]}>
+            {t('nav.plan')}
+          </Text>
+          {trips.isError ? (
+            <View testID="plan-error" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing[3], paddingBottom: clearance + layout.scrollBottomExtra }}>
+              <CircleAlert
+                testID="plan-error-icon"
+                size={tokens.iconography.size.lg}
+                strokeWidth={tokens.iconography.strokeWidth}
+                color={tokens.semantic.error[theme.mode]}
+                aria-hidden
+              />
+              <Text style={[typography.scale.body, { color: theme.textPrimary, textAlign: 'center' }]}>{t('trips.loadError')}</Text>
+              <TextButton variant="secondary" label={t('trips.retry')} onPress={() => void trips.refetch()} />
+            </View>
+          ) : trips.isPending ? (
+            <View
+              testID="plan-loading-skeleton"
+              accessible
+              accessibilityLabel={t('plan.side.loading')}
+              accessibilityState={{ busy: true }}
+              style={{ gap: spacing[3] }}
+            >
+              <SkeletonBlock width="100%" height={spacing[10]} />
+              <SkeletonBlock width="100%" height={spacing[10]} />
+            </View>
+          ) : (
+            <ScrollView
+              testID="plan-no-trip-scroll"
+              style={{ flex: 1 }}
+              contentContainerStyle={{
+                flexGrow: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: spacing[2],
+                paddingBottom: clearance + layout.scrollBottomExtra,
+              }}
+            >
+              <TripsEmptyIllustration />
+              <Text style={[typography.scale.h3, { marginTop: spacing[4], color: theme.textPrimary, textAlign: 'center' }]}>{t('trips.empty.heading')}</Text>
+              <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('trips.empty.description')}</Text>
+              <View style={{ marginTop: spacing[4], alignSelf: 'stretch' }}>
+                <PrimaryButton label={t('trips.create')} icon={Plus} onPress={() => router.push('/trips/new')} />
+              </View>
+            </ScrollView>
+          )}
+        </View>
+      </View>
+    );
+  }
 
   const showHeader = !(mode === 'plan' && hideHeader);
 
@@ -84,7 +153,7 @@ export function PlanScreen() {
           </View>
         </View>
       ) : (
-        <DiscoverScreen bottomInset={clearance} destination={trips.data?.overview.trip.destination} />
+        <DiscoverScreen embedded bottomInset={clearance} destination={trips.data?.overview.trip.destination} />
       )}
       {showHeader && (
         // D55: content scrolling up fades out under the switch instead of a hard edge; height matches the content's top padding.

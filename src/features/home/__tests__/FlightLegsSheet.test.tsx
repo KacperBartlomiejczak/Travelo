@@ -50,11 +50,11 @@ const back: FlightSegment = {
   arriveTz: 'Europe/Warsaw',
 };
 
-async function setup(segments: FlightSegment[] = [back, leg2, leg1]) {
+async function setup(segments: FlightSegment[] = [back, leg2, leg1], visible = true) {
   const onClose = jest.fn();
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
-      <FlightLegsSheet segments={segments} onClose={onClose} />
+      <FlightLegsSheet visible={visible} segments={segments} onClose={onClose} />
     </SafeAreaProvider>,
   );
   return { onClose };

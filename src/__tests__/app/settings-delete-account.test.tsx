@@ -50,6 +50,10 @@ const ROUTES = {
 
 const DELETED = 'Konto usunięte.';
 const OFFLINE_REASON = 'Połącz się z internetem, żeby usunąć konto.';
+// P3-a: every offline reason is one line of the screen's single offline banner.
+const bannerLine = (line: string) =>
+  within(screen.getByTestId('offline-banner')).getByText(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'), { normalizer: (text) => text });
+
 
 let fake: FakeSession;
 
@@ -80,7 +84,7 @@ describe('Settings — delete account entry (profile-settings step 11)', () => {
     setNetwork({ isConnected: false, isInternetReachable: false });
     await openSettings();
     await waitFor(() => expect(deleteButton()).toBeDisabled());
-    expect(screen.getByText(OFFLINE_REASON)).toBeTruthy();
+    expect(bannerLine(OFFLINE_REASON)).toBeTruthy();
     await fireEvent.press(deleteButton());
     expect(screen.queryByText('Usunąć konto?')).toBeNull();
   });
@@ -99,6 +103,7 @@ describe('Settings — delete account entry (profile-settings step 11)', () => {
     setAppProfileRepository(withMyProfile(base, () => new Promise(() => {})));
     await renderScreenOnly();
     expect(deleteButton()).toBeDisabled();
+    expect(screen.queryByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeNull();
     await fireEvent.press(deleteButton());
     expect(screen.queryByText('Usunąć konto?')).toBeNull();
   });
@@ -116,6 +121,7 @@ describe('Settings — delete account entry (profile-settings step 11)', () => {
     setAppProfileRepository(withMyProfile(base, async () => Promise.reject(new Error('read failed'))));
     await renderScreenOnly();
     await waitFor(() => expect(deleteButton()).toBeDisabled());
+    expect(await screen.findByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeTruthy();
     await fireEvent.press(deleteButton());
     expect(screen.queryByText('Usunąć konto?')).toBeNull();
   });

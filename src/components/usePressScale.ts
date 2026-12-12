@@ -1,30 +1,51 @@
-import { useState } from 'react';
-import { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { useCallback, useEffect } from 'react';
+import { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { tokens } from '@/theme/tokens';
 
 const { duration, easing, press } = tokens.motion;
-// DESIGN §7.1: press feedback (`instant`, 100 ms) uses ease-out.
-const [x1, y1, x2, y2] = easing.easeOut;
+const [x1, y1, x2, y2] = easing.easeOutStrong;
 
 /**
- * Pressed motion of every button (DESIGN §7.2): scale 1 → `scale` over `duration.instant`, none when the system asks to
- * reduce motion. `scale` defaults to the shared button scale; Alpine callers pass a value of `tokens.motion.press`
- * (fab, ai, ...). Put `style` on an `Animated.View` around the Pressable and the two handlers on the Pressable.
+ * Pressed motion of interactive controls (DESIGN §7.2): scale 1 → `scale` over `duration.instant` on the UI thread
+ * without triggering React re-renders, using `easeOutStrong`. Disabled when reduced motion is active or unknown.
+ * Put `style` on an `Animated.View` around the Pressable and the two handlers on the Pressable.
  */
 export function usePressScale(scale: number = press.button) {
-  const [held, setHeld] = useState(false);
-  const reduceMotion = useReduceMotion() === true;
+  const reduceMotion = useReduceMotion() !== false;
+  const pressScale = useSharedValue(1);
+
+  const onPressIn = useCallback(() => {
+    if (reduceMotion) return;
+    pressScale.set(
+      withTiming(scale, {
+        duration: duration.instant,
+        easing: Easing.bezier(x1, y1, x2, y2),
+      }),
+    );
+  }, [reduceMotion, pressScale, scale]);
+
+  const onPressOut = useCallback(() => {
+    if (reduceMotion) return;
+    pressScale.set(
+      withTiming(1, {
+        duration: duration.instant,
+        easing: Easing.bezier(x1, y1, x2, y2),
+      }),
+    );
+  }, [reduceMotion, pressScale]);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      cancelAnimation(pressScale);
+      pressScale.set(1);
+    }
+  }, [reduceMotion, pressScale]);
+
   const style = useAnimatedStyle(() => ({
-    transform: [
-      {
-        scale: withTiming(held && !reduceMotion ? scale : 1, {
-          duration: duration.instant,
-          easing: Easing.bezier(x1, y1, x2, y2),
-        }),
-      },
-    ],
+    transform: [{ scale: pressScale.value }],
   }));
-  return { style, onPressIn: () => setHeld(true), onPressOut: () => setHeld(false) };
+
+  return { style, onPressIn, onPressOut };
 }

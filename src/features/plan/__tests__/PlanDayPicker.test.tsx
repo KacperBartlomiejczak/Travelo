@@ -1,10 +1,27 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet } from 'react-native';
 
 import { PlanDayPicker } from '@/features/plan/PlanDayPicker';
 import i18n from '@/i18n';
 import { colors, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return {
+        ...hook,
+        onPressIn: () => {
+          mockPressIn(scale);
+          hook.onPressIn();
+        },
+      };
+    },
+  };
+});
 
 // WCAG relative-luminance contrast, as in src/__tests__/app/home.test.tsx (D42).
 const channel = (hex: string, start: number) => {
@@ -90,5 +107,46 @@ describe('PlanDayPicker (4A day pills)', () => {
     await render(<PlanDayPicker dates={dates} selected={0} onSelect={onSelect} />);
     await fireEvent.press(screen.getAllByRole('tab')[2]);
     expect(onSelect).toHaveBeenCalledWith(2);
+  });
+
+  it('scales a pressed day pill by motion.press.chip (Step 3b)', async () => {
+    mockPressIn.mockClear();
+    await render(<PlanDayPicker dates={dates} selected={0} onSelect={jest.fn()} />);
+    await fireEvent(screen.getAllByRole('tab')[1], 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.chip);
+  });
+
+  it('measures the pill on its outer wrapper so a later selected day scrolls into view (F2)', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    await render(<PlanDayPicker dates={dates} selected={2} onSelect={jest.fn()} />);
+    // Nearest host ancestor of the tab = the Animated.View press-scale wrapper.
+    let wrapper = screen.getAllByRole('tab')[2].parent;
+    while (wrapper && typeof wrapper.type !== 'string') wrapper = wrapper.parent;
+    if (!wrapper) throw new Error('pill wrapper missing');
+    scrollTo.mockClear();
+    // Native onLayout does not bubble: call the wrapper's own handler (fireEvent would climb to DayPill's prop).
+    const layout = { nativeEvent: { layout: { x: 400, y: 0, width: 100, height: 48 } } };
+    await act(async () => wrapper.props.onLayout?.(layout));
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ x: 400 - tokens.spacing[4] }));
+    jest.restoreAllMocks();
+  });
+
+  it('animates scrollTo when reduceMotion is false and skips animation when reduceMotion is true (Step P3-b)', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const view = await render(<PlanDayPicker dates={dates} selected={0} onSelect={jest.fn()} />);
+    await act(async () => {});
+    scrollTo.mockClear();
+    await view.rerender(<PlanDayPicker dates={dates} selected={2} onSelect={jest.fn()} />);
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ animated: true }));
+    await view.unmount();
+
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const reducedView = await render(<PlanDayPicker dates={dates} selected={0} onSelect={jest.fn()} />);
+    await act(async () => {});
+    scrollTo.mockClear();
+    await reducedView.rerender(<PlanDayPicker dates={dates} selected={2} onSelect={jest.fn()} />);
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ animated: false }));
+    jest.restoreAllMocks();
   });
 });

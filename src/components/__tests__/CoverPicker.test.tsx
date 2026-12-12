@@ -7,7 +7,7 @@ import { CoverPicker } from '@/components/CoverPicker';
 import i18n from '@/i18n';
 import { COVER_PRESET_IDS, DEFAULT_COVER } from '@/schemas';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { components, focusRing, iconography, layout, radii, semantic, typography } from '@/theme/tokens';
+import { components, focusRing, iconography, layout, radii, semantic, tokens, typography } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
 const { coverPicker, destinationHeader } = components;
@@ -15,6 +15,18 @@ const flat = (element: ReturnType<typeof screen.getByRole>) => StyleSheet.flatte
 
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 const launch = jest.mocked(launchImageLibraryAsync);
+
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion A4).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
 
 // Jest turns every image into the number 1, so each file is stood in by a distinct object.
 jest.mock('../../../assets/covers/auckland.jpg', () => ({ uri: 'bundled/auckland.jpg' }));
@@ -36,13 +48,20 @@ const hidden = { includeHiddenElements: true };
 const picked = (uri: string) => ({ canceled: false as const, assets: [{ uri, width: 1600, height: 900 }] });
 const tiles = () => screen.getAllByRole('radio');
 const scrollTo = () => jest.mocked(ScrollView.prototype.scrollTo);
-// A tile's position in the row, as the native layout would report it.
+// A tile's position in the row, as the native layout would report it. Layout x is relative to the parent, so it is
+// reported by the tile's outer wrapper (the row's direct child), not by the radio inside it (ui-polish-motion A4).
+const wrapperOf = (tile: ReturnType<typeof screen.getByRole>) => {
+  let node = tile.parent;
+  while (node && typeof node.type !== 'string') node = node.parent;
+  return node!;
+};
 const layOut = (tile: ReturnType<typeof screen.getByRole>, x: number) =>
-  fireEvent(tile, 'layout', { nativeEvent: { layout: { x, y: 0, width: 112, height: 63 } } });
+  fireEvent(wrapperOf(tile), 'layout', { nativeEvent: { layout: { x, y: 0, width: 112, height: 63 } } });
 
 beforeEach(async () => {
   launch.mockReset();
   scrollTo().mockClear();
+  mockPressIn.mockClear();
   await i18n.changeLanguage('pl');
 });
 
@@ -303,5 +322,33 @@ describe('CoverPicker (trip-covers P1)', () => {
       'Mallorca',
     ]);
     expect(screen.getByRole('button', { name: 'From gallery' })).toBeTruthy();
+  });
+});
+
+describe('CoverPicker press feedback (ui-polish-motion A4)', () => {
+  it('scales a preset tile on press with the card press token', async () => {
+    await render(<CoverPicker value={DEFAULT_COVER} onChange={() => {}} />);
+    fireEvent(tiles()[1], 'pressIn');
+    expect(mockPressIn).toHaveBeenCalledWith(tokens.motion.press.card);
+  });
+
+  it('scales the gallery tile on press with the card press token', async () => {
+    await render(<CoverPicker value={DEFAULT_COVER} onChange={() => {}} />);
+    fireEvent(screen.getByRole('button', { name: 'Z galerii' }), 'pressIn');
+    expect(mockPressIn).toHaveBeenCalledWith(tokens.motion.press.card);
+  });
+
+  it("reports the selected tile's layout from the row's direct child, so its x is the position in the row", async () => {
+    await render(<CoverPicker value={DEFAULT_COVER} onChange={() => {}} />);
+    const selected = tiles().find((tile) => tile.props.accessibilityState?.checked)!;
+    expect(wrapperOf(selected).props.onLayout).toEqual(expect.any(Function));
+    expect(selected.props.onLayout).toBeUndefined();
+  });
+
+  it('keeps the selected tile a checked radio with its check badge', async () => {
+    await render(<CoverPicker value={DEFAULT_COVER} onChange={() => {}} />);
+    const selected = tiles().find((tile) => tile.props.accessibilityState?.checked);
+    expect(selected).toBeTruthy();
+    expect(within(selected!).getByTestId('cover-tile-check', hidden)).toBeTruthy();
   });
 });

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { Linking } from 'react-native';
+import { AccessibilityInfo, Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/i18n';
@@ -148,5 +148,17 @@ describe('BoardingPassScanner look (Alpine, alpine-redesign 23e)', () => {
     const hint = screen.getByText(/Skieruj aparat/);
     expect(hint).toHaveStyle({ ...tokens.typography.scale.body, color: theme.textPrimary });
     expect(hint.parent).toHaveStyle({ backgroundColor: theme.surface });
+  });
+
+  it('uses slide animation by default and fade when reduced motion is enabled (DESIGN §7.3)', async () => {
+    const spy = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(tree());
+    expect(screen.getByTestId('scanner-modal').props.animationType).toBe('slide');
+    spy.mockRestore();
+
+    const reducedSpy = jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await render(tree());
+    expect(screen.getByTestId('scanner-modal').props.animationType).toBe('fade');
+    reducedSpy.mockRestore();
   });
 });

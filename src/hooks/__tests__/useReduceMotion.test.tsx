@@ -1,7 +1,8 @@
-import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { act, render, renderHook, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
-import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { ReduceMotionProvider, useReduceMotion } from '@/hooks/useReduceMotion';
+import { AppProviders } from '@/providers/AppProviders';
 
 type Deferred = { promise: Promise<boolean>; resolve: (value: boolean) => void; reject: (reason: Error) => void };
 
@@ -130,5 +131,77 @@ describe('useReduceMotion', () => {
     expect(system.isEnabled).toHaveBeenCalledTimes(1);
     expect(system.addListener).toHaveBeenCalledTimes(1);
     expect(system.addListener).toHaveBeenCalledWith('reduceMotionChanged', expect.any(Function));
+  });
+});
+
+describe('ReduceMotionProvider & AppProviders caching (Step 3c)', () => {
+  it('delivers the resolved boolean synchronously on mount to screens mounted after startup without re-querying OS', async () => {
+    const system = stubSystem(Promise.resolve(false));
+    const observedOnFirstRender: (boolean | null)[] = [];
+
+    function LateScreen() {
+      const value = useReduceMotion();
+      if (observedOnFirstRender.length === 0) observedOnFirstRender.push(value);
+      return null;
+    }
+
+    const view = await render(<ReduceMotionProvider>{null}</ReduceMotionProvider>);
+    await act(async () => {});
+    expect(system.isEnabled).toHaveBeenCalledTimes(1);
+
+    await view.rerender(
+      <ReduceMotionProvider>
+        <LateScreen />
+      </ReduceMotionProvider>,
+    );
+    expect(observedOnFirstRender).toEqual([false]);
+    expect(system.isEnabled).toHaveBeenCalledTimes(1);
+    expect(system.addListener).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns null while OS answer is pending and updates live on reduceMotionChanged', async () => {
+    const answer = deferred();
+    const system = stubSystem(answer.promise);
+    const seen: (boolean | null)[] = [];
+
+    function Consumer() {
+      seen.push(useReduceMotion());
+      return null;
+    }
+
+    await render(
+      <ReduceMotionProvider>
+        <Consumer />
+      </ReduceMotionProvider>,
+    );
+    expect(seen.at(-1)).toBeNull();
+
+    await act(async () => answer.resolve(false));
+    expect(seen.at(-1)).toBe(false);
+
+    await act(async () => system.change(true));
+    expect(seen.at(-1)).toBe(true);
+  });
+
+  it('AppProviders primes reduce motion at startup so late-mounted screens never see a null race', async () => {
+    const system = stubSystem(Promise.resolve(true));
+    const firstRenderValues: (boolean | null)[] = [];
+
+    function LateScreen() {
+      const value = useReduceMotion();
+      if (firstRenderValues.length === 0) firstRenderValues.push(value);
+      return null;
+    }
+
+    const view = await render(<AppProviders>{null}</AppProviders>);
+    await act(async () => {});
+
+    await view.rerender(
+      <AppProviders>
+        <LateScreen />
+      </AppProviders>,
+    );
+    expect(firstRenderValues).toEqual([true]);
+    expect(system.isEnabled).toHaveBeenCalledTimes(1);
   });
 });

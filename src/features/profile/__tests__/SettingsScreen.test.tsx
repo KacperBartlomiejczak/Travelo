@@ -15,6 +15,23 @@ import { aiGradients, semantic, tokens } from '@/theme/tokens';
 
 import { SettingsScreen } from '../SettingsScreen';
 
+// P3-a: every offline reason is one line of the screen's single offline banner.
+const findBannerLine = async (line: string) =>
+  within(await screen.findByTestId('offline-banner')).getByText(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'), { normalizer: (text) => text });
+
+
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
+
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' } } }));
 let mockScheme: 'light' | 'dark' = 'light';
@@ -75,50 +92,48 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     expect(screen.queryByText('-')).toBeNull();
   });
 
-  it('keeps a long e-mail on one line with an ellipsis', async () => {
-    await renderSettings({ email: `${'a'.repeat(60)}@example.com` });
+  // ui-polish-motion A9 (P38-a): nick and e-mail wrap, centred, never truncate (design-context §3.3).
+  it('wraps a long e-mail and the nick instead of truncating, centred', async () => {
+    const longEmail = `${'a'.repeat(40)}@example.com`;
+    await renderSettings({ email: longEmail });
     const line = await screen.findByTestId('settings-email');
-    expect(line.props.numberOfLines).toBe(1);
-    expect(line.props.ellipsizeMode).toBe('tail');
+    expect(line.props.children).toBe(longEmail);
+    expect(line.props.numberOfLines).toBeUndefined();
+    expect(line.props.ellipsizeMode).toBeUndefined();
+    expect(StyleSheet.flatten(line.props.style)).toMatchObject({ textAlign: 'center' });
+    const nick = screen.getByText('kacper');
+    expect(nick.props.numberOfLines).toBeUndefined();
+    expect(nick.props.ellipsizeMode).toBeUndefined();
+    expect(StyleSheet.flatten(nick.props.style)).toMatchObject({ textAlign: 'center' });
   });
 
-  it('shows the photo from avatarUrl', async () => {
+  it('shows the photo from avatarUrl via shared Avatar', async () => {
     await renderSettings({ photo: true });
-    const image = await screen.findByTestId('settings-avatar-image', hidden);
+    const avatar = await screen.findByTestId('settings-avatar', hidden);
+    const image = within(avatar).getByTestId('avatar-photo', hidden);
     expect([image.props.source].flat()[0]).toMatchObject({ uri: expect.stringContaining('https://avatars.invalid/') });
     expect(StyleSheet.flatten(image.props.style)).toMatchObject({ width: tokens.components.avatar.lg, height: tokens.components.avatar.lg });
   });
 
-  it('shows the initial of the nick when there is no photo', async () => {
+  it('shows the initial of the nick on surfaceTertiary when there is no photo', async () => {
     await renderSettings();
     await screen.findByText('kacper');
-    const initial = screen.getByTestId('settings-avatar-initial', hidden);
-    expect(StyleSheet.flatten(initial.props.style)).toMatchObject({ backgroundColor: lightTheme.surfaceSecondary });
-    expect(screen.getByText('K', hidden)).toBeTruthy();
+    const avatar = screen.getByTestId('settings-avatar', hidden);
+    const circle = within(avatar).getByRole('image', hidden);
+    expect(StyleSheet.flatten(circle.props.style)).toMatchObject({
+      width: tokens.components.avatar.lg,
+      height: tokens.components.avatar.lg,
+      backgroundColor: lightTheme.surfaceTertiary,
+    });
+    expect(within(avatar).getByText('K', hidden)).toBeTruthy();
   });
 
   it('falls back to the initial when the photo fails to load', async () => {
     await renderSettings({ photo: true });
-    await fireEvent(await screen.findByTestId('settings-avatar-image', hidden), 'error', { nativeEvent: { error: 'x' } });
-    expect(screen.queryByTestId('settings-avatar-image', hidden)).toBeNull();
-    expect(screen.getByTestId('settings-avatar-initial', hidden)).toBeTruthy();
-  });
-
-  it('shows a round skeleton over the photo until it loads', async () => {
-    await renderSettings({ photo: true });
-    const image = await screen.findByTestId('settings-avatar-image', hidden);
-    const skeleton = screen.getByTestId('settings-avatar-photo-skeleton', hidden);
-    expect(StyleSheet.flatten(skeleton.props.style)).toMatchObject({ width: tokens.components.avatar.lg, height: tokens.components.avatar.lg });
-    await fireEvent(image, 'load', { nativeEvent: { source: { width: 1, height: 1 } } });
-    expect(screen.queryByTestId('settings-avatar-photo-skeleton', hidden)).toBeNull();
-    expect(screen.getByTestId('settings-avatar-image', hidden)).toBeTruthy();
-  });
-
-  it('drops the photo skeleton and shows the initial when the photo fails', async () => {
-    await renderSettings({ photo: true });
-    await fireEvent(await screen.findByTestId('settings-avatar-image', hidden), 'error', { nativeEvent: { error: 'x' } });
-    expect(screen.queryByTestId('settings-avatar-photo-skeleton', hidden)).toBeNull();
-    expect(screen.getByTestId('settings-avatar-initial', hidden)).toBeTruthy();
+    const avatar = await screen.findByTestId('settings-avatar', hidden);
+    await fireEvent(within(avatar).getByTestId('avatar-photo', hidden), 'error', { nativeEvent: { error: 'x' } });
+    expect(within(avatar).queryByTestId('avatar-photo', hidden)).toBeNull();
+    expect(within(avatar).getByText('K', hidden)).toBeTruthy();
   });
 
   it('shows skeletons for the avatar and the nick while the profile loads', async () => {
@@ -134,6 +149,46 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     // The query settles asynchronously (the rejection may still be in flight): wait for the error state first.
     await waitFor(() => expect(screen.queryByTestId('settings-nick-skeleton', hidden)).toBeNull());
     expect(screen.queryByTestId('settings-identity')).toBeNull();
+  });
+
+  // A8 (P37-a): a profile that could not be read shows an error line with a retry, and why delete is off.
+  it('shows the profile error with a retry that refetches once, and the delete reason (P37-a)', async () => {
+    const myProfile = jest.fn(() => Promise.reject(new Error('boom')));
+    await renderSettings({ patch: { myProfile } });
+    expect(await screen.findByText('Nie udało się wczytać profilu.')).toBeTruthy();
+    expect(screen.getByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Usuń konto' })).toBeDisabled();
+    const calls = myProfile.mock.calls.length;
+    await act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' })); });
+    await waitFor(() => expect(myProfile.mock.calls.length).toBe(calls + 1));
+  });
+
+  it('shows the profile error in English', async () => {
+    await i18n.changeLanguage('en');
+    await renderSettings({ patch: { myProfile: () => Promise.reject(new Error('boom')) } });
+    expect(await screen.findByText("Couldn't load your profile.")).toBeTruthy();
+    expect(screen.getByText('Load your profile first to delete your account.')).toBeTruthy();
+  });
+
+  it('shows no profile error and no delete reason while loading', async () => {
+    await renderSettings({ patch: { myProfile: () => new Promise(() => undefined) } });
+    await screen.findByTestId('settings-avatar-skeleton', hidden);
+    expect(screen.queryByText('Nie udało się wczytać profilu.')).toBeNull();
+    expect(screen.queryByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeNull();
+  });
+
+  it('shows no delete reason under the button offline after a profile error (the banner holds it)', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await renderSettings({ patch: { myProfile: () => Promise.reject(new Error('boom')) } });
+    await screen.findByText('Nie udało się wczytać profilu.');
+    expect(screen.queryByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeNull();
+  });
+
+  it('shows none of the profile error lines once the profile is loaded', async () => {
+    await renderSettings();
+    await screen.findByText('kacper');
+    expect(screen.queryByText('Nie udało się wczytać profilu.')).toBeNull();
+    expect(screen.queryByText('Aby usunąć konto, najpierw wczytaj profil.')).toBeNull();
   });
 
   it('has an avatar that is hidden from screen readers and is not a button', async () => {
@@ -155,7 +210,8 @@ describe('Settings identity block (settings-redesign step 5)', () => {
     expect(StyleSheet.flatten(nick.props.style)).toMatchObject({ color: theme.textPrimary, ...tokens.typography.scale.h3 });
     const email = await screen.findByText(EMAIL);
     expect(StyleSheet.flatten(email.props.style)).toMatchObject({ color: theme.textSecondary, ...tokens.typography.scale.body });
-    expect(StyleSheet.flatten(screen.getByTestId('settings-avatar-initial', hidden).props.style)).toMatchObject({ backgroundColor: theme.surfaceSecondary });
+    const avatarCircle = within(screen.getByTestId('settings-avatar', hidden)).getByRole('image', hidden);
+    expect(StyleSheet.flatten(avatarCircle.props.style)).toMatchObject({ backgroundColor: theme.surfaceTertiary });
   });
 });
 
@@ -273,7 +329,7 @@ describe('Settings PRO banner (settings-redesign step 6)', () => {
     await renderSettings();
     const banner = await screen.findByRole('button', { name: LABEL.pl });
     expect(banner.props.accessibilityState).toMatchObject({ disabled: true });
-    expect(await screen.findByText('Połącz się z internetem, żeby przejść na PRO.')).toBeTruthy();
+    expect(await findBannerLine('Połącz się z internetem, żeby przejść na PRO.')).toBeTruthy();
     await fireEvent.press(banner);
     expect(purchasesUiMock.presentPaywall).not.toHaveBeenCalled();
   });
@@ -357,7 +413,7 @@ describe('Settings subscription row for PRO (revenuecat step 4)', () => {
     await renderSettings();
     const row = await screen.findByRole('button', { name: ROW.pl });
     expect(row.props.accessibilityState).toMatchObject({ disabled: true });
-    expect(await screen.findByText('Połącz się z internetem, żeby zarządzać subskrypcją.')).toBeTruthy();
+    expect(await findBannerLine('Połącz się z internetem, żeby zarządzać subskrypcją.')).toBeTruthy();
     await fireEvent.press(row);
     expect(purchasesUiMock.presentCustomerCenter).not.toHaveBeenCalled();
   });
@@ -376,7 +432,7 @@ describe('Settings subscription row for PRO (revenuecat step 4)', () => {
     await i18n.changeLanguage('en');
     setNetwork({ isConnected: false, isInternetReachable: false });
     await renderSettings();
-    expect(await screen.findByText('Connect to the internet to manage your subscription.')).toBeTruthy();
+    expect(await findBannerLine('Connect to the internet to manage your subscription.')).toBeTruthy();
   });
 });
 
@@ -437,7 +493,7 @@ describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
     expect(row.props.onPress).toBeUndefined();
     expect(screen.queryByRole('button', { name: /Mapy offline/ })).toBeNull();
     expect(StyleSheet.flatten(screen.getByText('Mapy offline i zapisane podróże').props.style).color).toBe(theme.textTertiary);
-    expect(StyleSheet.flatten(screen.getByText('Wkrótce').props.style).color).toBe(theme.textTertiary);
+    expect(StyleSheet.flatten(screen.getByText('Wkrótce').props.style).color).toBe(theme.textSecondary);
   });
 
   it.each([
@@ -475,5 +531,91 @@ describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
     mockScheme = 'dark';
     await renderSettings();
     expect(screen.getByTestId('settings-screen')).toHaveStyle({ backgroundColor: darkTheme.background });
+  });
+});
+
+describe('Settings groups as grouped cards (ui-polish-motion U4)', () => {
+  it('draws every group on surfaceSecondary with no border and the card radius', async () => {
+    await renderSettings();
+    const groups = await screen.findAllByTestId('settings-group', hidden);
+    expect(groups.length).toBeGreaterThan(0);
+    for (const group of groups) {
+      const style = StyleSheet.flatten(group.props.style);
+      expect(style.backgroundColor).toBe(lightTheme.surfaceSecondary);
+      expect(style.borderWidth ?? 0).toBe(0);
+      expect(style.borderRadius).toBe(tokens.components.card.radius);
+      expect(style.overflow).toBe('hidden');
+    }
+  });
+
+  it('shows a pressed row on surfaceTertiary', async () => {
+    await renderSettings();
+    const button = (await screen.findAllByRole('button')).find((b) => within(b).queryByTestId('settings-row') !== null);
+    if (!button) throw new Error('no pressable settings row');
+    // Pressable keeps `pressed` in Pressability, which reacts to responder events, not to an onPressIn prop.
+    await fireEvent(button, 'responderGrant', { nativeEvent: { timestamp: 0, pageX: 0, pageY: 0, touches: [], changedTouches: [] }, persist: jest.fn() });
+    const pressed = within(button).getByTestId('settings-row');
+    expect(StyleSheet.flatten(pressed.props.style).backgroundColor).toBe(lightTheme.surfaceTertiary);
+  });
+});
+
+describe('Settings press motion, arrow contrast & focus rings (step 2c)', () => {
+  it('scales a pressed settings row by motion.press.card', async () => {
+    await renderSettings();
+    const button = (await screen.findAllByRole('button')).find((b) => within(b).queryByTestId('settings-row') !== null);
+    if (!button) throw new Error('no pressable settings row');
+    await fireEvent(button, 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.card);
+  });
+
+  it('scales ProBanner on pressIn via usePressScale(motion.press.card)', async () => {
+    await renderSettings();
+    mockPressIn.mockClear();
+    const banner = await screen.findByRole('button', { name: 'Przejdź na PRO. Więcej możliwości w Travelo' });
+    await fireEvent(banner, 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(tokens.motion.press.card);
+  });
+
+  it.each([
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const)('draws settings-row-arrow on theme.surface in %s mode so it contrasts against surfaceSecondary', async (mode, theme) => {
+    mockScheme = mode;
+    await renderSettings();
+    const pills = await screen.findAllByTestId('settings-row-arrow', hidden);
+    expect(pills.length).toBeGreaterThan(0);
+    for (const pill of pills) {
+      expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBe(theme.surface);
+    }
+  });
+
+  it('tints the trailing ArrowRight with textTertiary on a disabled pressable row and icon on enabled rows', async () => {
+    mockPro = true;
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await renderSettings();
+    const disabledRow = await screen.findByRole('button', { name: 'Subskrypcja' });
+    const enabledRow = screen.getByRole('button', { name: 'Edytuj profil' });
+    const disabledArrow = within(disabledRow).getByTestId('settings-row-arrow-icon', hidden);
+    const enabledArrow = within(enabledRow).getByTestId('settings-row-arrow-icon', hidden);
+    expect(disabledArrow.props.stroke).toBe(lightTheme.textTertiary);
+    expect(enabledArrow.props.stroke).toBe(lightTheme.icon);
+  });
+
+  it('shows focus rings on SettingsRow and ProBanner when focused and clears on blur', async () => {
+    await renderSettings();
+    const row = await screen.findByRole('button', { name: 'Edytuj profil' });
+    const banner = screen.getByRole('button', { name: 'Przejdź na PRO. Więcej możliwości w Travelo' });
+
+    expect(row).not.toHaveStyle({ outlineWidth: tokens.focusRing.width });
+    await fireEvent(row, 'focus');
+    expect(row).toHaveStyle({ outlineWidth: tokens.focusRing.width, outlineColor: semantic.info.light });
+    await fireEvent(row, 'blur');
+    expect(row).not.toHaveStyle({ outlineWidth: tokens.focusRing.width });
+
+    expect(banner).not.toHaveStyle({ outlineWidth: tokens.focusRing.width });
+    await fireEvent(banner, 'focus');
+    expect(banner).toHaveStyle({ outlineWidth: tokens.focusRing.width, outlineColor: semantic.info.light });
+    await fireEvent(banner, 'blur');
+    expect(banner).not.toHaveStyle({ outlineWidth: tokens.focusRing.width });
   });
 });

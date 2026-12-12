@@ -169,7 +169,7 @@ export function AvatarViewer({ fallbackUri, fallbackAvatarId, onClose }: Props) 
           {offline && <Hint size="label">{t('avatar.offlineHint')}</Hint>}
         </View>
       )}
-      {sheetOpen && <AvatarSheet busy={working} offline={offline} saving={saving} onChange={change} onRemove={remove} onClose={() => setSheetOpen(false)} />}
+      <AvatarSheet visible={sheetOpen} busy={working} offline={offline} saving={saving} onChange={change} onRemove={remove} onClose={() => setSheetOpen(false)} />
     </View>
   );
 }

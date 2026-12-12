@@ -18,7 +18,15 @@ import NewTripLayout from '@/app/trips/new/_layout';
 import { WizardScreen } from '@/features/trip-create/WizardScreen';
 import i18n from '@/i18n';
 import { drawsCircleAlert } from '@/test/alert-icon';
+import { mockKeyboard } from '@/test/keyboard';
 import { semantic, tokens } from '@/theme/tokens';
+
+// A phone with a 34 dp bottom inset (gesture bar), so the action's padding shows whether the inset is added.
+const INSET_BOTTOM = 34;
+jest.mock('react-native-safe-area-context', () => {
+  const actual = jest.requireActual<typeof import('react-native-safe-area-context')>('react-native-safe-area-context');
+  return { ...actual, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }) };
+});
 
 // Keyboard events have no native side in Jest: the test captures the listeners and fires them itself.
 let keyboardListeners: Record<string, ((event: KeyboardEvent) => void)[]> = {};
@@ -134,6 +142,14 @@ describe('WizardScreen and the keyboard (wizard-keyboard)', () => {
     expect(scroll.props.automaticallyAdjustKeyboardInsets).toBeFalsy();
     expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
   });
+
+  it('gives the scroll content bottom padding of spacing[4] so the last field is not flush against the footer', async () => {
+    await openStep();
+    const scroll = screen.getByTestId('wizard-scroll');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
+      paddingBottom: tokens.spacing[4],
+    });
+  });
 });
 
 // Q5 / D6: on iOS `WizardScreen` scrolls the focused field above "Dalej" itself, once the padding is applied.
@@ -206,14 +222,35 @@ describe('WizardScreen scrolls the focused field into view (wizard-keyboard, iOS
       Object.defineProperty(Platform, 'OS', { value: originalOS, configurable: true });
     });
 
-    it('stays as it is: no scrolling after the keyboard is shown, and no scroll listener on the scroll view', async () => {
+    // keyboard-gap: Android scrolls the focused field above "Dalej" too.
+    it('scrolls the focused field into view after the keyboard is shown', async () => {
       await openStep();
       focusFieldAt(650);
 
       emitKeyboard('keyboardDidShow', headerHeight + 400);
-      expect(scrollTo()).not.toHaveBeenCalled();
-      expect(screen.getByTestId('wizard-scroll').props.onScroll).toBeUndefined();
+      expect(scrollTo()).toHaveBeenLastCalledWith({ y: 650 + 48 + 16 - 600, animated: true });
+      expect(screen.getByTestId('wizard-scroll').props.onScroll).toBeDefined();
     });
+  });
+});
+
+// keyboard-gap: the keyboard padding already covers the nav bar, so the action drops the bottom inset while it is open.
+describe('WizardScreen action bar bottom padding (keyboard-gap)', () => {
+  function actionPadding() {
+    return StyleSheet.flatten(screen.getByTestId('wizard-action').props.style).paddingBottom;
+  }
+
+  it('is insets.bottom + spacing[4] with the keyboard closed, spacing[4] while it is open, and back after it hides', async () => {
+    const keyboard = mockKeyboard();
+    await openStep();
+    const closed = INSET_BOTTOM + tokens.spacing[4];
+    expect(actionPadding()).toBe(closed);
+
+    await keyboard.showKeyboard();
+    expect(actionPadding()).toBe(tokens.spacing[4]);
+
+    await keyboard.hideKeyboard();
+    expect(actionPadding()).toBe(closed);
   });
 });
 

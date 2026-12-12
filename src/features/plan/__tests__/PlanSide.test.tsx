@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { StyleSheet, View } from 'react-native';
 
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
@@ -129,10 +129,20 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     });
   });
 
-  it('shows skeletons while the plan loads', async () => {
+  it('shows accessible busy skeletons while the plan loads', async () => {
     jest.mocked(fetchAppTripPlan).mockReturnValue(new Promise(() => {}));
     await open();
-    expect(screen.getByLabelText('Wczytuję plan')).toBeTruthy();
+    const skeleton = screen.getByTestId('plan-side-loading-skeleton', { includeHiddenElements: true });
+    expect(skeleton.props.accessible).toBe(true);
+    expect(skeleton.props.accessibilityLabel).toBe('Wczytuję plan');
+    expect(skeleton.props.accessibilityState).toEqual({ busy: true });
+  });
+
+  it('uses AIButton, visual anchor icon, and descriptive copy in the empty state (R13, §2.6)', async () => {
+    await ownerReady();
+    expect(screen.getByTestId('ai-button-gradient')).toBeTruthy();
+    expect(screen.getByTestId('plan-side-empty-icon', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(/AI ułoży plan dzień po dniu/)).toBeTruthy();
   });
 
   it('shows an error with retry when the plan fails to load', async () => {
@@ -151,6 +161,42 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(screen.getByText('Plan wymaga internetu.')).toBeTruthy();
     expect(await screen.findByRole('button', { name: 'Ułóż plan z AI' })).toBeDisabled();
     expect(screen.queryByText('Alfama')).toBeNull();
+  });
+
+  it('offline: banner sits below the plan body and directly above the AI button (P36-a)', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await open();
+    await screen.findByRole('button', { name: 'Ułóż plan z AI' });
+    const tree = JSON.stringify(screen.toJSON());
+    const banner = tree.indexOf('offline-banner');
+    expect(banner).toBeGreaterThan(tree.indexOf('Plan wymaga internetu.'));
+    expect(banner).toBeLessThan(tree.indexOf('Ułóż plan z AI'));
+  });
+
+  it('offline without the AI button: banner is the last child of the panel', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await open(LOCAL_PROFILE_ID, '');
+    await waitFor(() => expect(screen.getByTestId('offline-banner')).toBeTruthy());
+    expect(screen.queryByRole('button', { name: 'Ułóż plan z AI' })).toBeNull();
+    // The hidden ConfirmDialog Modal is not visible content, so it does not count.
+    const kids = screen.getByTestId('plan-side').children.filter((c) => typeof c !== 'string' && c.type !== 'Modal');
+    const last = kids[kids.length - 1];
+    expect(typeof last !== 'string' && last.props.testID).toBe('plan-side-offline-slot');
+    expect(within(screen.getByTestId('plan-side-offline-slot')).getByTestId('offline-banner')).toBeTruthy();
+  });
+
+  it('offline: 12 dp above the banner like Home and Expenses, 16 dp between banner and AI button (A11)', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    await open();
+    await screen.findByRole('button', { name: 'Ułóż plan z AI' });
+    expect(StyleSheet.flatten(screen.getByTestId('plan-side').props.style).gap).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByTestId('plan-side-offline-slot').props.style)).toMatchObject({ paddingTop: tokens.spacing[3] });
+    expect(StyleSheet.flatten(screen.getByTestId('plan-side-action-slot').props.style)).toMatchObject({ paddingTop: tokens.spacing[4] });
+  });
+
+  it('online: no offline banner', async () => {
+    await ownerReady();
+    expect(screen.queryByTestId('offline-banner')).toBeNull();
   });
 
   it('owner without a plan: empty state, wizard with the destination, cancel goes back', async () => {
@@ -377,8 +423,12 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
 
     it('can be dismissed', async () => {
       await regenerateWith('no_places');
-      await fireEvent.press(await screen.findByRole('button', { name: 'Anuluj' }));
-      expect(screen.queryByText('Nie znaleźliśmy wystarczającej liczby pasujących miejsc. Zmień zainteresowania albo zakres dnia.')).toBeNull();
+      await screen.findByText('Nie znaleźliśmy wystarczającej liczby pasujących miejsc. Zmień zainteresowania albo zakres dnia.');
+      const cancelButtons = await screen.findAllByRole('button', { name: 'Anuluj' });
+      await fireEvent.press(cancelButtons[0]);
+      await waitFor(() =>
+        expect(screen.queryByText('Nie znaleźliśmy wystarczającej liczby pasujących miejsc. Zmień zainteresowania albo zakres dnia.')).toBeNull(),
+      );
       expect(await screen.findByText('Alfama')).toBeTruthy();
     });
 

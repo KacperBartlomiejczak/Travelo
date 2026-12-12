@@ -19,6 +19,14 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
+const mockPush = jest.fn();
+// A real push would persist in the router store into the next tests.
+const mockOpenDrawer = jest.fn();
+jest.mock('expo-router', () => ({
+  ...jest.requireActual('expo-router'),
+  useRouter: () => ({ push: mockPush }),
+  useNavigation: () => ({ openDrawer: mockOpenDrawer }),
+}));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
 jest.mock('@/data/app-trip-plan', () => ({
@@ -59,19 +67,53 @@ describe('PlanScreen without a current trip (D3)', () => {
     expect(screen.queryByRole('radiogroup')).toBeNull();
     expect(screen.queryByLabelText('Widok ekranu Plan')).toBeNull();
     expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
-    expect(comingSoon()).toBeTruthy();
   };
-  it('shows the current title and placeholder, no switch, with no trips', async () => {
+  it('with no trips shows the trips empty state (illustration, copy, create action), no switch, never coming soon (U1b)', async () => {
     await open({ data: null });
     noSwitch();
+    expect(comingSoon()).toBeNull();
+    expect(screen.getByTestId('trips-empty-illustration', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('Czas zaplanować coś dobrego')).toBeTruthy();
+    expect(screen.getByText('Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: /Utwórz podróż/ }));
+    expect(mockPush).toHaveBeenCalledWith('/trips/new');
   });
-  it('does the same while loading', async () => {
+  it('with no trips has the trips-list menu button that opens the drawer (U1c)', async () => {
+    await open({ data: null });
+    fireEvent.press(screen.getByRole('button', { name: 'Otwórz listę podróży' }));
+    expect(mockOpenDrawer).toHaveBeenCalledTimes(1);
+  });
+  it('with no trips wraps the empty state in a ScrollView with pill clearance paddingBottom', async () => {
+    await open({ data: null });
+    const scroll = screen.getByTestId('plan-no-trip-scroll');
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle)).toMatchObject({
+      flexGrow: 1,
+      paddingBottom: clearance + tokens.layout.scrollBottomExtra,
+    });
+  });
+  it('while loading shows the title and an accessible busy skeleton, never the coming-soon text or a switch', async () => {
     await open({ isPending: true, data: undefined });
-    noSwitch();
+    expect(screen.getByRole('header', { name: 'Plan' })).toBeTruthy();
+    const skeleton = screen.getByTestId('plan-loading-skeleton', { includeHiddenElements: true });
+    expect(skeleton.props.accessible).toBe(true);
+    expect(skeleton.props.accessibilityLabel).toBe('Wczytuję plan');
+    expect(skeleton.props.accessibilityState).toEqual({ busy: true });
+    expect(comingSoon()).toBeNull();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
   });
-  it('does the same on error', async () => {
-    await open({ isError: true, data: undefined });
-    noSwitch();
+  it('on error shows a centered error with a CircleAlert icon and retry, never the coming-soon text', async () => {
+    const refetch = jest.fn();
+    await open({ isError: true, data: undefined, refetch } as never);
+    expect(screen.getByTestId('plan-error-icon', { includeHiddenElements: true })).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('plan-error').props.style)).toMatchObject({
+      alignItems: 'center',
+      justifyContent: 'center',
+    });
+    expect(screen.getByText('Nie udało się wczytać podróży.')).toBeTruthy();
+    expect(comingSoon()).toBeNull();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -153,9 +195,10 @@ describe('PlanScreen (plan-discover-switch D1-D6)', () => {
 });
 
 describe('PlanScreen header follows the switch (D54)', () => {
-  it('titles the screen "Odkryj" in Discover and "Plan" back in Plan (pl)', async () => {
+  it('titles the screen "Odkryj" in Discover without duplicating DiscoverScreen title, and "Plan" back in Plan (pl)', async () => {
     await open();
     await fireEvent.press(radio('Odkryj'));
+    expect(screen.getAllByRole('header')).toHaveLength(1);
     expect(screen.getByRole('header', { name: 'Odkryj' })).toBeTruthy();
     expect(screen.queryByRole('header', { name: 'Plan' })).toBeNull();
     await fireEvent.press(radio('Plan'));
