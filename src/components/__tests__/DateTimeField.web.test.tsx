@@ -60,4 +60,14 @@ describe('DateTimeField (web)', () => {
       colorScheme: 'dark',
     });
   });
+
+  it('constrains input width inside flex columns so sibling fields do not overlap', async () => {
+    await render(<DateTimeField label="Wylot" value="" onChange={() => {}} />);
+    expect(screen.getByLabelText('Wylot').props.style).toMatchObject({
+      boxSizing: 'border-box',
+      width: '100%',
+      minWidth: 0,
+      maxWidth: '100%',
+    });
+  });
 });

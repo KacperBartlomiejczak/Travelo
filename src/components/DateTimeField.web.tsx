@@ -22,6 +22,9 @@ export function DateTimeField({ label, value, onChange, error }: DateTimeFieldPr
         onBlur={() => setFocused(false)}
         style={{
           boxSizing: 'border-box',
+          width: '100%',
+          minWidth: 0,
+          maxWidth: '100%',
           minHeight: box.minHeight,
           padding: `0 ${box.paddingHorizontal}px`,
           borderRadius: box.borderRadius,
