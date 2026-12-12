@@ -1,5 +1,5 @@
-import { fetchPlaceDetails, fetchTripPlan, generateTripPlan, TripPlanCallError } from '@/data/trip-plan';
-import type { GenerateTripPlanRequest } from '@/schemas';
+import { applyDayReplan, fetchPlaceDetails, fetchTripPlan, generateTripPlan, proposeDayReplan, TripPlanCallError } from '@/data/trip-plan';
+import type { GenerateTripPlanRequest, ReplanDayApply, ReplanDayPropose } from '@/schemas';
 import { fakeSupabase, NETWORK_FAILURE } from '@/test/fake-supabase';
 
 const { FunctionsFetchError, FunctionsHttpError } = jest.requireActual('@supabase/supabase-js');
@@ -148,5 +148,61 @@ describe('fetchPlaceDetails', () => {
     expect(await kindOf(fetchPlaceDetails(s.client, ['a'], 'en'))).toBe('forbidden');
     s.invoke.mockResolvedValueOnce({ data: null, error: httpError(502, 'upstream_failed') });
     expect(await kindOf(fetchPlaceDetails(s.client, ['a'], 'en'))).toBe('failed');
+  });
+});
+
+describe('day replan', () => {
+  const DRAFT_ID = '1b2c3d4e-5f60-4718-9a2b-3c4d5e6f7a8b';
+  const PROPOSE: ReplanDayPropose = { action: 'propose', tripId: TRIP_ID, date: '2026-12-01', fromSlot: 'afternoon', reasons: ['rain'], locale: 'en' };
+  const APPLY: ReplanDayApply = { action: 'apply', tripId: TRIP_ID, draftId: DRAFT_ID };
+  const PROPOSAL = { draftId: DRAFT_ID, items: [{ placeId: 'p2', slot: 'afternoon', reason: 'Dry', forPeople: ['owner'] }], places: [place('p2')], remainingToday: 4 };
+
+  it('propose invokes replan-day with the validated input and returns the validated response', async () => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: PROPOSAL, error: null });
+    await expect(proposeDayReplan(s.client, PROPOSE)).resolves.toEqual(PROPOSAL);
+    expect(s.invoke.mock.calls).toEqual([['replan-day', { body: PROPOSE }]]);
+  });
+
+  it('apply invokes replan-day with the validated input and returns the plan', async () => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: PLAN, error: null });
+    await expect(applyDayReplan(s.client, APPLY)).resolves.toEqual(PLAN);
+    expect(s.invoke.mock.calls).toEqual([['replan-day', { body: APPLY }]]);
+  });
+
+  it('invalid input fails before any call', async () => {
+    const s = fakeSupabase();
+    expect(await kindOf(proposeDayReplan(s.client, { ...PROPOSE, reasons: ['other'] }))).toBe('failed');
+    expect(await kindOf(applyDayReplan(s.client, { ...APPLY, draftId: 'nope' }))).toBe('failed');
+    expect(s.invoke).not.toHaveBeenCalled();
+  });
+
+  it('a response of the wrong shape is "failed"', async () => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: { ...PROPOSAL, items: [] }, error: null });
+    s.invoke.mockResolvedValueOnce({ data: { tripId: TRIP_ID }, error: null });
+    expect(await kindOf(proposeDayReplan(s.client, PROPOSE))).toBe('failed');
+    expect(await kindOf(applyDayReplan(s.client, APPLY))).toBe('failed');
+  });
+
+  it.each([
+    [403, 'pro_required', 'pro_required'],
+    [403, 'forbidden', 'forbidden'],
+    [429, 'limit_reached', 'limit_reached'],
+    [422, 'no_places', 'no_places'],
+    [404, 'not_found', 'not_found'],
+    [401, 'unauthorized', 'unauthorized'],
+    [503, 'upstream_failed', 'failed'],
+  ])('HTTP %i %s becomes "%s"', async (status, code, kind) => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: null, error: httpError(status, code) });
+    expect(await kindOf(proposeDayReplan(s.client, PROPOSE))).toBe(kind);
+  });
+
+  it('a network failure is "offline"', async () => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: null, error: new FunctionsFetchError(new TypeError('Network request failed')) });
+    expect(await kindOf(applyDayReplan(s.client, APPLY))).toBe('offline');
   });
 });

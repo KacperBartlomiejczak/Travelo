@@ -9,22 +9,29 @@ import { AIButton } from '@/components/AIButton';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
+import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
 import { TripPlanCallError } from '@/data/trip-plan';
 import { useGenerateTripPlan } from '@/hooks/useGenerateTripPlan';
 import { planPlaceIds, usePlaceDetails } from '@/hooks/usePlaceDetails';
+import { replanErrorCode, useReplanDay } from '@/hooks/useReplanDay';
 import { useIsTripOwner, useMyProfile } from '@/hooks/useProfile';
+import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useTripPlan } from '@/hooks/useTripPlan';
 import { findAirport } from '@/lib/airport-search';
 import { planPeopleView } from '@/lib/plan-people-view';
+import { slotsFrom } from '@/lib/replan-slots';
+import { deviceToday } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { PLANS_PER_DAY, type GenerateTripPlanRequest, type TripMember, type TripSummary } from '@/schemas';
+import { useIsPro } from '@/providers/Purchases';
+import { PLANS_PER_DAY, type GenerateTripPlanRequest, type PlanPersonRef, type PlanSlot, type TripMember, type TripSummary } from '@/schemas';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { PlanGenerating } from './PlanGenerating';
 import { PlanResult } from './PlanResult';
 import { PlanWizard } from './PlanWizard';
+import { ReplanDaySheet } from './ReplanDaySheet';
 
 const { spacing, typography, iconography } = tokens;
 
@@ -52,6 +59,12 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const [wizard, setWizard] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [lastRequest, setLastRequest] = useState<GenerateTripPlanRequest | null>(null);
+  const isPro = useIsPro();
+  const replan = useReplanDay(trip.id);
+  const [snackbar, setSnackbar] = useState<string | null>(null);
+  const { presentPaywall } = useRevenueCatPresenter(setSnackbar);
+  // Slots and date are fixed when the sheet opens (D2), so a clock tick mid-flow does not change the request.
+  const [replanFrom, setReplanFrom] = useState<{ date: string; slots: PlanSlot[] } | null>(null);
   const destination = findAirport(trip.destination);
   const canGenerate = owner && !offline && !!destination;
   const hideHeader = generate.isPending || (wizard && !!destination);
@@ -87,6 +100,28 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     generate.reset();
     setWizard(true);
   };
+
+  const resolvePeople = (forPeople: readonly PlanPersonRef[]) =>
+    planPeopleView(forPeople, {
+      ownerId: trip.ownerId,
+      organizerName: (owner ? me?.username : organizerUsername) ?? t('home.organizerUnknown'),
+      members,
+      myUserId: me?.id ?? null,
+      myPhotoUri: me?.avatarUrl,
+    });
+  const upgrade = () => void presentPaywall();
+  const openReplan = () => {
+    replan.propose.reset();
+    replan.apply.reset();
+    const now = new Date();
+    setReplanFrom({ date: deviceToday(now), slots: slotsFrom(now) });
+  };
+  const closeReplan = () => {
+    setReplanFrom(null);
+    replan.propose.reset();
+    replan.apply.reset();
+  };
+  const replanError = replan.propose.error instanceof TripPlanCallError ? replanErrorCode(replan.propose.error.kind) : replan.propose.isError ? 'generic' : null;
 
   const kind = generate.error instanceof TripPlanCallError ? generate.error.kind : 'failed';
   const errorText =
@@ -138,17 +173,13 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
             plan={plan.data}
             places={details.data}
             cityName={(iata) => findAirport(iata)?.city ?? iata}
-            resolvePeople={(forPeople) =>
-              planPeopleView(forPeople, {
-                ownerId: trip.ownerId,
-                organizerName: (owner ? me?.username : organizerUsername) ?? t('home.organizerUnknown'),
-                members,
-                myUserId: me?.id ?? null,
-                myPhotoUri: me?.avatarUrl,
-              })
-            }
+            resolvePeople={resolvePeople}
             canRegenerate={canGenerate}
             onRegenerate={() => setConfirmReplace(true)}
+            isPro={isPro}
+            onOpenReplan={owner ? openReplan : undefined}
+            onUpgrade={upgrade}
+            isOffline={offline}
           />
         : skeleton;
   } else {
@@ -209,6 +240,26 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           <AIButton label={t('plan.side.emptyAction')} disabled={!canGenerate} onPress={openWizard} />
         </View>
       )}
+      {replanFrom && (
+        <ReplanDaySheet
+          visible
+          onClose={closeReplan}
+          slots={replanFrom.slots}
+          status={replan.apply.isPending ? 'applying' : replan.propose.isPending ? 'loading' : replan.propose.data ? 'preview' : 'form'}
+          items={replan.propose.data?.items}
+          places={replan.propose.data?.places}
+          resolvePeople={resolvePeople}
+          isOffline={offline}
+          errorCode={replanError}
+          applyError={replan.apply.isError}
+          onPropose={({ reasons, otherText }) =>
+            replan.propose.mutate({ action: 'propose', tripId: trip.id, date: replanFrom.date, fromSlot: replanFrom.slots[0]!, reasons, otherText, locale })
+          }
+          onApply={() => replan.propose.data && replan.apply.mutate({ action: 'apply', tripId: trip.id, draftId: replan.propose.data.draftId }, { onSuccess: closeReplan })}
+          onUpgrade={upgrade}
+        />
+      )}
+      <Snackbar message={snackbar} onHide={() => setSnackbar(null)} />
       <ConfirmDialog
         visible={confirmReplace}
         title={t('plan.side.replaceTitle')}

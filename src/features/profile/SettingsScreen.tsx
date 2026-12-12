@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { ArrowRight, ChartLine, ChevronRight, Crown, FileText, Info, Languages, LogOut, Map as MapIcon, Palette, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react-native';
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
+import RevenueCatUI from 'react-native-purchases-ui';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,10 +22,11 @@ import { DeleteAccountDialog } from '@/features/profile/DeleteAccountDialog';
 import { useAccountEmail } from '@/hooks/useAccountEmail';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useMyProfile } from '@/hooks/useProfile';
+import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useSignOut } from '@/hooks/useSignOut';
 import { useTripRepository } from '@/providers/AppProviders';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { useIsPro, useIsProIdentityConfirmed } from '@/providers/Purchases';
+import { useIsPro } from '@/providers/Purchases';
 import type { ShownProfile } from '@/schemas';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -280,22 +281,7 @@ export function SettingsScreen() {
   const hasProfile = Boolean(myProfile.data);
   const email = useAccountEmail();
   const isPro = useIsPro();
-  const confirmed = useIsProIdentityConfirmed();
-  // Ignores taps while a RevenueCat screen is open, so a double tap cannot open two.
-  const presenting = useRef(false);
-
-  async function present(open: () => Promise<boolean>, errorKey: string) {
-    if (offline || presenting.current) return;
-    presenting.current = true;
-    let failed = false;
-    try {
-      failed = await open();
-    } catch {
-      failed = true;
-    }
-    presenting.current = false;
-    if (failed) setSnackbar(t(errorKey));
-  }
+  const { present, presentPaywall, confirmed } = useRevenueCatPresenter(setSnackbar);
 
   async function ask() {
     if (offline || checking || pending) return;
@@ -333,11 +319,7 @@ export function SettingsScreen() {
       >
         <IdentityBlock loading={myProfile.isPending && myProfile.fetchStatus !== 'idle'} profile={myProfile.data?.profile} email={email} failed={myProfile.isError} onRetry={() => void myProfile.refetch()} />
         <View style={{ gap: spacing[4] }}>
-          {!isPro && <ProBanner disabled={offline || !confirmed} onPress={() => confirmed && void present(async () => {
-            const result = await RevenueCatUI.presentPaywall();
-            if (result === PAYWALL_RESULT.PURCHASED) router.push('/pro-welcome');
-            return result === PAYWALL_RESULT.ERROR;
-          }, 'settings.pro.error')} />}
+          {!isPro && <ProBanner disabled={offline || !confirmed} onPress={() => void presentPaywall()} />}
           <View style={{ gap: spacing[2] }}>
             <SectionLabel>{t('settings.section.preferences')}</SectionLabel>
             <SettingsGroup>
@@ -346,7 +328,7 @@ export function SettingsScreen() {
                   icon={Crown}
                   label={t('settings.subscription.title')}
                   disabled={offline || !confirmed}
-                  onPress={() => confirmed && void present(async () => { await RevenueCatUI.presentCustomerCenter(); return false; }, 'settings.subscription.error')}
+                  onPress={() => void present(async () => { await RevenueCatUI.presentCustomerCenter(); return false; }, 'settings.subscription.error')}
                   divider
                 />
               )}

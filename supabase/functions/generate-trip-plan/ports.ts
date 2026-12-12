@@ -45,6 +45,46 @@ const SegmentRowsSchema = z.array(
 );
 const ProfileRowSchema = z.object({ interests });
 
+
+/** One structured-output Gemini call; returns the model's JSON text. Shared with replan-day. */
+export async function generateJsonWithGemini(
+  {
+    fetch,
+    apiKey,
+    model,
+    jsonSchema,
+  }: { fetch: typeof globalThis.fetch; apiKey: string; model: string; jsonSchema: unknown },
+  { systemInstruction, data }: { systemInstruction: string; data: string },
+): Promise<string> {
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: 'user', parts: [{ text: data }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseJsonSchema: jsonSchema,
+          thinkingConfig: { thinkingLevel: 'low' }, // Gemini 3 defaults to high, which timed out
+        },
+      }),
+      signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+    },
+  );
+  if (!res.ok) {
+    // Google's error body carries only code/status/message, no secrets.
+    const detail = (await res.json().catch(() => ({}))) as { error?: { status?: string; message?: string } };
+    const parts = ['Gemini failed:', res.status, detail.error?.status, detail.error?.message];
+    throw new Error(parts.filter(Boolean).join(' '));
+  }
+  const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (typeof text !== 'string') throw new Error('Gemini returned no text');
+  return text;
+}
+
 export function createPorts({ admin, fetch, env, airports }: PortsConfig): GeneratePlanPorts {
   return {
     model: env.geminiModel,
@@ -122,35 +162,11 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Gener
       if (!res.ok) throw new Error(`Nearby Search failed: ${res.status}`);
       return res.json();
     },
-    async generateWithGemini({ systemInstruction, data }) {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${env.geminiModel}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.geminiApiKey },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemInstruction }] },
-            contents: [{ role: 'user', parts: [{ text: data }] }],
-            generationConfig: {
-              responseMimeType: 'application/json',
-              responseJsonSchema: planJsonSchema,
-              thinkingConfig: { thinkingLevel: 'low' }, // Gemini 3 defaults to high, which timed out
-            },
-          }),
-          signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
-        },
-      );
-      if (!res.ok) {
-        // Google's error body carries only code/status/message, no secrets.
-        const detail = (await res.json().catch(() => ({}))) as { error?: { status?: string; message?: string } };
-        const parts = ['Gemini failed:', res.status, detail.error?.status, detail.error?.message];
-        throw new Error(parts.filter(Boolean).join(' '));
-      }
-      const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-      const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (typeof text !== 'string') throw new Error('Gemini returned no text');
-      return text;
-    },
+    generateWithGemini: (input) =>
+      generateJsonWithGemini(
+        { fetch, apiKey: env.geminiApiKey, model: env.geminiModel, jsonSchema: planJsonSchema },
+        input,
+      ),
     async savePlan(plan) {
       const { error } = await admin
         .from('trip_plans')

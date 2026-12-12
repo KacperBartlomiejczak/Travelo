@@ -11,7 +11,7 @@ import BudgetStep from '@/app/trips/new/budget';
 import FriendsStep from '@/app/trips/new/friends';
 import NewTripLayout from '@/app/trips/new/_layout';
 import SummaryStep from '@/app/trips/new/summary';
-import { emptyFriend, withCompanionCount, withFoundFriend } from '@/features/trip-create/draft';
+import { emptyFriend, emptySegment, withCompanionCount, withFoundFriend, type TripDraft } from '@/features/trip-create/draft';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useGoToNextStep } from '@/features/trip-create/WizardScreen';
 import { ServerUnreachableError } from '@/data/errors';
@@ -54,19 +54,31 @@ async function setUpAccounts(override?: (base: ProfileRepository) => Partial<Pro
   return { findByFriendCode, ownCode };
 }
 
-// Stand-in for step 1 (tested in flights.test.tsx): sets the companion count and moves on.
+// Valid flights (as in budget.test.tsx): the budget step sends a draft without them back to step 1.
+const withFlights = (draft: TripDraft): TripDraft => ({
+  ...draft,
+  outbound: [{ ...emptySegment(), fromIata: 'WAW', departTz: 'Europe/Warsaw', toIata: 'BKK', arriveTz: 'Asia/Bangkok', departAt: '2026-11-02T22:00', arriveAt: '2026-11-03T14:00' }],
+  return: [{ ...emptySegment(), fromIata: 'BKK', departTz: 'Asia/Bangkok', toIata: 'WAW', arriveTz: 'Europe/Warsaw', departAt: '2026-11-15T18:00', arriveAt: '2026-11-15T23:00' }],
+});
+
+// Stand-in for step 1 (tested in flights.test.tsx): fills the flights, sets the companion count and moves on.
 function FlightsWithCompanions() {
   const { setCompanionCount, setDraft } = useTripDraft();
   const goNext = useGoToNextStep('flights');
   return (
     <>
-      <Pressable onPress={() => setCompanionCount(2)}>
+      <Pressable
+        onPress={() => {
+          setCompanionCount(2);
+          setDraft(withFlights);
+        }}
+      >
         <Text>test: two friends</Text>
       </Pressable>
       <Pressable
         onPress={() =>
           setDraft((draft) => ({
-            ...withCompanionCount(draft, 2),
+            ...withCompanionCount(withFlights(draft), 2),
             friends: [withFoundFriend(emptyFriend(), OLA_CODE, OLA), withFoundFriend(emptyFriend(), OLA_CODE, OLA)],
           }))
         }

@@ -26,6 +26,12 @@
       "source": "coderabbitai/skills",
       "sourceType": "github"
     },
+    "browser-testing-with-devtools": {
+      "computedHash": "",
+      "skillPath": "skills/browser-testing-with-devtools/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
     "ci-cd-and-automation": {
       "computedHash": "",
       "skillPath": "skills/ci-cd-and-automation/SKILL.md",
@@ -47,6 +53,12 @@
     "code-simplification": {
       "computedHash": "",
       "skillPath": "skills/code-simplification/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "constraint-driven-development": {
+      "computedHash": "",
+      "skillPath": "skills/constraint-driven-development/SKILL.md",
       "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },
@@ -99,6 +111,12 @@
       "source": "expo/skills",
       "sourceType": "github"
     },
+    "find-skills": {
+      "computedHash": "",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
     "frontend-design": {
       "computedHash": "",
       "skillPath": "skills/frontend-design/SKILL.md",
@@ -129,6 +147,12 @@
       "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },
+    "improve-codebase-architecture": {
+      "computedHash": "",
+      "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
+      "source": "mattpocock/skills",
+      "sourceType": "github"
+    },
     "incremental-implementation": {
       "computedHash": "",
       "skillPath": "skills/incremental-implementation/SKILL.md",
@@ -153,6 +177,19 @@
       "source": "react-native-community/skills",
       "sourceType": "github"
     },
+    "mobile-native": {
+      "commit": "8191efe18fc813cc77854c0b7dc10960d18130fa",
+      "computedHash": "844f98aeb3c7a0163673eef0a9287c0493d370f1429a7a21ceb2ab7b5b8c886e",
+      "skillPath": "skills/mobile-native/SKILL.md",
+      "source": "emilkowalski/skills",
+      "sourceType": "github"
+    },
+    "observability-and-instrumentation": {
+      "computedHash": "",
+      "skillPath": "skills/observability-and-instrumentation/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
     "performance-optimization": {
       "computedHash": "",
       "skillPath": "skills/performance-optimization/SKILL.md",
@@ -168,6 +205,12 @@
     "security-and-hardening": {
       "computedHash": "",
       "skillPath": "skills/security-and-hardening/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
+    },
+    "shipping-and-launch": {
+      "computedHash": "",
+      "skillPath": "skills/shipping-and-launch/SKILL.md",
       "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },
@@ -207,6 +250,12 @@
       "sourceType": "well-known",
       "sourceUrl": "https://uizze.sh/",
       "wellKnownDigest": "sha256:3b88468608bc7ceec66b8333fab1729590e7af62487fcdbdf79ef60ff626def7"
+    },
+    "using-agent-skills": {
+      "computedHash": "",
+      "skillPath": "skills/using-agent-skills/SKILL.md",
+      "source": "addyosmani/agent-skills",
+      "sourceType": "github"
     }
   },
   "version": 2

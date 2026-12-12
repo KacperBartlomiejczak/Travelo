@@ -1,3 +1,4 @@
+import { RotateCcw } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, Text, View } from 'react-native';
@@ -12,6 +13,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { initialOf } from '@/lib/initial-of';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
+import { ProBadge } from '@/features/profile/ProBadge';
 import { PlanSlotSchema, type PlaceDetails, type PlanPersonRef, type TripPlan } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -27,6 +29,12 @@ type Props = {
   canRegenerate: boolean;
   /** Local `YYYY-MM-DD`; picks the opening day when it is a plan day. Injectable for tests. */
   today?: string;
+  isPro?: boolean;
+  /** Replan entry (day-replan); the button is not rendered without it. */
+  onOpenReplan?: () => void;
+  onUpgrade?: () => void;
+  /** Offline disables the upgrade path only; PRO still opens the sheet, which has its own offline state. */
+  isOffline?: boolean;
 };
 
 const { spacing, typography, motion } = tokens;
@@ -85,14 +93,15 @@ function PlanResultItem({ index, animateInitial, reduceMotion, children }: ItemP
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
 // rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add/Adjust yet (Part B). Cards stagger in once
 // on initial reveal with easeOutStrong; switching days runs a fast 160 ms opacity crossfade instead of re-staggering.
-export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today }: Props) {
+export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today, isPro = false, onOpenReplan, onUpgrade, isOffline = false }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const reduceMotion = useReduceMotion() !== false;
   const [picked, setPicked] = useState<number | null>(null);
   const [hasSwitchedDay, setHasSwitchedDay] = useState(false);
 
-  const todayIndex = plan.days.findIndex((d) => d.date === (today ?? localToday()));
+  const todayDate = today ?? localToday();
+  const todayIndex = plan.days.findIndex((d) => d.date === todayDate);
   const index = picked !== null && picked < plan.days.length ? picked : Math.max(0, todayIndex);
   const day = plan.days[index];
   const at = new Date(`${day.date}T00:00:00Z`);
@@ -153,6 +162,24 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
           {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${cityName(day.cityIata)}`}
         </Text>
         <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length })}</Text>
+        {onOpenReplan && day.date === todayDate ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[2] }}>
+            <TextButton
+              variant="ghost"
+              icon={RotateCcw}
+              label={t('plan.replan.open')}
+              accessibilityLabel={isPro ? undefined : t('plan.replan.openPro')}
+              onPress={isPro ? onOpenReplan : () => onUpgrade?.()}
+              disabled={!isPro && isOffline}
+            />
+            {isPro ? null : (
+              // The button label already says "PRO feature"; keep the badge out of the reading order.
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <ProBadge force />
+              </View>
+            )}
+          </View>
+        ) : null}
       </View>
       <Animated.View testID="plan-result-day-list" style={dayListStyle}>
         {items.length === 0 ? (

@@ -186,6 +186,40 @@
     "close": "Zamknij"
   },
   "plan": {
+    "replan": {
+      "open": "Przebuduj resztę dnia",
+      "openPro": "Przebuduj resztę dnia, funkcja PRO",
+      "title": "Przebuduj resztę dnia",
+      "subtitle": "Zmienimy: {{slots}}",
+      "reasonsLabel": "Co się zmieniło?",
+      "reason": {
+        "rain": "Deszcz / zła pogoda",
+        "heat": "Za gorąco",
+        "place_closed": "Miejsce zamknięte",
+        "tired": "Grupa zmęczona",
+        "other": "Inne"
+      },
+      "otherPlaceholder": "Opisz krótko, co się stało",
+      "submit": "Pokaż propozycję",
+      "previewTitle": "Nowa reszta dnia",
+      "accept": "Zamień",
+      "keep": "Zostaw stary",
+      "error": {
+        "quota": "Wykorzystano 5 przebudów na dziś. Spróbuj jutro.",
+        "noPlaces": "Nie znaleźliśmy innych miejsc w okolicy.",
+        "offline": "Potrzebujesz internetu, aby przebudować dzień.",
+        "generic": "Nie udało się przygotować propozycji.",
+        "apply": "Nie udało się zamienić planu. Spróbuj ponownie."
+      },
+      "retry": "Spróbuj ponownie",
+      "seePro": "Zobacz PRO",
+      "slotName": {
+        "morning": "rano",
+        "afternoon": "popołudnie",
+        "evening": "wieczór"
+      },
+      "listAnd": "i"
+    },
     "wizard": {
       "scope": {
         "title": "Gdzie zwiedzamy?",

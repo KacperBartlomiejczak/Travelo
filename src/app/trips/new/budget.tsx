@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Wallet } from 'lucide-react-native';
@@ -12,7 +13,7 @@ import { useGoToNextStep, WizardScreen } from '@/features/trip-create/WizardScre
 import { currencyMinorDigits, formatMoney, parseAmountToMinor } from '@/lib/money';
 import { tripDayCount } from '@/lib/trip-days';
 import { deriveTripDates } from '@/lib/trip-dates';
-import { BudgetStepInputSchema } from '@/schemas';
+import { BudgetStepInputSchema, FlightsStepInputSchema } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -21,6 +22,14 @@ const { card, iconCircle } = tokens.components;
 
 // Step 3 — daily budget per person, without flights: one amount for everyone or one per person (daily-budget B1, B2, B4).
 export default function BudgetStep() {
+  const { draft } = useTripDraft();
+  // Reached only through step 1; a draft without valid flights (e.g. a deep link) has no trip days, so start over.
+  const flights = { outbound: draft.outbound, return: draft.return, companionCount: draft.companionCount };
+  if (!FlightsStepInputSchema.safeParse(flights).success) return <Redirect href="/trips/new" />;
+  return <Budget />;
+}
+
+function Budget() {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { draft, setDraft } = useTripDraft();

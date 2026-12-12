@@ -12,11 +12,13 @@ If instructions conflict, this order wins: **Kacper's current message → `CLAUD
 | `grill-me` | A task or idea is vague. Interview Kacper about it **before** drafting the plan. Supports "Ask when unsure". | orchestrator |
 | `domain-modeling` | A task adds or changes entities, relations or business rules. Use it to design the model **before** the Zod schema step. | planner, backend |
 | `frontend-design` | Building a new screen or component, for structure and quality of the UI work. | frontend |
-| `ui-taste` | Reviewing a finished screen or component for visual polish. | frontend, verifier |
-| `ui-design-critic` | Building, restyling or auditing a screen or component: audit (max 5 findings with rule IDs) before writing code; hard rules mapped to Alpine Origin tokens. | frontend, verifier |
-| `animate` | Adding motion or a transition to a component. Web-oriented (CSS/Framer): translate to Reanimated, and durations/easings come from the motion tokens, never hand-written. | frontend |
-| `emil-design-eng` | Polishing interaction details (press states, sheet/popover origin, transitions). Subordinate to `context/design-context.md`; web-only techniques (hover, clip-path) do not apply. | frontend, verifier |
+| `ui-taste` | Reviewing a finished screen or component for visual polish. | frontend, verifier, ui-designer |
+| `ui-design-critic` | Building, restyling or auditing a screen or component: audit (max 5 findings with rule IDs) before writing code; hard rules mapped to Alpine Origin tokens. | frontend, verifier, ui-designer |
+| `animate` | Adding motion or a transition to a component. Web-oriented (CSS/Framer): translate to Reanimated, and durations/easings come from the motion tokens, never hand-written. | frontend, ui-designer |
+| `emil-design-eng` | Polishing interaction details (press states, sheet/popover origin, transitions). Subordinate to `context/design-context.md`; web-only techniques (hover, clip-path) do not apply. | frontend, verifier, ui-designer |
 | `apple-design` | Reviewing or building gesture-driven UI (sheets, drag, swipe), springs, interruptible transitions, haptics, reduced motion and type hierarchy, plus Apple's design foundations (feedback, wayfinding, restraint). Written for the web: translate to Reanimated / Gesture Handler; `backdrop-filter` and CSS-only techniques do not apply. Subordinate to `context/design-context.md`. | frontend, verifier |
+| `improve-codebase-architecture` | **Only** at the end of a milestone or when Kacper asks. Never in the middle of a step. | orchestrator |
+| `find-skills` | You think a skill might exist for the job but none of the above fits. | orchestrator |
 | `supabase` | Any task that touches Supabase: Auth, Storage, Edge Functions, RLS, `supabase-js`, the CLI. | planner, backend |
 | `supabase-postgres-best-practices` | Before writing or changing anything in Postgres: tables, columns, indexes, RLS policies, SQL functions, migrations. | backend |
 | `expo-upgrade` | Upgrading the Expo SDK or fixing dependency mismatches (`expo install --fix`, `expo-doctor`, deprecated packages). Its cache-clearing steps (`rm -rf node_modules`, `watchman`) and its `@expo/agent-cli feedback` command run only with Kacper's OK; the app uses CNG, so its prebuild / bare-workflow sections do not apply. | orchestrator, planner |

@@ -98,6 +98,25 @@ afterEach(() => {
 });
 
 describe('Budget step', () => {
+  it('sends a draft without flights (e.g. opened by URL) back to step 1', async () => {
+    const rendered = await renderRouter(
+      {
+        _layout: RootLayout,
+        '(drawer)/_layout': DrawerLayout,
+        '(drawer)/(tabs)/_layout': TabsLayout,
+        '(drawer)/(tabs)/index': HomeScreen,
+        'trips/new/_layout': NewTripLayout,
+        'trips/new/index': filledSteps(2, BKK),
+        'trips/new/budget': BudgetStep,
+        'trips/new/summary': SummaryStandIn,
+      },
+      { initialUrl: '/trips/new/budget' },
+    );
+    expect(rendered.getPathname()).toBe('/trips/new');
+    expect(screen.queryByTestId('budget-summary')).toBeNull();
+    expect(screen.queryByText(/NaN/)).toBeNull();
+  });
+
   it('asks for the daily budget per person, without flights (B1)', async () => {
     await openBudget();
     expect(screen.getByRole('header', { name: 'Ile każdy może wydać dziennie?' })).toBeTruthy();

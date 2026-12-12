@@ -2,13 +2,16 @@ import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { StyleSheet, View } from 'react-native';
 
-import { fetchAppPlaceDetails, fetchAppTripPlan, generateAppTripPlan } from '@/data/app-trip-plan';
+import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
+
+import { applyAppDayReplan, fetchAppPlaceDetails, fetchAppTripPlan, generateAppTripPlan, proposeAppDayReplan } from '@/data/app-trip-plan';
 import { LOCAL_PROFILE_ID } from '@/data/profile-repository';
 import { TripPlanCallError } from '@/data/trip-plan';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import type { GenerateTripPlanRequest, PlaceDetails, TripPlan } from '@/schemas';
+import { deviceToday } from '@/lib/trip-sections';
 import { setAppProfileRepository, repositoryWithProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
 import { colors, tokens } from '@/theme/tokens';
@@ -21,7 +24,18 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
-jest.mock('@/data/app-trip-plan', () => ({ generateAppTripPlan: jest.fn(), fetchAppTripPlan: jest.fn(), fetchAppPlaceDetails: jest.fn() }));
+jest.mock('@/data/app-trip-plan', () => ({
+  generateAppTripPlan: jest.fn(),
+  fetchAppTripPlan: jest.fn(),
+  fetchAppPlaceDetails: jest.fn(),
+  proposeAppDayReplan: jest.fn(),
+  applyAppDayReplan: jest.fn(),
+}));
+let mockPro = false;
+let mockConfirmed = true;
+jest.mock('@/providers/Purchases', () => ({ ...jest.requireActual('@/providers/Purchases'), useIsPro: () => mockPro, useIsProIdentityConfirmed: () => mockConfirmed }));
+// Fixed "now" for the slots (D2): afternoon, so the sheet says "popołudnie i wieczór".
+jest.mock('@/lib/replan-slots', () => ({ slotsFrom: () => ['afternoon', 'evening'] }));
 
 const mockConfirmProps: { destructive?: boolean }[] = [];
 jest.mock('@/components/ConfirmDialog', () => {
@@ -74,7 +88,7 @@ const mockTrip = (ownerId: string, id = TRIP_ID, destination = 'LIS') =>
 async function open(ownerId: string = LOCAL_PROFILE_ID, destination = 'LIS') {
   mockTrip(ownerId, TRIP_ID, destination);
   setAppProfileRepository(await repositoryWithProfile());
-  await renderRouter({ _layout: Layout, plan: PlanScreen, profile: () => <View testID="other-route" /> }, { initialUrl: '/plan' });
+  await renderRouter({ _layout: Layout, plan: PlanScreen, profile: () => <View testID="other-route" />, 'pro-welcome': () => <View testID="pro-welcome" /> }, { initialUrl: '/plan' });
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -85,6 +99,11 @@ const ownerReady = async () => {
 
 beforeEach(async () => {
   mockResultMounts.mockClear();
+  mockPro = false;
+  mockConfirmed = true;
+  jest.mocked(RevenueCatUI.presentPaywall).mockReset().mockResolvedValue(PAYWALL_RESULT.CANCELLED);
+  jest.mocked(proposeAppDayReplan).mockReset();
+  jest.mocked(applyAppDayReplan).mockReset();
   jest.mocked(fetchAppTripPlan).mockReset();
   jest.mocked(fetchAppPlaceDetails).mockReset();
   jest.mocked(generateAppTripPlan).mockReset();
@@ -459,6 +478,121 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
       await fireEvent.press(await screen.findByRole('button', { name: 'Plan with AI' }));
       await fireEvent.press(button('stub-submit'));
       expect(await screen.findByText("You've used today's plan limit (3). Try again tomorrow.")).toBeTruthy();
+    });
+  });
+
+  describe('rest-of-day replan (day-replan step 8b)', () => {
+    const DRAFT_ID = '00000000-0000-4000-8000-0000000000d1';
+    const todayPlan: TripPlan = { ...plan, days: [{ ...plan.days[0]!, date: deviceToday(new Date()) }] };
+    const newPlace: PlaceDetails = { placeId: 'p2', name: 'Oceanário', address: null, googleMapsUri: 'https://maps.google.com/?cid=2' };
+    const openReplan = async () => {
+      jest.mocked(fetchAppTripPlan).mockResolvedValue(todayPlan);
+      await open();
+      await fireEvent.press(await screen.findByRole('button', { name: mockPro ? 'Przebuduj resztę dnia' : 'Przebuduj resztę dnia, funkcja PRO' }));
+    };
+    const propose = async () => {
+      await fireEvent.press(screen.getByRole('checkbox', { name: 'Deszcz / zła pogoda' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Pokaż propozycję' }));
+    };
+    const proposed = () =>
+      jest.mocked(proposeAppDayReplan).mockResolvedValue({
+        draftId: DRAFT_ID,
+        items: [{ placeId: 'p2', slot: 'afternoon', reason: 'Indoors', forPeople: ['owner'] }],
+        places: [newPlace],
+        remainingToday: 4,
+      } as never);
+
+    it('non-Pro tap presents the paywall and does not open the sheet', async () => {
+      await openReplan();
+      await waitFor(() => expect(RevenueCatUI.presentPaywall).toHaveBeenCalled());
+      expect(screen.queryByText('Zmienimy: popołudnie i wieczór')).toBeNull();
+    });
+
+    it('a purchase from the replan paywall opens the PRO welcome screen', async () => {
+      jest.mocked(RevenueCatUI.presentPaywall).mockResolvedValue(PAYWALL_RESULT.PURCHASED);
+      await openReplan();
+      expect(await screen.findByTestId('pro-welcome')).toBeTruthy();
+    });
+
+    it('a paywall error shows the error snackbar', async () => {
+      jest.mocked(RevenueCatUI.presentPaywall).mockResolvedValue(PAYWALL_RESULT.ERROR);
+      await openReplan();
+      expect(await screen.findByText('Nie udało się otworzyć oferty. Spróbuj ponownie.')).toBeTruthy();
+    });
+
+    it('does not open the paywall before the PRO identity is confirmed', async () => {
+      mockConfirmed = false;
+      await openReplan();
+      expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
+    });
+
+    it('a linked friend sees no replan button', async () => {
+      mockPro = true;
+      jest.mocked(fetchAppTripPlan).mockResolvedValue(todayPlan);
+      await open('someone-else');
+      expect(await screen.findByText('Alfama')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Przebuduj resztę dnia' })).toBeNull();
+    });
+
+    it('Pro tap opens the sheet with the slots left today', async () => {
+      mockPro = true;
+      await openReplan();
+      expect(await screen.findByText('Zmienimy: popołudnie i wieczór')).toBeTruthy();
+      expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
+    });
+
+    it('propose success shows the preview with the new places', async () => {
+      mockPro = true;
+      proposed();
+      await openReplan();
+      await propose();
+      expect(await screen.findByText('Nowa reszta dnia')).toBeTruthy();
+      expect(screen.getByText('Oceanário')).toBeTruthy();
+      expect(jest.mocked(proposeAppDayReplan).mock.calls[0]![0]).toEqual({
+        action: 'propose', tripId: TRIP_ID, date: todayPlan.days[0]!.date, fromSlot: 'afternoon', reasons: ['rain'], locale: 'pl',
+      });
+    });
+
+    it('propose limit_reached shows the quota message on the form', async () => {
+      mockPro = true;
+      jest.mocked(proposeAppDayReplan).mockRejectedValue(new TripPlanCallError('limit_reached', 'x'));
+      await openReplan();
+      await propose();
+      expect(await screen.findByText('Wykorzystano 5 przebudów na dziś. Spróbuj jutro.')).toBeTruthy();
+    });
+
+    it('apply success closes the sheet', async () => {
+      mockPro = true;
+      proposed();
+      jest.mocked(applyAppDayReplan).mockResolvedValue({ ...todayPlan, days: [{ ...todayPlan.days[0]!, items: [{ placeId: 'p2', slot: 'afternoon', reason: 'Indoors', forPeople: ['owner'] }] }] });
+      await openReplan();
+      await propose();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Zamień' }));
+      await waitFor(() => expect(screen.queryByText('Nowa reszta dnia')).toBeNull());
+      expect(jest.mocked(applyAppDayReplan).mock.calls[0]![0]).toEqual({ action: 'apply', tripId: TRIP_ID, draftId: DRAFT_ID });
+    });
+
+    it('apply error keeps the preview and shows the apply error', async () => {
+      mockPro = true;
+      proposed();
+      jest.mocked(applyAppDayReplan).mockRejectedValue(new TripPlanCallError('failed', 'x'));
+      await openReplan();
+      await propose();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Zamień' }));
+      expect(await screen.findByText('Nie udało się zamienić planu. Spróbuj ponownie.')).toBeTruthy();
+      expect(screen.getByText('Nowa reszta dnia')).toBeTruthy();
+    });
+
+    it('closing resets the sheet to a fresh form', async () => {
+      mockPro = true;
+      proposed();
+      await openReplan();
+      await propose();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Zostaw stary' }));
+      await waitFor(() => expect(screen.queryByText('Nowa reszta dnia')).toBeNull());
+      await fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia' }));
+      expect(await screen.findByRole('button', { name: 'Pokaż propozycję' })).toBeTruthy();
+      expect(screen.queryByText('Nowa reszta dnia')).toBeNull();
     });
   });
 });
