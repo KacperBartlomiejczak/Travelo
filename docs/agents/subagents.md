@@ -26,6 +26,8 @@ Definitions live in `.claude/agents/`.
 | **verifier** (fresh context) | Haiku 5.5 (`claude-haiku-5-5`) per step; Sonnet 5.5, effort medium at the end of a plan (set in the call) | **Step mode:** checks a finished step against the plan, Rules, design context and Verification loop; runs the checks itself. **End-of-plan mode:** the same for the whole branch, plus a CodeRabbit review (`coderabbit review --agent --base <base>`, skill `code-review` from CodeRabbit) whose findings it confirms or rejects in the code | nothing | Fix things itself, sign in to CodeRabbit — it reports PASS / FAIL (or blocked when CodeRabbit could not run) |
 | **tester** (device, via `mobile-mcp`; `adb` when mobile-mcp cannot run) | Haiku 5.5 (`claude-haiku-5-5`), effort high | Drives the app on a connected phone/emulator and walks the plan's manual test steps; checks the screens match the plan | nothing | Fix things itself, guess undefined behavior, use real personal data — it reports PASS / FAIL per scenario |
 | **cve-auditor** (read-only) | Opus 5.5 (`claude-opus-5-5`), effort low | Checks whether known vulnerabilities (CVE / GHSA) affect the project: full audit (`pnpm audit`), one package (also before adding or upgrading a dependency), or one named CVE. Confirms the installed version and whether the vulnerable code is used; verdict per vulnerability: EXISTS / NOT AFFECTED / UNKNOWN | nothing | Fix or upgrade anything itself, run commands that change the project, invent CVE ids or version ranges — what it cannot verify is UNKNOWN |
+| **debugger** (read-only) | Opus 5.5 (`claude-opus-5-5`), effort low | Investigates why something does not work (Kacper, 2026-12-03): traces the whole path (screen → hook → data layer → Edge Function → external API), reads every file on it, looks for bugs, input-dependent branches, Zod mismatches and missing config; returns the root cause with evidence and what external info / setup is still needed | nothing | Fix anything itself, run commands that change the project, database or remote services, print secret values |
+| **ui-designer** (read-only) | Opus 5.5 (`claude-opus-5-5`), effort medium | Always runs after every new UI feature (Kacper, 2026-12-12): audits UI changes against `docs/design/DESIGN.md` (and `context/design-context.md`) using `ui-design-critic`, `ui-taste`, `emil-design-eng`, and `animate`; returns PASS / FAIL with `path:line`, `DESIGN.md` section / rule IDs, and concrete fixes for `frontend` | nothing | Edit files, invent tokens/rules outside `docs/design/DESIGN.md`, guess uncovered design decisions (return `Status: question` instead) |
 
 The model column mirrors the `model:` field in `.claude/agents/*.md`; change both together.
 
@@ -35,11 +37,19 @@ The model column mirrors the `model:` field in `.claude/agents/*.md`; change bot
 - **When a subagent returns `Status: question` about the codebase** (not about requirements; those go to Kacper).
 - Not for small lookups the orchestrator can do with one search, and never as a substitute for asking Kacper about behavior.
 
+## When to use the debugger
+- **When Kacper asks why something does not work**, or a feature fails on the device / in tests and the cause is not obvious.
+- Before planning a bug fix: its report (root cause, failing input, needed external info) goes into the fix plan; the fix itself is a normal plan step (backend / frontend), never done by the debugger.
+
 ## When to use the cve-auditor
 - **When Kacper asks** whether a CVE affects the project, or for a dependency audit.
 - **Before every tester run on a phone / emulator** (full audit; see Step flow, point 3).
 - **Before a plan step adds or upgrades a dependency** (package check on the target version); the verdict goes into the plan.
 - An EXISTS verdict is reported to Kacper; a fix is a normal plan step (backend / frontend), never done by the auditor.
+
+## When to use the ui-designer
+- **Always after every new feature that touches UI** (before the final end-of-plan verification / PR), to verify compliance with `docs/design/DESIGN.md` and `context/design-context.md` using `ui-design-critic`, `ui-taste`, `emil-design-eng`, and `animate`.
+- `FAIL` (any `blocker` or `major` finding) → new fix step(s) for `frontend` (tests first, then verifier + ui-designer re-check). Non-blocking polish notes are presented to Kacper to decide.
 
 ## Step flow
 0. **explorer** maps the relevant code (files, schemas, patterns, tests) when it is not already known.
@@ -54,7 +64,7 @@ The model column mirrors the `model:` field in `.claude/agents/*.md`; change bot
    - `git push` to that branch; the next step continues on it.
    No commit or push before PASS, and never with a failing test.
 5. The orchestrator updates `docs/architecture/` as part of the last step, before that step's verifier run.
-6. **End of plan (Kacper, 2026-11-05):** after the last step's PASS and before the final push / opening the PR, the orchestrator runs the **verifier in end-of-plan mode** — Agent call with `model: sonnet`, `effort: medium`, the base branch in the brief. It runs the checklist on the whole branch and a CodeRabbit review. Confirmed `critical` / `major` findings → FAIL → new steps in the plan (backend / frontend, tests first, verifier). Confirmed `minor` and lower → the orchestrator asks Kacper whether to fix them. CodeRabbit not signed in or the run failed → blocked: Kacper runs `coderabbit auth login` in his terminal. Only after PASS is the task reported as done.
+6. **End of plan (Kacper, 2026-11-05):** after the last step's PASS and before the final push / opening the PR, if the feature touched UI, the orchestrator runs **ui-designer** (compliance with `docs/design/DESIGN.md` + design skills) and resolves any `blocker` / `major` findings via `frontend` steps; then the orchestrator runs the **verifier in end-of-plan mode** — Agent call with `model: sonnet`, `effort: medium`, the base branch in the brief. It runs the checklist on the whole branch and a CodeRabbit review. Confirmed `critical` / `major` findings → FAIL → new steps in the plan (backend / frontend, tests first, verifier). Confirmed `minor` and lower → the orchestrator asks Kacper whether to fix them. CodeRabbit not signed in or the run failed → blocked: Kacper runs `coderabbit auth login` in his terminal. Only after PASS is the task reported as done.
 
 ## Rules for delegation
 - Every brief is self-contained: the step, files allowed, relevant Zod schemas, tests to write first, acceptance criteria.
@@ -76,4 +86,5 @@ The model column mirrors the `model:` field in `.claude/agents/*.md`; change bot
 | `verifier` | `claude-haiku-5-5` (Haiku 5.5); end-of-plan mode: `model: sonnet`, `effort: medium` passed in the Agent call (Codex: no per-call override, runs on its default) | Read, Grep, Glob, Bash (`coderabbit` runs outside the sandbox: `sandbox.excludedCommands` in `.claude/settings.json`, because the CLI's sign-in is not visible inside it) | Independent PASS/FAIL review of a finished step, and of the whole branch with CodeRabbit at the end of a plan; never fixes |
 | `tester` | `claude-haiku-5-5` (Haiku 5.5), effort high | Read, Grep, Glob, Bash, `mcp__mobile-mcp` | Walks a plan's manual steps on a connected phone / emulator (MCP server `mobile-mcp`, `.mcp.json`); PASS / FAIL per scenario; never fixes. **adb mode** (Kacper, 2026-11-16): on Windows Smart App Control blocks the unsigned `mobilecli` binary, so the tester drives the Android device with `adb` (uiautomator dump, screencap, input) |
 | `cve-auditor` | `claude-opus-5-5` (Opus 5.5), effort low (Codex: its default model, `model_reasoning_effort = "low"`) | Read, Grep, Glob, Bash, WebFetch (needs network: `pnpm audit`, OSV / NVD / GitHub advisories) | Read-only CVE check: EXISTS / NOT AFFECTED / UNKNOWN per vulnerability; never fixes |
-
+| `debugger` | `claude-opus-5-5` (Opus 5.5), effort low (Codex: its default model, `model_reasoning_effort = "low"`) | Read, Grep, Glob, Bash (read-only commands: tests, typecheck, `git log`, read-only `supabase` CLI) | Read-only root-cause investigation of a failing feature; never fixes |
+| `ui-designer` | `claude-opus-5-5` (Opus 5.5), effort medium (Codex: its default model, `model_reasoning_effort = "medium"`) | Read, Grep, Glob, Bash (read-only commands: `git diff`, `git status`, `git log`) | Read-only UI/design audit after every new UI feature against `docs/design/DESIGN.md` using `ui-design-critic`, `ui-taste`, `emil-design-eng`, `animate`; never fixes |

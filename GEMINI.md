@@ -18,6 +18,7 @@ Custom subagents for Antigravity live in `.agents/agents/<name>.md` (mirroring `
 | `verifier` | Hydrogen 4 | `flash` | Fresh-context PASS/FAIL review; never edits files. |
 | `tester` | Hydrogen 4 | `flash` | Walks manual test steps on device/emulator via `mobile-mcp` (`.agents/mcp_config.json`) or `adb` fallback on Windows. |
 | `cve-auditor` | Gemini 4 Neon (effort: `low`) | `pro` | Read-only CVE/GHSA audit before phone testing or dependency changes. |
+| `ui-designer` | Gemini 4 Neon (effort: `medium`) | `pro` | Read-only UI/design reviewer; runs after every new UI feature against `docs/design/DESIGN.md` using `ui-design-critic`, `ui-taste`, `emil-design-eng`, `animate`. |
 
 > **Antigravity model/effort note:** `invoke_subagent` and `.agents/agents/*.md` frontmatter currently accept only model tiers (`inherit`, `flash_lite`, `flash`, `pro`) and do not expose a per-subagent `effort` parameter yet (`flash` maps to Hydrogen 4; `pro` maps to Gemini 4 Neon). Keep the target `effort` (`high` / `medium` / `low`) recorded above for sessions/surfaces that support explicit effort selection (e.g. UI model picker or `/swarm`).
 
