@@ -346,13 +346,22 @@ describe('PlanResult scroll under the Plan tab fade (D55)', () => {
 });
 
 describe('replan entry (day-replan step 8a)', () => {
-  const renderReplan = async (isPro: boolean, today = '2026-11-20', isOffline = false) => {
+  const nearbyCityPlaces: Record<string, PlaceDetails> = {
+    ...places,
+    c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9' },
+  };
+  const nearbyCityPlan: TripPlan = {
+    ...plan,
+    days: [{ date: '2026-11-20', cityPlaceId: 'c1', items: [plan.days[0].items[1]] }, plan.days[1]],
+  };
+
+  const renderReplan = async (isPro: boolean, today = '2026-11-20', isOffline = false, p: TripPlan = plan) => {
     const onOpenReplan = jest.fn();
     const onUpgrade = jest.fn();
     await render(
       <PlanResult
-        plan={plan}
-        places={places}
+        plan={p}
+        places={nearbyCityPlaces}
         cityName={cityName}
         resolvePeople={resolvePeople}
         today={today}
@@ -376,6 +385,30 @@ describe('replan entry (day-replan step 8a)', () => {
   it('hides the button for another day', async () => {
     await renderReplan(true, '2026-01-01');
     expect(screen.queryByRole('button', { name: 'Przebuduj resztę dnia' })).toBeNull();
+  });
+
+  it('hides the replan button and shows a localized notice when today is a nearby city (cityPlaceId)', async () => {
+    await renderReplan(true, '2026-11-20', false, nearbyCityPlan);
+    expect(screen.queryByRole('button', { name: /Przebuduj resztę dnia/ })).toBeNull();
+    expect(screen.queryByTestId('pro-badge', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText('Zmiana planu dnia nie jest jeszcze dostępna dla pobliskich miast.')).toHaveStyle({
+      ...tokens.typography.scale.caption,
+      color: colors.light.textSecondary,
+    });
+  });
+
+  it('shows the nearby-city replan notice in English and without PRO badge when not PRO', async () => {
+    await i18n.changeLanguage('en');
+    await renderReplan(false, '2026-11-20', false, nearbyCityPlan);
+    expect(screen.queryByRole('button', { name: /Rebuild the rest of today/ })).toBeNull();
+    expect(screen.queryByTestId('pro-badge', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByText("Day replanning isn't available for nearby cities yet.")).toBeOnTheScreen();
+  });
+
+  it('does not show the nearby-city notice on a non-today cityPlaceId day', async () => {
+    await renderReplan(true, '2026-01-01', false, nearbyCityPlan);
+    expect(screen.queryByRole('button', { name: /Przebuduj resztę dnia/ })).toBeNull();
+    expect(screen.queryByText('Zmiana planu dnia nie jest jeszcze dostępna dla pobliskich miast.')).toBeNull();
   });
 
   it('PRO: tap opens the replan', async () => {

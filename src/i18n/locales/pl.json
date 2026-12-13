@@ -190,6 +190,7 @@
     "replan": {
       "open": "Przebuduj resztę dnia",
       "openPro": "Przebuduj resztę dnia, funkcja PRO",
+      "unavailableNearbyCity": "Zmiana planu dnia nie jest jeszcze dostępna dla pobliskich miast.",
       "title": "Przebuduj resztę dnia",
       "subtitle": "Zmienimy: {{slots}}",
       "reasonsLabel": "Co się zmieniło?",

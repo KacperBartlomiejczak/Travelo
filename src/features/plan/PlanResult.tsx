@@ -102,22 +102,26 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
         </Text>
         <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length })}</Text>
         {onOpenReplan && day.date === todayDate ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[2] }}>
-            <TextButton
-              variant="ghost"
-              icon={RotateCcw}
-              label={t('plan.replan.open')}
-              accessibilityLabel={isPro ? undefined : t('plan.replan.openPro')}
-              onPress={isPro ? onOpenReplan : () => onUpgrade?.()}
-              disabled={!isPro && isOffline}
-            />
-            {isPro ? null : (
-              // The button label already says "PRO feature"; keep the badge out of the reading order.
-              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <ProBadge force />
-              </View>
-            )}
-          </View>
+          Boolean(day.cityIata) ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[2] }}>
+              <TextButton
+                variant="ghost"
+                icon={RotateCcw}
+                label={t('plan.replan.open')}
+                accessibilityLabel={isPro ? undefined : t('plan.replan.openPro')}
+                onPress={isPro ? onOpenReplan : () => onUpgrade?.()}
+                disabled={!isPro && isOffline}
+              />
+              {isPro ? null : (
+                // The button label already says "PRO feature"; keep the badge out of the reading order.
+                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <ProBadge force />
+                </View>
+              )}
+            </View>
+          ) : (
+            <Text style={[typography.scale.caption, secondary, { marginTop: spacing[1] }]}>{t('plan.replan.unavailableNearbyCity')}</Text>
+          )
         ) : null}
       </View>
       {items.length === 0 ? (
