@@ -22,6 +22,9 @@ export function DateTimeField({ label, value, onChange, error }: DateTimeFieldPr
         onBlur={() => setFocused(false)}
         style={{
           boxSizing: 'border-box',
+          width: '100%',
+          minWidth: 0,
+          maxWidth: '100%',
           minHeight: box.minHeight,
           padding: `0 ${box.paddingHorizontal}px`,
           borderRadius: box.borderRadius,
@@ -31,6 +34,7 @@ export function DateTimeField({ label, value, onChange, error }: DateTimeFieldPr
           color: theme.textPrimary,
           fontFamily: tokens.typography.scale.bodyLarge.fontFamily,
           fontSize: tokens.typography.scale.bodyLarge.fontSize,
+          fontVariantNumeric: 'tabular-nums',
           colorScheme: theme.mode,
         }}
       />

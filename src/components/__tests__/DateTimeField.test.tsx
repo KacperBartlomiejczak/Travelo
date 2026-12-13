@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { DateTimeField } from '@/components/DateTimeField';
 import i18n from '@/i18n';
@@ -10,18 +10,34 @@ const { input } = tokens.components;
 const { scale } = tokens.typography;
 
 // The native picker is replaced by a button that "picks" 2 Nov 2026, 10:15 shown in UTC.
+let mockOnValueChange: ((e: object, d: Date | undefined) => void) | undefined;
+let mockThemeVariant: 'light' | 'dark' | undefined;
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
-    DateTimePicker: (props: { mode: string; display?: string; timeZoneName?: string; accentColor?: string; value: Date; onValueChange: (e: object, d: Date) => void }) => (
-      <Pressable testID="picker" accessibilityHint={props.accentColor} onPress={() => props.onValueChange({}, new Date(Date.UTC(2026, 10, 2, 10, 15)))}>
-        <Text>{`picker ${props.mode} ${props.display ?? ''} ${props.timeZoneName ?? ''} ${props.value.toISOString()}`}</Text>
-      </Pressable>
-    ),
+    DateTimePicker: (props: {
+      mode: string;
+      display?: string;
+      timeZoneName?: string;
+      accentColor?: string;
+      themeVariant?: 'light' | 'dark';
+      value: Date;
+      onValueChange: (e: object, d: Date | undefined) => void;
+    }) => {
+      mockOnValueChange = props.onValueChange;
+      mockThemeVariant = props.themeVariant;
+      return (
+        <Pressable testID="picker" accessibilityHint={props.accentColor} onPress={() => props.onValueChange({}, new Date(Date.UTC(2026, 10, 2, 10, 15)))}>
+          <Text>{`picker ${props.mode} ${props.display ?? ''} ${props.timeZoneName ?? ''} ${props.value.toISOString()}`}</Text>
+        </Pressable>
+      );
+    },
   };
 });
 
 beforeEach(async () => {
+  mockOnValueChange = undefined;
+  mockThemeVariant = undefined;
   await i18n.changeLanguage('pl');
 });
 
@@ -56,6 +72,68 @@ describe('DateTimeField (iOS)', () => {
     await render(<DateTimeField label="Wylot" value="" error="Wybierz datę i godzinę wylotu" onChange={() => {}} />);
     expect(screen.getByText('Wybierz datę i godzinę wylotu')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Wylot' }).props.accessibilityHint).toBe('Wybierz datę i godzinę wylotu');
+  });
+
+  it('ignores undefined date from onValueChange without throwing or calling onChange', async () => {
+    const onChange = jest.fn();
+    await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={onChange} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
+    await act(async () => {
+      mockOnValueChange?.({}, undefined);
+    });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('supports controlled open state with inlinePicker={false} and external DateTimeField.Picker', async () => {
+    const onChange = jest.fn();
+    const onOpenChange = jest.fn();
+    const { rerender } = await render(
+      <DateTimeField
+        label="Wylot"
+        value=""
+        suggested="2026-11-01T12:00"
+        open={false}
+        onOpenChange={onOpenChange}
+        inlinePicker={false}
+        onChange={onChange}
+      />,
+    );
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
+    expect(onChange).toHaveBeenCalledWith('2026-11-01T12:00');
+    expect(onOpenChange).toHaveBeenCalledWith(true);
+    expect(screen.queryByTestId('picker')).toBeNull();
+
+    await rerender(
+      <DateTimeField
+        label="Wylot"
+        value="2026-11-01T12:00"
+        open={true}
+        onOpenChange={onOpenChange}
+        inlinePicker={false}
+        onChange={onChange}
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: 'Wylot' });
+    expect(trigger.props.accessibilityState).toEqual({ expanded: true });
+    expect(trigger).toHaveStyle({ borderWidth: input.focusBorderWidth, borderColor: lightTheme.primary });
+    expect(screen.queryByTestId('picker')).toBeNull();
+
+    await fireEvent.press(trigger);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+
+    const Picker = DateTimeField.Picker;
+    expect(Picker).toBeDefined();
+    if (!Picker) return;
+    onChange.mockClear();
+    await render(<Picker value="2026-11-01T12:00" onChange={onChange} />);
+    expect(screen.getByText('picker datetime spinner UTC 2026-11-01T12:00:00.000Z')).toBeTruthy();
+    await act(async () => {
+      mockOnValueChange?.({}, undefined);
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('picker'));
+    expect(onChange).toHaveBeenCalledWith('2026-11-02T10:15');
   });
 
   // Alpine Origin DESIGN §8 field rules: the field is drawn as a text input.
@@ -95,13 +173,14 @@ describe('DateTimeField (iOS)', () => {
       });
     });
 
-    it('tints the wheel with theme.primary', async () => {
+    it('tints the wheel with theme.primary and sets themeVariant="light" in light mode', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />);
       await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
       expect(screen.getByTestId('picker').props.accessibilityHint).toBe(lightTheme.primary);
+      expect(mockThemeVariant).toBe('light');
     });
 
-    it('uses the dark colors in dark mode', async () => {
+    it('uses the dark colors and sets themeVariant="dark" in dark mode', async () => {
       await render(<DateTimeField label="Wylot" value="2026-11-01T12:00" onChange={() => {}} />, { wrapper: DarkThemeScope });
       await fireEvent.press(screen.getByRole('button', { name: 'Wylot' }));
       expect(screen.getByRole('button', { name: 'Wylot' })).toHaveStyle({
@@ -109,6 +188,7 @@ describe('DateTimeField (iOS)', () => {
         borderColor: darkTheme.primary,
       });
       expect(screen.getByTestId('picker').props.accessibilityHint).toBe(darkTheme.primary);
+      expect(mockThemeVariant).toBe('dark');
     });
   });
 });
