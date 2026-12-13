@@ -1,16 +1,25 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Minus } from 'lucide-react-native';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { semantic, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
+const mockWithTiming = jest.fn((toValue: unknown, _config?: { duration?: number; easing?: unknown }) => toValue);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: unknown, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
+}));
+
 const label = 'Zmniejsz';
 const { iconButton } = tokens.components;
-const { focusRing } = tokens;
+const { focusRing, motion } = tokens;
 const grant = { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() };
+
+beforeEach(() => mockWithTiming.mockClear());
+afterEach(() => jest.restoreAllMocks());
 
 // Alpine Origin DESIGN §8.2.
 describe.each([
@@ -85,5 +94,36 @@ describe.each([
     });
     await fireEvent(button, 'blur');
     expect(button).not.toHaveStyle({ outlineWidth: focusRing.width });
+  });
+
+  it('loading (DESIGN §8.2): shows 18dp spinner, hides icon, sets busy + disabled, blocks press', async () => {
+    const onPress = jest.fn();
+    await renderButton({ loading: true, onPress });
+    const button = screen.getByRole('button', { name: label });
+    expect(button).toBeDisabled();
+    expect(button.props.accessibilityState).toEqual(expect.objectContaining({ busy: true, disabled: true }));
+    expect(screen.queryByTestId('icon-button-icon', { includeHiddenElements: true })).toBeNull();
+    const spinnerIcon = screen.getByTestId('icon-button-spinner-icon', { includeHiddenElements: true });
+    expect(spinnerIcon.props.width).toBe(iconButton.spinnerSize);
+    await fireEvent.press(button);
+    expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
+describe('IconButton press motion', () => {
+  it('animates scale to motion.press.chip on pressIn and back to 1 on pressOut', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(<IconButton icon={Minus} label={label} onPress={jest.fn()} />);
+    const button = screen.getByRole('button', { name: label });
+    await fireEvent(button, 'pressIn');
+    expect(mockWithTiming).toHaveBeenLastCalledWith(
+      motion.press.chip,
+      expect.objectContaining({ duration: motion.duration.instant }),
+    );
+    await fireEvent(button, 'pressOut');
+    expect(mockWithTiming).toHaveBeenLastCalledWith(
+      1,
+      expect.objectContaining({ duration: motion.duration.instant }),
+    );
   });
 });

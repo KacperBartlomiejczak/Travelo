@@ -74,48 +74,50 @@ export function FriendCard({ title, friend, onChange, nameError, codeError, take
 
   return (
     <Card testID={testID} onLayout={onLayout}>
-      <Text style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>{title}</Text>
-      <View style={{ gap: tokens.spacing[1] }}>
+      <View testID="friend-card-fields" style={{ gap: tokens.layout.formFieldGap }}>
+        <Text style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>{title}</Text>
+        <View style={{ gap: tokens.spacing[1] }}>
+          <TextField
+            label={t('newTrip.friends.code')}
+            optional
+            value={codeText}
+            hint={quiet ? message : undefined}
+            error={quiet ? undefined : (message ?? codeError)}
+            editable={!offline}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            autoComplete="off"
+            // D40: Android IMEs hold a composing word until blur, so JS saw 5 or 1 characters; this keyboard does not compose.
+            keyboardType="visible-password"
+            maxLength={FRIEND_CODE_LENGTH}
+            onChangeText={(text) => onChange(withCodeText(friend, text.toUpperCase()))}
+          />
+          {status === 'checking' && (
+            <View
+              testID="friend-code-checking"
+              accessible
+              accessibilityLabel={t('newTrip.friends.codeChecking')}
+              accessibilityLiveRegion="polite"
+              accessibilityState={{ busy: true }}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[2] }}
+            >
+              <ActivityIndicator color={theme.textSecondary} />
+              <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('newTrip.friends.codeChecking')}</Text>
+            </View>
+          )}
+        </View>
         <TextField
-          label={t('newTrip.friends.code')}
-          optional
-          value={codeText}
-          hint={quiet ? message : undefined}
-          error={quiet ? undefined : (message ?? codeError)}
-          editable={!offline}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          autoComplete="off"
-          // D40: Android IMEs hold a composing word until blur, so JS saw 5 or 1 characters; this keyboard does not compose.
-          keyboardType="visible-password"
-          maxLength={FRIEND_CODE_LENGTH}
-          onChangeText={(text) => onChange(withCodeText(friend, text.toUpperCase()))}
+          label={t('newTrip.friends.name')}
+          value={friend.displayName}
+          error={nameError}
+          editable={!linked}
+          autoCapitalize="words"
+          onChangeText={(displayName) => onChange({ ...friend, displayName })}
         />
-        {status === 'checking' && (
-          <View
-            testID="friend-code-checking"
-            accessible
-            accessibilityLabel={t('newTrip.friends.codeChecking')}
-            accessibilityLiveRegion="polite"
-            accessibilityState={{ busy: true }}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[2] }}
-          >
-            <ActivityIndicator color={theme.textSecondary} />
-            <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('newTrip.friends.codeChecking')}</Text>
-          </View>
-        )}
+        <Field label={t('newTrip.friends.interests')}>
+          <InterestChips selected={friend.interests} disabled={linked} onChange={(interests) => onChange({ ...friend, interests })} />
+        </Field>
       </View>
-      <TextField
-        label={t('newTrip.friends.name')}
-        value={friend.displayName}
-        error={nameError}
-        editable={!linked}
-        autoCapitalize="words"
-        onChangeText={(displayName) => onChange({ ...friend, displayName })}
-      />
-      <Field label={t('newTrip.friends.interests')}>
-        <InterestChips selected={friend.interests} disabled={linked} onChange={(interests) => onChange({ ...friend, interests })} />
-      </Field>
     </Card>
   );
 }

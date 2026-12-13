@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useCanEditExpense, useDeleteExpense, useExpenses, useExpenseWriter, useSaveExpense } from '@/hooks/useExpenses';
@@ -157,6 +158,50 @@ describe('ExpensesScreen (expenses step 7)', () => {
     await setup({ trip: { data: null } });
     expect(screen.getByText('Czas zaplanować coś dobrego')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Utwórz podróż' })).toBeOnTheScreen();
+  });
+
+  it('no trip: shows the trips empty illustration like Home (U3)', async () => {
+    await setup({ trip: { data: null } });
+    expect(screen.getByTestId('trips-empty-illustration', { includeHiddenElements: true })).toBeOnTheScreen();
+  });
+
+  it('no trip: wraps the empty state in a ScrollView with pill clearance paddingBottom', async () => {
+    await setup({ trip: { data: null } });
+    const scroll = screen.getByTestId('expenses-no-trip-scroll');
+    const clearance = metrics.insets.bottom + tokens.components.tabBar.inset + tokens.components.tabBar.pillHeight;
+    expect(scroll.props.contentContainerStyle).toMatchObject({
+      flexGrow: 1,
+      paddingBottom: clearance + tokens.layout.scrollBottomExtra,
+    });
+  });
+
+  it('keeps ExpenseSheet mounted while closing so BottomSheet exit animation can finish', async () => {
+    await setup({ expenses: { data: [expense(null, 10000)] } });
+    await fireEvent.press(screen.getByTestId('fab-add-expense'));
+    expect(screen.getByRole('header', { name: 'Dodaj wydatek' })).toBeOnTheScreen();
+
+    const pending: (((finished?: boolean) => void) | undefined)[] = [];
+    const timingSpy = jest.spyOn(Reanimated, 'withTiming').mockImplementation((toValue, _config, done) => {
+      pending.push(done);
+      return toValue;
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    // Still mounted and visible while the 180ms slide-out animation is in flight.
+    expect(screen.getByRole('header', { name: 'Dodaj wydatek' })).toBeOnTheScreen();
+    await act(async () => pending.at(-1)?.(true));
+    expect(screen.queryByRole('header', { name: 'Dodaj wydatek' })).toBeNull();
+    timingSpy.mockRestore();
+  });
+
+  it('no expenses: the empty state is a grouped card, surfaceSecondary with no border (U3, R10)', async () => {
+    await setup();
+    const style = screen.getByTestId('expenses-empty').props.style;
+    expect(style.backgroundColor).toBe(tokens.colors.light.surfaceSecondary);
+    expect(style.borderWidth).toBeUndefined();
+    // B2: only the Card pads (spacing[4]); the content wrapper adds none.
+    const content = screen.getByTestId('expenses-empty').children[0];
+    if (typeof content === 'string') throw new Error('expected the content wrapper, got text');
+    expect(content.props.style.padding).toBeUndefined();
   });
 
   it('loading: a labelled skeleton, no budget', async () => {

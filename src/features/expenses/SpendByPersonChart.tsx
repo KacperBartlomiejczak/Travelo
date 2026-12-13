@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
@@ -14,6 +15,7 @@ import { PersonCategoriesSheet } from './PersonCategoriesSheet';
 type Props = { people: PersonBudget[]; currency: string };
 
 const { spacing, typography } = tokens;
+const tabular = { fontVariant: ['tabular-nums' as const] };
 
 // Who spent what (expenses D8): one horizontal bar per traveler, organizer first (the order of `people`), split into the
 // category colors. The track is the person's budget (spent + left), so the fill is the share of it used; over budget fills
@@ -51,9 +53,18 @@ export function SpendByPersonChart({ people, currency }: Props) {
               backgroundColor: pressed ? theme.surfaceSecondary : undefined,
             })}
           >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: spacing[2] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
               <Text style={[typography.scale.bodyMedium, { color: theme.textPrimary, flexShrink: 1 }]}>{person.displayName}</Text>
-              <Text style={[typography.scale.body, { color: theme.textSecondary, flexShrink: 1, textAlign: 'right' }]}>{spentText}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
+                <Text style={[typography.scale.body, tabular, { color: theme.textSecondary, flexShrink: 1, textAlign: 'right' }]}>{spentText}</Text>
+                <ChevronRight
+                  testID={`spend-chevron-${id}`}
+                  aria-hidden
+                  size={tokens.iconography.size.xs}
+                  strokeWidth={tokens.iconography.strokeWidth}
+                  color={theme.iconMuted}
+                />
+              </View>
             </View>
             {/* The bar is decoration for the numbers around it: the row's label and value already carry them. */}
             <View
@@ -78,7 +89,7 @@ export function SpendByPersonChart({ people, currency }: Props) {
                 )}
               </View>
             </View>
-            <Text style={[typography.scale.caption, { color: person.leftMinor < 0 ? tokens.semantic.error[theme.mode] : theme.textSecondary }]}>{leftText}</Text>
+            <Text style={[typography.scale.caption, tabular, { color: person.leftMinor < 0 ? tokens.semantic.error[theme.mode] : theme.textSecondary }]}>{leftText}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing[3], rowGap: spacing[1] }}>
               {CATEGORY_META.map(({ key, icon: Icon }) =>
                 person.byCategory[key] > 0 ? (
@@ -86,12 +97,12 @@ export function SpendByPersonChart({ people, currency }: Props) {
                     <Icon
                       testID={`spend-legend-icon-${id}-${key}`}
                       aria-hidden
-                      size={tokens.iconography.size.sm}
+                      size={tokens.iconography.size.xxs}
                       strokeWidth={tokens.iconography.strokeWidth}
                       color={tokens.interestColors[tokens.expenseCategoryInterest[key]][theme.mode].foreground}
                     />
                     <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{t(`expenses.category.${key}`)}</Text>
-                    <Text style={[typography.scale.caption, { color: theme.textPrimary }]}>{money(person.byCategory[key])}</Text>
+                    <Text style={[typography.scale.caption, tabular, { color: theme.textPrimary }]}>{money(person.byCategory[key])}</Text>
                   </View>
                 ) : null,
               )}

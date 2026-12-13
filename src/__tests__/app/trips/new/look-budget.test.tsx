@@ -163,6 +163,14 @@ describe('Budget step look', () => {
     });
   });
 
+  it('uses tabular-nums on individual per-person budget totals', async () => {
+    await open('budget');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Osobno' }));
+    const summary = within(screen.getByTestId('budget-summary'));
+    expect(summary.getByText(/^Ty:/)).toHaveStyle({ fontVariant: ['tabular-nums'] });
+    expect(summary.getByText(/^Kasia:/)).toHaveStyle({ fontVariant: ['tabular-nums'] });
+  });
+
   it('draws the summary card and the texts in the dark theme', async () => {
     mockScheme = 'dark';
     await open('budget');

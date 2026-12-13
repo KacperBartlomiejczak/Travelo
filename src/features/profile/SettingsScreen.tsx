@@ -1,14 +1,15 @@
 import Constants from 'expo-constants';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ArrowRight, ChartLine, ChevronRight, Crown, FileText, Info, Languages, LogOut, Map as MapIcon, Palette, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import RevenueCatUI from 'react-native-purchases-ui';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AICardFrame } from '@/components/AICardFrame';
+import { Avatar } from '@/components/Avatar';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { OfflineBanner } from '@/components/OfflineBanner';
@@ -16,6 +17,7 @@ import { SegmentedControl } from '@/components/SegmentedControl';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
+import { usePressScale } from '@/components/usePressScale';
 import { DeleteAccountDialog } from '@/features/profile/DeleteAccountDialog';
 import { useAccountEmail } from '@/hooks/useAccountEmail';
 import { usePreferences } from '@/hooks/usePreferences';
@@ -26,10 +28,10 @@ import { useTripRepository } from '@/providers/AppProviders';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro } from '@/providers/Purchases';
 import type { ShownProfile } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-const { typography, spacing, layout, iconography, components, radii, motion } = tokens;
+const { typography, spacing, layout, iconography, components, radii, motion, focusRing } = tokens;
 
 type RowProps = { icon: LucideIcon; label: string; value?: string; caption?: string; onPress?: () => void; divider?: boolean; disabled?: boolean };
 
@@ -38,6 +40,8 @@ type RowProps = { icon: LucideIcon; label: string; value?: string; caption?: str
 function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disabled }: RowProps) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const [focused, setFocused] = useState(false);
+  const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.card);
   const body = (pressed: boolean) => (
     <View
       testID="settings-row"
@@ -47,22 +51,22 @@ function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disa
         alignItems: 'center',
         gap: spacing[3],
         paddingHorizontal: components.listRow.horizontalPadding,
-        backgroundColor: pressed ? theme.surfaceSecondary : undefined,
+        backgroundColor: pressed ? theme.surfaceTertiary : undefined,
       }}
     >
       <Icon aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={disabled ? theme.textTertiary : theme.icon} />
       <View style={{ flex: 1, gap: spacing[1] }}>
         <Text style={[typography.scale.bodyLarge, { color: disabled ? theme.textTertiary : theme.textPrimary }]}>{label}</Text>
-        {caption !== undefined && <Text style={[typography.scale.caption, { color: theme.textTertiary }]}>{caption}</Text>}
+        {caption !== undefined && <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{caption}</Text>}
       </View>
       {value !== undefined && <Text style={[typography.scale.body, { color: theme.textSecondary }]}>{value}</Text>}
       {onPress && (
         <View
           aria-hidden
           testID="settings-row-arrow"
-          style={{ width: spacing[8], height: spacing[8], borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceSecondary }}
+          style={{ width: spacing[8], height: spacing[8], borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface }}
         >
-          <ArrowRight aria-hidden size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={theme.icon} />
+          <ArrowRight testID="settings-row-arrow-icon" aria-hidden size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={disabled ? theme.textTertiary : theme.icon} />
         </View>
       )}
     </View>
@@ -70,9 +74,29 @@ function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disa
   return (
     <>
       {onPress ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={value === undefined ? label : t('settings.rowValue', { label, value })} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress}>
-          {({ pressed }) => body(pressed)}
-        </Pressable>
+        <Animated.View style={motionStyle}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={value === undefined ? label : t('settings.rowValue', { label, value })}
+            accessibilityState={{ disabled: Boolean(disabled) }}
+            disabled={disabled}
+            onPress={onPress}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            style={
+              focused
+                ? {
+                    outlineWidth: focusRing.width,
+                    outlineOffset: -focusRing.width,
+                    outlineColor: semantic[focusRing.color][theme.mode],
+                  }
+                : undefined
+            }
+            {...pressHandlers}
+          >
+            {({ pressed }) => body(pressed)}
+          </Pressable>
+        </Animated.View>
       ) : (
         // A row without an action: an info row (Version) or a greyed "coming soon" row (D45), never pressable.
         <View accessible accessibilityLabel={`${label}, ${caption ?? value ?? ''}`} accessibilityState={disabled ? { disabled: true } : undefined}>
@@ -97,34 +121,48 @@ function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disa
 function ProBanner({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
+  const [focused, setFocused] = useState(false);
+  const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.card);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${t('settings.pro.title')}. ${t('settings.pro.subtitle')}`}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        minHeight: components.listRow.minHeight,
-        borderRadius: components.aiCard.radius,
-        opacity: pressed ? motion.pressedOpacityAI : 1,
-      })}
-    >
-      <AICardFrame testID="settings-pro-frame" contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
-        <View
-          testID="settings-pro-art"
-          aria-hidden
-          style={{ width: layout.touchTarget, height: layout.touchTarget, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface }}
-        >
-          <Crown aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.primary} />
-        </View>
-        <View style={{ flex: 1, gap: spacing[1] }}>
-          <Text style={[typography.scale.h4, { color: disabled ? theme.textTertiary : theme.textPrimary }]}>{t('settings.pro.title')}</Text>
-          <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{t('settings.pro.subtitle')}</Text>
-        </View>
-        <ChevronRight aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.iconMuted} />
-      </AICardFrame>
-    </Pressable>
+    <Animated.View style={motionStyle}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t('settings.pro.title')}. ${t('settings.pro.subtitle')}`}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        {...pressHandlers}
+        style={({ pressed }) => [
+          {
+            minHeight: components.listRow.minHeight,
+            borderRadius: components.aiCard.radius,
+            opacity: pressed ? motion.pressedOpacityAI : 1,
+          },
+          focused && {
+            outlineWidth: focusRing.width,
+            outlineOffset: focusRing.offset,
+            outlineColor: semantic[focusRing.color][theme.mode],
+          },
+        ]}
+      >
+        <AICardFrame testID="settings-pro-frame" contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: spacing[3] }}>
+          <View
+            testID="settings-pro-art"
+            aria-hidden
+            style={{ width: layout.touchTarget, height: layout.touchTarget, borderRadius: radii.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surface }}
+          >
+            <Crown aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.primary} />
+          </View>
+          <View style={{ flex: 1, gap: spacing[1] }}>
+            <Text style={[typography.scale.h4, { color: disabled ? theme.textTertiary : theme.textPrimary }]}>{t('settings.pro.title')}</Text>
+            <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{t('settings.pro.subtitle')}</Text>
+          </View>
+          <ChevronRight aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.iconMuted} />
+        </AICardFrame>
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -159,11 +197,10 @@ function SettingsGroup({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
     <View
+      testID="settings-group"
       style={{
-        backgroundColor: theme.surface,
+        backgroundColor: theme.surfaceSecondary,
         borderRadius: components.card.radius,
-        borderWidth: components.card.borderWidth,
-        borderColor: theme.border,
         overflow: 'hidden',
       }}
     >
@@ -172,39 +209,11 @@ function SettingsGroup({ children }: { children: ReactNode }) {
   );
 }
 
-function SettingsAvatar({ uri, username }: { uri?: string; username: string }) {
-  const theme = useTheme();
-  const [failed, setFailed] = useState<string | null>(null);
-  // Keyed by uri, so a new photo shows the skeleton again without an effect.
-  const [loaded, setLoaded] = useState<string | null>(null);
-  const size = components.avatar.lg;
-  const circle = { width: size, height: size, borderRadius: radii.pill };
-  // No url (offline start) or a photo that failed: the initial of the nick on the sunken background (design-context §8.7).
-  if (!uri || failed === uri) {
-    return (
-      <View testID="settings-avatar" aria-hidden>
-        <View testID="settings-avatar-initial" style={[circle, { alignItems: 'center', justifyContent: 'center', backgroundColor: theme.surfaceSecondary }]}>
-          <Text style={[typography.scale.h3, { color: theme.textPrimary }]}>{(Array.from(username)[0] ?? '').toUpperCase()}</Text>
-        </View>
-      </View>
-    );
-  }
-  return (
-    <View testID="settings-avatar" aria-hidden>
-      <Image testID="settings-avatar-image" source={{ uri }} contentFit="cover" onLoad={() => setLoaded(uri)} onError={() => setFailed(uri)} style={circle} />
-      {loaded !== uri && (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <SkeletonBlock testID="settings-avatar-photo-skeleton" width={size} height={size} radius={radii.pill} />
-        </View>
-      )}
-    </View>
-  );
-}
-
 // Who is signed in: avatar, nick and e-mail, centred. The e-mail line is absent when it is unknown. A profile that
-// could not be read shows nothing (the screen still works).
-function IdentityBlock({ loading, profile, email }: { loading: boolean; profile?: ShownProfile; email: string | null }) {
+// could not be read shows an error line with a retry (A8, P37-a); the rest of the screen still works.
+function IdentityBlock({ loading, profile, email, failed, onRetry }: { loading: boolean; profile?: ShownProfile; email: string | null; failed: boolean; onRetry: () => void }) {
   const theme = useTheme();
+  const { t } = useTranslation();
   if (loading) {
     return (
       <View style={{ alignItems: 'center', gap: spacing[3] }}>
@@ -213,16 +222,32 @@ function IdentityBlock({ loading, profile, email }: { loading: boolean; profile?
       </View>
     );
   }
-  if (!profile) return null;
+  if (!profile) {
+    if (!failed) return null;
+    return (
+      <View style={{ alignItems: 'center', gap: spacing[2] }}>
+        <Text style={[typography.scale.body, { color: theme.textPrimary, textAlign: 'center' }]}>{t('auth.profileLoadError')}</Text>
+        <TextButton variant="secondary" label={t('trips.retry')} onPress={onRetry} />
+      </View>
+    );
+  }
   return (
     <View testID="settings-identity" style={{ alignItems: 'center', gap: spacing[3] }}>
-      <SettingsAvatar uri={profile.avatarUrl} username={profile.username} />
+      <View testID="settings-avatar" aria-hidden>
+        <Avatar
+          name={profile.username}
+          initial={(Array.from(profile.username)[0] ?? '').toUpperCase()}
+          photoUri={profile.avatarUrl}
+          size="lg"
+        />
+      </View>
       <View style={{ alignItems: 'center', gap: spacing[1], maxWidth: '100%' }}>
-        <Text numberOfLines={1} ellipsizeMode="tail" style={[typography.scale.h3, { color: theme.textPrimary }]}>
+        {/* A9 (P38-a): wrap, never truncate (design-context §3.3). */}
+        <Text style={[typography.scale.h3, { color: theme.textPrimary, textAlign: 'center' }]}>
           {profile.username}
         </Text>
         {email !== null && (
-          <Text testID="settings-email" numberOfLines={1} ellipsizeMode="tail" style={[typography.scale.body, { color: theme.textSecondary }]}>
+          <Text testID="settings-email" style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>
             {email}
           </Text>
         )}
@@ -292,14 +317,9 @@ export function SettingsScreen() {
           paddingBottom: insets.bottom + spacing[4],
         }}
       >
-        <IdentityBlock loading={myProfile.isPending && myProfile.fetchStatus !== 'idle'} profile={myProfile.data?.profile} email={email} />
+        <IdentityBlock loading={myProfile.isPending && myProfile.fetchStatus !== 'idle'} profile={myProfile.data?.profile} email={email} failed={myProfile.isError} onRetry={() => void myProfile.refetch()} />
         <View style={{ gap: spacing[4] }}>
           {!isPro && <ProBanner disabled={offline || !confirmed} onPress={() => void presentPaywall()} />}
-          {!isPro && offline && (
-            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('settings.pro.offline')}
-            </Text>
-          )}
           <View style={{ gap: spacing[2] }}>
             <SectionLabel>{t('settings.section.preferences')}</SectionLabel>
             <SettingsGroup>
@@ -339,11 +359,6 @@ export function SettingsScreen() {
               <SettingsRow icon={MapIcon} label={t('settings.offlineMaps.title')} caption={t('settings.offlineMaps.soon')} disabled />
             </SettingsGroup>
           </View>
-          {isPro && offline && (
-            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('settings.subscription.offline')}
-            </Text>
-          )}
           <View style={{ gap: spacing[2] }}>
             <SectionLabel>{t('settings.section.legal')}</SectionLabel>
             <SettingsGroup>
@@ -354,20 +369,24 @@ export function SettingsScreen() {
           </View>
         </View>
         <View testID="settings-bottom" style={{ marginTop: 'auto', gap: spacing[6] }}>
-          {offline && <OfflineBanner text={t('settings.offline')} />}
+          {/* P3-a: one banner holds every offline reason, one per line. */}
           {offline && (
-            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('settings.signOutOffline')}
-            </Text>
-          )}
-          {offline && (
-            <Text style={[typography.scale.body, { color: theme.textSecondary }]} accessibilityLiveRegion="polite">
-              {t('settings.deleteAccountOffline')}
-            </Text>
+            <OfflineBanner
+              text={[
+                t('settings.offline'),
+                t(isPro ? 'settings.subscription.offline' : 'settings.pro.offline'),
+                t('settings.signOutOffline'),
+                t('settings.deleteAccountOffline'),
+              ].join('\n')}
+            />
           )}
           <TextButton variant="secondary" icon={LogOut} label={t('settings.signOut')} onPress={() => void ask()} disabled={offline || checking || pending} />
           <View style={{ gap: spacing[2] }}>
             <TextButton variant="destructive" icon={Trash2} label={t('settings.deleteAccount')} onPress={() => setDeleting(true)} disabled={offline || !hasProfile} />
+            {/* A8 (P37-a): online, say why delete is off after a failed profile read; offline the banner says it. */}
+            {!offline && !hasProfile && myProfile.isError && (
+              <Text style={[typography.scale.caption, { color: theme.textSecondary, textAlign: 'center' }]}>{t('settings.deleteAccountNeedsProfile')}</Text>
+            )}
             <Text style={[typography.scale.caption, { color: theme.textSecondary, textAlign: 'center' }]}>{t('settings.deleteAccountCaption')}</Text>
           </View>
         </View>

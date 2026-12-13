@@ -1,10 +1,12 @@
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { CircleAlert } from 'lucide-react-native';
-import type { ReactNode, Ref } from 'react';
+import { useRef, type ReactNode, type RefObject } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OfflineBanner } from '@/components/OfflineBanner';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
+import { useScrollFocusedFieldIntoView } from '@/features/trip-create/WizardScreen';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -21,7 +23,7 @@ type Props = {
   /** For a screen without a header (profile setup): the content starts below the status bar. */
   topInset?: boolean;
   /** Lets a screen scroll the fields, e.g. to the first one with an error. */
-  scrollRef?: Ref<ScrollViewInstance>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
   /** Replaces the default offline banner text, for a screen where the default would promise a later sync. */
   offlineText?: string;
   /** Replaces the safe-area bottom inset under the footer, for a screen hosted above the floating pill. */
@@ -40,8 +42,13 @@ export function AuthFormScreen({ testID, title, hint, children, footer, topInset
   const headerHeight = useHeaderHeight();
   const { width } = useWindowDimensions();
   const offline = useIsOffline();
+  // While open, the keyboard padding already covers the nav bar; adding the inset again doubles the gap.
+  const keyboardVisible = useKeyboardVisible();
   const { spacing, typography } = tokens;
   const side = width < tokens.layout.compactBreakpoint ? spacing[4] : spacing[5];
+  const ownScrollRef = useRef<ScrollViewInstance>(null);
+  const scroll = scrollRef ?? ownScrollRef;
+  const keyboardScrollProps = useScrollFocusedFieldIntoView(scroll, spacing[4]);
 
   return (
     <KeyboardAvoidingView
@@ -53,12 +60,13 @@ export function AuthFormScreen({ testID, title, hint, children, footer, topInset
       {/* Without a header the status bar area is a solid, fixed strip, so what scrolls up is hidden behind it and never drawn under the clock (D24). */}
       {topInset && <View testID={`${testID}-top-inset`} style={{ height: insets.top, backgroundColor: theme.background }} />}
       <ScrollView
-        ref={scrollRef}
+        ref={scroll}
         testID={`${testID}-scroll`}
         keyboardShouldPersistTaps="handled"
+        {...keyboardScrollProps}
         contentContainerStyle={[
           styles.column,
-          { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[4], gap: spacing[6] },
+          { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[4], paddingBottom: spacing[4], gap: spacing[6] },
         ]}
       >
         <View style={{ gap: spacing[2] }}>
@@ -74,7 +82,7 @@ export function AuthFormScreen({ testID, title, hint, children, footer, topInset
         testID={`${testID}-footer`}
         style={[
           styles.column,
-          { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[3], paddingBottom: (bottomInset ?? insets.bottom) + spacing[4], gap: spacing[3] },
+          { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[3], paddingBottom: (keyboardVisible ? 0 : (bottomInset ?? insets.bottom)) + spacing[4], gap: spacing[3] },
         ]}
       >
         {footer}

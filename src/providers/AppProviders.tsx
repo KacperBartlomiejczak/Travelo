@@ -10,6 +10,7 @@ import type { ExpenseSync } from '@/data/expense-sync';
 import type { ProfileRepository } from '@/data/profile-repository';
 import type { SessionSource } from '@/data/session-source';
 import type { TripRepository } from '@/data/trip-repository';
+import { ReduceMotionProvider } from '@/hooks/useReduceMotion';
 
 import { BudgetSyncProvider } from './BudgetSync';
 import { PurchasesProvider } from './Purchases';
@@ -55,18 +56,20 @@ export function AppProviders({ children, queryClient, tripRepository, profileRep
   const [expenses] = useState(() => expenseRepository ?? createAppExpenseRepository());
   const [expensesSync] = useState(() => expenseSync ?? createAppExpenseSync());
   return (
-    <QueryClientProvider client={client}>
-      <TripRepositoryContext.Provider value={repository}>
-        <ProfileRepositoryContext.Provider value={profiles}>
-          <ExpenseRepositoryContext.Provider value={expenses}>
-            <BudgetSyncProvider repository={repository} expenseSync={expensesSync}>
-              <SessionProvider source={sessionSource}>
-                <PurchasesProvider>{children}</PurchasesProvider>
-              </SessionProvider>
-            </BudgetSyncProvider>
-          </ExpenseRepositoryContext.Provider>
-        </ProfileRepositoryContext.Provider>
-      </TripRepositoryContext.Provider>
-    </QueryClientProvider>
+    <ReduceMotionProvider>
+      <QueryClientProvider client={client}>
+        <TripRepositoryContext.Provider value={repository}>
+          <ProfileRepositoryContext.Provider value={profiles}>
+            <ExpenseRepositoryContext.Provider value={expenses}>
+              <BudgetSyncProvider repository={repository} expenseSync={expensesSync}>
+                <SessionProvider source={sessionSource}>
+                  <PurchasesProvider>{children}</PurchasesProvider>
+                </SessionProvider>
+              </BudgetSyncProvider>
+            </ExpenseRepositoryContext.Provider>
+          </ProfileRepositoryContext.Provider>
+        </TripRepositoryContext.Provider>
+      </QueryClientProvider>
+    </ReduceMotionProvider>
   );
 }

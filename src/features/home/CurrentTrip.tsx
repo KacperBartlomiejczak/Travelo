@@ -15,7 +15,7 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react-native';
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
@@ -74,7 +74,6 @@ import { TripSpendChart } from './TripSpendChart';
 
 const { spacing, layout, typography, components, radii, elevation, iconography, screenMetrics } = tokens;
 const BUDGET_SKELETON_HEIGHT = 2 * spacing[16] + spacing[4]; // 144 dp, matching TripSpendChart
-const SHARED_BAR_GAP = 2; // Main.dc.html:99; the spacing scale starts at 4
 
 // D6: map app interest groups to Alpine interest categories.
 const GROUP_CATEGORY: Record<InterestGroup, InterestCategory> = {
@@ -139,7 +138,23 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
   const themeBarStyle = theme.mode === 'dark' ? 'light' : 'dark';
   const offline = useIsOffline();
   const [sheet, setSheet] = useState<Sheet | null>(null);
-  const closeSheet = () => setSheet(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const sheetOpenRef = useRef(false);
+  // Cached while the delete sheet is shown or sliding out; a fresh mount (key) per delete gives each one a fresh mutation.
+  const [deleteTarget, setDeleteTarget] = useState<TripOverview['trip'] | null>(null);
+  const openSheet = (next: Sheet) => {
+    if (next === 'delete') setDeleteTarget(trip);
+    sheetOpenRef.current = true;
+    setSheet(next);
+    setSheetOpen(true);
+  };
+  const closeSheet = () => {
+    sheetOpenRef.current = false;
+    setSheetOpen(false);
+  };
+  const handleDismissed = () => {
+    if (!sheetOpenRef.current) setSheet(null);
+  };
   const days = tripDayCount(trip.startDate, trip.endDate);
 
   return (
@@ -147,7 +162,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
       <StatusBar style={focused && !panelOpen && !pastHero ? 'light' : themeBarStyle} />
       {/* First, so screen readers reach navigation before the trip (DESIGN §13); drawn above the hero. */}
       <HeroMenuButton onPress={onOpenMenu} />
-      {owner && <TripMenuButton onPress={() => setSheet('menu')} />}
+      {owner && <TripMenuButton onPress={() => openSheet('menu')} />}
       {/* O1: online cards clear the floating pill plus 24 dp; offline the banner below clears the pill. */}
       <Animated.ScrollView
         testID="home-scroll"
@@ -193,7 +208,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
               alignSelf: 'center',
             }}
           >
-            <FlightsCard segments={segments} onOpen={() => setSheet('flights')} />
+            <FlightsCard segments={segments} onOpen={() => openSheet('flights')} />
             <TravellersCard
               trip={trip}
               members={members}
@@ -208,26 +223,42 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
               members={members}
               days={days}
               syncStatus={budgetSyncStatus}
-              onChangeBudget={owner ? () => setSheet('budget') : undefined}
+              onChangeBudget={owner ? () => openSheet('budget') : undefined}
             />
           </View>
         </View>
       </Animated.ScrollView>
-      {sheet === 'menu' && (
-        <TripMenuSheet
-          trip={trip}
-          members={members}
-          offline={offline}
-          onEditDetails={() => setSheet('details')}
-          onChangeBudget={() => setSheet('budget')}
-          onDelete={() => setSheet('delete')}
+      {/* Always mounted: closing only flips `visible`, so BottomSheet can play its exit slide (menu -> details animates both). */}
+      <TripMenuSheet
+        visible={sheetOpen && sheet === 'menu'}
+        trip={trip}
+        members={members}
+        offline={offline}
+        onEditDetails={() => openSheet('details')}
+        onChangeBudget={() => openSheet('budget')}
+        onDelete={() => openSheet('delete')}
+        onClose={closeSheet}
+        onDismissed={handleDismissed}
+      />
+      <TripDetailsSheet visible={sheetOpen && sheet === 'details'} trip={trip} onClose={closeSheet} onDismissed={handleDismissed} />
+      <BudgetSheet visible={sheetOpen && sheet === 'budget'} trip={trip} members={members} onClose={closeSheet} onDismissed={handleDismissed} />
+      {deleteTarget && (
+        <DeleteTripSheet
+          key={deleteTarget.id}
+          visible={sheetOpen && sheet === 'delete'}
+          trip={deleteTarget}
           onClose={closeSheet}
+          onDismissed={() => {
+            handleDismissed();
+            if (!sheetOpenRef.current) setDeleteTarget(null);
+          }}
+          onDeleted={() => {
+            closeSheet();
+            onDeleted();
+          }}
         />
       )}
-      {sheet === 'details' && <TripDetailsSheet trip={trip} onClose={closeSheet} />}
-      {sheet === 'budget' && <BudgetSheet trip={trip} members={members} onClose={closeSheet} />}
-      {sheet === 'delete' && <DeleteTripSheet trip={trip} onClose={closeSheet} onDeleted={onDeleted} />}
-      {sheet === 'flights' && <FlightLegsSheet segments={segments} onClose={closeSheet} />}
+      <FlightLegsSheet visible={sheetOpen && sheet === 'flights'} segments={segments} onClose={closeSheet} onDismissed={handleDismissed} />
       {offline && (
         <View
           testID="home-action"
@@ -570,7 +601,7 @@ function TravellersCard({
                 height: components.progress.trackHeight,
                 borderRadius: radii.pill,
                 overflow: 'hidden',
-                gap: SHARED_BAR_GAP,
+                gap: layout.tightGap,
               }}
             >
               {shared.map(({ group, count }) => (

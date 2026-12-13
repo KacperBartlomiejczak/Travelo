@@ -51,17 +51,17 @@ type SetBudget = jest.Mock<Promise<void>, Parameters<TripRepository['setBudget']
 // A mock `setBudget` that answers with `impl`.
 const budget = (impl: () => Promise<void> = async () => {}): SetBudget => jest.fn((_trip, _amountMinor) => impl());
 
-async function setup(setBudget: SetBudget = budget(), members: TripMember[] = equalMembers, tripOverride: TripSummary = trip) {
+async function setup(setBudget: SetBudget = budget(), members: TripMember[] = equalMembers, tripOverride: TripSummary = trip, visible = true) {
   const onClose = jest.fn();
   const repository: TripRepository = { ...createInMemoryTripRepository(), setBudget };
-  await render(
+  const view = await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <AppProviders tripRepository={repository}>
-        <BudgetSheet trip={tripOverride} members={members} onClose={onClose} />
+        <BudgetSheet visible={visible} trip={tripOverride} members={members} onClose={onClose} />
       </AppProviders>
     </SafeAreaProvider>,
   );
-  return { onClose, setBudget };
+  return { onClose, setBudget, view, repository };
 }
 
 const save = () => screen.getByRole('button', { name: 'Zapisz' });
@@ -239,5 +239,38 @@ describe('BudgetSheet (trips-supabase D5, sunline-redesign D28)', () => {
     await setup();
     for (const listener of listeners.keyboardDidShow ?? []) listener({} as KeyboardEvent);
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 650 + 48 + tokens.spacing[4] - 600, animated: true });
+  });
+
+  it('resets edited amount and submitted state when reopened (visible false -> true)', async () => {
+    const { onClose, view, repository } = await setup();
+    await fireEvent.changeText(screen.getByLabelText('Kwota dziennie na osobę'), '0');
+    await fireEvent.press(save());
+    expect(screen.getByText('Kwota musi być większa od zera')).toBeTruthy();
+
+    const frame = (visible: boolean) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <AppProviders tripRepository={repository}>
+          <BudgetSheet visible={visible} trip={trip} members={equalMembers} onClose={onClose} />
+        </AppProviders>
+      </SafeAreaProvider>
+    );
+    await view.rerender(frame(false));
+    await view.rerender(frame(true));
+    expect(screen.getByLabelText('Kwota dziennie na osobę').props.value).toBe('3000');
+    expect(screen.queryByText('Kwota musi być większa od zera')).toBeNull();
+  });
+
+  it('keeps typed amounts and adds an empty field when a person joins while the sheet stays open', async () => {
+    const { onClose, view, repository } = await setup(budget(), unequalMembers);
+    await fireEvent.changeText(screen.getByLabelText('Kasia'), '2000');
+    const frame = (members: TripMember[]) => (
+      <SafeAreaProvider initialMetrics={metrics}>
+        <AppProviders tripRepository={repository}>
+          <BudgetSheet visible trip={trip} members={members} onClose={onClose} />
+        </AppProviders>
+      </SafeAreaProvider>
+    );
+    await view.rerender(frame([...unequalMembers, member('0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a04', 'Ania', 300000)]));
+    expect(['Ty', 'Kasia', 'Ola', 'Ania'].map((name) => screen.getByLabelText(name).props.value)).toEqual(['3000', '2000', '1500', '']);
   });
 });

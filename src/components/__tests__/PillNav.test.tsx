@@ -1,13 +1,34 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { PillNav } from '@/components/PillNav';
 import { NAV_TABS } from '@/features/nav/tabs';
 import i18n from '@/i18n';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { components, focusRing, layout, radii, semantic, spacing, typography } from '@/theme/tokens';
+import { components, focusRing, layout, motion, radii, semantic, spacing, typography } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+// Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
+const mockPressIn = jest.fn();
+jest.mock('@/components/usePressScale', () => {
+  const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
+  return {
+    usePressScale: (scale?: number) => {
+      const hook = actual.usePressScale(scale);
+      return { ...hook, onPressIn: () => { mockPressIn(scale); hook.onPressIn(); } };
+    },
+  };
+});
+
+// Records timing configs (the Reanimated mock turns animations into their target values).
+const mockWithTiming = jest.fn((toValue: unknown, _config?: { duration?: number; easing?: unknown }) => toValue);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: unknown, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
+}));
+const standardCalls = () => mockWithTiming.mock.calls.filter(([, config]) => config?.duration === motion.duration.standard);
+afterEach(() => jest.restoreAllMocks());
 
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => 'light' }));
 
@@ -85,19 +106,21 @@ describe('PillNav (DESIGN §8.11, handoff README decision 2, D13)', () => {
     NAV_TABS.forEach(({ key }) => expect(icon(key).props.width).toBe(components.tabBar.iconSize));
   });
 
-  it('light: a 64 dp pill, surfaceElevated, 1 px border, level 2 shadow', async () => {
+  it('light: a 64 dp minHeight pill (grows with Dynamic Type), surfaceElevated, 1 px border, level 2 shadow', async () => {
     await render(ui());
     expect(pillHeight).toBe(64);
-    expect(style(screen.getByTestId('pill-nav'))).toMatchObject({
+    const pillStyle = style(screen.getByTestId('pill-nav'));
+    expect(pillStyle).toMatchObject({
       ...lightTheme.elevation.level2,
-      height: pillHeight,
+      minHeight: pillHeight,
       backgroundColor: lightTheme.surfaceElevated,
       borderWidth: 1,
       borderColor: lightTheme.border,
       borderRadius: radii.pill,
       padding: spacing[1],
     });
-    expect(style(screen.getByTestId('pill-nav')).shadowOpacity).toBeGreaterThan(0);
+    expect(pillStyle.height).toBeUndefined();
+    expect(pillStyle.shadowOpacity).toBeGreaterThan(0);
   });
 
   it('dark: surfaceElevated with the level 2 border instead of a shadow', async () => {
@@ -136,5 +159,31 @@ describe('PillNav (DESIGN §8.11, handoff README decision 2, D13)', () => {
     expect(tab('Plan')).toHaveStyle({ outlineWidth: focusRing.width, outlineColor: semantic.info.light });
     await fireEvent(tab('Plan'), 'blur');
     expect(tab('Plan')).not.toHaveStyle({ outlineWidth: focusRing.width });
+  });
+});
+
+describe('PillNav press motion (ui-polish-motion M2)', () => {
+  it('scales a pressed tab by motion.press.chip', async () => {
+    await render(ui());
+    await fireEvent(tab('Plan'), 'pressIn');
+    expect(mockPressIn).toHaveBeenLastCalledWith(motion.press.chip);
+  });
+});
+
+describe('PillNav active-tab motion (ui-polish-motion M3)', () => {
+  it('plays nothing on the first render', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    mockWithTiming.mockClear();
+    await render(ui('index'));
+    expect(standardCalls()).toHaveLength(0);
+  });
+
+  // R1 (animate frequency gate): tab switches happen tens of times a day, so the active tab switches instantly.
+  it.each([false, true])('reduce motion %s: no animation on a tab change', async (reduce) => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduce);
+    const view = await render(ui('index'));
+    mockWithTiming.mockClear();
+    await view.rerender(ui('plan'));
+    expect(mockWithTiming).not.toHaveBeenCalled();
   });
 });

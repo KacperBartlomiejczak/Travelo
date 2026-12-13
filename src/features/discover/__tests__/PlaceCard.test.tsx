@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking, processColor, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Linking, processColor, StyleSheet } from 'react-native';
 
 import i18n from '@/i18n';
 import type { PlaceRecommendation } from '@/schemas';
@@ -40,6 +40,8 @@ beforeEach(async () => {
   await i18n.changeLanguage('pl');
   jest.spyOn(Linking, 'openURL').mockResolvedValue();
 });
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('PlaceCard photos', () => {
   it('shows no photo area without photos', async () => {
@@ -97,6 +99,20 @@ describe('PlaceCard photos', () => {
     expect(screen.queryByText('1/1')).toBeNull();
   });
 
+  it('fades the photo in over the image transition token', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest.replaceProperty(tokens.motion, 'imageTransition', 999 as typeof tokens.motion.imageTransition); // distinct from duration.standard
+    await show([photo(1)]);
+    await act(async () => {});
+    expect(screen.getByTestId('place-card-image').props.transition).toEqual({ duration: 999 });
+  });
+
+  it('shows the photo at once while reduced motion is still unknown (R3)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    await show([photo(1)]);
+    expect(screen.getByTestId('place-card-image').props.transition).toEqual({ duration: 0 });
+  });
+
   it('keeps the photos in memory only', async () => {
     await show([photo(1)]);
     const image = screen.getByTestId('place-card-image');
@@ -129,8 +145,12 @@ describe('PlaceCard as an AI card', () => {
     expect(screen.getByText('AI suggestion')).toBeTruthy();
   });
 
-  it('keeps the Google Maps link', async () => {
+  it('opens Google Maps from an arrow icon button, not a text link, and the card itself is not pressable (P6)', async () => {
     await render(<PlaceCard place={place()} index={0} total={1} />);
+    expect(screen.queryByText('Otwórz w Mapach Google')).toBeNull();
+    expect(screen.getByTestId('place-card-maps-icon', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('place-card').props.onPress).toBeUndefined();
+    expect(screen.getByTestId('place-card').props.onClick).toBeUndefined();
     await fireEvent.press(screen.getByRole('button', { name: 'Otwórz w Mapach Google, Muzeum Narodowe' }));
     expect(Linking.openURL).toHaveBeenCalledWith('https://maps.google.com/?cid=1');
   });
@@ -311,22 +331,29 @@ describe('PlaceCard author caption', () => {
 });
 
 describe('PlaceCardSkeleton', () => {
-  const { aiCard } = tokens.components;
+  const { aiCard, aiBadge, iconButton } = tokens.components;
   const { scale } = tokens.typography;
-  const heightOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID, { hidden: true }).props.style).height;
+  const styleOf = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID, { includeHiddenElements: true }).props.style);
+  const heightOf = (testID: string) => styleOf(testID).height;
 
-  it('has the geometry of a PlaceCard with a photo', async () => {
+  it('has the geometry of a PlaceCard with a photo, AIBadge pill and right-aligned IconButton', async () => {
     await render(<PlaceCardSkeleton />);
     expect(screen.getByTestId('place-card-skeleton')).toBeTruthy();
     const frame = StyleSheet.flatten(screen.getByTestId('place-card-skeleton-frame').props.style);
     expect(frame).toMatchObject({ aspectRatio: aiCard.imageAspectRatio, borderRadius: aiCard.imageRadius, overflow: 'hidden' });
     await fireEvent(screen.getByTestId('place-card-skeleton-frame'), 'layout', { nativeEvent: { layout: { width: 320, height: 240 } } });
     expect(heightOf('place-card-skeleton-photo')).toBe(240);
+    expect(styleOf('place-card-skeleton-badge')).toMatchObject({ height: aiBadge.height, borderRadius: tokens.radii.pill });
     expect(heightOf('place-card-skeleton-title')).toBe(scale.h4.lineHeight);
     expect(heightOf('place-card-skeleton-type')).toBe(scale.caption.lineHeight);
     expect(heightOf('place-card-skeleton-address')).toBe(scale.caption.lineHeight);
     expect(heightOf('place-card-skeleton-reason-1')).toBe(scale.body.lineHeight);
     expect(heightOf('place-card-skeleton-reason-2')).toBe(scale.body.lineHeight);
-    expect(heightOf('place-card-skeleton-button')).toBe(tokens.components.button.height);
+    expect(StyleSheet.flatten(screen.getByTestId('place-card-skeleton-action').props.style)).toMatchObject({ alignSelf: 'flex-end' });
+    expect(styleOf('place-card-skeleton-button')).toMatchObject({
+      width: iconButton.size,
+      height: iconButton.size,
+      borderRadius: iconButton.radius,
+    });
   });
 });

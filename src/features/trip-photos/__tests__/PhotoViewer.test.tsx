@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { useTripPhotos } from '@/hooks/useTripPhotos';
+import { useTripPhotos, useDeleteTripPhoto } from '@/hooks/useTripPhotos';
 import i18n from '@/i18n';
 import { darkTheme } from '@/theme/theme';
 import { neutral, semantic, tokens } from '@/theme/tokens';
@@ -43,5 +44,35 @@ describe('PhotoViewer look', () => {
     expect(message).toHaveStyle({ ...tokens.typography.scale.body, color: darkTheme.textPrimary });
     const icon = message.parent?.children[0] as { props: object };
     expect(icon.props).toMatchObject({ width: tokens.iconography.size.lg, stroke: semantic.error.dark });
+  });
+
+  it('keeps DeletePhotoSheet mounted during close so BottomSheet exit animation can run', async () => {
+    jest.mocked(useDeleteTripPhoto).mockReturnValue({ isPending: false, isError: false, mutateAsync: jest.fn(), reset: jest.fn() } as never);
+    query({
+      data: [
+        {
+          id: 'p1',
+          tripId: 't1',
+          takenAt: '2026-11-03T10:00',
+          createdAt: '2026-10-15T12:00:00.000Z',
+          url: 'https://photos.invalid/p1.jpg',
+          thumbnailUrl: 'https://photos.invalid/p1-thumb.jpg',
+        },
+      ],
+    });
+    await show();
+    expect(screen.queryByTestId('bottom-sheet')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Usuń zdjęcie' }));
+    expect(screen.getByTestId('bottom-sheet')).toBeTruthy();
+    const pending: (((finished?: boolean) => void) | undefined)[] = [];
+    const timingSpy = jest.spyOn(Reanimated, 'withTiming').mockImplementation((toValue, _config, done) => {
+      pending.push(done);
+      return toValue;
+    });
+    await fireEvent.press(within(screen.getByTestId('bottom-sheet')).getByRole('button', { name: 'Anuluj' }));
+    expect(screen.getByTestId('bottom-sheet')).toBeTruthy();
+    await act(async () => pending.at(-1)?.(true));
+    expect(screen.queryByTestId('bottom-sheet')).toBeNull();
+    timingSpy.mockRestore();
   });
 });

@@ -1,7 +1,8 @@
 import { renderRouter, act, fireEvent, screen, waitFor, within } from 'expo-router/testing-library';
 import { isHiddenFromAccessibility } from '@testing-library/react-native';
 import { Stack } from 'expo-router';
-import { AccessibilityInfo, Text } from 'react-native';
+import { useState } from 'react';
+import { AccessibilityInfo, Pressable, Text } from 'react-native';
 
 import { OAuthSignInError, type OAuthProvider } from '@/data/auth';
 import { ServerUnreachableError } from '@/data/errors';
@@ -138,7 +139,7 @@ describe('SignInSheet (auth-onboarding D6, D10, D13, P5)', () => {
       await waitFor(() => expect(google()).toBeBusy());
 
       await fireEvent(screen.getByTestId('bottom-sheet-modal'), 'requestClose');
-      await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Zamknij', includeHiddenElements: true }));
 
       expect(onClose).not.toHaveBeenCalled();
     });
@@ -306,6 +307,28 @@ describe('SignInSheet (auth-onboarding D6, D10, D13, P5)', () => {
 });
 
 describe('SignInSheet — legal line', () => {
+  it('stays hidden when visible is false and opens when visible becomes true', async () => {
+    const onClose = jest.fn();
+    function Host() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Pressable accessibilityRole="button" accessibilityLabel="Open" onPress={() => setOpen(true)} />
+          <SignInSheet visible={open} onClose={onClose} />
+        </>
+      );
+    }
+    await renderRouter({
+      _layout: Layout,
+      index: Host,
+      email: () => <Text>email screen</Text>,
+      'legal/[doc]': () => <Text>legal screen</Text>,
+    });
+    expect(screen.queryByTestId('bottom-sheet')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open' }));
+    expect(await screen.findByTestId('bottom-sheet')).toBeTruthy();
+  });
+
   it('shows the acceptance line as one plain text', async () => {
     await setup();
     expect(screen.getByText('Kontynuując, akceptujesz Regulamin i Politykę prywatności.')).toBeTruthy();

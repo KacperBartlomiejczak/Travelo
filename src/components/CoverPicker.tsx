@@ -3,14 +3,16 @@ import { Check, ImagePlus } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import Animated from 'react-native-reanimated';
 
 import { COVER_PRESETS, presetIdOf } from '@/lib/cover-presets';
 import { COVER_PRESET_IDS, CoverChoiceSchema, type CoverChoice, type CoverUrls } from '@/schemas';
-import { components, focusRing, iconography, radii, semantic, spacing, typography } from '@/theme/tokens';
+import { components, focusRing, iconography, motion, radii, semantic, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { CoverImage } from './CoverImage';
 import { Field } from './Field';
+import { usePressScale } from './usePressScale';
 
 type Props = {
   /** The chosen cover. Never empty: the wizard starts on `DEFAULT_COVER` (trip-covers D4). */
@@ -131,46 +133,50 @@ type TileProps = {
 function CoverTile({ cover, urls, label, checked, onPress, onLayout }: TileProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
+  const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.card);
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={label}
-      accessibilityState={{ checked }}
-      onPress={onPress}
-      onLayout={checked ? onLayout : undefined}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => [
-        tile,
-        checked ? outline(pressed ? theme.primaryPressed : theme.primary) : pressed && outline(theme.border),
-        focused && outline(semantic[focusRing.color][theme.mode]),
-      ]}
-    >
-      <CoverImage testID="cover-tile-image" cover={cover} urls={urls} variant="thumbnail" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
-      {checked && (
-        <View
-          style={{
-            position: 'absolute',
-            top: spacing[1] + spacing[1] / 2,
-            right: spacing[1] + spacing[1] / 2,
-            width: chip.iconSize + spacing[2],
-            height: chip.iconSize + spacing[2],
-            alignItems: 'center',
-            justifyContent: 'center',
-            borderRadius: radii.pill,
-            backgroundColor: theme.primary,
-          }}
-        >
-          <Check
-            testID="cover-tile-check"
-            size={chip.iconSize}
-            strokeWidth={iconography.strokeWidth}
-            color={theme.onPrimary}
-            aria-hidden
-          />
-        </View>
-      )}
-    </Pressable>
+    // onLayout sits on the row's direct child: layout x is parent-relative.
+    <Animated.View style={motionStyle} onLayout={checked ? onLayout : undefined}>
+      <Pressable
+        {...pressHandlers}
+        accessibilityRole="radio"
+        accessibilityLabel={label}
+        accessibilityState={{ checked }}
+        onPress={onPress}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={({ pressed }) => [
+          tile,
+          checked ? outline(pressed ? theme.primaryPressed : theme.primary) : pressed && outline(theme.border),
+          focused && outline(semantic[focusRing.color][theme.mode]),
+        ]}
+      >
+        <CoverImage testID="cover-tile-image" cover={cover} urls={urls} variant="thumbnail" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
+        {checked && (
+          <View
+            style={{
+              position: 'absolute',
+              top: spacing[1] + spacing[1] / 2,
+              right: spacing[1] + spacing[1] / 2,
+              width: chip.iconSize + spacing[2],
+              height: chip.iconSize + spacing[2],
+              alignItems: 'center',
+              justifyContent: 'center',
+              borderRadius: radii.pill,
+              backgroundColor: theme.primary,
+            }}
+          >
+            <Check
+              testID="cover-tile-check"
+              size={chip.iconSize}
+              strokeWidth={iconography.strokeWidth}
+              color={theme.onPrimary}
+              aria-hidden
+            />
+          </View>
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -178,35 +184,39 @@ function CoverTile({ cover, urls, label, checked, onPress, onLayout }: TileProps
 function GalleryTile({ label, onPress }: { label: string; onPress: () => void }) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
+  const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.card);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => [
-        tile,
-        {
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: spacing[1],
-          paddingHorizontal: spacing[1],
-          borderWidth: components.input.borderWidth,
-          borderColor: theme.border,
-          backgroundColor: pressed ? theme.surfaceTertiary : theme.surface,
-        },
-        focused && outline(semantic[focusRing.color][theme.mode]),
-      ]}
-    >
-      <ImagePlus
-        testID="cover-gallery-icon"
-        size={iconography.size.sm}
-        strokeWidth={iconography.strokeWidth}
-        color={theme.icon}
-        aria-hidden
-      />
-      <Text style={[typography.scale.caption, { color: theme.textPrimary, textAlign: 'center' }]}>{label}</Text>
-    </Pressable>
+    <Animated.View style={motionStyle}>
+      <Pressable
+        {...pressHandlers}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onPress}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        style={({ pressed }) => [
+          tile,
+          {
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: spacing[1],
+            paddingHorizontal: spacing[1],
+            borderWidth: components.input.borderWidth,
+            borderColor: theme.border,
+            backgroundColor: pressed ? theme.surfaceTertiary : theme.surface,
+          },
+          focused && outline(semantic[focusRing.color][theme.mode]),
+        ]}
+      >
+        <ImagePlus
+          testID="cover-gallery-icon"
+          size={iconography.size.sm}
+          strokeWidth={iconography.strokeWidth}
+          color={theme.icon}
+          aria-hidden
+        />
+        <Text style={[typography.scale.caption, { color: theme.textPrimary, textAlign: 'center' }]}>{label}</Text>
+      </Pressable>
+    </Animated.View>
   );
 }
