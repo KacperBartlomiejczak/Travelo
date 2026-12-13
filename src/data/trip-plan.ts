@@ -35,6 +35,13 @@ export class TripPlanCallError extends Error {
   }
 }
 
+/** The client stopped waiting for generation; the server may still save the plan. */
+export class TripPlanTimeoutError extends TripPlanCallError {
+  constructor(message: string) {
+    super('failed', message);
+  }
+}
+
 const PLACE_DETAILS_CHUNK = 40;
 
 /** The error code the Edge Function put in its body, or null when there is none or it is unreadable. */
@@ -53,6 +60,7 @@ async function invoke(supabase: SupabaseClient<Database>, name: string, body: ob
   // `FunctionsFetchError` wraps the original fetch error: an AbortError is the withTimeout limit (server reachable but slow), not offline.
   if (error instanceof FunctionsFetchError) {
     const aborted = (error.context as { name?: string } | null)?.name === 'AbortError';
+    if (aborted && name === 'generate-trip-plan') throw new TripPlanTimeoutError(error.message);
     throw new TripPlanCallError(aborted ? 'failed' : 'offline', error.message);
   }
   if (error instanceof FunctionsHttpError) {
@@ -96,8 +104,10 @@ export async function applyDayReplan(supabase: SupabaseClient<Database>, input: 
 }
 
 /** The saved plan of a trip, or null when none was generated yet. */
-export async function fetchTripPlan(supabase: SupabaseClient<Database>, tripId: string): Promise<TripPlan | null> {
-  const { data, error, status } = await supabase.from('trip_plans').select('trip_id, days, model, created_at').eq('trip_id', tripId).maybeSingle();
+export async function fetchTripPlan(supabase: SupabaseClient<Database>, tripId: string, signal?: AbortSignal): Promise<TripPlan | null> {
+  const query = supabase.from('trip_plans').select('trip_id, days, model, created_at').eq('trip_id', tripId);
+  if (signal) query.abortSignal(signal).retry(false);
+  const { data, error, status } = await query.maybeSingle();
   if (error) throw new TripPlanCallError(status === 0 ? 'offline' : 'failed', error.message);
   if (!data) return null;
   const plan = TripPlanSchema.safeParse({ tripId: data.trip_id, days: data.days, model: data.model, createdAt: data.created_at });

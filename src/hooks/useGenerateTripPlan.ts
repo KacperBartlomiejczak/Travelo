@@ -1,13 +1,42 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { generateAppTripPlan } from '@/data/app-trip-plan';
+import { fetchAppTripPlan, generateAppTripPlan } from '@/data/app-trip-plan';
+import { TripPlanTimeoutError } from '@/data/trip-plan';
 import { placeDetailsKey, planPlaceIds } from '@/hooks/usePlaceDetails';
 import { tripPlanKey } from '@/hooks/useTripPlan';
-import type { GenerateTripPlanRequest, PlaceDetails } from '@/schemas';
+import type { GenerateTripPlanRequest, PlaceDetails, TripPlan } from '@/schemas';
 
 const generateTripPlanKey = (tripId: string) => ['generate-trip-plan', tripId] as const;
 
-/** Generates a plan (one daily request). On success the plan and its place details go straight into the caches, so no second call. */
+const RECOVERY_WINDOW_MS = 30_000;
+const RECOVERY_POLL_MS = 3_000;
+
+async function recoverSavedPlan(tripId: string, isFresh: (plan: TripPlan) => boolean): Promise<TripPlan | null> {
+  const controller = new AbortController();
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  let nextRead: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<null>((resolve) => {
+    deadline = setTimeout(() => resolve(null), RECOVERY_WINDOW_MS);
+  });
+  const poll = async () => {
+    while (!controller.signal.aborted) {
+      const plan = await fetchAppTripPlan(tripId, controller.signal).catch(() => null);
+      if (controller.signal.aborted) break;
+      if (plan?.tripId === tripId && isFresh(plan)) return plan;
+      await new Promise<void>((resolve) => { nextRead = setTimeout(resolve, RECOVERY_POLL_MS); });
+    }
+    return null;
+  };
+  try {
+    return await Promise.race([expired, poll()]);
+  } finally {
+    clearTimeout(deadline);
+    clearTimeout(nextRead);
+    controller.abort();
+  }
+}
+
+/** Generates a plan and caches its details, or recovers a late save and lets the usual details query load them. */
 export function useGenerateTripPlan(tripId: string) {
   const queryClient = useQueryClient();
   const mutationKey = generateTripPlanKey(tripId);
@@ -15,14 +44,36 @@ export function useGenerateTripPlan(tripId: string) {
   const inFlight = useIsMutating({ mutationKey }) > 0;
   const mutation = useMutation({
     mutationKey,
-    mutationFn: (request: GenerateTripPlanRequest) => generateAppTripPlan(request),
-    onSuccess: async ({ plan, places }, request) => {
+    retry: false,
+    mutationFn: async (request: GenerateTripPlanRequest) => {
+      const startedAt = Date.now();
+      const queryKey = tripPlanKey(request.tripId);
+      const cachedVersion = () => {
+        const plan = queryClient.getQueryData<TripPlan | null>(queryKey);
+        return plan ? Date.parse(plan.createdAt) : -Infinity;
+      };
+      const previousVersion = cachedVersion();
+      try {
+        return await generateAppTripPlan(request);
+      } catch (error) {
+        if (!(error instanceof TripPlanTimeoutError)) throw error;
+        const plan = await recoverSavedPlan(request.tripId, (candidate) => {
+          const version = Date.parse(candidate.createdAt);
+          return version >= startedAt && version > previousVersion && version >= cachedVersion();
+        });
+        if (!plan) throw error;
+        return { plan };
+      }
+    },
+    onSuccess: async (result, request) => {
+      const { plan } = result;
       // A read started before the generation must not land on top of the fresh plan.
       await queryClient.cancelQueries({ queryKey: tripPlanKey(plan.tripId) });
       queryClient.setQueryData(tripPlanKey(plan.tripId), plan);
+      if (!('places' in result)) return;
       queryClient.setQueryData<Record<string, PlaceDetails>>(
         placeDetailsKey(planPlaceIds(plan), request.locale),
-        Object.fromEntries(places.map((place) => [place.placeId, place])),
+        Object.fromEntries(result.places.map((place) => [place.placeId, place])),
       );
     },
   });

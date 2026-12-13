@@ -3,9 +3,10 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
 import { fetchAppPlaceDetails, fetchAppTripPlan, generateAppTripPlan } from '@/data/app-trip-plan';
+import { TripPlanCallError, TripPlanTimeoutError } from '@/data/trip-plan';
 import { useGenerateTripPlan } from '@/hooks/useGenerateTripPlan';
 import { usePlaceDetails } from '@/hooks/usePlaceDetails';
-import { useTripPlan } from '@/hooks/useTripPlan';
+import { tripPlanKey, useTripPlan } from '@/hooks/useTripPlan';
 import type { GenerateTripPlanRequest, GenerateTripPlanResponse } from '@/schemas';
 
 jest.mock('@/data/app-trip-plan', () => ({ generateAppTripPlan: jest.fn(), fetchAppTripPlan: jest.fn(), fetchAppPlaceDetails: jest.fn() }));
@@ -21,8 +22,7 @@ const place = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'ht
 const response: GenerateTripPlanResponse = { plan, places: [place], remainingToday: 2 };
 const request: GenerateTripPlanRequest = { tripId: TRIP_ID, scope: { kind: 'city_only' }, extraCities: [], preferences: [], locale: 'pl' };
 
-function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function setup(client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } })) {
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return wrapper;
 }
@@ -50,6 +50,7 @@ describe('trip plan hooks', () => {
   it('a successful generation fills the plan cache and the details cache (no second call)', async () => {
     jest.mocked(generateAppTripPlan).mockResolvedValue(response);
     jest.mocked(fetchAppTripPlan).mockResolvedValue(null);
+    jest.mocked(fetchAppPlaceDetails).mockResolvedValue({});
     const { result } = await renderHook(
       () => ({ gen: useGenerateTripPlan(TRIP_ID), plan: useTripPlan(TRIP_ID), details: usePlaceDetails(['p1'], 'pl') }),
       { wrapper: setup() },
@@ -60,6 +61,75 @@ describe('trip plan hooks', () => {
     await waitFor(() => expect(result.current.plan.data).toEqual(plan));
     await waitFor(() => expect(result.current.details.data).toEqual({ p1: place }));
     expect(fetchAppPlaceDetails).not.toHaveBeenCalled();
+  });
+
+  describe('after a generation timeout', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date('2026-11-14T10:00:00Z'));
+    });
+
+    afterEach(() => jest.useRealTimers());
+
+    it.each([false, true])('loads a newer saved plan and its details without regenerating (already cached: %s)', async (alreadyCached) => {
+      const saved = { ...plan, createdAt: '2026-11-14T10:02:01Z' };
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } });
+      client.setQueryData(tripPlanKey(TRIP_ID), plan);
+      jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanTimeoutError('timed out'));
+      jest.mocked(fetchAppTripPlan).mockResolvedValueOnce(plan).mockResolvedValue(saved);
+      jest.mocked(fetchAppPlaceDetails).mockResolvedValue({ p1: place });
+      const { result, rerender } = await renderHook(({ showDetails }: { showDetails: boolean }) => ({
+        gen: useGenerateTripPlan(TRIP_ID),
+        details: usePlaceDetails(showDetails ? ['p1'] : [], 'pl'),
+      }), { wrapper: setup(client), initialProps: { showDetails: false } });
+
+      await act(async () => {
+        result.current.gen.mutate(request);
+        await jest.advanceTimersByTimeAsync(1);
+      });
+      expect(result.current.gen.isPending).toBe(true);
+      expect(client.getQueryData(tripPlanKey(TRIP_ID))).toEqual(plan);
+
+      if (alreadyCached) client.setQueryData(tripPlanKey(TRIP_ID), saved);
+      await act(async () => jest.advanceTimersByTimeAsync(3_001));
+      expect(result.current.gen.isSuccess).toBe(true);
+      expect(client.getQueryData(tripPlanKey(TRIP_ID))).toEqual(saved);
+      expect(generateAppTripPlan).toHaveBeenCalledTimes(1);
+      expect(generateAppTripPlan).toHaveBeenCalledWith(request);
+
+      await rerender({ showDetails: true });
+      await waitFor(() => expect(result.current.details.data).toEqual({ p1: place }));
+      expect(fetchAppPlaceDetails).toHaveBeenCalledWith(['p1'], 'pl');
+    });
+
+    it('ignores a previously saved plan and preserves the original error if recovery times out', async () => {
+      const timeout = new TripPlanTimeoutError('timed out');
+      jest.mocked(generateAppTripPlan).mockRejectedValue(timeout);
+      jest.mocked(fetchAppTripPlan)
+        .mockRejectedValueOnce(new Error('read failed'))
+        .mockResolvedValueOnce({ ...plan, createdAt: '2026-11-14T09:59:00Z' })
+        .mockReturnValue(new Promise(() => {}));
+      const client = new QueryClient({ defaultOptions: { mutations: { retry: 2, retryDelay: 0, gcTime: Infinity } } });
+      const { result } = await renderHook(() => useGenerateTripPlan(TRIP_ID), { wrapper: setup(client) });
+
+      await act(async () => result.current.mutate(request));
+      await act(async () => jest.advanceTimersByTimeAsync(30_001));
+
+      expect(result.current.error).toBe(timeout);
+      expect(fetchAppTripPlan).toHaveBeenCalledTimes(3);
+      expect(fetchAppTripPlan).toHaveBeenLastCalledWith(TRIP_ID, expect.objectContaining({ aborted: true }));
+      expect(generateAppTripPlan).toHaveBeenCalledTimes(1);
+      expect(client.getQueryData(tripPlanKey(TRIP_ID))).toBeUndefined();
+    });
+
+    it('does not try to recover a non-timeout failure', async () => {
+      const failure = new TripPlanCallError('failed', 'invalid response');
+      jest.mocked(generateAppTripPlan).mockRejectedValue(failure);
+      const { result } = await renderHook(() => useGenerateTripPlan(TRIP_ID), { wrapper: setup() });
+      await act(async () => result.current.mutate(request));
+      await waitFor(() => expect(result.current.error).toBe(failure));
+      expect(fetchAppTripPlan).not.toHaveBeenCalled();
+    });
   });
 
   it('a plan read that started before the generation cannot overwrite the generated plan', async () => {
