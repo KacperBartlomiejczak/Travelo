@@ -189,6 +189,7 @@
     "replan": {
       "open": "Przebuduj resztę dnia",
       "openPro": "Przebuduj resztę dnia, funkcja PRO",
+      "unavailableNearbyCity": "Zmiana planu dnia nie jest jeszcze dostępna dla pobliskich miast.",
       "title": "Przebuduj resztę dnia",
       "subtitle": "Zmienimy: {{slots}}",
       "reasonsLabel": "Co się zmieniło?",
@@ -260,7 +261,8 @@
       "ai": "Wygenerowane przez AI",
       "dayHeader": "Dzień {{n}} · {{weekday}} {{date}}",
       "aiHint": "Sprawdź godziny otwarcia i ceny przed wyjściem.",
-      "emptyDay": "Brak miejsc na ten dzień.",
+      "freeDay": "Dzień wolny — odpocznij albo odkrywaj na własną rękę.",
+      "cityUnknown": "Miasto niedostępne",
       "unavailable": "Miejsce niedostępne",
       "openMaps": "Otwórz w Mapach Google",
       "openMapsLabel": "Otwórz w Mapach Google, {{place}}",

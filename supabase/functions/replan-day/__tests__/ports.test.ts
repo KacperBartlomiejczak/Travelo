@@ -1,7 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { REPLAN_DAY_TIMEOUT_MS } from '../../../../src/data/fetch-timeout';
 import type { StoredPlanDay } from '../../../../src/schemas/trip-plan';
-import { createReplanPorts } from '../ports';
+import { PLACES_TIMEOUT_MS } from '../../generate-trip-plan/ports';
+import { createReplanPorts, REPLAN_GEMINI_TIMEOUT_MS, REVENUECAT_TIMEOUT_MS } from '../ports';
 
 const env = { placesApiKey: 'p', geminiApiKey: 'g', geminiModel: 'm', revenueCatSecretKey: 'rc-secret' };
 const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json }) as Response;
@@ -209,5 +211,36 @@ describe('replan-day ports: savePlanDays', () => {
   it('throws on database error', async () => {
     const { ports } = setupSavePlanDays({ data: null, error: new Error('db failure') });
     await expect(ports.savePlanDays(tripId, days, expectedVersion, nextCreatedAt)).rejects.toThrow('db failure');
+  });
+});
+
+describe('replan-day ports: generateWithGemini', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('keeps RevenueCat (5 s) + Places (10 s) + Gemini (40 s) under the 60 s client timeout', () => {
+    expect(REVENUECAT_TIMEOUT_MS).toBe(5_000);
+    expect(PLACES_TIMEOUT_MS).toBe(10_000);
+    expect(REPLAN_GEMINI_TIMEOUT_MS).toBe(40_000);
+    expect(REPLAN_DAY_TIMEOUT_MS).toBe(60_000);
+    expect(REVENUECAT_TIMEOUT_MS + PLACES_TIMEOUT_MS + REPLAN_GEMINI_TIMEOUT_MS).toBeLessThan(REPLAN_DAY_TIMEOUT_MS);
+  });
+
+  it('calls Gemini with a 40 s AbortSignal instead of inheriting the 80 s plan timeout', async () => {
+    const signal = new AbortController().signal;
+    const timeoutSpy = jest.spyOn(AbortSignal, 'timeout').mockReturnValue(signal);
+    const { ports, fetchMock } = setup(async () =>
+      ok({ candidates: [{ content: { parts: [{ text: '{"items":[]}' }] } }] }),
+    );
+
+    const text = await ports.generateWithGemini({ systemInstruction: 'RULES', data: 'DATA {}' });
+
+    expect(text).toBe('{"items":[]}');
+    expect(timeoutSpy).toHaveBeenCalledTimes(1);
+    expect(timeoutSpy).toHaveBeenCalledWith(40_000);
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/m:generateContent');
+    expect(init?.signal).toBe(signal);
   });
 });

@@ -128,15 +128,15 @@ describe('extract-ticket call (ticket-import step 5)', () => {
 describe('generate-trip-plan call (ai-trip-plan step 8)', () => {
   const FUNCTION_URL = 'https://example.supabase.co/functions/v1/generate-trip-plan';
 
-  it('waits up to 60 s and is then aborted', async () => {
-    expect(GENERATE_TRIP_PLAN_TIMEOUT_MS).toBe(60_000);
+  it('waits up to 120 s and is then aborted', async () => {
+    expect(GENERATE_TRIP_PLAN_TIMEOUT_MS).toBe(120_000);
     const request = withTimeout(neverAnswers(), REQUEST_TIMEOUT_MS)(FUNCTION_URL);
     let settled = false;
     request.then(
       () => (settled = true),
       () => (settled = true),
     );
-    await jest.advanceTimersByTimeAsync(59_999);
+    await jest.advanceTimersByTimeAsync(119_999);
     expect(settled).toBe(false);
     const assertion = expect(request).rejects.toMatchObject({ name: 'AbortError' });
     await jest.advanceTimersByTimeAsync(1);

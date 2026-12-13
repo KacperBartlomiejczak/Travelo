@@ -12,6 +12,19 @@ const LongitudeSchema = z.number().min(-180).max(180);
 const LocationSchema = z.object({ latitude: LatitudeSchema, longitude: LongitudeSchema });
 const LocalizedTextSchema = z.object({ text: z.string().min(1), languageCode: z.string().optional() });
 
+// Raw Text Search (New) city result; unknown keys (and nextPageToken) are stripped. Google returns `{}` when nothing matches.
+export const GoogleCitySchema = z.object({
+  id: z.string().min(1),
+  displayName: LocalizedTextSchema,
+  location: LocationSchema,
+  types: z.array(z.string()).default([]),
+  formattedAddress: z.string().optional(),
+  googleMapsUri: z.url(),
+});
+export type GoogleCity = z.infer<typeof GoogleCitySchema>;
+
+export const GoogleCitySearchResponseSchema = z.object({ places: z.array(GoogleCitySchema).default([]) });
+
 const RatingSchema = z.number().min(1).max(5);
 const RatingCountSchema = z.int().nonnegative();
 

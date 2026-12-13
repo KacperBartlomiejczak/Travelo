@@ -9,7 +9,9 @@ import { createPorts as createPlanPorts, generateJsonWithGemini } from '../gener
 import type { ReplanPorts } from './handler.ts';
 
 const QUOTA_KIND = 'day_replan';
-const REVENUECAT_TIMEOUT_MS = 5_000;
+export const REVENUECAT_TIMEOUT_MS = 5_000;
+// The app waits 60 s (REPLAN_DAY_TIMEOUT_MS): RevenueCat (5 s) + Places (10 s) + Gemini (40 s) = 55 s stay under it.
+export const REPLAN_GEMINI_TIMEOUT_MS = 40_000;
 const PRO_ENTITLEMENT = 'travelo_pro';
 
 export interface ReplanPortsConfig {
@@ -82,7 +84,13 @@ export function createReplanPorts({ admin, fetch, env, airports }: ReplanPortsCo
     },
     generateWithGemini: (input) =>
       generateJsonWithGemini(
-        { fetch, apiKey: env.geminiApiKey, model: env.geminiModel, jsonSchema: replanJsonSchema },
+        {
+          fetch,
+          apiKey: env.geminiApiKey,
+          model: env.geminiModel,
+          jsonSchema: replanJsonSchema,
+          timeoutMs: REPLAN_GEMINI_TIMEOUT_MS,
+        },
         input,
       ),
     async saveDraft({ tripId, userId, date, fromSlot, items }) {

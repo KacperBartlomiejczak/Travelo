@@ -2,15 +2,19 @@
 // list are injected, so Jest tests it with fakes. Never log keys, tokens, prompts or request bodies.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { NEARBY_FIELD_MASK } from '../../../src/lib/place-types.ts';
+import { CITY_FIELD_MASK, NEARBY_FIELD_MASK } from '../../../src/lib/place-types.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import { InterestTagSchema } from '../../../src/schemas/interests.ts';
-import { GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
+import { CityPickSchema, GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
 import type { GeneratePlanPorts, PlanTrip } from './handler.ts';
 
-const PLACES_TIMEOUT_MS = 10_000;
-// The app waits 60 s: Places (10 s) + Gemini (40 s) + DB stay under it, so the refund and the error reach the app.
-export const GEMINI_TIMEOUT_MS = 40_000;
+// Two Places stages in a row (city search, then the parallel Nearby Searches), 10 s each.
+export const PLACES_TIMEOUT_MS = 10_000;
+// The short Gemini call that picks the towns, between the two Places stages.
+export const CITY_PICK_TIMEOUT_MS = 15_000;
+// The app waits 120 s: 2 x Places (10 s) + city pick (15 s) + Gemini (80 s) = 115 s + DB stay under it, so the refund
+// and the error reach the app.
+export const GEMINI_TIMEOUT_MS = 80_000;
 const QUOTA_KIND = 'trip_plan';
 
 export interface PortsConfig {
@@ -22,6 +26,8 @@ export interface PortsConfig {
 
 // Gemini's responseJsonSchema takes the plain schema without the `$schema` marker.
 const { $schema: _marker, ...planJsonSchema } = z.toJSONSchema(GeneratedPlanSchema);
+
+const { $schema: _pickMarker, ...cityPickJsonSchema } = z.toJSONSchema(CityPickSchema);
 
 const interests = z.array(InterestTagSchema);
 const TripRowSchema = z.object({
@@ -45,7 +51,6 @@ const SegmentRowsSchema = z.array(
 );
 const ProfileRowSchema = z.object({ interests });
 
-
 /** One structured-output Gemini call; returns the model's JSON text. Shared with replan-day. */
 export async function generateJsonWithGemini(
   {
@@ -53,7 +58,8 @@ export async function generateJsonWithGemini(
     apiKey,
     model,
     jsonSchema,
-  }: { fetch: typeof globalThis.fetch; apiKey: string; model: string; jsonSchema: unknown },
+    timeoutMs = GEMINI_TIMEOUT_MS,
+  }: { fetch: typeof globalThis.fetch; apiKey: string; model: string; jsonSchema: unknown; timeoutMs?: number },
   { systemInstruction, data }: { systemInstruction: string; data: string },
 ): Promise<string> {
   const res = await fetch(
@@ -70,7 +76,7 @@ export async function generateJsonWithGemini(
           thinkingConfig: { thinkingLevel: 'low' }, // Gemini 3 defaults to high, which timed out
         },
       }),
-      signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     },
   );
   if (!res.ok) {
@@ -85,7 +91,12 @@ export async function generateJsonWithGemini(
   return text;
 }
 
-export function createPorts({ admin, fetch, env, airports }: PortsConfig): GeneratePlanPorts {
+export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch'> & {
+  // Optional fieldMask keeps replan-day (1-arg call) compatible alongside generate-trip-plan (explicit mask).
+  nearbySearch(body: unknown, fieldMask?: string): Promise<unknown>;
+};
+
+export function createPorts({ admin, fetch, env, airports }: PortsConfig): CreatedPlanPorts {
   return {
     model: env.geminiModel,
     airports,
@@ -148,13 +159,27 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Gener
       const { error } = await admin.rpc('refund_ai_quota', { p_user_id: userId, p_kind: QUOTA_KIND });
       if (error) throw error;
     },
-    async nearbySearch(body) {
+    async citySearch(body) {
       const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': env.placesApiKey,
-          'X-Goog-FieldMask': NEARBY_FIELD_MASK,
+          'X-Goog-FieldMask': CITY_FIELD_MASK,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`City search failed: ${res.status}`);
+      return res.json();
+    },
+    async nearbySearch(body, fieldMask = NEARBY_FIELD_MASK) {
+      const res = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': env.placesApiKey,
+          'X-Goog-FieldMask': fieldMask,
         },
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
@@ -164,7 +189,18 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Gener
     },
     generateWithGemini: (input) =>
       generateJsonWithGemini(
-        { fetch, apiKey: env.geminiApiKey, model: env.geminiModel, jsonSchema: planJsonSchema },
+        { fetch, apiKey: env.geminiApiKey, model: env.geminiModel, jsonSchema: planJsonSchema, timeoutMs: GEMINI_TIMEOUT_MS },
+        input,
+      ),
+    pickCitiesWithGemini: (input) =>
+      generateJsonWithGemini(
+        {
+          fetch,
+          apiKey: env.geminiApiKey,
+          model: env.geminiModel,
+          jsonSchema: cityPickJsonSchema,
+          timeoutMs: CITY_PICK_TIMEOUT_MS,
+        },
         input,
       ),
     async savePlan(plan) {

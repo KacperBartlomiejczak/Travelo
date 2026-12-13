@@ -1,4 +1,4 @@
-import { applyDayReplan, fetchPlaceDetails, fetchTripPlan, generateTripPlan, proposeDayReplan, TripPlanCallError } from '@/data/trip-plan';
+import { applyDayReplan, fetchPlaceDetails, fetchTripPlan, generateTripPlan, proposeDayReplan, TripPlanCallError, TripPlanTimeoutError } from '@/data/trip-plan';
 import type { GenerateTripPlanRequest, ReplanDayApply, ReplanDayPropose } from '@/schemas';
 import { fakeSupabase, NETWORK_FAILURE } from '@/test/fake-supabase';
 
@@ -71,10 +71,12 @@ describe('generateTripPlan', () => {
     expect(await kindOf(generateTripPlan(s.client, REQUEST))).toBe('offline');
   });
 
-  it('a timeout abort is "failed", not offline', async () => {
+  it('a timeout abort can be identified for recovery and still maps to "failed"', async () => {
     const s = fakeSupabase();
     s.invoke.mockResolvedValueOnce({ data: null, error: new FunctionsFetchError(new DOMException('aborted', 'AbortError')) });
-    expect(await kindOf(generateTripPlan(s.client, REQUEST))).toBe('failed');
+    const result = generateTripPlan(s.client, REQUEST);
+    await expect(result).rejects.toBeInstanceOf(TripPlanTimeoutError);
+    expect(await kindOf(result)).toBe('failed');
   });
 });
 
@@ -85,6 +87,14 @@ describe('fetchTripPlan', () => {
     await expect(fetchTripPlan(s.client, TRIP_ID)).resolves.toEqual(PLAN);
     expect(s.queries[0]?.table).toBe('trip_plans');
     expect(s.queries[0]?.ops).toContainEqual(['eq', ['trip_id', TRIP_ID]]);
+  });
+
+  it('gives a recovery read the caller signal and leaves retries to the caller', async () => {
+    const s = fakeSupabase();
+    const { signal } = new AbortController();
+    await expect(fetchTripPlan(s.client, TRIP_ID, signal)).resolves.toBeNull();
+    expect(s.queries[0]?.ops).toContainEqual(['abortSignal', [signal]]);
+    expect(s.queries[0]?.ops).toContainEqual(['retry', [false]]);
   });
 
   it('no row is null', async () => {
@@ -204,5 +214,13 @@ describe('day replan', () => {
     const s = fakeSupabase();
     s.invoke.mockResolvedValueOnce({ data: null, error: new FunctionsFetchError(new TypeError('Network request failed')) });
     expect(await kindOf(applyDayReplan(s.client, APPLY))).toBe('offline');
+  });
+
+  it('a day replan timeout remains a generic failure', async () => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: null, error: new FunctionsFetchError(new DOMException('aborted', 'AbortError')) });
+    const result = applyDayReplan(s.client, APPLY);
+    await expect(result).rejects.toHaveProperty('constructor', TripPlanCallError);
+    expect(await kindOf(result)).toBe('failed');
   });
 });

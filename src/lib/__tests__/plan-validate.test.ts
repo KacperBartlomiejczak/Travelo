@@ -1,11 +1,12 @@
-import type { GeneratedPlan } from '../../schemas/trip-plan.ts';
+import { type GeneratedPlan, type PlanCity, StoredPlanDaySchema } from '../../schemas/trip-plan.ts';
 import { mentionsPersonId, validateGeneratedPlan } from '../plan-validate';
 
 const M1 = '11111111-1111-4111-8111-111111111111';
 const refs = { P1: 'owner', P2: M1 } as const;
 const dates = ['2026-12-01', '2026-12-02'];
-const allowedCities = ['AAA', 'BBB'];
-const placesByCity = { AAA: new Set(['a1', 'a2']), BBB: new Set(['b1']) };
+const city = (cityId: string, kind: PlanCity['kind']): PlanCity => ({ kind, cityId, name: cityId, distanceKm: 1, latitude: 0, longitude: 0 });
+const cities = [city('AAA', 'airport'), city('BBB', 'airport'), city('ChIJplace', 'place')];
+const placesByCity = { AAA: new Set(['a1', 'a2']), BBB: new Set(['b1']), ChIJplace: new Set(['p1']) };
 type Items = GeneratedPlan['days'][number]['items'];
 const item = (placeId: string, forPeople = ['P1']) => ({ placeId, slot: 'morning' as const, reason: 'r', forPeople });
 const plan = (d1: Items, d2: Items = [item('b1')]): GeneratedPlan => ({
@@ -15,7 +16,7 @@ const plan = (d1: Items, d2: Items = [item('b1')]): GeneratedPlan => ({
   ],
 });
 const run = (generated: GeneratedPlan, tripDates: string[] = dates) =>
-  validateGeneratedPlan({ plan: generated, placesByCity, allowedCities, dates: tripDates, refs });
+  validateGeneratedPlan({ plan: generated, placesByCity, cities, dates: tripDates, refs });
 
 describe('mentionsPersonId', () => {
   it.each([
@@ -82,6 +83,31 @@ describe('validateGeneratedPlan', () => {
   it('rejects a city that is not allowed', () => {
     const bad: GeneratedPlan = { days: [{ date: '2026-12-01', cityId: 'XXX', items: [item('a1')] }, plan([]).days[1]!] };
     expect(run(bad).ok).toBe(false);
+  });
+
+  it('stores a place city as cityPlaceId without cityIata, an airport city as cityIata only', () => {
+    const res = run({
+      days: [
+        { date: '2026-12-01', cityId: 'ChIJplace', items: [item('p1')] },
+        { date: '2026-12-02', cityId: 'BBB', items: [item('b1')] },
+      ],
+    });
+    if (!res.ok) throw new Error('expected ok');
+    expect(res.days[0]).toHaveProperty('cityPlaceId', 'ChIJplace');
+    expect(res.days[0]).not.toHaveProperty('cityIata');
+    expect(res.days[1]).toHaveProperty('cityIata', 'BBB');
+    expect(res.days[1]).not.toHaveProperty('cityPlaceId');
+    for (const d of res.days) expect(StoredPlanDaySchema.safeParse(d).success).toBe(true);
+  });
+
+  it('rejects an unknown city with unknown_city', () => {
+    const bad: GeneratedPlan = { days: [{ date: '2026-12-01', cityId: 'XXX', items: [item('a1')] }, plan([]).days[1]!] };
+    expect(run(bad)).toEqual({ ok: false, error: 'unknown_city' });
+  });
+
+  it('keeps a day with empty items', () => {
+    const res = run(plan([]));
+    expect(res.ok && res.days[0]!.items).toEqual([]);
   });
 
   it.each([

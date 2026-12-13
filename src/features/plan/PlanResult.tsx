@@ -159,31 +159,35 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
       <PlanDayPicker dates={plan.days.map((d) => d.date)} selected={index} onSelect={handleSelectDay} />
       <View style={{ gap: spacing[0] }}>
         <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
-          {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${cityName(day.cityIata)}`}
+          {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${day.cityPlaceId ? (places[day.cityPlaceId]?.name ?? t('plan.result.cityUnknown')) : cityName(day.cityIata ?? '')}`}
         </Text>
         <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length })}</Text>
         {onOpenReplan && day.date === todayDate ? (
-          <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[2] }}>
-            <TextButton
-              variant="ghost"
-              icon={RotateCcw}
-              label={t('plan.replan.open')}
-              accessibilityLabel={isPro ? undefined : t('plan.replan.openPro')}
-              onPress={isPro ? onOpenReplan : () => onUpgrade?.()}
-              disabled={!isPro && isOffline}
-            />
-            {isPro ? null : (
-              // The button label already says "PRO feature"; keep the badge out of the reading order.
-              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <ProBadge force />
-              </View>
-            )}
-          </View>
+          Boolean(day.cityIata) ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[2] }}>
+              <TextButton
+                variant="ghost"
+                icon={RotateCcw}
+                label={t('plan.replan.open')}
+                accessibilityLabel={isPro ? undefined : t('plan.replan.openPro')}
+                onPress={isPro ? onOpenReplan : () => onUpgrade?.()}
+                disabled={!isPro && isOffline}
+              />
+              {isPro ? null : (
+                // The button label already says "PRO feature"; keep the badge out of the reading order.
+                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                  <ProBadge force />
+                </View>
+              )}
+            </View>
+          ) : (
+            <Text style={[typography.scale.caption, secondary, { marginTop: spacing[1] }]}>{t('plan.replan.unavailableNearbyCity')}</Text>
+          )
         ) : null}
       </View>
       <Animated.View testID="plan-result-day-list" style={dayListStyle}>
         {items.length === 0 ? (
-          <Text style={[typography.scale.body, secondary]}>{t('plan.result.emptyDay')}</Text>
+          <Text style={[typography.scale.body, secondary]}>{t('plan.result.freeDay')}</Text>
         ) : (
           <View>
             {items.map((item, i) => {

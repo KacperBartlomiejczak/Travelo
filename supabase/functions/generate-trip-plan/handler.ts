@@ -1,17 +1,34 @@
 // AI trip plan (ai-trip-plan plan, step 5). No Deno globals: everything outside goes through `GeneratePlanPorts`, so
 // Jest tests it with fakes. index.ts wires the real ones. Logs carry event names only: never prompts, names or ids.
 import { placeCategory } from '../../../src/lib/plan-categories.ts';
-import { planCandidateCities } from '../../../src/lib/plan-cities.ts';
+import { cityPickList, pickNearbyCities, planCandidateCities } from '../../../src/lib/plan-cities.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
-import { buildPlanData, buildSystemInstruction, localTime, type PlanDataInput } from '../../../src/lib/plan-prompt.ts';
-import { validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
-import { buildNearbySearchBody, parseNearbySearch } from '../../../src/lib/place-types.ts';
-import type { Airport } from '../../../src/schemas/airport.ts';
-import type { Place } from '../../../src/schemas/place.ts';
 import {
+  buildCityPickData,
+  buildCityPickInstruction,
+  buildPlanData,
+  buildSystemInstruction,
+  localTime,
+  type PlanDataInput,
+} from '../../../src/lib/plan-prompt.ts';
+import { validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
+import {
+  buildCitySearchBodies,
+  buildNearbySearchBody,
+  parseCitySearches,
+  parseNearbySearch,
+  PLAN_NEARBY_FIELD_MASK,
+  planSearchGroups,
+} from '../../../src/lib/place-types.ts';
+import type { Airport } from '../../../src/schemas/airport.ts';
+import type { GoogleCity, Place } from '../../../src/schemas/place.ts';
+import {
+  CityPickSchema,
   GenerateTripPlanRequestSchema,
   GenerateTripPlanResponseSchema,
   GeneratedPlanSchema,
+  MAX_PLACES_CALLS_PER_PLAN,
+  MAX_PLAN_CANDIDATES,
   PLANS_PER_DAY,
 } from '../../../src/schemas/trip-plan.ts';
 import type {
@@ -37,9 +54,13 @@ export interface GeneratePlanPorts {
   /** Remaining plans today, or null when the limit was already reached. */
   consumeQuota(userId: string, limit: number): Promise<number | null>;
   refundQuota(userId: string): Promise<void>;
-  nearbySearch(body: unknown): Promise<unknown>;
+  /** Google Nearby Search (localities) (cities near the destination), raw response. */
+  citySearch(body: unknown): Promise<unknown>;
+  nearbySearch(body: unknown, fieldMask: string): Promise<unknown>;
   /** The model's JSON text. */
   generateWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
+  /** The model's JSON text of the short city pick call. */
+  pickCitiesWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
   /** Upsert per trip. */
   savePlan(plan: TripPlan): Promise<void>;
 }
@@ -126,7 +147,7 @@ export async function handleGenerateTripPlan(
     const lastOutbound = outbound[outbound.length - 1];
     const firstReturn = bySegment('return')[0];
 
-    const cities = planCandidateCities({
+    const cityInput = {
       destination: trip.destination,
       scope: request.scope,
       extraCities: request.extraCities,
@@ -134,17 +155,79 @@ export async function handleGenerateTripPlan(
       departure: firstReturn?.fromIata,
       dayCount: dates.length,
       airports: ports.airports,
+    };
+    const airportCities = planCandidateCities({ ...cityInput, nearbyCities: [] });
+    if (airportCities.length === 0) return failRefunded(502, 'upstream_failed', 'cities_unknown');
+
+    // Google cities near the destination airport (P8: a failed search just leaves the airport cities).
+    let nearbyCities: GoogleCity[] = [];
+    let citySearchCalls = 0;
+    let citySearchOk = false;
+    if (request.scope.kind === 'nearby' && dates.length > 1) {
+      const bodies = buildCitySearchBodies({
+        latitude: airportCities[0]!.latitude,
+        longitude: airportCities[0]!.longitude,
+        radiusKm: request.scope.radiusKm,
+        locale: request.locale,
+      });
+      citySearchCalls = bodies.length;
+      try {
+        nearbyCities = parseCitySearches(await Promise.all(bodies.map((body) => ports.citySearch(body))));
+        citySearchOk = true;
+      } catch {
+        console.warn('city_search_failed');
+      }
+    }
+    const googleCityCount = nearbyCities.length;
+
+    // Gemini picks the towns that matter to tourists; any failure keeps the Google order.
+    let picked = 0;
+    const pickList = cityPickList({
+      origin: airportCities[0]!,
+      radiusKm: request.scope.kind === 'nearby' ? request.scope.radiusKm : 0,
+      airportCities,
+      nearbyCities,
     });
-    if (cities.length === 0) return failRefunded(502, 'upstream_failed', 'cities_unknown');
+    if (citySearchOk && pickList.length > 0) {
+      try {
+        const { cityIds } = CityPickSchema.parse(
+          JSON.parse(
+            await ports.pickCitiesWithGemini({
+              systemInstruction: buildCityPickInstruction(),
+              data: buildCityPickData(pickList),
+            }),
+          ),
+        );
+        const chosen = pickNearbyCities(pickList, cityIds);
+        if (chosen.length === 0) throw new Error('no valid city id');
+        nearbyCities = chosen;
+        picked = chosen.length;
+      } catch {
+        console.warn('city_pick_failed');
+      }
+    }
+
+    const cities = nearbyCities.length > 0 ? planCandidateCities({ ...cityInput, nearbyCities }) : airportCities;
+    const googleCityById = new Map(nearbyCities.map((c) => [c.id, c]));
 
     const { people, refs } = planPeople({ interests: trip.ownerInterests }, trip.members);
     const interests = [...new Set(people.flatMap((p) => p.interests))];
 
+    // One search per (city, group). Trimmed to the Places cap: the destination keeps every group, the other cities
+    // lose the last groups first (group by group across cities, so every city gets food before any gets museums).
+    const groups = planSearchGroups(interests, dates.length);
+    const typeLists = groups.length > 0 ? groups.map((g) => g.types) : [[]];
+    const [home, ...others] = cities;
+    const searches = [
+      ...typeLists.map((types) => ({ city: home!, types })),
+      ...typeLists.flatMap((types) => others.map((city) => ({ city, types }))),
+    ].slice(0, MAX_PLACES_CALLS_PER_PLAN - citySearchCalls);
+
     const candidates: PlanDataInput['candidates'][number][] = [];
     const placesById = new Map<string, Place>();
     try {
-      const found = await Promise.all(
-        cities.map(async (city) =>
+      const lists = await Promise.all(
+        searches.map(async ({ city, types }) =>
           parseNearbySearch(
             await ports.nearbySearch(
               buildNearbySearchBody({
@@ -152,24 +235,35 @@ export async function handleGenerateTripPlan(
                 longitude: city.longitude,
                 interests,
                 locale: request.locale,
+                types,
               }),
+              PLAN_NEARBY_FIELD_MASK,
             ),
           ),
         ),
       );
-      found.forEach((places, i) => {
-        for (const place of places) {
-          if (placesById.has(place.placeId)) continue; // the first city keeps a place that two searches both return
-          placesById.set(place.placeId, place);
-          candidates.push({
-            placeId: place.placeId,
-            cityId: cities[i]!.cityId,
-            name: place.name,
-            category: placeCategory(place.types),
-            types: place.types,
-          });
-        }
-      });
+      // Round-robin over the lists up to the candidate cap; the first list keeps a place that several return.
+      const cap = Math.min(MAX_PLAN_CANDIDATES, dates.length * 8);
+      const next = lists.map(() => 0);
+      for (let progress = true; progress && candidates.length < cap; ) {
+        progress = false;
+        lists.forEach((places, i) => {
+          while (next[i]! < places.length && candidates.length < cap) {
+            const place = places[next[i]!++]!;
+            if (placesById.has(place.placeId)) continue;
+            placesById.set(place.placeId, place);
+            candidates.push({
+              placeId: place.placeId,
+              cityId: searches[i]!.city.cityId,
+              name: place.name,
+              category: placeCategory(place.types),
+              types: place.types,
+            });
+            progress = true;
+            break;
+          }
+        });
+      }
     } catch {
       return failRefunded(502, 'upstream_failed', 'places_failed');
     }
@@ -219,11 +313,20 @@ export async function handleGenerateTripPlan(
     const validated = validateGeneratedPlan({
       plan: generated.data,
       placesByCity,
-      allowedCities: cities.map((c) => c.cityId),
+      cities,
       dates,
       refs,
     });
     if (!validated.ok) return failRefunded(502, 'upstream_failed', 'plan_invalid');
+    if (citySearchOk) {
+      // Counts only: diagnoses why nearby plans stay in the destination city.
+      console.log('city_search_result', {
+        returned: googleCityCount,
+        picked,
+        candidates: cities.filter((c) => c.kind === 'place').length,
+        used: new Set(validated.days.flatMap((d) => ('cityPlaceId' in d && d.cityPlaceId ? [d.cityPlaceId] : []))).size,
+      });
+    }
 
     const plan: TripPlan = {
       tripId: request.tripId,
@@ -231,21 +334,18 @@ export async function handleGenerateTripPlan(
       model: ports.model,
       createdAt: new Date().toISOString(),
     };
-    const places: PlaceDetails[] = [...new Set(plan.days.flatMap((d) => d.items.map((i) => i.placeId)))].flatMap(
-      (id) => {
-        const place = placesById.get(id);
-        return place
-          ? [
-              {
-                placeId: id,
-                name: place.name,
-                address: place.address ?? null,
-                googleMapsUri: place.googleMapsUri,
-              },
-            ]
-          : [];
-      },
-    );
+    const details = (id: string): PlaceDetails[] => {
+      const place = placesById.get(id);
+      if (place) return [{ placeId: id, name: place.name, address: place.address ?? null, googleMapsUri: place.googleMapsUri }];
+      const city = googleCityById.get(id);
+      return city
+        ? [{ placeId: id, name: city.displayName.text, address: city.formattedAddress ?? null, googleMapsUri: city.googleMapsUri }]
+        : [];
+    };
+    const cityPlaceIds = plan.days.flatMap((d) => ('cityPlaceId' in d && d.cityPlaceId ? [d.cityPlaceId] : []));
+    const places: PlaceDetails[] = [
+      ...new Set([...plan.days.flatMap((d) => d.items.map((i) => i.placeId)), ...cityPlaceIds]),
+    ].flatMap(details);
     const response = GenerateTripPlanResponseSchema.safeParse({
       plan,
       places,

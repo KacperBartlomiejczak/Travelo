@@ -5,7 +5,7 @@ export const REQUEST_TIMEOUT_MS = 20_000;
 export const RECOMMEND_PLACES_TIMEOUT_MS = 45_000;
 
 /** `generate-trip-plan` runs Places + Gemini (+ place details) in one request, so it gets the longest wait (ai-trip-plan step 8). */
-export const GENERATE_TRIP_PLAN_TIMEOUT_MS = 60_000;
+export const GENERATE_TRIP_PLAN_TIMEOUT_MS = 120_000;
 
 /** `replan-day` waits up to 60 s: the server worst case is RevenueCat 5 s + Places 10 s + Gemini 40 s (day-replan step 12a). */
 export const REPLAN_DAY_TIMEOUT_MS = 60_000;
