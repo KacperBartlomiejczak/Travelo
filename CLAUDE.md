@@ -122,6 +122,8 @@ Before building any UI, read [`context/design-context.md`](context/design-contex
 | **verifier** | Fresh-context PASS / FAIL review of a finished step (Haiku); at the end of a plan, of the whole branch with a CodeRabbit review (Sonnet 5.5, effort medium); never fixes | nothing | [`.claude/agents/Verifier.md`](.claude/agents/Verifier.md) |
 | **tester** | Walks the plan's manual steps on a phone/emulator via `mobile-mcp`; never fixes | nothing | [`.claude/agents/Tester.md`](.claude/agents/Tester.md) |
 | **cve-auditor** | Read-only CVE check (full audit, one package, or one CVE): EXISTS / NOT AFFECTED / UNKNOWN per vulnerability, with evidence; never fixes | nothing | [`.claude/agents/CveAuditor.md`](.claude/agents/CveAuditor.md) |
+| **debugger** | Read-only investigator: why X does not work — traces the whole path, finds the root cause and needed external info; never fixes | nothing | [`.claude/agents/Debugger.md`](.claude/agents/Debugger.md) |
+| **ui-designer** | Read-only UI/design reviewer: always checks UI changes after a new feature against `docs/design/DESIGN.md` using `ui-design-critic`, `ui-taste`, `emil-design-eng`, `animate`; never fixes | nothing | [`.claude/agents/UiDesigner.md`](.claude/agents/UiDesigner.md) |
 
 Rules that always apply:
 - **Every session starts as an orchestrator session.** A request with more than one independent task → one sub-session per task (`start_session`), on the same model as this session; each sub-session orchestrates its own task. Details: [`docs/agents/subagents.md`](docs/agents/subagents.md).

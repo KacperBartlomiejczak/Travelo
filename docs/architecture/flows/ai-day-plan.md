@@ -12,3 +12,4 @@
 
 ## What is implemented
 - AI trip plan (whole trip, plain list; `prompts/ai-trip-plan/plan.md`): see [features/ai-trip-plan.md](features/ai-trip-plan.md). Cost ranges, locked activities and group splits are not implemented.
+- Rebuild the rest of today (PRO; `prompts/day-replan/plan.md`): see [features/day-replan.md](features/day-replan.md). Same rules: Places candidates only, Zod-generated schema, strict placeId validation, quota per user (`day_replan`, 5/day).

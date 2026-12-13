@@ -113,6 +113,25 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"trip_plan_drafts": {
+                  Row: {
+                    "created_at": string,"date": string,"from_slot": string,"id": string,"items": NonNullable<Json>,"trip_id": string,"user_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"date": string,"from_slot": string,"id"?: string,"items": NonNullable<Json>,"trip_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"date"?: string,"from_slot"?: string,"id"?: string,"items"?: NonNullable<Json>,"trip_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_plan_drafts_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trip_plans": {
                   Row: {
                     "created_at": string,"days": NonNullable<Json>,"model": string,"trip_id": string

@@ -3,6 +3,7 @@ export * from './airport';
 export * from './auth';
 export * from './common';
 export * from './cover';
+export * from './day-replan';
 export * from './expense';
 export * from './create-trip-form';
 export * from './flight';

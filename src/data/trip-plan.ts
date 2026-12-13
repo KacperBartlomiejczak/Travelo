@@ -5,19 +5,26 @@ import {
   GenerateTripPlanResponseSchema,
   PlaceDetailsRequestSchema,
   PlaceDetailsResponseSchema,
+  ReplanDayApplyResponseSchema,
+  ReplanDayApplySchema,
+  ReplanDayProposeResponseSchema,
+  ReplanDayProposeSchema,
   TripPlanErrorSchema,
   TripPlanSchema,
   type GenerateTripPlanRequest,
   type GenerateTripPlanResponse,
   type PlaceDetailsRequest,
   type PlaceDetails,
+  type ReplanDayApply,
+  type ReplanDayPropose,
+  type ReplanDayProposeResponse,
   type TripPlan,
 } from '@/schemas';
 
 import type { Database } from './database.types';
 
 /** What the screen switches on; `failed` also covers an invalid answer. */
-export type TripPlanErrorKind = 'offline' | 'limit_reached' | 'no_places' | 'forbidden' | 'unauthorized' | 'failed';
+export type TripPlanErrorKind = 'offline' | 'limit_reached' | 'no_places' | 'forbidden' | 'pro_required' | 'not_found' | 'unauthorized' | 'failed';
 
 export class TripPlanCallError extends Error {
   constructor(
@@ -53,6 +60,8 @@ async function invoke(supabase: SupabaseClient<Database>, name: string, body: ob
     const status = error.context.status;
     if (status === 429 && code === 'limit_reached') throw new TripPlanCallError('limit_reached', error.message);
     if (status === 422 && code === 'no_places') throw new TripPlanCallError('no_places', error.message);
+    if (status === 403 && code === 'pro_required') throw new TripPlanCallError('pro_required', error.message);
+    if (status === 404) throw new TripPlanCallError('not_found', error.message);
     if (status === 403 && code === 'forbidden') throw new TripPlanCallError('forbidden', error.message);
     if (status === 401 || code === 'unauthorized') throw new TripPlanCallError('unauthorized', error.message);
   }
@@ -64,6 +73,24 @@ export async function generateTripPlan(supabase: SupabaseClient<Database>, reque
   const body = GenerateTripPlanRequestSchema.safeParse(request);
   if (!body.success) throw new TripPlanCallError('failed', body.error.message);
   const response = GenerateTripPlanResponseSchema.safeParse(await invoke(supabase, 'generate-trip-plan', body.data));
+  if (!response.success) throw new TripPlanCallError('failed', response.error.message);
+  return response.data;
+}
+
+/** Asks `replan-day` for a new rest of the day (Pro only, costs one daily replan); nothing is saved to the plan yet. */
+export async function proposeDayReplan(supabase: SupabaseClient<Database>, input: ReplanDayPropose): Promise<ReplanDayProposeResponse> {
+  const body = ReplanDayProposeSchema.safeParse(input);
+  if (!body.success) throw new TripPlanCallError('failed', body.error.message);
+  const response = ReplanDayProposeResponseSchema.safeParse(await invoke(supabase, 'replan-day', body.data));
+  if (!response.success) throw new TripPlanCallError('failed', response.error.message);
+  return response.data;
+}
+
+/** Swaps the proposed draft into the saved plan and returns the whole updated plan. */
+export async function applyDayReplan(supabase: SupabaseClient<Database>, input: ReplanDayApply): Promise<TripPlan> {
+  const body = ReplanDayApplySchema.safeParse(input);
+  if (!body.success) throw new TripPlanCallError('failed', body.error.message);
+  const response = ReplanDayApplyResponseSchema.safeParse(await invoke(supabase, 'replan-day', body.data));
   if (!response.success) throw new TripPlanCallError('failed', response.error.message);
   return response.data;
 }

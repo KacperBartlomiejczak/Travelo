@@ -6,11 +6,18 @@ import { radii, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 // Small "PRO" pill next to the nick (profile-upgrade D4, D7). Solid brand green: gradients are for AI only (alpine D8).
-export function ProBadge() {
+// `force` shows the pill regardless of the account, e.g. on a locked PRO feature (day-replan D5).
+export function ProBadge({ force = false }: { force?: boolean }) {
+  return force ? <ProPill /> : <GatedProBadge />;
+}
+
+function GatedProBadge() {
+  return useIsPro() ? <ProPill /> : null;
+}
+
+function ProPill() {
   const { t } = useTranslation();
   const theme = useTheme();
-  const pro = useIsPro();
-  if (!pro) return null;
 
   return (
     <View
