@@ -15,7 +15,7 @@ export function currencyMinorDigits(currency: string): number {
 }
 
 function decimalSeparator(locale: string): string {
-  return new Intl.NumberFormat(locale).formatToParts(1.5).find((part) => part.type === 'decimal')?.value ?? '.';
+  return /[^\d]/.exec(new Intl.NumberFormat(locale).format(1.5))?.[0] ?? '.';
 }
 
 /**
