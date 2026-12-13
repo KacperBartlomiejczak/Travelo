@@ -1,4 +1,5 @@
 import { CircleAlert } from 'lucide-react-native';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Text, View } from 'react-native';
 
@@ -10,17 +11,22 @@ import type { ShownTripPhoto } from '@/schemas';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-type Props = { photo: ShownTripPhoto; onClose: () => void; onDeleted: () => void };
+type Props = { visible: boolean; photo: ShownTripPhoto; onClose: () => void; onDismissed?: () => void; onDeleted: () => void };
 
 // Confirmation before deleting a photo (trip-photos P5), built like DeleteTripSheet: what goes away, then the
 // destructive button above "Anuluj", full width and 16dp apart so they are never adjacent (trip-edit-menu D19).
-// Server-first, so offline the delete is disabled with the hint (trip-photos D8). Mounting opens the sheet.
-export function DeletePhotoSheet({ photo, onClose, onDeleted }: Props) {
+// Server-first, so offline the delete is disabled with the hint (trip-photos D8).
+export function DeletePhotoSheet({ visible, photo, onClose, onDismissed, onDeleted }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const remove = useDeleteTripPhoto(photo.tripId);
   const offline = useIsOffline();
   const pending = remove.isPending;
+  const wasVisible = useRef(visible);
+  useEffect(() => {
+    if (visible && !wasVisible.current) remove.reset();
+    wasVisible.current = visible;
+  }, [visible, remove]);
 
   function confirm() {
     // Deleting the last photo closes the viewer, which unmounts this sheet before the mutation settles, and TanStack
@@ -30,7 +36,7 @@ export function DeletePhotoSheet({ photo, onClose, onDeleted }: Props) {
   }
 
   return (
-    <BottomSheet visible title={t('deletePhoto.title')} onClose={onClose} dismissible={!pending}>
+    <BottomSheet visible={visible} title={t('deletePhoto.title')} onClose={onClose} onDismissed={onDismissed} dismissible={!pending}>
       <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('deletePhoto.body')}</Text>
       {remove.isError && (
         // Announced by the call in `confirm`; a live region as well would read it twice.

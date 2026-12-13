@@ -334,7 +334,7 @@ describe('Photo viewer — deleting a photo (P5)', () => {
     await openDelete();
     await confirm();
     await waitFor(() => expect(sheet().getByRole('button', { name: 'Anuluj' })).toBeDisabled());
-    await fireEvent.press(within(screen.getByTestId('bottom-sheet-keyboard')).getByRole('button', { name: 'Zamknij' }));
+    await fireEvent.press(within(screen.getByTestId('bottom-sheet-keyboard')).getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true })[0]); // [0] = the scrim, hidden to the a11y tree by the modal sheet
     await fireEvent(screen.getByTestId('bottom-sheet-modal'), 'requestClose');
     expect(screen.getByTestId('bottom-sheet')).toBeTruthy();
     await act(async () => finish());

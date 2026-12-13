@@ -101,9 +101,18 @@ describe('CoverImage (trip-covers C3)', () => {
     expect(screen.getByTestId('cover', hidden)).toHaveStyle({ backgroundColor: darkTheme.surfaceTertiary });
   });
 
-  it('fades in over a short duration token', async () => {
+  it('fades in over the image transition token', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest.replaceProperty(motion, 'imageTransition', 999 as typeof motion.imageTransition); // distinct from duration.standard
     await render(<CoverImage testID="cover" cover="preset:bali" variant="full" />);
-    expect(screen.getByTestId('cover', hidden).props.transition).toEqual({ duration: motion.duration.standard });
+    await act(async () => {});
+    expect(screen.getByTestId('cover', hidden).props.transition).toEqual({ duration: 999 });
+  });
+
+  it('shows at once while reduced motion is still unknown (R3)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    await render(<CoverImage testID="cover" cover="preset:bali" variant="full" />);
+    expect(screen.getByTestId('cover', hidden).props.transition).toEqual({ duration: 0 });
   });
 
   it('shows at once when the system asks to reduce motion', async () => {

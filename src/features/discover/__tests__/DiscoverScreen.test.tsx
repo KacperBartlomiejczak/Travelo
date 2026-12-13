@@ -9,6 +9,7 @@ import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
 import type { RecommendPlacesRequest, RecommendPlacesResponse } from '@/schemas';
 import { setAppProfileRepository, repositoryWithProfile, withMyProfile } from '@/test/fake-profile-repository';
+import { mockKeyboard } from '@/test/keyboard';
 import { setNetwork } from '@/test/mock-network';
 import { aiGradients, brand, tokens } from '@/theme/tokens';
 
@@ -64,6 +65,17 @@ beforeEach(async () => {
 });
 
 describe('DiscoverScreen', () => {
+  it('omits its own header when embedded inside the Plan tab, keeping the hint and form', async () => {
+    setAppProfileRepository(await repositoryWithProfile());
+    await renderRouter(
+      { _layout: Layout, discover: () => <DiscoverScreen embedded fetcher={jest.fn()} /> },
+      { initialUrl: '/discover' },
+    );
+    await waitFor(() => expect(screen.queryByTestId('discover-loading')).toBeNull());
+    expect(screen.queryByRole('header')).toBeNull();
+    expect(screen.getByLabelText('Miasto')).toBeTruthy();
+  });
+
   it('shows the form without interest chips and no results', async () => {
     await open(jest.fn());
     expect(screen.queryByText('Zainteresowania')).toBeNull();
@@ -222,6 +234,22 @@ describe('DiscoverScreen footer', () => {
   it('keeps the safe-area bottom padding when no bottomInset is given', async () => {
     await open(jest.fn());
     expect(StyleSheet.flatten(screen.getByTestId('discover-screen-footer').props.style).paddingBottom).toBe(34 + tokens.spacing[4]);
+  });
+});
+
+describe('DiscoverScreen embedded footer and the keyboard', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('drops the safe-area inset from the bottom padding while the keyboard is open, and restores it after', async () => {
+    const { showKeyboard, hideKeyboard } = mockKeyboard();
+    setAppProfileRepository(await repositoryWithProfile());
+    await renderRouter({ _layout: Layout, discover: () => <DiscoverScreen embedded fetcher={jest.fn()} /> }, { initialUrl: '/discover' });
+    const padding = () => StyleSheet.flatten(screen.getByTestId('discover-screen-footer').props.style).paddingBottom;
+    expect(padding()).toBe(34 + tokens.spacing[4]);
+    await showKeyboard();
+    expect(padding()).toBe(tokens.spacing[4]);
+    await hideKeyboard();
+    expect(padding()).toBe(34 + tokens.spacing[4]);
   });
 });
 

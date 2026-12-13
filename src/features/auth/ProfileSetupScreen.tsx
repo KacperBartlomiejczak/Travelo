@@ -19,7 +19,8 @@ import { AvatarPicker } from './AvatarPicker';
  * Profile setup, shown once after the first sign-in (auth-onboarding D7, D20, P1, P2, P4, P5; theme-split-and-profile-prefill D4, P4):
  * the optional photo, the nick (typed letters become lower case) and at least one interest. "Zapisz i zaczynamy" is disabled until
  * `ProfileSetupInputSchema` accepts the form (a valid nick and one interest), so nothing is ever checked on a tap: the nick hint and
- * the interests hint say what is needed, and the keyboard "done" key on an incomplete form does nothing, like the button. A taken nick
+ * the interests hint say what is needed, a nick that is not empty but invalid (typed or suggested) shows the schema's reason inline
+ * at the field instead of the hint (P32-a), and the keyboard "done" key on an incomplete form does nothing, like the button. A taken nick
  * is an error on the nick field; any other failure is fixed copy above the button, announced, and never the error's own message.
  * After a Google / Discord sign-in the nick and the photo are suggested from the account (theme-split-and-profile-prefill P5, P7): the
  * nick is filled in, the photo is downloaded into a local file while the circle shows a spinner, and the save button does not wait for it.
@@ -58,6 +59,8 @@ export function ProfileSetupScreen() {
   const parsed = ProfileSetupInputSchema.safeParse({ username, interests, avatarUri });
   const busy = create.isPending || create.isSuccess;
   const saveFailed = create.isError && !(create.error instanceof UsernameTakenError);
+  // Why a typed or suggested nick is not valid, straight from the schema (P32-a); an empty nick keeps the hint instead.
+  const nickIssue = parsed.success || !username.trim() ? undefined : parsed.error.issues.find((issue) => issue.path[0] === 'username');
 
   useEffect(() => {
     let mounted = true;
@@ -154,7 +157,7 @@ export function ProfileSetupScreen() {
           hint={t('auth.profile.usernameHint')}
           value={username}
           onChangeText={changeUsername}
-          error={usernameError}
+          error={usernameError ?? (nickIssue && t(nickIssue.message))}
           inputRef={nickInput}
           editable={!busy}
           autoCapitalize="none"

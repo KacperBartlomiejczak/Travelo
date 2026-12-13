@@ -148,7 +148,7 @@ describe('Profile screen — header (profile-screen D6, D10)', () => {
     const gear = within(header).getByRole('button', { name: 'Ustawienia' });
     expect(header.children).toHaveLength(2);
     expect(header.children[0]).toBe(title);
-    expect(header.children[1]).toBe(gear);
+    expect(header.children[1]).toContainElement(gear);
   });
 
   it('has a gear button labelled "Ustawienia", at least 44dp, that opens /settings', async () => {
@@ -831,12 +831,9 @@ describe('Profile screen — photo and nick (A3)', () => {
         expect(opacities().length).toBeGreaterThan(1);
         opacities().forEach((result) => expect(Object.keys(result)).toEqual(['opacity']));
 
+        // Completion runs via Reanimated's withTiming finish callback (scheduleOnRN), not a JS setTimeout.
         await act(async () => {
-          jest.advanceTimersByTime(alpine.motion.duration.fast - 1);
-        });
-        expect(photoSkeleton()).toBeTruthy();
-        await act(async () => {
-          jest.advanceTimersByTime(1);
+          jest.advanceTimersByTime(alpine.motion.duration.fast);
         });
         expect(photoSkeleton()).toBeNull();
         expect(photo()).toBeTruthy();
@@ -856,43 +853,61 @@ describe('Profile screen — photo and nick (A3)', () => {
         expect(photo()).toBeTruthy();
       });
 
-      // The timer that removes the skeleton belongs to the photo it was started for: when the photo changes inside the fade,
-      // the next photo's skeleton fades for its own full duration.
+      // When the photo changes inside the fade, the first animation is cancelled and the next photo gets its own full fade.
       it('a fade cut short by another photo does not remove the next photo\'s skeleton early', async () => {
         jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-        let newPhoto = false;
-        await signedAgainOnEveryRead((profile) => (newPhoto ? { ...profile, avatarId: '00000000-0000-4000-8000-0000000000bb' } : profile));
-        await renderProfile();
-        const first = await findPhoto();
-        await act(async () => {});
-
-        await fireEvent(first, 'load', loadEvent());
-        await act(async () => {
-          jest.advanceTimersByTime(50);
+        const cancelSpy = jest.spyOn(Reanimated, 'cancelAnimation');
+        // Hold the finish callbacks so we can simulate an interrupted first fade (finished = false) vs completed second fade.
+        const callbacks: ((finished?: boolean) => void)[] = [];
+        const originalWithTiming = withTimingSpy.getMockImplementation();
+        withTimingSpy.mockImplementation((toValue, _config, cb) => {
+          if (toValue === 0 && typeof cb === 'function') callbacks.push(cb);
+          return toValue;
         });
-        newPhoto = true;
-        await go(false);
-        await go(true);
-        // The second photo arrives within the first one's fade (1 ms steps, so only a few ms pass).
-        const firstUrl = urlOfPhoto();
-        for (let step = 0; step < 40 && urlOfPhoto() === firstUrl; step += 1) {
+        try {
+          let newPhoto = false;
+          await signedAgainOnEveryRead((profile) => (newPhoto ? { ...profile, avatarId: '00000000-0000-4000-8000-0000000000bb' } : profile));
+          await renderProfile();
+          const first = await findPhoto();
+          await act(async () => {});
+
+          await fireEvent(first, 'load', loadEvent());
+          expect(callbacks.length).toBeGreaterThanOrEqual(1);
+          const firstFinish = callbacks.at(-1)!;
+
+          newPhoto = true;
+          await go(false);
+          await go(true);
+          const firstUrl = urlOfPhoto();
+          for (let step = 0; step < 40 && urlOfPhoto() === firstUrl; step += 1) {
+            await act(async () => {
+              jest.advanceTimersByTime(1);
+            });
+          }
+          expect(urlOfPhoto()).not.toBe(firstUrl);
+          expect(theSkeleton()).toBeTruthy();
+          expect(cancelSpy).toHaveBeenCalled();
+
+          // An interrupted first fade (finished = false) must not remove the second photo's skeleton.
           await act(async () => {
+            firstFinish(false);
             jest.advanceTimersByTime(1);
           });
-        }
-        expect(urlOfPhoto()).not.toBe(firstUrl);
-        expect(theSkeleton()).toBeTruthy();
+          expect(photoSkeleton()).toBeTruthy();
 
-        await fireEvent(photo() as NonNullable<ReturnType<typeof photo>>, 'load', loadEvent());
-        // Past the moment the first photo's timer would have fired (180 ms after its load), before the second one's end.
-        await act(async () => {
-          jest.advanceTimersByTime(alpine.motion.duration.fast - 40);
-        });
-        expect(photoSkeleton()).toBeTruthy();
-        await act(async () => {
-          jest.advanceTimersByTime(40);
-        });
-        expect(photoSkeleton()).toBeNull();
+          const beforeSecond = callbacks.length;
+          await fireEvent(photo() as NonNullable<ReturnType<typeof photo>>, 'load', loadEvent());
+          expect(callbacks.length).toBeGreaterThan(beforeSecond);
+          expect(photoSkeleton()).toBeTruthy();
+          await act(async () => {
+            callbacks.at(-1)!(true);
+            jest.advanceTimersByTime(1);
+          });
+          expect(photoSkeleton()).toBeNull();
+        } finally {
+          if (originalWithTiming) withTimingSpy.mockImplementation(originalWithTiming);
+          else withTimingSpy.mockRestore();
+        }
       });
     });
 

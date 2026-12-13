@@ -68,13 +68,22 @@ export function TimelineRow({ variant, time, title, subtitle, children, isLast =
   return (
     <View style={styles.row}>
       {time ? (
-        <Text style={[tokens.typography.scale.scheduleTime, { width: timeline.timeColumnWidth, color: theme.textSecondary }]}>
+        <Text
+          maxFontSizeMultiplier={1.4}
+          style={[tokens.typography.scale.scheduleTime, { width: timeline.timeColumnWidth, color: theme.textPrimary }]}
+        >
           {time}
         </Text>
       ) : (
         <View style={{ width: timeline.timeColumnWidth }} />
       )}
-      <View style={[styles.railColumn, { width: timeline.railColumnWidth, paddingTop: tokens.spacing[1] }]}>
+      <View
+        testID="timeline-rail-column"
+        aria-hidden
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[styles.railColumn, { width: timeline.railColumnWidth, paddingTop: tokens.spacing[1] }]}
+      >
         <Node variant={variant} />
         {!isLast && (
           <View testID="timeline-rail" style={[styles.fill, { width: timeline.railWidth, backgroundColor: theme.border }]} />

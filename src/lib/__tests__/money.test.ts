@@ -1,5 +1,23 @@
 import { currencyMinorDigits, formatAmountInput, formatMoney, parseAmountToMinor } from '@/lib/money';
 
+function withoutFormatToParts(run: () => void): void {
+  const original = Object.getOwnPropertyDescriptor(Intl.NumberFormat.prototype, 'formatToParts');
+  Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', {
+    value: undefined,
+    configurable: true,
+    writable: true,
+  });
+  try {
+    run();
+  } finally {
+    if (original) {
+      Object.defineProperty(Intl.NumberFormat.prototype, 'formatToParts', original);
+    } else {
+      Reflect.deleteProperty(Intl.NumberFormat.prototype, 'formatToParts');
+    }
+  }
+}
+
 describe('currencyMinorDigits', () => {
   it('knows how many minor digits a currency has', () => {
     expect(currencyMinorDigits('EUR')).toBe(2);
@@ -51,6 +69,15 @@ describe('parseAmountToMinor', () => {
   ])('rejects %p in %s (%s)', (text, currency, locale) => {
     expect(parseAmountToMinor(text, currency, locale)).toBeNull();
   });
+
+  it.each([
+    ['12,50', 'PLN', 'pl', 1250],
+    ['12.50', 'EUR', 'en', 1250],
+  ])('parses %p in %s (%s) when Intl.NumberFormat.prototype.formatToParts is undefined', (text, currency, locale, expected) => {
+    withoutFormatToParts(() => {
+      expect(parseAmountToMinor(text, currency, locale)).toBe(expected);
+    });
+  });
 });
 
 describe('formatMoney', () => {
@@ -87,5 +114,14 @@ describe('formatAmountInput', () => {
     for (const [minor, currency, locale] of [[250050, 'EUR', 'pl'], [99, 'PLN', 'en'], [1500, 'KWD', 'pl']] as const) {
       expect(parseAmountToMinor(formatAmountInput(minor, currency, locale), currency, locale)).toBe(minor);
     }
+  });
+
+  it.each([
+    [1250, 'PLN', 'pl', '12,50'],
+    [1250, 'EUR', 'en', '12.50'],
+  ])('formats %p in %s (%s) when Intl.NumberFormat.prototype.formatToParts is undefined', (amountMinor, currency, locale, expected) => {
+    withoutFormatToParts(() => {
+      expect(formatAmountInput(amountMinor, currency, locale)).toBe(expected);
+    });
   });
 });

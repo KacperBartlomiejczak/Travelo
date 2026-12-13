@@ -1,4 +1,6 @@
+import * as Haptics from 'expo-haptics';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useSaveExpense } from '@/hooks/useExpenses';
@@ -197,6 +199,14 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
     expect(screen.getByText('Wydatek zapisany')).toBeOnTheScreen();
   });
 
+  it('a saved new expense gives one success haptic (M11)', async () => {
+    await setup();
+    jest.mocked(Haptics.notificationAsync).mockClear();
+    await addExpense({ amount: '10', category: 'Transport', name: 'Taxi' });
+    expect(Haptics.notificationAsync).toHaveBeenCalledTimes(1);
+    expect(Haptics.notificationAsync).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
+  });
+
   it('the owner can pick who spent it (D15)', async () => {
     await setup();
     await openAdd();
@@ -268,6 +278,7 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
       isPending: false,
     } as never);
     await setup();
+    jest.mocked(Haptics.notificationAsync).mockClear();
     await openAdd();
     await fill({ amount: '45', category: 'Jedzenie', name: 'Kolacja' });
     await fireEvent.press(saveButton());
@@ -276,6 +287,7 @@ describe('ExpenseSheet: adding (expenses step 10)', () => {
     expect(screen.getByLabelText('Kwota').props.value).toBe('45');
     expect(screen.getByLabelText('Nazwa').props.value).toBe('Kolacja');
     expect(screen.getByRole('checkbox', { name: 'Jedzenie' })).toBeChecked();
+    expect(Haptics.notificationAsync).not.toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Success);
   });
 
   it('works in English', async () => {
@@ -327,6 +339,22 @@ describe('ExpenseSheet: editing and deleting (expenses step 10)', () => {
     expect(within(day).queryByText('Kolacja')).toBeNull();
     expect(within(day).getAllByTestId(/^expense-item-/)).toHaveLength(1);
     expect(screen.getByText(`Zostało ${money(300000 - 5000)}`)).toBeOnTheScreen();
+  });
+
+  it('Delete is a top-right IconButton(Trash2) in edit mode, not a text button above Save (Q3=a)', async () => {
+    await setup();
+    await addExpense({ amount: '45', category: 'Jedzenie', name: 'Kolacja' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Kolacja' }));
+    const deleteBtn = screen.getByRole('button', { name: 'Usuń wydatek' });
+    expect(StyleSheet.flatten(deleteBtn.props.style)).toMatchObject({
+      width: tokens.components.iconButton.size,
+      height: tokens.components.iconButton.size,
+    });
+    expect(screen.queryByText('Usuń wydatek')).toBeNull();
+    expect(screen.getByTestId('expense-sheet-delete-icon', { includeHiddenElements: true })).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('expense-sheet-header-actions').props.style)).toMatchObject({
+      alignSelf: 'flex-end',
+    });
   });
 
   it('Delete is only in edit mode, asks first, and the row leaves the timeline', async () => {

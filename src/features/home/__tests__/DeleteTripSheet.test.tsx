@@ -37,14 +37,14 @@ function trip(patch: Partial<TripSummary> = {}): TripSummary {
 type Remove = jest.Mock<Promise<void>, [string]>;
 const remove = (impl: () => Promise<void> = async () => {}): Remove => jest.fn((_tripId: string) => impl());
 
-async function setup(deleteTrip: Remove = remove()) {
+async function setup(deleteTrip: Remove = remove(), visible = true) {
   const onClose = jest.fn();
   const onDeleted = jest.fn();
   const repository: TripRepository = { ...createInMemoryTripRepository(), delete: deleteTrip };
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <AppProviders tripRepository={repository}>
-        <DeleteTripSheet trip={trip()} onClose={onClose} onDeleted={onDeleted} />
+        <DeleteTripSheet visible={visible} trip={trip()} onClose={onClose} onDeleted={onDeleted} />
       </AppProviders>
     </SafeAreaProvider>,
   );
@@ -110,6 +110,8 @@ describe('DeleteTripSheet (trip-edit-menu D7, D8, D10, D19)', () => {
     // The mutation reports "pending" a tick after the press.
     await waitFor(() => expect(confirm()).toBeDisabled());
     expect(cancel()).toBeDisabled();
+    expect(within(confirm()).getByTestId('text-button-spinner')).toBeTruthy();
+    expect(confirm().props.accessibilityState).toMatchObject({ busy: true });
     await fireEvent.press(confirm());
     expect(deleteTrip).toHaveBeenCalledTimes(1);
     expect(onDeleted).not.toHaveBeenCalled();
@@ -150,7 +152,7 @@ describe('DeleteTripSheet (trip-edit-menu D7, D8, D10, D19)', () => {
     const { onClose } = await setup(remove(() => new Promise<void>((resolve) => (finish = resolve))));
     await fireEvent.press(confirm());
     await waitFor(() => expect(confirm()).toBeDisabled());
-    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true })[0]); // [0] = the scrim, rendered before the header close button
     await fireEvent(screen.getByTestId('bottom-sheet-modal'), 'requestClose');
     expect(onClose).not.toHaveBeenCalled();
     await act(async () => finish());
@@ -162,7 +164,7 @@ describe('DeleteTripSheet (trip-edit-menu D7, D8, D10, D19)', () => {
     const { onClose } = await setup(deleteTrip);
     await fireEvent.press(confirm());
     expect(await screen.findByText('Nie udało się usunąć podróży. Spróbuj ponownie.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true })[0]); // [0] = the scrim, rendered before the header close button
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

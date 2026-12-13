@@ -98,8 +98,12 @@ describe('ConfirmDialog — optional content, disabled confirm and busy (profile
     expect(within(scroll).getByRole('button', { name: 'Anuluj' })).toBeTruthy();
   });
 
-  it('without children there is no scroll view', async () => {
+  it('without children the content and actions still sit in a scroll view bounded by maxHeight for Dynamic Type', async () => {
     await renderDialog();
-    expect(screen.queryByTestId('confirm-dialog-scroll')).toBeNull();
+    const scroll = screen.getByTestId('confirm-dialog-scroll');
+    expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
+    expect(within(scroll).getByRole('button', { name: 'Usuń konto' })).toBeTruthy();
+    expect(within(scroll).getByRole('button', { name: 'Anuluj' })).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('confirm-dialog').props.style).maxHeight).toBeDefined();
   });
 });

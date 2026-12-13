@@ -8,6 +8,7 @@ import i18n from '@/i18n';
 import { useMyProfile } from '@/hooks/useProfile';
 import { AppProviders } from '@/providers/AppProviders';
 import { repositoryWithProfile, setAppProfileRepository, withMyProfile } from '@/test/fake-profile-repository';
+import { mockKeyboard } from '@/test/keyboard';
 import { setNetwork } from '@/test/mock-network';
 import { colors, interestColors, semantic, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
@@ -174,6 +175,22 @@ describe('EditProfileScreen', () => {
 
     await waitFor(() => expect(screen.getByText(NICK_TAKEN)).toBeTruthy());
     expect(screen.queryByText(SAVE_ERROR)).toBeNull();
+  });
+});
+
+describe('EditProfileScreen footer and the keyboard', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('drops the safe-area inset from the bottom padding while the keyboard is open, and restores it after', async () => {
+    const { showKeyboard, hideKeyboard } = mockKeyboard();
+    await useRepository();
+    await openEdit();
+    const padding = () => StyleSheet.flatten(screen.getByTestId('edit-profile-footer-content').props.style).paddingBottom;
+    expect(padding()).toBe(34 + tokens.spacing[4]);
+    await showKeyboard();
+    expect(padding()).toBe(tokens.spacing[4]);
+    await hideKeyboard();
+    expect(padding()).toBe(34 + tokens.spacing[4]);
   });
 });
 

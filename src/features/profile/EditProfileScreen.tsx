@@ -14,6 +14,7 @@ import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { TextField } from '@/components/TextField';
 import { UsernameTakenError } from '@/data/profile-repository';
 import { FullScreenError } from '@/features/auth/FullScreenError';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { useMyProfile, useUpdateProfile } from '@/hooks/useProfile';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { ProfileEditInputSchema, type InterestTag, type ShownProfile } from '@/schemas';
@@ -63,6 +64,7 @@ function EditFrame({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
+  const keyboardVisible = useKeyboardVisible();
   const { width } = useWindowDimensions();
   const offline = useIsOffline();
   const { spacing, layout, typography, components } = tokens;
@@ -105,13 +107,15 @@ function EditFrame({
           }}
         >
           <View
+            testID="edit-profile-footer-content"
             style={[
               styles.column,
               {
                 maxWidth: layout.maxContentWidth,
                 paddingHorizontal: side,
                 paddingTop: spacing[3],
-                paddingBottom: insets.bottom + spacing[4],
+                // The padding KAV adds already covers the bottom inset while the keyboard is open.
+                paddingBottom: (keyboardVisible ? 0 : insets.bottom) + spacing[4],
                 gap: spacing[3],
               },
             ]}

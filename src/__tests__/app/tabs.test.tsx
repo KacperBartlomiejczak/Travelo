@@ -56,11 +56,12 @@ describe('Pill navigation routes (pill-nav-and-dialog step 4)', () => {
   });
 
   describe.each(EMPTY)('%s', (key) => {
-    it('shows its title and the "coming soon" sentence in Polish, with the pill', async () => {
+    it('with no trip shows its title and the trips empty state in Polish (P8, not "coming soon"), with the pill', async () => {
       const app = await renderRouter(ROUTES, { initialUrl: PATHS[key] });
       expect(app.getPathname()).toBe(PATHS[key]);
       expect(screen.getByRole('header', { name: PL[key] })).toBeTruthy();
-      expect(screen.getByText(SOON_PL)).toBeTruthy();
+      expect(await screen.findByText('Czas zaplanować coś dobrego')).toBeTruthy(); // after the trips query resolves with no trip
+      expect(screen.queryByText(SOON_PL)).toBeNull();
       expect(pill()).toBeTruthy();
       expect(tab(PL[key])).toBeSelected();
     });
@@ -73,11 +74,12 @@ describe('Pill navigation routes (pill-nav-and-dialog step 4)', () => {
     expect(screen.queryByRole('tab', { name: 'Places' })).toBeNull();
   });
 
-  it('shows the English title and sentence', async () => {
+  it('shows the English title and trips empty state (P8)', async () => {
     await i18n.changeLanguage('en');
     await renderRouter(ROUTES, { initialUrl: '/plan' });
     expect(screen.getByRole('header', { name: EN.plan })).toBeTruthy();
-    expect(screen.getByText('This screen is coming soon.')).toBeTruthy();
+    expect(await screen.findByText('Time to plan something good')).toBeTruthy();
+    expect(screen.queryByText('This screen is coming soon.')).toBeNull();
     expect(tab(EN.plan)).toBeSelected();
   });
 

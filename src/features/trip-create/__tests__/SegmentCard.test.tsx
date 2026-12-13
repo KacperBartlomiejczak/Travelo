@@ -76,6 +76,11 @@ describe('SegmentCard layout (alpine-redesign 2A)', () => {
     expect(getByTestId('segment-times')).toHaveStyle({ flexDirection: 'row', gap: 12 });
   });
 
+  it('separates field groups by layout.formFieldGap (16dp)', async () => {
+    const { getByTestId } = await render(<SegmentCard testID="seg" segment={base} onChange={jest.fn()} errors={{}} />);
+    expect(getByTestId('seg')).toHaveStyle({ gap: tokens.layout.formFieldGap });
+  });
+
   it('shows the title and the remove button when given', async () => {
     const { getByText } = await render(<SegmentCard title="Odcinek 2" segment={base} onChange={jest.fn()} errors={{}} onRemove={jest.fn()} />);
     expect(getByText('Odcinek 2')).toBeTruthy();

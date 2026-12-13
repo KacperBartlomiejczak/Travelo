@@ -1,9 +1,11 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useTheme } from '@/theme/useTheme';
-import { components, radii, spacing, typography } from '@/theme/tokens';
+import { components, motion, radii, spacing, typography } from '@/theme/tokens';
 
 const { timeline } = components;
 
@@ -14,6 +16,34 @@ export function StepIndicator({ current, total, labels }: { current: number; tot
   const { t } = useTranslation();
   const theme = useTheme();
   const label = t('newTrip.step', { current, total });
+  const reduceMotion = useReduceMotion();
+  const previous = useRef(current);
+  // True after a forward step: the line to the current step is drawn dashed with a solid overlay filling it from the left.
+  const [filling, setFilling] = useState(false);
+  const fill = useSharedValue(1);
+  const nodeScale = useSharedValue(1);
+  const fillStyle = useAnimatedStyle(() => ({ transform: [{ scaleX: fill.value }] }));
+  const nodeStyle = useAnimatedStyle(() => ({ transform: [{ scale: nodeScale.value }] }));
+
+  useEffect(() => {
+    const prev = previous.current;
+    previous.current = current;
+    // First render (initial values are the final state) or a re-run without a step change: leave a running fill alone.
+    if (current === prev) return;
+    // Backward, an unanswered or reduced-motion system: final state instantly (design-context §7.3).
+    if (current < prev || reduceMotion !== false) {
+      setFilling(false);
+      fill.set(1);
+      nodeScale.set(1);
+      return;
+    }
+    const config = { duration: motion.duration.standard, easing: Easing.bezier(...motion.easing.easeOutStrong) };
+    setFilling(true);
+    fill.set(0);
+    fill.set(withTiming(1, config));
+    nodeScale.set(motion.enterScale);
+    nodeScale.set(withTiming(1, config));
+  }, [current, reduceMotion, fill, nodeScale]);
 
   return (
     <View
@@ -55,18 +85,31 @@ export function StepIndicator({ current, total, labels }: { current: number; tot
                     flex: 1,
                     borderTopWidth: timeline.railWidth,
                     // Passed segments are solid primary, upcoming ones dashed (NewTrip2/3 mockups).
-                    ...(step <= current ? { borderStyle: 'solid', borderColor: theme.primary } : { borderStyle: 'dashed', borderColor: theme.border }),
+                    ...(step <= current && !(filling && isCurrent)
+                      ? { borderStyle: 'solid', borderColor: theme.primary }
+                      : { borderStyle: 'dashed', borderColor: theme.border }),
                   }}
-                />
+                >
+                  {filling && isCurrent && (
+                    // Sits on the border (outside the padding box), grows from the left edge.
+                    <Animated.View
+                      testID="step-indicator-fill"
+                      style={[
+                        { position: 'absolute', left: 0, right: 0, top: -timeline.railWidth, height: timeline.railWidth, backgroundColor: theme.primary, transformOrigin: 'left' },
+                        fillStyle,
+                      ]}
+                    />
+                  )}
+                </View>
               )}
               {isCurrent ? (
                 // The soft ring of the current step, drawn outside the dot like the mockup's box-shadow.
-                <View
+                <Animated.View
                   testID="step-indicator-ring"
-                  style={{ padding: timeline.currentNodeRing, borderRadius: radii.pill, backgroundColor: theme.primarySoft, margin: -timeline.currentNodeRing }}
+                  style={[{ padding: timeline.currentNodeRing, borderRadius: radii.pill, backgroundColor: theme.primarySoft, margin: -timeline.currentNodeRing }, nodeStyle]}
                 >
                   {dot}
-                </View>
+                </Animated.View>
               ) : (
                 dot
               )}

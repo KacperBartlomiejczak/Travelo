@@ -43,7 +43,7 @@ export function AnimatedSplash({ ready, onDone }: Props) {
 
   useEffect(() => {
     if (!leaving) return;
-    opacity.value = withTiming(0, { duration: fadeDuration, easing: Easing.bezier(...tokens.motion.easing.easeInOut) });
+    opacity.value = withTiming(0, { duration: fadeDuration, easing: Easing.bezier(...tokens.motion.easing.easeOutStrong) });
     const timer = setTimeout(() => onDoneRef.current(), fadeDuration);
     return () => clearTimeout(timer);
   }, [leaving, fadeDuration, opacity]);

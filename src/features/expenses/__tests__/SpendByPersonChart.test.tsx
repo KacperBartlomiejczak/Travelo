@@ -4,6 +4,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import i18n from '@/i18n';
 import { formatMoney } from '@/lib/money';
 import type { PersonBudget } from '@/schemas';
+import { lightTheme } from '@/theme/theme';
+import { tokens } from '@/theme/tokens';
 
 import { SpendByPersonChart } from '../SpendByPersonChart';
 
@@ -69,6 +71,17 @@ describe('SpendByPersonChart (expenses D8, D19)', () => {
     expect(within(row).getByText(money(1000))).toBeOnTheScreen();
     expect(within(row).queryByText('Transport')).toBeNull();
     expect(within(row).getByTestId('spend-legend-icon-organizer-food', hidden)).toBeOnTheScreen();
+    expect(within(row).getByTestId('spend-legend-icon-organizer-food', hidden).props.width).toBe(tokens.iconography.size.xxs);
+    expect(within(row).getByText(money(3000))).toHaveStyle({ fontVariant: ['tabular-nums'] });
+  });
+
+  it('shows a muted trailing chevron and tabular-nums on spent and left readouts', async () => {
+    await render(chart([organizer]));
+    const row = screen.getByTestId('spend-row-organizer');
+    const chevron = within(row).getByTestId('spend-chevron-organizer', hidden);
+    expect(chevron.props.stroke).toBe(lightTheme.iconMuted);
+    expect(within(row).getByText(`Wydane ${money(4000)}`)).toHaveStyle({ fontVariant: ['tabular-nums'] });
+    expect(within(row).getByText(`Zostało ${money(6000)}`)).toHaveStyle({ fontVariant: ['tabular-nums'] });
   });
 
   it('keeps a zero-spend traveler as a row with an empty bar and no legend', async () => {
