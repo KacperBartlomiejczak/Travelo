@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, Keyboard, Platform, StyleSheet, Text, View, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { AccessibilityInfo, Dimensions, Keyboard, Platform, StyleSheet, Text, View, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BottomSheet } from '@/components/BottomSheet';
@@ -8,6 +9,55 @@ import i18n from '@/i18n';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+// The Reanimated mock finishes every animation at once and renders styles only once. These stand-ins record each timing /
+// spring config, let a test hold back the end of a timing, and evaluate the animated style when it is read, so a shared
+// value written by the drag shows up without a render (like the UI thread does on a device).
+type Config = { duration?: number; easing?: unknown };
+type Done = ((finished?: boolean) => void) | undefined;
+const finishAtOnce = (toValue: number, _config?: object, done?: Done) => {
+  done?.(true);
+  return toValue;
+};
+const mockWithTiming = jest.fn(finishAtOnce);
+const mockWithSpring = jest.fn(finishAtOnce);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: number, config?: object, done?: Done) => mockWithTiming(toValue, config, done),
+  withSpring: (toValue: number, config?: object, done?: Done) => mockWithSpring(toValue, config, done),
+  // The stock mock makes a new shared value on every render; on a device it lives as long as the component.
+  useSharedValue: (init: number) => {
+    const { useRef } = jest.requireActual<typeof import('react')>('react');
+    const shared = useRef<{ value: number; get: () => number; set: (next: number) => void } | null>(null);
+    shared.current ??= {
+      value: init,
+      get() {
+        return this.value;
+      },
+      set(next: number) {
+        this.value = next;
+      },
+    };
+    return shared.current;
+  },
+  useAnimatedStyle: (updater: () => Record<string, unknown>) => {
+    const live = {};
+    for (const key of Object.keys(updater())) Object.defineProperty(live, key, { enumerable: true, get: () => updater()[key] });
+    return live;
+  },
+}));
+beforeEach(() => {
+  mockWithTiming.mockClear().mockImplementation(finishAtOnce);
+  mockWithSpring.mockClear();
+});
+const timingTo = (toValue: number) => mockWithTiming.mock.calls.filter(([value]) => value === toValue).map(([, config]) => config as Config);
+const sheetAt = (visible: boolean) => (
+  <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }}>
+    <BottomSheet visible={visible} title="Tytuł" onClose={jest.fn()}>
+      <Text>content</Text>
+    </BottomSheet>
+  </SafeAreaProvider>
+);
 
 // The first render of a Modal loads react-native's lazy modules and takes ~1 s idle, 4-6 s on a loaded machine, which is the
 // whole 5 s budget of the first test. Pay it here, with its own generous timeout, so every test measures only itself.
@@ -116,7 +166,7 @@ describe('BottomSheet (DESIGN §8.10)', () => {
     expect(screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true })).toHaveLength(2);
   });
 
-  it('dismissible={false}: no close button, the scrim stays the (inert) labelled button', async () => {
+  it('dismissible={false}: no close button, the scrim stays inert and contained behind accessibilityViewIsModal', async () => {
     const onClose = jest.fn();
     await render(
       <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }}>
@@ -125,8 +175,10 @@ describe('BottomSheet (DESIGN §8.10)', () => {
         </BottomSheet>
       </SafeAreaProvider>,
     );
-    expect(screen.getAllByRole('button', { name: 'Zamknij' })).toHaveLength(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    expect(screen.queryByRole('button', { name: 'Zamknij' })).toBeNull();
+    const scrims = screen.getAllByRole('button', { name: 'Zamknij', includeHiddenElements: true });
+    expect(scrims).toHaveLength(1);
+    await fireEvent.press(scrims[0]);
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -185,40 +237,57 @@ describe('BottomSheet (DESIGN §8.10)', () => {
     });
   });
 
-  it('slides over motion.sheet.open / close, and appears without movement when the system asks to reduce motion (DESIGN §7.3)', async () => {
-    const timing = jest.spyOn(Animated, 'timing');
-    await renderSheet();
+  it('slides in over motion.sheet.open and out over motion.sheet.close, both easeOutStrong, to its resting place', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const bezier = jest.spyOn(Easing, 'bezier');
+    const view = await render(sheetAt(true));
+    await act(async () => {});
     expect(screen.getByTestId('bottom-sheet-modal').props.animationType).toBe('none');
-    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: tokens.motion.sheet.open }));
+    expect(timingTo(1).at(-1)).toMatchObject({ duration: tokens.motion.sheet.open });
+    expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeOutStrong);
+    expect(timingTo(1).at(-1)?.easing).toBe(bezier.mock.results.at(-1)?.value);
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform).toEqual([{ translateY: 0 }, { translateY: 0 }]);
+    mockWithTiming.mockClear();
+    await view.rerender(sheetAt(false));
+    expect(timingTo(0).at(-1)).toMatchObject({ duration: tokens.motion.sheet.close });
+    expect(timingTo(0).at(-1)?.easing).toBe(bezier.mock.results.at(-1)?.value);
+  });
+
+  it('keeps the Modal until the slide-out has finished, then unmounts it', async () => {
+    const pending: Done[] = [];
+    const view = await render(sheetAt(true));
+    mockWithTiming.mockImplementation((toValue, _config, done) => {
+      pending.push(done);
+      return toValue;
+    });
+    await view.rerender(sheetAt(false));
+    expect(screen.getByText('content')).toBeTruthy();
+    expect(screen.getByTestId('bottom-sheet-modal').props.visible).toBe(true);
+    await act(async () => pending.at(-1)?.(false)); // interrupted (e.g. reopened): stays
+    expect(screen.getByText('content')).toBeTruthy();
+    await act(async () => pending.at(-1)?.(true));
+    expect(screen.queryByText('content')).toBeNull();
+  });
+
+  it('appears without movement when the system asks to reduce motion, fading over at most reducedMaxDuration (DESIGN §7.3)', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    timing.mockClear();
     await renderSheet();
     await act(async () => {});
     expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform).toEqual([{ translateY: 0 }, { translateY: 0 }]);
     // DESIGN §8.10 / §7.3: reduced motion fades the sheet in over at most reducedMaxDuration, with no vertical travel.
-    const fadeIn = timing.mock.calls.filter(([, config]) => config.toValue === 1);
-    expect(fadeIn.length).toBeGreaterThan(0);
-    expect(fadeIn[fadeIn.length - 1][1].duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
-    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style)).toHaveProperty('opacity');
+    expect(timingTo(1).length).toBeGreaterThan(0);
+    expect(timingTo(1).at(-1)?.duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style)).toHaveProperty('opacity', 1);
   });
 
   it('with reduced motion it fades out over at most reducedMaxDuration and then goes', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    const timing = jest.spyOn(Animated, 'timing');
-    const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
-    const sheet = (visible: boolean) => (
-      <SafeAreaProvider initialMetrics={metrics}>
-        <BottomSheet visible={visible} title="Tytuł" onClose={jest.fn()}>
-          <Text>content</Text>
-        </BottomSheet>
-      </SafeAreaProvider>
-    );
-    const view = await render(sheet(true));
+    const view = await render(sheetAt(true));
     await act(async () => {});
-    timing.mockClear();
-    await view.rerender(sheet(false));
-    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0 }));
-    expect(timing.mock.calls[timing.mock.calls.length - 1][1].duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+    mockWithTiming.mockClear();
+    await view.rerender(sheetAt(false));
+    expect(timingTo(0).length).toBeGreaterThan(0);
+    expect(timingTo(0).at(-1)?.duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
     await waitFor(() => expect(screen.queryByText('content')).toBeNull());
   });
 
@@ -241,6 +310,34 @@ describe('BottomSheet (DESIGN §8.10)', () => {
     const onClose = await renderSheet();
     await fireEvent(screen.getByTestId('bottom-sheet-modal'), 'requestClose');
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets accessibilityViewIsModal on the sheet container for iOS VoiceOver containment', async () => {
+    await renderSheet();
+    expect(screen.getByTestId('bottom-sheet').props.accessibilityViewIsModal).toBe(true);
+  });
+
+  it('treats pending reduce-motion (null) as reduced motion so there is no slide flash before OS answers', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise<boolean>(() => {}));
+    mockWithTiming.mockImplementation((_toValue) => 0);
+    await render(sheetAt(true));
+    expect(StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform).toEqual([{ translateY: 0 }, { translateY: 0 }]);
+    expect(timingTo(1).at(-1)?.duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+  });
+
+  it('animates translateY across the measured sheet height from onLayout, falling back to windowHeight before first layout', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    mockWithTiming.mockImplementation((_toValue) => 0);
+    await render(sheetAt(true));
+    await act(async () => {});
+    const transformBefore = StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform as { translateY: number }[];
+    expect(transformBefore[1].translateY).toBe(Dimensions.get('window').height);
+
+    await fireEvent(screen.getByTestId('bottom-sheet'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 320 } },
+    });
+    const transformAfter = StyleSheet.flatten(screen.getByTestId('bottom-sheet').props.style).transform as { translateY: number }[];
+    expect(transformAfter[1].translateY).toBe(320);
   });
 });
 
@@ -349,7 +446,8 @@ describe('BottomSheet and the keyboard (wizard-keyboard D5)', () => {
   });
 });
 
-// trip-edit-menu D18: the sheet follows a finger dragged down from its header (handle and title) and closes past 60dp.
+// trip-edit-menu D18: the sheet follows a finger dragged down from its header (handle and title). P31-a: it closes when the
+// release, projected with the finger's momentum, passes half the sheet height.
 // Jest has no responder system, so the helper below plays its part for one finger, the way RN's ResponderEventPlugin does:
 // on touch start it asks the touched element's ancestors, capture phase from the root down and then bubble phase from the
 // touched element up, whether one of them wants to become the responder; the first that does gets the grant. While
@@ -380,10 +478,15 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
       </View>
     </SafeAreaProvider>
   );
+  // The tests measure a 400dp sheet, so half of it (the close threshold) is 200dp.
+  const layoutSheet = () =>
+    fireEvent(screen.getByTestId('bottom-sheet'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 400 } } });
   async function open(onClose = jest.fn()) {
     await render(sheetWith(true, onClose));
+    await layoutSheet();
     return onClose;
   }
+  const springTo = (toValue: number) => mockWithSpring.mock.calls.filter(([value]) => value === toValue).map(([, config]) => config as { velocity?: number });
 
   // The host elements from the root down to `touched`.
   function chainTo(touched: Element): Element[] {
@@ -406,32 +509,34 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
       previousPageY: startY,
       previousTimeStamp: 0,
     };
-    const event = () => ({
-      nativeEvent: { touches: [{ pageX: bank.currentPageX, pageY: bank.currentPageY }] },
+    const event = (touches = 1) => ({
+      nativeEvent: {
+        touches: Array.from({ length: touches }, () => ({ pageX: bank.currentPageX, pageY: bank.currentPageY })),
+      },
       touchHistory: {
-        numberActiveTouches: 1,
+        numberActiveTouches: touches,
         indexOfSingleActiveTouch: 0,
         mostRecentTimeStamp: bank.currentTimeStamp,
         touchBank: [{ touchActive: true, ...bank }],
       },
     });
     // The first element that answers `true`: capture handlers from the root down, then bubble handlers from the target up.
-    const negotiate = (capture: string, bubble: string): Element | null => {
+    const negotiate = (capture: string, bubble: string, touches = 1): Element | null => {
       const chain = chainTo(getTouched());
-      for (const node of chain) if ((node.props[capture] as Handler | undefined)?.(event()) === true) return node;
-      for (const node of [...chain].reverse()) if ((node.props[bubble] as Handler | undefined)?.(event()) === true) return node;
+      for (const node of chain) if ((node.props[capture] as Handler | undefined)?.(event(touches)) === true) return node;
+      for (const node of [...chain].reverse()) if ((node.props[bubble] as Handler | undefined)?.(event(touches)) === true) return node;
       return null;
     };
-    const grant = (node: Element | null) => {
+    const grant = (node: Element | null, touches = 1) => {
       responder = node;
-      (node?.props.onResponderGrant as Handler | undefined)?.(event());
+      (node?.props.onResponderGrant as Handler | undefined)?.(event(touches));
     };
     return {
-      async down() {
-        await act(async () => grant(negotiate('onStartShouldSetResponderCapture', 'onStartShouldSetResponder')));
+      async down(touches = 1) {
+        await act(async () => grant(negotiate('onStartShouldSetResponderCapture', 'onStartShouldSetResponder', touches), touches));
       },
-      async moveBy(dx: number, dy: number) {
-        time += 16;
+      async moveBy(dx: number, dy: number, dt = 200, touches = 1) {
+        time += dt;
         bank = {
           ...bank,
           previousPageX: bank.currentPageX,
@@ -442,13 +547,13 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
           currentTimeStamp: time,
         };
         await act(async () => {
-          if (responder) (responder.props.onResponderMove as Handler)(event());
-          else grant(negotiate('onMoveShouldSetResponderCapture', 'onMoveShouldSetResponder'));
+          if (responder) (responder.props.onResponderMove as Handler)(event(touches));
+          else grant(negotiate('onMoveShouldSetResponderCapture', 'onMoveShouldSetResponder', touches), touches);
         });
       },
-      async up() {
+      async up(touches = 1) {
         await act(async () => {
-          (responder?.props.onResponderRelease as Handler | undefined)?.(event());
+          (responder?.props.onResponderRelease as Handler | undefined)?.(event(touches));
           responder = null;
         });
       },
@@ -515,40 +620,141 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     expect(translateY()).toBe(40);
   });
 
-  it('never goes above its resting place when the finger comes back up past the start', async () => {
-    await open();
+  it('applies rubber-band damping when the finger comes back up past the start and springs back on release', async () => {
+    const onClose = await open();
     const f = await drag(title, 30);
-    await f.moveBy(0, -90);
+    await f.moveBy(0, -90); // total dy = -60
+    const y1 = translateY();
+    expect(y1).toBeLessThan(0);
+    expect(y1).toBeGreaterThan(-24);
+    expect(Math.abs(y1)).toBeLessThan(60);
+
+    await f.moveBy(0, -60); // another 60dp upward (total dy = -120)
+    const y2 = translateY();
+    expect(y2).toBeLessThan(y1);
+    expect(Math.abs(y2 - y1)).toBeLessThan(Math.abs(y1)); // increasing resistance for equal increment
+    expect(y2).toBeGreaterThan(-24);
+
+    mockWithSpring.mockClear();
+    await f.up();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockWithSpring).toHaveBeenCalledTimes(1);
     expect(translateY()).toBe(0);
   });
 
-  it('closes once, when released after more than 60dp', async () => {
+  it('closes on a quick downward flick whose projection passes half the sheet, and slides out with the finger velocity', async () => {
+    const onClose = jest.fn();
+    const view = await render(sheetWith(true, onClose));
+    await layoutSheet();
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 20, 16); // vy = 1.25 dp/ms: 20 + 1250 / 1000 * 499 ≈ 644 > 200
+    expect(onClose).not.toHaveBeenCalled();
+    await f.up();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    mockWithSpring.mockClear();
+    mockWithTiming.mockClear();
+    await view.rerender(sheetWith(false, onClose));
+    expect(timingTo(0)).toHaveLength(0);
+    const progressSpring = springTo(0).at(-1);
+    expect(progressSpring).toMatchObject(tokens.motion.spring.gentle);
+    expect(progressSpring?.velocity).toBeCloseTo(-1250 / 400);
+    await waitFor(() => expect(screen.queryByText('content')).toBeNull());
+  });
+
+  it('with reduce motion a flick close fades out over at most reducedMaxDuration, without a spring, at offset 0', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const onClose = jest.fn();
+    const view = await render(sheetWith(true, onClose));
+    await layoutSheet();
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 20, 16);
+    mockWithSpring.mockClear();
+    mockWithTiming.mockClear();
+    await f.up();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await view.rerender(sheetWith(false, onClose));
+    expect(mockWithSpring).not.toHaveBeenCalled();
+    expect(timingTo(0).at(-1)?.duration).toBeLessThanOrEqual(tokens.motion.reducedMaxDuration);
+    expect(translateY()).toBe(0);
+  });
+
+  it('does not reuse a flick velocity the parent ignored when it later closes by the close button', async () => {
+    const onClose = jest.fn();
+    const view = await render(sheetWith(true, onClose));
+    await layoutSheet();
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 20, 16);
+    await f.up();
+    expect(onClose).toHaveBeenCalledTimes(1); // the parent keeps the sheet open
+    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    mockWithSpring.mockClear();
+    mockWithTiming.mockClear();
+    await view.rerender(sheetWith(false, onClose));
+    expect(timingTo(0).at(-1)).toMatchObject({ duration: tokens.motion.sheet.close });
+    expect(mockWithSpring).not.toHaveBeenCalled();
+  });
+
+  it('still closes over motion.sheet.close with a timing when the close button is pressed after a drag', async () => {
+    const onClose = jest.fn();
+    const view = await render(sheetWith(true, onClose));
+    await layoutSheet();
+    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    mockWithSpring.mockClear();
+    mockWithTiming.mockClear();
+    await view.rerender(sheetWith(false, onClose));
+    expect(timingTo(0).at(-1)).toMatchObject({ duration: tokens.motion.sheet.close });
+    expect(mockWithSpring).not.toHaveBeenCalled();
+  });
+
+  it('ignores pan movement and does not dismiss when multiple fingers are active', async () => {
     const onClose = await open();
-    const f = await drag(title, 61);
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 30);
+    expect(translateY()).toBe(30);
+
+    await f.moveBy(0, 80, 16, 2); // second finger active: ignore jump
+    expect(translateY()).toBe(30);
+
+    await f.up(2); // release with >1 active touches: settle, do not close
+    expect(onClose).not.toHaveBeenCalled();
+    expect(translateY()).toBe(0);
+  });
+
+  it('closes once, when slowly released past half the sheet', async () => {
+    const onClose = await open();
+    const f = finger(title);
+    await f.down();
+    await f.moveBy(0, 210, 2000);
     expect(onClose).not.toHaveBeenCalled();
     await f.up();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('closes when released after a drag from the handle past 60dp', async () => {
+  it('closes when released after a drag from the handle whose projection passes half the sheet', async () => {
     const onClose = await open();
-    const f = await drag(handle, 80);
+    const f = await drag(handle, 80); // 80 + 0.4 dp/ms * 499 ≈ 280 > 200
     await f.up();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('stays open and goes back to its place over motion.sheet.open when released before 60dp', async () => {
-    const timing = jest.spyOn(Animated, 'timing');
+  it('stays open and springs back with spring.gentle (no bounce) and the finger velocity when the projection stays under half', async () => {
     const onClose = await open();
-    const f = await drag(title, 50);
+    const f = await drag(title, 50); // 50 + 0.25 dp/ms * 499 ≈ 175 < 200
     expect(translateY()).toBe(50);
+    mockWithSpring.mockClear();
     await f.up();
     expect(onClose).not.toHaveBeenCalled();
-    expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 0, duration: tokens.motion.sheet.open }));
-    expect(translateY()).toBe(50); // animating, not jumping
-    await act(async () => {
-      jest.advanceTimersByTime(tokens.motion.duration.standard + 50);
-    });
+    // animating, not jumping
+    expect(mockWithSpring).toHaveBeenCalledTimes(1);
+    expect(mockWithSpring.mock.calls[0][0]).toBe(0);
+    expect(mockWithSpring.mock.calls[0][1]).toMatchObject(tokens.motion.spring.gentle);
+    expect((mockWithSpring.mock.calls[0][1] as { velocity: number }).velocity).toBeCloseTo(250);
+    expect(tokens.motion.spring.gentle.overshootClamping).toBe(true);
     expect(translateY()).toBe(0);
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -558,7 +764,9 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     const onClose = await open();
     const f = await drag(title, 50);
     expect(translateY()).toBe(50);
+    mockWithSpring.mockClear();
     await f.up();
+    expect(mockWithSpring).not.toHaveBeenCalled();
     expect(translateY()).toBe(0);
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -577,16 +785,15 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('ignores a sideways move, an upward move and a mostly sideways one, and does not close on them', async () => {
+  it('ignores a sideways move and a mostly sideways one (even fast), and does not close on them', async () => {
     const onClose = await open();
-    for (const [dx, dy] of [
-      [60, 12],
-      [0, -80],
-      [150, 70],
+    for (const [dx, dy, dt] of [
+      [60, 12, 16],
+      [150, 70, 16],
     ]) {
       const f = finger(title);
       await f.down();
-      await f.moveBy(dx, dy);
+      await f.moveBy(dx, dy, dt);
       expect(translateY()).toBe(0);
       await f.up();
     }
@@ -613,12 +820,13 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     const first = jest.fn();
     const second = jest.fn();
     const view = await render(sheetWith(true, first));
+    await layoutSheet();
     const f = finger(title);
     await f.down();
     await f.moveBy(0, 30);
     await view.rerender(sheetWith(true, second)); // callers pass a new inline lambda on every render
     expect(translateY()).toBe(30);
-    await f.moveBy(0, 40);
+    await f.moveBy(0, 40, 16); // a flick: 70 + 2.5 dp/ms * 499 > 200
     expect(translateY()).toBe(70);
     await f.up();
     expect(second).toHaveBeenCalledTimes(1);
@@ -652,7 +860,7 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
 
     it('ignores a backdrop tap', async () => {
       const onClose = await openLocked();
-      await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Zamknij', includeHiddenElements: true }));
       expect(onClose).not.toHaveBeenCalled();
     });
 
@@ -660,6 +868,18 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
       const onClose = await openLocked();
       await fireEvent(screen.getByTestId('bottom-sheet-modal'), 'requestClose');
       expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('does not close on a fast downward flick and springs back with the finger velocity', async () => {
+      const onClose = await openLocked();
+      const f = finger(title);
+      await f.down();
+      await f.moveBy(0, 20, 16);
+      mockWithSpring.mockClear();
+      await f.up();
+      expect(onClose).not.toHaveBeenCalled();
+      expect(springTo(0).at(-1)?.velocity).toBeCloseTo(1250);
+      expect(translateY()).toBe(0);
     });
 
     it('follows the finger past 60dp but springs back when released, without closing', async () => {
@@ -687,6 +907,7 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     it('closes by swipe, backdrop and back button again once it becomes dismissible during its life', async () => {
       const onClose = jest.fn();
       const view = await render(sheetWith(true, onClose, <Text>content</Text>, false));
+      await layoutSheet();
       await view.rerender(sheetWith(true, onClose, <Text>content</Text>, true));
       const f = await drag(title, 80);
       await f.up();

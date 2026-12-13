@@ -1,5 +1,7 @@
 import { render } from '@testing-library/react-native';
 
+import { tokens } from '@/theme/tokens';
+
 import { SegmentCard } from '../SegmentCard';
 import type { SegmentDraft } from '../draft';
 
@@ -40,6 +42,11 @@ describe('SegmentCard layout (alpine-redesign 2A)', () => {
     const { queryByText, getByTestId } = await render(<SegmentCard segment={base} onChange={jest.fn()} errors={{}} />);
     expect(queryByText('newTrip.flights.remove')).toBeNull();
     expect(getByTestId('segment-times')).toHaveStyle({ flexDirection: 'row', gap: 12 });
+  });
+
+  it('separates field groups by layout.formFieldGap (16dp)', async () => {
+    const { getByTestId } = await render(<SegmentCard testID="seg" segment={base} onChange={jest.fn()} errors={{}} />);
+    expect(getByTestId('seg')).toHaveStyle({ gap: tokens.layout.formFieldGap });
   });
 
   it('shows the title and the remove button when given', async () => {

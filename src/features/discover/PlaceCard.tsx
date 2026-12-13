@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { MapPin, Star } from 'lucide-react-native';
+import { ArrowUpRight, MapPin, Star } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -17,8 +17,8 @@ import {
 
 import { AIBadge } from '@/components/AIBadge';
 import { AICardFrame } from '@/components/AICardFrame';
+import { IconButton } from '@/components/IconButton';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
-import { TextButton } from '@/components/TextButton';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PlacePhoto, PlaceRecommendation } from '@/schemas';
 import { imageScrims, neutral, scrimInk, tokens } from '@/theme/tokens';
@@ -56,12 +56,15 @@ export function PlaceCard({ place, index, total }: { place: PlaceRecommendation;
         )}
       </View>
       {place.reason && <Text style={[scale.body, { color: theme.textPrimary }]}>{place.reason}</Text>}
-      <TextButton
-        variant="secondary"
-        label={t('discover.openMaps')}
-        accessibilityLabel={`${t('discover.openMaps')}, ${place.name}`}
-        onPress={() => void Linking.openURL(place.googleMapsUri).catch(() => {})}
-      />
+      {/* Bottom-right arrow, not a text link (R11); the card stays non-pressable because it has other actions (P6). */}
+      <View style={{ alignSelf: 'flex-end' }}>
+        <IconButton
+          icon={ArrowUpRight}
+          iconTestID="place-card-maps-icon"
+          label={`${t('discover.openMaps')}, ${place.name}`}
+          onPress={() => void Linking.openURL(place.googleMapsUri).catch(() => {})}
+        />
+      </View>
     </AICardFrame>
   );
 }
@@ -79,6 +82,12 @@ export function PlaceCardSkeleton() {
       >
         <SkeletonBlock testID="place-card-skeleton-photo" width="100%" height={photoHeight} radius={0} />
       </View>
+      <SkeletonBlock
+        testID="place-card-skeleton-badge"
+        width="35%"
+        height={tokens.components.aiBadge.height}
+        radius={tokens.radii.pill}
+      />
       <View style={{ gap: spacing[1] }}>
         <SkeletonBlock testID="place-card-skeleton-title" width="60%" height={scale.h4.lineHeight} />
         <SkeletonBlock testID="place-card-skeleton-type" width="40%" height={scale.caption.lineHeight} />
@@ -86,7 +95,14 @@ export function PlaceCardSkeleton() {
       </View>
       <SkeletonBlock testID="place-card-skeleton-reason-1" width="100%" height={scale.body.lineHeight} />
       <SkeletonBlock testID="place-card-skeleton-reason-2" width="80%" height={scale.body.lineHeight} />
-      <SkeletonBlock testID="place-card-skeleton-button" width="50%" height={tokens.components.button.height} />
+      <View testID="place-card-skeleton-action" style={{ alignSelf: 'flex-end' }}>
+        <SkeletonBlock
+          testID="place-card-skeleton-button"
+          width={tokens.components.iconButton.size}
+          height={tokens.components.iconButton.size}
+          radius={tokens.components.iconButton.radius}
+        />
+      </View>
     </AICardFrame>
   );
 }
@@ -200,7 +216,7 @@ type PageProps = { photo: PlacePhoto; width: number; label: string };
 // to load (its short-lived address may have expired) leaves the placeholder surface, never a hole.
 function Page({ photo, width, label }: PageProps) {
   const theme = useTheme();
-  const reduceMotion = useReduceMotion() === true;
+  const reduceMotion = useReduceMotion() !== false;
   const [failed, setFailed] = useState(false);
   return (
     <View style={{ width, height: '100%' }}>
@@ -214,7 +230,7 @@ function Page({ photo, width, label }: PageProps) {
           source={{ uri: photo.uri }}
           cachePolicy="memory"
           contentFit="cover"
-          transition={reduceMotion ? 0 : tokens.motion.duration.standard}
+          transition={reduceMotion ? 0 : tokens.motion.imageTransition}
           onError={() => setFailed(true)}
           style={{ flex: 1, backgroundColor: theme.surfaceTertiary }}
         />

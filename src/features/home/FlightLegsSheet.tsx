@@ -14,10 +14,10 @@ import { directionRoute, formatFlightDuration, formatShortDay } from './trip-ove
 
 const { components, spacing, typography } = tokens;
 
-type Props = { segments: FlightSegment[]; onClose: () => void };
+type Props = { visible: boolean; segments: FlightSegment[]; onClose: () => void; onDismissed?: () => void };
 
-// Every leg of the trip's flights, one section per direction, with the layovers between legs. Mounting opens the sheet.
-export function FlightLegsSheet({ segments, onClose }: Props) {
+// Every leg of the trip's flights, one section per direction, with the layovers between legs.
+export function FlightLegsSheet({ visible, segments, onClose, onDismissed }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const sections = (['outbound', 'return'] as const)
@@ -28,7 +28,7 @@ export function FlightLegsSheet({ segments, onClose }: Props) {
     .filter((section) => section.legs.length > 0);
 
   return (
-    <BottomSheet visible title={t('home.flights')} onClose={onClose}>
+    <BottomSheet visible={visible} title={t('home.flights')} onClose={onClose} onDismissed={onDismissed}>
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[3] }}>
         {sections.map(({ direction, legs }, index) => (
           <Fragment key={direction}>

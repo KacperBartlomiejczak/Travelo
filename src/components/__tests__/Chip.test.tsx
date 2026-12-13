@@ -1,10 +1,21 @@
+import * as Haptics from 'expo-haptics';
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 
 import { Chip } from '@/components/Chip';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { components, focusRing, interestColors, semantic, typography } from '@/theme/tokens';
+import { components, focusRing, motion, interestColors, semantic, typography } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
+
+// Records timing configs (the Reanimated mock turns animations into their target values).
+const mockWithTiming = jest.fn((toValue: unknown, _config?: { duration?: number; easing?: unknown }) => toValue);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: unknown, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
+}));
+const fastCalls = () => mockWithTiming.mock.calls.filter(([, config]) => config?.duration === motion.duration.fast);
+afterEach(() => jest.restoreAllMocks());
 
 const { chip } = components;
 const checkSize = chip.iconSize;
@@ -12,6 +23,10 @@ const flat = (element: ReturnType<typeof screen.getByRole>) => StyleSheet.flatte
 
 const press = (element: ReturnType<typeof screen.getByRole>) =>
   fireEvent(element, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
+const release = (element: ReturnType<typeof screen.getByRole>) =>
+  fireEvent(element, 'pressOut');
+// The pressed colour is its own layer so press feedback (instant) and selection (fast) never share a duration.
+const overlay = () => StyleSheet.flatten(screen.getByTestId('chip-press-overlay', { includeHiddenElements: true }).props.style);
 
 const modes = [
   ['light', lightTheme, undefined],
@@ -27,6 +42,15 @@ describe('Chip', () => {
     expect(target).not.toBeChecked();
     await fireEvent.press(target);
     expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('a toggle gives one selection haptic; rendering or a new selected prop gives none (M11)', async () => {
+    jest.mocked(Haptics.selectionAsync).mockClear();
+    const view = await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    await view.rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Plaże' }));
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
   });
 
   it('is a radio in single-choice mode, with the same check mark when selected (D37)', async () => {
@@ -88,8 +112,9 @@ describe('Chip', () => {
 
     it('is surfaceTertiary while an unselected chip is pressed', async () => {
       await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />, { wrapper });
+      expect(overlay()).toMatchObject({ backgroundColor: theme.surfaceTertiary, opacity: 0 });
       await press(screen.getByRole('checkbox'));
-      expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: theme.surfaceTertiary });
+      expect(overlay()).toMatchObject({ backgroundColor: theme.surfaceTertiary, opacity: 1 });
     });
 
     it('shows an info focus ring while focused, without changing the size', async () => {
@@ -159,5 +184,88 @@ describe('Chip', () => {
     await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
     expect(screen.getByRole('checkbox')).toBeEnabled();
     expect(flat(screen.getByRole('checkbox')).opacity).toBeUndefined();
+  });
+});
+
+describe('Chip selection motion (M4)', () => {
+  it('eases fill, border and text to the selected colours over motion.duration.fast with easeOutStrong', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const bezier = jest.spyOn(Easing, 'bezier');
+    const view = await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    mockWithTiming.mockClear();
+    await view.rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
+    const targets = fastCalls().map(([value]) => value);
+    expect(targets).toEqual(expect.arrayContaining([lightTheme.primarySoft, lightTheme.primary]));
+    expect(bezier).toHaveBeenCalledWith(...motion.easing.easeOutStrong);
+    expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: lightTheme.primarySoft, borderColor: lightTheme.primary });
+  });
+
+  const instantCalls = () => mockWithTiming.mock.calls.filter(([, config]) => config?.duration === motion.duration.instant);
+
+  it('press in/out eases the pressed layer over motion.duration.instant, not fast', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    mockWithTiming.mockClear();
+    await press(screen.getByRole('checkbox'));
+    // The mock re-runs every animated style per render, so unchanged selection colours re-issue fast timings to the same target.
+    expect(instantCalls().map(([value]) => value)).toContain(1);
+    expect(fastCalls().map(([value]) => value)).not.toContain(1);
+    mockWithTiming.mockClear();
+    await release(screen.getByRole('checkbox'));
+    expect(instantCalls().map(([value]) => value)).toContain(0);
+    expect(fastCalls().map(([value]) => value)).not.toContain(0);
+  });
+
+  it('press then toggle: the selection colour uses fast', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const view = await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    await press(screen.getByRole('checkbox'));
+    await release(screen.getByRole('checkbox'));
+    mockWithTiming.mockClear();
+    await view.rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
+    expect(fastCalls().map(([value]) => value)).toEqual(expect.arrayContaining([lightTheme.primarySoft, lightTheme.primary]));
+  });
+
+  it('an external selection change after a press (e.g. clear filters) uses fast', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const view = await render(<Chip label="Plaże" selected onToggle={() => {}} />);
+    await press(screen.getByRole('checkbox'));
+    await release(screen.getByRole('checkbox'));
+    mockWithTiming.mockClear();
+    await view.rerender(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    expect(fastCalls().map(([value]) => value)).toEqual(expect.arrayContaining([lightTheme.surfaceSecondary, lightTheme.textSecondary]));
+  });
+
+  it('switches colours instantly under reduced motion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const view = await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    mockWithTiming.mockClear();
+    await view.rerender(<Chip label="Plaże" selected onToggle={() => {}} />);
+    expect(fastCalls()).toHaveLength(0);
+    expect(screen.getByRole('checkbox')).toHaveStyle({ backgroundColor: lightTheme.primarySoft, borderColor: lightTheme.primary });
+  });
+
+  it('animates press scale via Reanimated (motion.press.chip over instant with easeOutStrong), no static jump', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const bezier = jest.spyOn(Easing, 'bezier');
+    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    mockWithTiming.mockClear();
+    await press(screen.getByRole('checkbox'));
+    expect(instantCalls().map(([value]) => value)).toContain(motion.press.chip);
+    expect(bezier).toHaveBeenCalledWith(...motion.easing.easeOutStrong);
+    // Static style object on Pressable must not hard-set scale; scale comes from animated style.
+    const rawStyles = screen.getByRole('checkbox').props.style as Record<string, unknown>[];
+    expect(rawStyles[0]).not.toHaveProperty('transform');
+    mockWithTiming.mockClear();
+    await release(screen.getByRole('checkbox'));
+    expect(instantCalls().map(([value]) => value)).toContain(1);
+  });
+
+  it('does not animate press scale when reduced motion is unknown (null) or enabled', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise(() => {}));
+    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    mockWithTiming.mockClear();
+    await press(screen.getByRole('checkbox'));
+    expect(instantCalls().map(([value]) => value)).not.toContain(motion.press.chip);
   });
 });

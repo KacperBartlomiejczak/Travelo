@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react-native';
 import LottieView from 'lottie-react-native';
+import { Easing } from 'react-native-reanimated';
 
 import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -117,11 +118,13 @@ describe('AnimatedSplash (splash-animation step 4)', () => {
   });
 
   it('shows no spinner at all when the app is already ready as the animation ends', async () => {
+    const bezier = jest.spyOn(Easing, 'bezier');
     const onDone = jest.fn();
     await render(<AnimatedSplash ready onDone={onDone} />);
     expect(onDone).not.toHaveBeenCalled(); // waits for the animation
     await finishAnimation();
     expect(spinner()).toBeNull();
+    expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.easeOutStrong);
     await pass(fade);
     expect(onDone).toHaveBeenCalledTimes(1);
   });

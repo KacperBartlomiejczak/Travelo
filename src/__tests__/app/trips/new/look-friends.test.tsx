@@ -158,6 +158,11 @@ describe('Friends step look', () => {
     expect(spinners[0].props.color).toBe(theme.textSecondary);
   });
 
+  it('separates friend card field groups by layout.formFieldGap (16dp)', async () => {
+    await open('friends');
+    expect(within(screen.getByTestId('friend-1')).getByTestId('friend-card-fields')).toHaveStyle({ gap: tokens.layout.formFieldGap });
+  });
+
   it('keeps friend card inputs and chips at >= 48 dp touch targets', async () => {
     await open('friends');
     const card = within(screen.getByTestId('friend-1'));

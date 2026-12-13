@@ -90,6 +90,7 @@ describe('Profile photo tap (profile-settings D13)', () => {
       await setup({ photo: false });
       await fireEvent.press(screen.getByRole('button', { name: ADD }));
       expect(await screen.findByText(GALLERY_ERROR)).toBeTruthy();
+      expect(screen.getByTestId('profile-add-error-icon', { includeHiddenElements: true })).toBeTruthy();
       expect(announce).toHaveBeenCalledWith(GALLERY_ERROR);
     });
 

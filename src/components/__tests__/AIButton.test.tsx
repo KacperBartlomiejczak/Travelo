@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 
 import { AIButton } from '@/components/AIButton';
@@ -7,17 +7,18 @@ import { darkTheme, lightTheme } from '@/theme/theme';
 import { aiGradients, brand, neutral, semantic, tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
+const mockWithTiming = jest.fn((toValue: unknown, _config?: { duration?: number; easing?: unknown }) => toValue);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: unknown, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
+}));
+
 const { aiButton } = tokens.components;
 const { focusRing, motion } = tokens;
 const flat = (element: ReturnType<typeof screen.getByRole>) => StyleSheet.flatten(element.props.style);
-const scaleOf = () => {
-  const transform = StyleSheet.flatten(screen.getByTestId('ai-button-motion').props.style).transform as
-    | { scale: number }[]
-    | undefined;
-  return transform?.find((entry) => 'scale' in entry)?.scale;
-};
 
 beforeEach(async () => {
+  mockWithTiming.mockClear();
   await i18n.changeLanguage('pl');
 });
 afterEach(() => jest.restoreAllMocks());
@@ -97,14 +98,65 @@ describe('AIButton pressed motion', () => {
   it('scales to the ai press scale', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
     await render(<AIButton label="Znajdź miejsca" onPress={jest.fn()} />);
+    await act(async () => {});
     await fireEvent(screen.getByRole('button', { name: 'Znajdź miejsca' }), 'pressIn');
-    expect(scaleOf()).toBe(motion.press.ai);
+    expect(mockWithTiming).toHaveBeenLastCalledWith(
+      motion.press.ai,
+      expect.objectContaining({ duration: motion.duration.instant }),
+    );
   });
 
   it('does not scale when the system asks to reduce motion', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
     await render(<AIButton label="Znajdź miejsca" onPress={jest.fn()} />);
+    await act(async () => {});
     await fireEvent(screen.getByRole('button', { name: 'Znajdź miejsca' }), 'pressIn');
-    expect(scaleOf()).toBe(1);
+    expect(mockWithTiming).not.toHaveBeenCalled();
+  });
+});
+
+describe('AIButton spinner speed and unique SVG gradient IDs', () => {
+  it('rotates the loading spinner at motion.spinnerRotation (800ms), not aiPulse (1400ms)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(<AIButton label="Znajdź miejsca" onPress={jest.fn()} loading />);
+    await act(async () => {});
+    expect(mockWithTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: motion.spinnerRotation }));
+  });
+
+  it('gives each AIButton a unique SVG LinearGradient id so two buttons never collide', async () => {
+    await render(
+      <>
+        <AIButton label="Pierwszy" onPress={jest.fn()} />
+        <AIButton label="Drugi" onPress={jest.fn()} />
+      </>,
+    );
+    const tree = JSON.stringify(screen.toJSON());
+    const ids = new Set(tree.match(/ai-button-sparkles-[^"\\)]+/g) ?? []);
+    expect(ids.size).toBe(2);
+  });
+});
+
+describe('AIButton loading pulse (Step P3-b)', () => {
+  it('pulses opacity to aiPulseMinOpacity over half of aiPulse while loading', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    await render(<AIButton label="Znajdź miejsca" onPress={jest.fn()} loading />);
+    await act(async () => {});
+    expect(mockWithTiming).toHaveBeenCalledWith(
+      motion.aiPulseMinOpacity,
+      expect.objectContaining({ duration: motion.duration.aiPulse / 2 }),
+    );
+  });
+
+  it('does not pulse when idle or when the system asks to reduce motion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const view = await render(<AIButton label="Znajdź miejsca" onPress={jest.fn()} />);
+    await act(async () => {});
+    expect(mockWithTiming).not.toHaveBeenCalledWith(motion.aiPulseMinOpacity, expect.anything());
+    await view.unmount();
+
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await render(<AIButton label="Znajdź miejsca" onPress={jest.fn()} loading />);
+    await act(async () => {});
+    expect(mockWithTiming).not.toHaveBeenCalledWith(motion.aiPulseMinOpacity, expect.anything());
   });
 });

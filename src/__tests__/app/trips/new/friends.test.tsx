@@ -1,3 +1,4 @@
+import * as Reanimated from 'react-native-reanimated';
 import { useFonts } from 'expo-font';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { AccessibilityInfo, Pressable, ScrollView, Text } from 'react-native';
@@ -127,6 +128,18 @@ describe('Friends step', () => {
     expect(screen.getByText('Znajomy 1')).toBeTruthy();
     expect(screen.getByText('Znajomy 2')).toBeTruthy();
     expect(screen.queryByText('Znajomy 3')).toBeNull();
+  });
+
+  it('animates cards added or removed by the companion count, but not on the first render (M6, P13)', async () => {
+    const layoutConfig = jest.spyOn(Reanimated, 'LayoutAnimationConfig');
+    layoutConfig.mockClear(); // a spy from an earlier test is reused, with its calls
+    await openFriends();
+    const row = screen.getByTestId('friend-row-1');
+    expect(row.props.entering).toEqual(expect.any(Function));
+    expect(row.props.exiting).toEqual(expect.any(Function));
+    expect(row.props.layout).toBeDefined();
+    expect(within(row).getByTestId('friend-1')).toBeTruthy();
+    expect(layoutConfig.mock.calls[0][0]).toEqual(expect.objectContaining({ skipEntering: true }));
   });
 
   it('shows all 17 interests in the 6 groups (D11)', async () => {

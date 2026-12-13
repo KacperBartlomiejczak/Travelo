@@ -2,6 +2,7 @@ import { Check, CircleAlert, Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoverImage } from '@/components/CoverImage';
@@ -10,6 +11,7 @@ import { OfflineBanner } from '@/components/OfflineBanner';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { TextButton } from '@/components/TextButton';
+import { usePressScale } from '@/components/usePressScale';
 import { useCurrentTrip, useSelectTrip, useTripList } from '@/hooks/useTrips';
 import { formatDateRange } from '@/lib/date-time';
 import { deviceToday, tripSections } from '@/lib/trip-sections';
@@ -142,6 +144,7 @@ function TripRow({ trip, selected, onPress }: RowProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
+  const { style: motionStyle, ...pressHandlers } = usePressScale(tokens.motion.press.card);
   const dates = formatDateRange(trip.startDate, trip.endDate, i18n.language);
   // A copy kept from before has no count (profile-upgrade D1): dates only.
   const meta = trip.travellerCount === undefined ? dates : `${dates} · ${t('drawer.people', { count: trip.travellerCount })}`;
@@ -154,41 +157,44 @@ function TripRow({ trip, selected, onPress }: RowProps) {
     backgroundColor: selected ? theme.surfaceElevated : theme.surfaceSecondary,
   };
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t('drawer.trip', { name: trip.name, dates })}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: spacing[3],
-        padding: spacing[2] - (focused ? focusRing.width : 0),
-        borderRadius: tokens.radii.md,
-        backgroundColor: pressed ? theme.surfaceSecondary : selected ? theme.primarySoft : undefined,
-        ...(focused ? { borderWidth: focusRing.width, borderColor: semantic[focusRing.color][theme.mode] } : {}),
-      })}
-    >
-      <CoverImage testID="trip-row-cover" cover={trip.coverImageUri} urls={trip.coverUrls} variant="thumbnail" style={thumbnail} />
-      <View style={{ flex: 1, gap: drawer.textGap }}>
-        <Text numberOfLines={2} style={[styles.bodyMedium, { color: theme.textPrimary }]}>
-          {trip.name}
-        </Text>
-        <Text style={[styles.caption, { color: theme.textSecondary }]}>{meta}</Text>
-      </View>
-      {selected && (
-        <Check
-          testID="trip-row-check"
-          aria-hidden
-          size={tokens.iconography.size.sm}
-          strokeWidth={tokens.iconography.strokeWidth}
-          color={theme.primary}
-          style={{ marginRight: drawer.checkInset }}
-        />
-      )}
-    </Pressable>
+    <Animated.View style={motionStyle}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('drawer.trip', { name: trip.name, dates })}
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        {...pressHandlers}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing[3],
+          padding: spacing[2] - (focused ? focusRing.width : 0),
+          borderRadius: tokens.radii.md,
+          backgroundColor: pressed ? theme.surfaceSecondary : selected ? theme.primarySoft : undefined,
+          ...(focused ? { borderWidth: focusRing.width, borderColor: semantic[focusRing.color][theme.mode] } : {}),
+        })}
+      >
+        <CoverImage testID="trip-row-cover" cover={trip.coverImageUri} urls={trip.coverUrls} variant="thumbnail" style={thumbnail} />
+        <View style={{ flex: 1, gap: drawer.textGap }}>
+          <Text numberOfLines={2} style={[styles.bodyMedium, { color: theme.textPrimary }]}>
+            {trip.name}
+          </Text>
+          <Text style={[styles.caption, { color: theme.textSecondary }]}>{meta}</Text>
+        </View>
+        {selected && (
+          <Check
+            testID="trip-row-check"
+            aria-hidden
+            size={tokens.iconography.size.sm}
+            strokeWidth={tokens.iconography.strokeWidth}
+            color={theme.primary}
+            style={{ marginRight: drawer.checkInset }}
+          />
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 

@@ -1,6 +1,5 @@
 import { MoreHorizontal } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroIconButton } from '@/components/HeroIconButton';
@@ -14,8 +13,9 @@ export function TripMenuButton({ onPress }: { onPress: () => void }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ position: 'absolute', zIndex: ABOVE_CONTENT, top: insets.top + tokens.spacing[2], right: tokens.spacing[4] }}>
-      <HeroIconButton icon={MoreHorizontal} label={t('tripMenu.open')} onPress={onPress} />
-    </View>
+    <HeroIconButton
+      icon={MoreHorizontal} label={t('tripMenu.open')} onPress={onPress}
+      style={{ position: 'absolute', zIndex: ABOVE_CONTENT, top: insets.top + tokens.spacing[2], right: tokens.spacing[4] }}
+    />
   );
 }

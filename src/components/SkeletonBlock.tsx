@@ -29,7 +29,7 @@ export function SkeletonBlock({ width, height, radius, color, testID }: Props) {
 
   useEffect(() => {
     if (reduceMotion !== false) return;
-    const leg = { duration: shimmer / 2, easing: Easing.inOut(Easing.ease) };
+    const leg = { duration: shimmer / 2, easing: Easing.bezier(...tokens.motion.easing.easeInOut) };
     highlight.value = withRepeat(withSequence(withTiming(1, leg), withTiming(0, leg)), -1);
     return () => {
       cancelAnimation(highlight);

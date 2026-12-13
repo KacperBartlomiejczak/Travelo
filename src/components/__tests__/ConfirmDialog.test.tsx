@@ -1,5 +1,7 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { AccessibilityInfo, Animated as RNAnimated, StyleSheet } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import i18n from '@/i18n';
@@ -8,6 +10,22 @@ import { tokens } from '@/theme/tokens';
 import { DarkThemeScope } from '@/theme/useTheme';
 
 const { dialog } = tokens.components;
+const { duration, easing } = tokens.motion;
+
+// Records every timing config while keeping the real Reanimated JS-timer animation in Jest.
+const mockWithTiming = jest.fn();
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated');
+  return {
+    ...actual,
+    __esModule: true,
+    default: actual.default,
+    withTiming: (...args: unknown[]) => {
+      mockWithTiming(...args);
+      return actual.withTiming(...args);
+    },
+  };
+});
 
 const TITLE = 'Odrzucić wpisane dane?';
 const MESSAGE = 'Podróż nie zostanie zapisana.';
@@ -39,9 +57,18 @@ async function renderDialog(overrides: Overrides = {}) {
 const confirmButton = () => screen.getByRole('button', { name: 'Odrzuć' });
 const cancelButton = () => screen.getByRole('button', { name: 'Zostań' });
 const style = (element: ReturnType<typeof screen.getByTestId>) => StyleSheet.flatten(element.props.style);
+const animatedStyle = (testId: string) => {
+  const { style: staticStyle, jestAnimatedStyle } = screen.getByTestId(testId).props;
+  return { ...StyleSheet.flatten(staticStyle), ...jestAnimatedStyle?.value } as {
+    opacity?: number;
+    transform?: { scale?: number }[];
+  };
+};
+const dialogScale = () => animatedStyle('confirm-dialog').transform?.find((entry) => 'scale' in entry)?.scale;
 
 beforeEach(async () => {
   jest.useFakeTimers();
+  mockWithTiming.mockClear();
   await i18n.changeLanguage('pl');
 });
 
@@ -80,6 +107,26 @@ describe('ConfirmDialog (DESIGN §8.14)', () => {
       await fireEvent.press(confirmButton());
       expect(onConfirm).toHaveBeenCalledTimes(1);
       expect(onCancel).not.toHaveBeenCalled();
+    });
+
+    it('a plain confirm or cancel gives no haptic (M11)', async () => {
+      const notify = jest.mocked(Haptics.notificationAsync);
+      notify.mockClear();
+      await renderDialog();
+      await fireEvent.press(confirmButton());
+      await fireEvent.press(cancelButton());
+      expect(notify).not.toHaveBeenCalled();
+    });
+
+    it('a destructive confirm gives a warning haptic, its cancel none (M11)', async () => {
+      const notify = jest.mocked(Haptics.notificationAsync);
+      notify.mockClear();
+      await renderDialog({ destructive: true });
+      await fireEvent.press(cancelButton());
+      expect(notify).not.toHaveBeenCalled();
+      await fireEvent.press(confirmButton());
+      expect(notify).toHaveBeenCalledTimes(1);
+      expect(notify).toHaveBeenCalledWith(Haptics.NotificationFeedbackType.Warning);
     });
 
     it('calls onCancel, and only onCancel, when the cancel button is pressed', async () => {
@@ -201,67 +248,96 @@ describe('ConfirmDialog (DESIGN §8.14)', () => {
     });
   });
 
+  describe('Dynamic Type resilience (DESIGN §3.2)', () => {
+    it('always caps dialog height and wraps content in a ScrollView even without children', async () => {
+      await renderDialog();
+      const card = screen.getByTestId('confirm-dialog');
+      expect(style(card).maxHeight).toBeDefined();
+      const scroll = screen.getByTestId('confirm-dialog-scroll');
+      expect(within(scroll).getByText(TITLE)).toBeTruthy();
+      expect(within(scroll).getByText(MESSAGE)).toBeTruthy();
+      expect(within(scroll).getByRole('button', { name: 'Odrzuć' })).toBeTruthy();
+      expect(within(scroll).getByRole('button', { name: 'Zostań' })).toBeTruthy();
+    });
+  });
+
   describe('motion (DESIGN §7)', () => {
-    const container = () => screen.getByTestId('confirm-dialog-container');
     const pass = async (ms: number) => {
       await act(async () => {
         jest.advanceTimersByTime(ms);
       });
     };
 
-    it('fades over the standard duration token, 220 ms', () => {
-      expect(tokens.motion.duration.standard).toBe(220);
+    it('uses asymmetric duration tokens: standard (220 ms) enter, fast (160 ms) exit', () => {
+      expect(duration.standard).toBe(220);
+      expect(duration.fast).toBe(160);
     });
 
-    it('fades in over the dialog duration', async () => {
-      const timing = jest.spyOn(Animated, 'timing');
-      await renderDialog();
-      expect(timing).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: tokens.motion.duration.standard, useNativeDriver: false }));
-      expect(style(container()).opacity).toBeLessThan(1);
-      await pass(tokens.motion.duration.standard + 50);
-      expect(container()).toHaveStyle({ opacity: 1 });
-    });
-
-    it('is fully visible at once, with no animation, when the system asks to reduce motion', async () => {
-      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-      const timing = jest.spyOn(Animated, 'timing');
-      const view = await render(ui());
-      expect(container()).toHaveStyle({ opacity: 1 });
-      await pass(tokens.motion.duration.standard + 50);
-      expect(container()).toHaveStyle({ opacity: 1 });
-      // The setting is read asynchronously, so the first render may have started a fade; it is stopped, and no later one starts.
-      timing.mockClear();
-      await view.rerender(ui({ visible: false }));
-      expect(timing).not.toHaveBeenCalled();
-    });
-
-    it('when the system cannot say whether to reduce motion, it shows without animation', async () => {
-      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(new Error('no native module'));
-      const timing = jest.spyOn(Animated, 'timing');
-      const view = await render(ui());
-      expect(container()).toHaveStyle({ opacity: 1 });
-      await pass(tokens.motion.duration.standard + 50);
-      expect(container()).toHaveStyle({ opacity: 1 });
-      timing.mockClear();
-      await view.rerender(ui({ visible: false }));
-      expect(timing).not.toHaveBeenCalled();
-      expect(screen.queryByText(TITLE)).toBeNull();
-    });
-
-    it('fades out over the dialog duration after visible turns false, then removes itself', async () => {
+    it('enters on Reanimated (no legacy RN Animated.timing) over 220 ms with easeOutStrong and scales 0.95 -> 1', async () => {
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const legacyTiming = jest.spyOn(RNAnimated, 'timing');
+      const bezier = jest.spyOn(Easing, 'bezier');
+      await renderDialog();
+      expect(legacyTiming).not.toHaveBeenCalled();
+      expect(mockWithTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: duration.standard }), expect.any(Function));
+      expect(bezier).toHaveBeenCalledWith(...easing.easeOutStrong);
+      await pass(duration.standard / 4);
+      expect(animatedStyle('confirm-dialog-container').opacity).toBeLessThan(1);
+      expect(dialogScale()).toBeGreaterThanOrEqual(0.95);
+      expect(dialogScale()).toBeLessThan(1);
+      await pass(duration.standard);
+      expect(animatedStyle('confirm-dialog-container').opacity).toBe(1);
+      expect(dialogScale()).toBeCloseTo(1, 3);
+    });
+
+    it('exits faster over 160 ms (fast) with easeOutStrong and scales 1 -> 0.95, then unmounts', async () => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const bezier = jest.spyOn(Easing, 'bezier');
       const view = await render(ui());
-      await pass(tokens.motion.duration.standard + 50);
+      await pass(duration.standard + 50);
+      mockWithTiming.mockClear();
+      bezier.mockClear();
       await view.rerender(ui({ visible: false }));
-      expect(screen.getByText(TITLE)).toBeTruthy(); // still there while it fades
-      await pass(tokens.motion.duration.standard + 50);
+      expect(mockWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: duration.fast }), expect.any(Function));
+      expect(bezier).toHaveBeenCalledWith(...easing.easeOutStrong);
+      expect(screen.getByText(TITLE)).toBeTruthy(); // still mounted while exiting
+      await pass(duration.fast / 2);
+      expect(dialogScale()).toBeLessThan(1);
+      expect(dialogScale()).toBeGreaterThanOrEqual(0.95);
+      await pass(duration.fast);
       expect(screen.queryByText(TITLE)).toBeNull();
     });
 
-    it('disappears at once after visible turns false when the system asks to reduce motion', async () => {
+    it('under reduced motion, fades opacity-only capped at reducedMaxDuration (120 ms) without scaling', async () => {
       jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
       const view = await render(ui());
+      expect(mockWithTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: tokens.motion.reducedMaxDuration }), expect.any(Function));
+      await pass(tokens.motion.reducedMaxDuration / 2);
+      expect(dialogScale()).toBe(1);
+      await pass(tokens.motion.reducedMaxDuration);
+      expect(animatedStyle('confirm-dialog-container').opacity).toBe(1);
+      expect(dialogScale()).toBe(1);
+
+      mockWithTiming.mockClear();
       await view.rerender(ui({ visible: false }));
+      expect(mockWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: tokens.motion.reducedMaxDuration }), expect.any(Function));
+      await pass(tokens.motion.reducedMaxDuration / 2);
+      expect(dialogScale()).toBe(1);
+      await pass(tokens.motion.reducedMaxDuration);
+      expect(screen.queryByText(TITLE)).toBeNull();
+    });
+
+    it('when reduce motion preference is unknown or rejected, stays opacity-only capped at reducedMaxDuration', async () => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockRejectedValue(new Error('no native module'));
+      const view = await render(ui());
+      expect(mockWithTiming).toHaveBeenCalledWith(1, expect.objectContaining({ duration: tokens.motion.reducedMaxDuration }), expect.any(Function));
+      expect(dialogScale()).toBe(1);
+      await pass(tokens.motion.reducedMaxDuration + 50);
+      expect(animatedStyle('confirm-dialog-container').opacity).toBe(1);
+      mockWithTiming.mockClear();
+      await view.rerender(ui({ visible: false }));
+      expect(mockWithTiming).toHaveBeenCalledWith(0, expect.objectContaining({ duration: tokens.motion.reducedMaxDuration }), expect.any(Function));
+      await pass(tokens.motion.reducedMaxDuration + 50);
       expect(screen.queryByText(TITLE)).toBeNull();
     });
 
@@ -270,9 +346,9 @@ describe('ConfirmDialog (DESIGN §8.14)', () => {
       const view = await render(ui({ visible: false }));
       await view.rerender(ui());
       expect(screen.getByText(TITLE)).toBeTruthy();
-      await pass(tokens.motion.duration.standard + 50);
+      await pass(duration.standard + 50);
       await view.rerender(ui({ visible: false }));
-      await pass(tokens.motion.duration.standard + 50);
+      await pass(duration.fast + 50);
       expect(screen.queryByText(TITLE)).toBeNull();
       await view.rerender(ui());
       expect(screen.getByText(TITLE)).toBeTruthy();

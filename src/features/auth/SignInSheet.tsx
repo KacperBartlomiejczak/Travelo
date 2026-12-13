@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { CircleAlert, Mail } from 'lucide-react-native';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Text, View } from 'react-native';
 
@@ -16,21 +17,27 @@ import { useTheme } from '@/theme/useTheme';
 import { DiscordButton } from './DiscordButton';
 import { GoogleButton } from './GoogleButton';
 
-type Props = { onClose: () => void };
+type Props = { visible?: boolean; onClose: () => void };
 
-// The sign-in options (auth-onboarding D6, D10, D13, P4, P5): Google, Discord, then e-mail. Mounting opens the sheet, like
-// the other sheets. While a browser sign-in runs the tapped button shows a spinner, all three are disabled and the sheet
-// cannot be dismissed. Cancelling the browser changes nothing. A failure shows fixed copy for the tapped provider, announced,
-// and never the error's own message (it can carry text from a deep link). A success needs nothing here: Supabase's
-// SIGNED_IN moves the gate on. E-mail closes the sheet and opens its own screens. Offline, everything is disabled.
-export function SignInSheet({ onClose }: Props) {
+// The sign-in options (auth-onboarding D6, D10, D13, P4, P5): Google, Discord, then e-mail. Kept mounted and driven by
+// `visible` so BottomSheet's 180 ms slide-out exit plays cleanly on close. While a browser sign-in runs the tapped button
+// shows a spinner, all three are disabled and the sheet cannot be dismissed. Cancelling the browser changes nothing. A failure
+// shows fixed copy for the tapped provider, announced, and never the error's own message (it can carry text from a deep link).
+// A success needs nothing here: Supabase's SIGNED_IN moves the gate on. E-mail closes the sheet and opens its own screens.
+// Offline, everything is disabled.
+export function SignInSheet({ visible = true, onClose }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
   const offline = useIsOffline();
   const signIn = useSignIn();
+  const { reset } = signIn;
   const pending = signIn.isPending;
   const tapped: OAuthProvider | undefined = signIn.variables;
+
+  useEffect(() => {
+    if (visible) reset();
+  }, [visible, reset]);
 
   const errorCopy: Record<OAuthProvider, string> = {
     google: t('auth.signIn.error.google'),
@@ -53,7 +60,7 @@ export function SignInSheet({ onClose }: Props) {
   }
 
   return (
-    <BottomSheet visible title={t('auth.signIn.title')} onClose={onClose} dismissible={!pending}>
+    <BottomSheet visible={visible} title={t('auth.signIn.title')} onClose={onClose} dismissible={!pending}>
       {offline && <OfflineBanner />}
       <View testID="sign-in-options" style={{ gap: tokens.spacing[3] }}>
         <GoogleButton

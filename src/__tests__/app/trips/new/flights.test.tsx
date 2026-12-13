@@ -1,3 +1,4 @@
+import * as Reanimated from 'react-native-reanimated';
 import { useFonts } from 'expo-font';
 import { act, waitFor } from '@testing-library/react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -173,6 +174,19 @@ describe('Flights step', () => {
     expect(second.getByLabelText('Skąd').props.value).toBe('Dubai · DXB');
     await fireEvent.press(second.getByRole('button', { name: 'Usuń' }));
     expect(screen.queryByTestId('Lot tam-Odcinek 2')).toBeNull();
+  });
+
+  it('animates added and removed segments, but not on the first render (M6)', async () => {
+    const layoutConfig = jest.spyOn(Reanimated, 'LayoutAnimationConfig');
+    layoutConfig.mockClear(); // a spy from an earlier test is reused, with its calls
+    await openFlights();
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Dodaj przesiadkę' })[0]);
+    const row = screen.getByTestId('Lot tam-Odcinek 2-row');
+    expect(row.props.entering).toEqual(expect.any(Function));
+    expect(row.props.exiting).toEqual(expect.any(Function));
+    expect(row.props.layout).toBeDefined();
+    expect(within(row).getByTestId('Lot tam-Odcinek 2')).toBeTruthy();
+    expect(layoutConfig.mock.calls[0][0]).toEqual(expect.objectContaining({ skipEntering: true }));
   });
 
   it('keeps half-typed text with its own card when a middle segment is removed', async () => {

@@ -56,6 +56,12 @@ jest.mock('expo-router/testing-library', () => {
   const testingLibrary = jest.requireActual('expo-router/testing-library');
   return jest.requireActual('@/test/settle-gate').settleGateAfterRender(testingLibrary);
 });
+// Haptics (M11): no native side in Jest; tests assert on these calls.
+jest.mock('expo-haptics', () => ({
+  selectionAsync: jest.fn(() => Promise.resolve()),
+  notificationAsync: jest.fn(() => Promise.resolve()),
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+}));
 jest.mock('expo-network', () => jest.requireActual('@/test/mock-network').expoNetworkMock);
 // RevenueCat (revenuecat step 1): the SDK and its paywall UI have no native side in Jest (src/test/mock-purchases.ts).
 jest.mock('react-native-purchases', () => ({ __esModule: true, default: jest.requireActual('@/test/mock-purchases').purchasesMock }));

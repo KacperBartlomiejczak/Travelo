@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { IconButton } from '@/components/IconButton';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { TripDraftProvider, useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -45,6 +46,8 @@ function LeaveGuard() {
 export default function NewTripLayout() {
   const { t } = useTranslation();
   const theme = useTheme();
+  // Same push as the rest of the app; reduced motion only fades (null = not reduced).
+  const animation = useReduceMotion() === true ? 'fade' : 'slide_from_right';
 
   return (
     <TripDraftProvider>
@@ -56,8 +59,9 @@ export default function NewTripLayout() {
           headerTitleAlign: 'center',
           headerStyle: { backgroundColor: theme.background },
           headerTintColor: theme.textPrimary,
-          headerTitleStyle: tokens.typography.scale.h4,
+          headerTitleStyle: { ...tokens.typography.scale.h4, color: theme.textPrimary },
           headerShadowVisible: false,
+          animation,
         }}
       >
         <Stack.Screen

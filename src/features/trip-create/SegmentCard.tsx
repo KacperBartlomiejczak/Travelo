@@ -26,9 +26,9 @@ type Props = {
   testID?: string;
 };
 
-const { cardGap } = tokens.layout;
+const { cardGap, formFieldGap } = tokens.layout;
 
-// One flight segment (D24, D27) as plain fields 12 dp apart, departure and arrival side by side (NewTrip1.dc.html).
+// One flight segment (D24, D27) as plain fields separated by formFieldGap, departure and arrival side by side (NewTrip1.dc.html).
 export function SegmentCard({ title, segment, onChange, errors, suggestedDeparture, onRemove, onLayout, testID }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -37,7 +37,7 @@ export function SegmentCard({ title, segment, onChange, errors, suggestedDepartu
   const ticketDay = segment.suggestedDate ? `${segment.suggestedDate}T12:00` : undefined;
 
   return (
-    <View testID={testID} onLayout={onLayout} style={{ gap: cardGap }}>
+    <View testID={testID} onLayout={onLayout} style={{ gap: formFieldGap }}>
       {title !== undefined && (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: tokens.layout.touchTarget }}>
           <Text style={[tokens.typography.scale.bodyMedium, { color: theme.textPrimary }]}>{title}</Text>

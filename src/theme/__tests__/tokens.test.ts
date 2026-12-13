@@ -114,6 +114,10 @@ describe('spacing, radii, layout', () => {
     expect((layout as Record<string, number>)[camel(name)]).toBe(value);
   });
 
+  it('has a 2 dp tight gap for stacked label/value text (P3-a)', () => {
+    expect(layout.tightGap).toBe(2);
+  });
+
   it('uses the 360 dp compact breakpoint of DESIGN §4.2', () => {
     expect(layout.compactBreakpoint).toBe(360);
   });
@@ -207,14 +211,45 @@ describe('app mapping tokens and exclusions', () => {
     expect(tokens.motion.copyFeedback).toBe(2200);
   });
 
+  it('has the ui-polish-motion M1 tokens', () => {
+    expect(tokens.motion.easing.easeOutStrong).toEqual([0.23, 1, 0.32, 1]);
+    expect(tokens.motion.enterScale).toBe(0.9); // M1b / P14
+    expect(tokens.motion.tripCreatedHold).toBe(2400); // M12 / P28
+    const { damping, stiffness, mass, overshootClamping } = tokens.motion.spring.gentle;
+    expect(overshootClamping).toBe(true);
+    // no bounce: at least critically damped
+    expect(damping).toBeGreaterThanOrEqual(2 * Math.sqrt(stiffness * mass));
+  });
+
   it('has the step 2.T tokens (D20-D22)', () => {
     expect(tokens.typography.component.friendCode).toMatchObject({ fontSize: 20, lineHeight: 26, fontWeight: '700' });
     expect(tokens.typography.component.tabLabel).toMatchObject({ fontSize: 11, lineHeight: 15, fontWeight: '600' });
     expect(tokens.typography.scale.buttonSmall).toMatchObject({ fontSize: 14, lineHeight: 20, fontWeight: '700' });
     expect(tokens.components.tabBar).toMatchObject({ iconAreaWidth: 56, iconAreaHeight: 30, labelGap: 2 });
     expect(tokens.motion.press.button).toBe(0.985);
-    expect(tokens.motion.spinnerRotation).toBe(1000);
+    expect(tokens.motion.spinnerRotation).toBe(800);
     expect(tokens.components.skeleton.reducedHighlightOpacity).toBe(0.5);
+  });
+
+  it('has the ui-design-audit-fixes 1a motion tokens', () => {
+    expect(tokens.motion.spinnerRotation).toBeGreaterThanOrEqual(750);
+    expect(tokens.motion.spinnerRotation).toBeLessThanOrEqual(800);
+    expect(tokens.motion.welcomeRevealed).toMatchObject({
+      duration: 320,
+      offsetY: 16,
+    });
+    expect(tokens.motion.welcomeRevealed).not.toHaveProperty('stagger');
+    expect(tokens.motion.easing.easeOut).toBeDefined();
+    expect(tokens.motion.easing.emphasis).toBeDefined();
+  });
+
+  it('has the ui-polish-motion R6 motion tokens (P24, P25)', () => {
+    expect(tokens.motion.imageTransition).toBe(220);
+    expect(tokens.motion.welcomeRevealed.delays).toEqual([0, 50, 90, 120]);
+    expect(tokens.motion).not.toHaveProperty('aiIconRotation');
+    expect(tokens.motion).not.toHaveProperty('reorderLift');
+    expect(tokens.motion.press).not.toHaveProperty('heroImage');
+    expect(tokens.motion.welcomeRevealed).not.toHaveProperty('itemDuration');
   });
 
   it('has the step 3.T tokens (O8, D24)', () => {
