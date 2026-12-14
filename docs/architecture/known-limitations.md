@@ -23,7 +23,7 @@
   - The `stage1.ts` adapter tests run in a Node subprocess (Node ≥ 24) because Jest cannot load the ESM-only `unpdf`; the Deno runtime path is covered only by `deno check`.
   - Not checked yet: the deployed function (bundling of `../../../src` imports, the `static_files` wasm, a ~6.7 MB request body, R3) and the Gemini model's handling of PDF input with this `responseJsonSchema` (R4); camera scanning, permissions and the picker on a device.
 - AI trip plan (`prompts/ai-trip-plan/plan.md`):
-  - `place-details` has no per-user limit: one call can fan out to 40 Place Details requests, from any signed-in user (CodeRabbit PR #40, kept by D28; separate plan).
+  - `place-details` is limited to 100 calls per user per day (play-release-blockers). Place details are cached in memory only, so every cold start with an open plan costs one call per 40 places; after the limit the Plan tab shows a message instead of the plan until the next UTC day.
   - Candidate places are searched within 20 km of the city's **airport**, not its centre; for airports far from the centre (CDG, LHR, FCO) part of the city can fall outside the circle (CodeRabbit PR #40, kept by D27; fix needs city-centre coordinates in the airport data).
   - `refund_ai_quota` recomputes the UTC day, so a generation that starts before midnight and fails after it refunds the next day's row: at most one extra plan that day (CodeRabbit PR #40, kept by D28; fix needs a new migration returning the charged date).
   - A saved plan needs internet to show names (Google allows storing only `placeId`).
