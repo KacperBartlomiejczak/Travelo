@@ -10,6 +10,8 @@ Ta strona opisuje, jak usunąć konto Travelo i powiązane z nim dane.
 
 Potrzebujesz internetu. Usunięcia nie da się cofnąć.
 
+**Jeśli masz subskrypcję Travelo PRO, najpierw anuluj ją w Google Play** (Sklep Play → Profil → Płatności i subskrypcje → Subskrypcje). Usunięcie konta nie anuluje subskrypcji w Google Play, a Google pobiera opłaty, dopóki jej tam nie anulujesz.
+
 ## Usuń konto bez aplikacji
 
 Jeśli nie masz już aplikacji, napisz na **kacperbartlomiejczak@proton.me** z adresu e-mail powiązanego z kontem (albo podaj swój nick). Możemy poprosić o potwierdzenie, że to Twoje konto. Konto usuniemy w ciągu miesiąca od potwierdzenia.
@@ -20,12 +22,13 @@ Jeśli nie masz już aplikacji, napisz na **kacperbartlomiejczak@proton.me** z a
 - profil (nick, zainteresowania, kod znajomego) i zdjęcie profilowe,
 - wszystkie podróże, które organizujesz, z lotami, osobami, planem, wydatkami i zdjęciami — także dla dodanych znajomych,
 - liczniki zapytań AI,
-- Twój rekord subskrypcji w RevenueCat (naszym serwisie subskrypcji).
+- Twój rekord subskrypcji w RevenueCat (naszym serwisie subskrypcji) — prosimy o to automatycznie; jeśli ta prośba się nie powiedzie, napisz do nas, a usuniemy go ręcznie.
 
 ## Co może zostać
 
 - **Rekordy zakupów w Google Play** — przechowuje je Google na własnych zasadach; nie możemy ich usunąć.
 - W **cudzych podróżach**, do których należysz, zostają Twój nick i Twoje wydatki jako „znajomego bez konta”, bo są częścią cudzej podróży. Napisz do nas, jeśli chcesz je usunąć.
 - Kopie zapasowe dostawcy hostingu mogą przez krótki czas zawierać dane, aż zostaną nadpisane.
+- Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.
 
 Nic poza tym nie jest przechowywane. Więcej w [Polityce prywatności](privacy-policy.pl.html).

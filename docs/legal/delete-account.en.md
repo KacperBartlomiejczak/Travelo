@@ -10,6 +10,8 @@ This page explains how to delete your Travelo account and the data linked to it.
 
 You need an internet connection. Deletion cannot be undone.
 
+**If you have a Travelo PRO subscription, cancel it first in Google Play** (Play Store → Profile → Payments & subscriptions → Subscriptions). Deleting the account does not cancel a Google Play subscription, and Google keeps billing until you cancel it there.
+
 ## Delete the account without the app
 
 If you no longer have the app, write to **kacperbartlomiejczak@proton.me** from the e-mail address linked to your account (or tell us the nickname). We may ask you to confirm it is your account. We delete the account within one month of confirming.
@@ -20,12 +22,13 @@ If you no longer have the app, write to **kacperbartlomiejczak@proton.me** from 
 - your profile (nickname, interests, friend code) and profile photo,
 - every trip you organize, with its flights, people, plan, expenses and photos — also for friends added to it,
 - your AI request counters,
-- your subscription record at RevenueCat (our subscription service).
+- your subscription record at RevenueCat (our subscription service) — we request this automatically; if that request fails, write to us and we remove it by hand.
 
 ## What may be kept
 
 - **Purchase records kept by Google Play** — Google keeps them under its own rules; we cannot delete them.
 - In **other people's trips** you belong to, your nickname and your expenses stay as a "friend without an account", because they are part of another person's trip. Write to us if you want them removed.
 - Backups of our hosting provider may contain the data for a short time until they are overwritten.
+- Technical logs — for the period set by the hosting provider, usually a few days.
 
 Nothing else is kept. More in the [Privacy Policy](privacy-policy.en.html).

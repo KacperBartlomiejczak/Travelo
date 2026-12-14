@@ -68,6 +68,7 @@
   - **WebCrypto is partial:** the `web-crypto` polyfill gives only `getRandomValues` and `subtle.digest` (SHA-256). Anything in auth-js that needs more of `crypto.subtle` (`getClaims`' local JWT check) must not be used; the app calls `getUser` instead. auth-js also needs a global `TextEncoder` for S256 (Hermes has it; checked on the device run of pkce-sha256).
   - **Redirect lost on reload:** if the app is reloaded while the browser is open, the code in the returned URL is not exchanged, because `auth/callback` only redirects.
   - **Account deletion:** a future account deletion must also remove the user's files in `avatars` (R9).
+  - **Account deletion → RevenueCat** (play-release-blockers): the subscriber DELETE is best effort with no retry; if it fails (or `REVENUECAT_SECRET_KEY` is missing in production) the RevenueCat record stays and must be removed by hand on request. Deleting the account never cancels a Google Play subscription; the public deletion page tells users to cancel it in Play first.
   - **Device checks:** what is still pending is listed in the plan's step 9 (keyboard, TalkBack focus, Discord, the e-mail code, a taken nick, the save and the offline reopen, a revoked session).
 - Retrying "Utwórz podróż" after a lost response can create a second trip (new ids per attempt); `create_trip` itself is idempotent per id.
 - The 20 s request timeout covers the wait for the response, not a body that stalls after the headers. On phones React Native's fetch resolves only after the whole body, so this only matters on web.
