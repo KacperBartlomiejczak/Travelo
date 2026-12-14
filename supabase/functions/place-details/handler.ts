@@ -15,6 +15,17 @@ export interface PlaceDetailsPorts {
   refundQuota(userId: string): Promise<void>;
 }
 
+/** A failed Google lookup: `status` is the HTTP status, or null for a timeout / network error. */
+export class PlaceDetailsUpstreamError extends Error {
+  constructor(readonly status: number | null) {
+    super(`Place Details failed: ${status ?? 'network'}`);
+    this.name = 'PlaceDetailsUpstreamError';
+  }
+}
+
+// Only a Google outage is refunded; a 4xx (e.g. made-up placeIds) must not buy free calls (P9).
+const isOutage = (e: unknown) => e instanceof PlaceDetailsUpstreamError && (e.status === null || e.status >= 500);
+
 /** One call counts as 1 regardless of how many placeIds it carries (#91). */
 export const PLACE_DETAILS_PER_DAY = 100;
 
@@ -75,8 +86,14 @@ export async function handlePlaceDetails(
     const places = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
     const failed = settled.length - places.length;
     if (failed > 0) console.warn('details_failed', { count: failed });
-    // Nothing was delivered, so the call is given back.
-    if (places.length === 0) return failRefunded(502, 'details_all_failed');
+    if (places.length === 0) {
+      // Nothing was delivered: give the call back only when every failure was a Google outage.
+      if (settled.every((r) => r.status === 'rejected' && isOutage(r.reason))) {
+        return failRefunded(502, 'details_all_failed');
+      }
+      console.error('details_all_failed_client');
+      return fail(502, 'upstream_failed');
+    }
     const response = PlaceDetailsResponseSchema.safeParse({ places });
     if (!response.success) return failRefunded(502, 'response_invalid');
     return { status: 200, body: response.data };

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { PlaceDetailsUpstreamError } from '../handler';
 import { createPorts } from '../ports';
 
 const env = { placesApiKey: 'places-key' };
@@ -58,8 +59,23 @@ describe('place-details ports', () => {
     expect((await setup(ok(noAddress)).ports.placeDetails('ChIJ1', 'en')).address).toBeNull();
   });
 
-  it('throws on a non-OK response', async () => {
-    await expect(setup(bad(404)).ports.placeDetails('x', 'pl')).rejects.toBeDefined();
+  it.each([404, 400, 503])('throws an upstream error carrying status %i on a non-OK response', async (status) => {
+    const err = await setup(bad(status)).ports.placeDetails('x', 'pl').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PlaceDetailsUpstreamError);
+    expect(err).toMatchObject({ status });
+  });
+
+  it.each([
+    ['timeout', new DOMException('timed out', 'TimeoutError')],
+    ['network error', new TypeError('fetch failed')],
+  ])('surfaces a %s as an outage (status null)', async (_label, cause) => {
+    const fetchMock = jest.fn(async () => {
+      throw cause;
+    });
+    const ports = createPorts({ admin: {} as SupabaseClient, fetch: fetchMock as unknown as typeof fetch, env });
+    const err = await ports.placeDetails('x', 'pl').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PlaceDetailsUpstreamError);
+    expect(err).toMatchObject({ status: null });
   });
 
   it('throws on a malformed payload', async () => {

@@ -3,7 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { GooglePlaceDetailsSchema } from '../../../src/schemas/place.ts';
-import type { PlaceDetailsPorts } from './handler.ts';
+import { PlaceDetailsUpstreamError, type PlaceDetailsPorts } from './handler.ts';
 
 const TIMEOUT_MS = 10_000;
 const QUOTA_KIND = 'place_details';
@@ -38,14 +38,17 @@ export function createPorts({ admin, fetch, env }: PortsConfig): PlaceDetailsPor
       if (error) throw error;
     },
     async placeDetails(placeId, locale) {
+      // A timeout or network error is an outage (status null).
       const res = await fetch(
         `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?languageCode=${locale}`,
         {
           headers: { 'X-Goog-Api-Key': env.placesApiKey, 'X-Goog-FieldMask': FIELD_MASK },
           signal: AbortSignal.timeout(TIMEOUT_MS),
         },
-      );
-      if (!res.ok) throw new Error(`Place Details failed: ${res.status}`);
+      ).catch(() => {
+        throw new PlaceDetailsUpstreamError(null);
+      });
+      if (!res.ok) throw new PlaceDetailsUpstreamError(res.status);
       const place = GooglePlaceDetailsSchema.parse(await res.json());
       return {
         placeId: place.id,
