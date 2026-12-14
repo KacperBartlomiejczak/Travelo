@@ -156,7 +156,7 @@ Każdy krok implementacyjny → własny verifier (verifiery równolegle); `[x]` 
 - [x] 3a. [backend] `src/lib/replan-slots.ts` + testy.
 - [x] 3b. [backend] `src/lib/replan-merge.ts` + testy.
 - [x] 7a. [frontend] i18n: wszystkie klucze `plan.replan.*` w `src/i18n/locales/{pl,en}.json`.
-- [ ] 10. [orchestrator] Benefit w paywallu przez RevenueCat MCP — podgląd → akceptacja Kacpra → publikacja.
+- [x] 10. [orchestrator] Benefit w paywallu przez RevenueCat MCP — podgląd → akceptacja Kacpra → publikacja. **Stan 2026-12-14:** benefit „Rebuild your day…” jest w szkicu (rewizja 8); szkic ma 4 niewdrożone benefity (10 planów AI, 5 miast, 20 wyszukiwań Odkryj, 15 importów biletów — w kodzie brak limitów Pro, `MAX_EXTRA_CITIES = 2` dla wszystkich). **Kacper (2026-12-14): „Przebudowa + stare”** → szkic: przebudowa dnia, odznaka PRO, „Wspierasz niezależną aplikację podróżniczą”, „Wcześniejszy dostęp do nowych funkcji PRO”; podtytuł „Wesprzyj Travelo i miej PRO jako pierwszy.” **Opublikowane 2026-12-14 11:04 (rewizja 9, „Tak, publikuj”).**
 
 **Fala 2** (po 1)
 - [x] 2. [backend] Migracja `trip_plan_drafts` + `day_replan` w `ai_usage`, regeneracja typów, parity.
@@ -174,7 +174,7 @@ Każdy krok implementacyjny → własny verifier (verifiery równolegle); `[x]` 
 - [x] 8b. [frontend] `TripPlanSide`: stan arkusza, `useIsPro`, `presentPaywall()`, podpięcie `useReplanDay` do `ReplanDaySheet` + testy. Po 6, 7b, 8a.
 
 **Fala 5**
-- [ ] 10a. [orchestrator] Wygląd paywalla `pw1f69ab4177454172` wg `docs/design/DESIGN.md` (Alpine Origin) — **czeka na akceptację Kacpra (2026-12-11)**. Skill `emil-design-eng`. Tylko szkic przez `edit-paywall-ai`, podgląd jasny + ciemny → akceptacja → publikacja razem z krokiem 10. Treść benefitów bez zmian (czyszczenie niewdrożonych w kroku 10).
+- [x] 10a. [orchestrator] Wygląd paywalla `pw1f69ab4177454172` wg `docs/design/DESIGN.md` (Alpine Origin) — **szkic gotowy (render 2026-12-14, jasny + ciemny zgodny z tabelą), czeka na „ok” Kacpra do publikacji razem z krokiem 10**. Skill `emil-design-eng`. Tylko szkic przez `edit-paywall-ai`, podgląd jasny + ciemny → akceptacja → publikacja razem z krokiem 10. Treść benefitów bez zmian (czyszczenie niewdrożonych w kroku 10).
 
   | Przed | Po | Dlaczego |
   | --- | --- | --- |
@@ -196,7 +196,7 @@ Każdy krok implementacyjny → własny verifier (verifiery równolegle); `[x]` 
 - [x] 11. [orchestrator] Aktualizacja docs (lista w „Pliki”). Po 8b.
 
 **Fala 6**
-- [ ] 12. cve-auditor (pełny audyt) → tester na urządzeniu (scenariusze z „Weryfikacja”) → verifier end-of-plan (CodeRabbit). Po 9, 10, 11.
+- [ ] 12. cve-auditor (pełny audyt) → tester na urządzeniu (scenariusze z „Weryfikacja”) → verifier end-of-plan (CodeRabbit). Po 9, 10, 11. **Stan 2026-12-14:** cve-auditor CLEAN i tester PASS (scenariusze 1–6) z 2026-12-11; verifier end-of-plan zrobiony w 12e. Zostaje jeden scenariusz: konto bez Pro → paywall (wymaga dev builda, po publikacji paywalla).
 
 **Fala 6b (poprawki `major` po verifier end-of-plan / CodeRabbit, 2026-12-11 — równoległe, 0 wspólnych plików)**
 - [x] 12a. [backend] `src/data/fetch-timeout.ts`: dodać `REPLAN_DAY_TIMEOUT_MS = 60_000` oraz override dla `/functions/v1/replan-day` (serwer dopuszcza do 55 s; jak `generate-trip-plan`) — najpierw testy: `src/data/__tests__/fetch-timeout.test.ts` — zależy od: nic.
@@ -204,10 +204,10 @@ Każdy krok implementacyjny → własny verifier (verifiery równolegle); `[x]` 
 
 **Fala 6c (po 12a, 12b — równoległe, 0 wspólnych plików)**
 - [x] 12c. [orchestrator] Aktualizacja `docs/architecture/backend.md` (status wdrożenia, rotacja `id` draftu, optymistyczna kontrola `created_at`) i `docs/architecture/known-limitations.md` (aktualizacja zdania o równoległym `apply`) — zależy od: 12a, 12b.
-- [ ] 12d. [Kacper] Redeploy Edge Function `replan-day` (bez migracji DB) — zależy od: 12b.
+- [x] 12d. [Kacper] Redeploy Edge Function `replan-day` (bez migracji DB) — zależy od: 12b. **2026-12-14: Kacper polecił wdrożyć („Sam użyj tej komendy”) → `supabase functions deploy replan-day --use-api`, wersja 5 ACTIVE, z timeoutem Gemini z `d32a8e5`.**
 
 **Fala 6d (po 12c, 12d)**
-- [ ] 12e. [verifier] Ponowny end-of-plan `verifier` + `coderabbit review --agent --base origin/main --committed` (potwierdzenie PASS dla całej gałęzi) — zależy od: 12c, 12d.
+- [x] 12e. [verifier] Ponowny end-of-plan `verifier` + `coderabbit review --agent --base origin/main --committed` (potwierdzenie PASS dla całej gałęzi) — zależy od: 12c, 12d. **2026-12-14:** wynik z 2026-12-11 (3 `major` naprawione); pre-existing `major` z `useRevenueCatPresenter` naprawiony na `main` (`useIsProIdentityConfirmed`); gałąź zmergowana, osobnego diffu do CodeRabbita już nie ma.
 
 ## Weryfikacja
 
@@ -230,6 +230,9 @@ Każdy krok implementacyjny → własny verifier (verifiery równolegle); `[x]` 
 - 2026-12-11, krok 12 (verifier end-of-plan + CodeRabbit `origin/main..HEAD`): **FAIL**. Automatyczne checks zielone (`jest --maxWorkers=2`: 275 suites, 5636 testów; `pnpm typecheck`: 0; `pnpm lint`: 0). CodeRabbit (13 znalezisk: 0 critical, 6 major → 3 przyczyny źródłowe, 5 minor, 2 false-positive): **Major:** (1) `src/data/fetch-timeout.ts:13-30` brak override timeoutu dla `replan-day` (klient przerywa po 20 s, serwer dopuszcza do 55 s — zużyty limit + zapisany szkic mimo błędu klienta); (2) `supabase/functions/replan-day/ports.ts:89-90` (`handler.ts:106`, `trip-plan.ts:93`) `saveDraft` upsert bez `id` zachowuje stary `draftId` przy nadpisaniu, więc stare `apply(draftA.id)` może zapisać nowszą propozycję B; (3) `supabase/functions/replan-day/ports.ts:111` (`handler.ts:111`) bezwarunkowy `update` `trip_plans` w `apply` może nadpisać równolegle wygenerowany nowszy plan. **Minor:** (1) `docs/architecture/backend.md:35,38-39` (nieaktualny status „not deployed/not applied”, wyjątek `422 no_places`, sformułowanie „the last two”); (2) `docs/architecture/known-limitations.md:151` (opis równoległego `apply`); (3) `src/features/plan/TripPlanSide.tsx:175` (`else if (offline)` wyklucza `PlanResult` z `isOffline={offline}`); (4) `supabase/functions/replan-day/handler.ts:112` (błąd `deleteDraft` po zapisie planu zwraca 500).
 - 2026-12-11, Fala 6b–6c: **Kacper zaakceptował plan poprawek `major` („Taj akceptuje”).** 12a PASS (`ce064c4`, `REPLAN_DAY_TIMEOUT_MS = 60_000`), 12b PASS (`50806f9`, rotacja `id` draftu + optymistyczna kontrola `created_at` z surowym timestampem Postgresa; pełny `jest --maxWorkers=2`: 275 suites, 5644 testów; `typecheck`: 0; `lint`: 0), 12c zaktualizowane `docs/architecture/backend.md` i `known-limitations.md`.
 - 2026-12-11, krok 12e (verifier end-of-plan + CodeRabbit `origin/main..HEAD`): automatyczne checks zielone (`jest --maxWorkers=2`: 275 suites, 5644 testów; `pnpm typecheck`: 0; `pnpm lint`: 0), docs spójne z kodem, a **wszystkie 3 wcześniejsze błędy `major` (`fetch-timeout`, rotacja `id` draftu, optymistyczna kontrola `created_at`) zostały rozwiązane i zniknęły z CodeRabbita**. Verifier zgłosił jednak 1 pre-existing `major` (przeniesiony 1:1 z `SettingsScreen.tsx` na `main` do nowego `src/hooks/useRevenueCatPresenter.ts:19`): podczas otwartego natywnego modala RevenueCat wygasła sesja w tle (`Session.tsx:144` → `Purchases.tsx:70` `Purchases.logOut()`) może przełączyć SDK na konto anonimowe przed zakończeniem zakupu (i wywołać `router.push('/pro-welcome')` bez ponownego sprawdzenia sesji). Ponadto 1 `minor`: `handler.ts:119` (`deleteDraft` w zewnętrznym `try/catch` może zwrócić 500 po zapisie planu). Czeka na decyzję Kacpra.
+- 2026-12-14, weryfikacja stanu (orchestrator, gałąź `docs/day-replan-closeout`): kod i 12a–12c w `origin/main` (`5f7a3f0`), plus późniejszy `d32a8e5` (timeout Gemini 40 s w `replan-day`). Wdrożony `replan-day` v4 (2026-12-13 14:35) = `main` poza `ports.ts` (brak timeoutu Gemini) → 12d otwarty. Paywall: opublikowana rewizja 4 (stara treść „Support Travelo…”), szkic rewizja 8 = wygląd 10a + benefit przebudowy dnia + 4 niewdrożone benefity. Pozostały `minor` `handler.ts` (`deleteDraft` po zapisie w tym samym `try`) — bez zmian, do decyzji Kacpra.
+- 2026-12-14, krok 10: **Kacper wybrał „Przebudowa + stare”.** `edit-paywall-ai` usunął 4 niewdrożone benefity, dodał „Support an independent travel app” (serce) i „Early access to new PRO features as they launch” (iskry), podtytuł „Support Travelo and get PRO first.”; PL wpisane ręcznie (edytor oznacza je jako „outdated” — nie odświeżać, bo nadpisze tłumaczenie). Ostatni benefit częściowo pod kartami pakietów, do przewinięcia (jak wcześniej). Szkic nieopublikowany.
+- 2026-12-14: paywall opublikowany (rewizja 9). **Kacper: bez przewijania listy benefitów** → `edit-paywall-ai` zmniejszył górę (kafelek 64 pt, tytuł 28 pt, ciaśniejsza karta, kółka ikon 28 pt); na zwykłym telefonie wszystko widać bez scrolla, na iPhone SE nadal się przewija (pakiety + przycisk zajmują ~połowę ekranu). **Opublikowane 2026-12-14 11:06 (rewizja 10, „Tak, publikuj”).** Pasek przewijania na podglądzie to pasek przeglądarki w panelu; konfiguracja RevenueCat nie ma opcji ukrycia wskaźnika (natywnie pokazuje się tylko w trakcie przewijania). Redeploy `replan-day` v5 (12d).
 
 ## Ryzyka i otwarte pytania
 
