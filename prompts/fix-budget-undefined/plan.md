@@ -58,7 +58,7 @@ Brak zmian w schematach Zod (`src/schemas/`). Wszystkie poprawki dotyczą logiki
 - [x] 1d. [frontend] Zabezpieczyć `DateField` w `ExpenseSheet.tsx` przed `date === undefined` — skill: `test-driven-development` — najpierw testy: `ExpenseSheet.test.tsx` — weryfikacja: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `verifier` (Step mode)
 
 ### Fala 2 (po PASS dla 1b)
-- [ ] 2a. [frontend] Zabezpieczyć `budgetCurrencyOptions` (puste `outbound`) i ekran `/trips/new/budget` (`days === 0`, brak `NaN`, bez nowych kluczy i18n) — skill: `test-driven-development` — najpierw testy: `draft.test.ts`, `budget.test.tsx` — weryfikacja: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `verifier` (Step mode)
+- [x] 2a. [frontend] Zabezpieczyć `budgetCurrencyOptions` (puste `outbound`) i ekran `/trips/new/budget` (`days === 0`, brak `NaN`, bez nowych kluczy i18n) — skill: `test-driven-development` — najpierw testy: `draft.test.ts`, `budget.test.tsx` — weryfikacja: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `verifier` (Step mode)
 
 ### Weryfikacja końcowa
 - [ ] Audyt `ui-designer` dla `BudgetSheet.tsx`, `ExpenseSheet.tsx`, `budget.tsx`
@@ -70,6 +70,9 @@ Brak zmian w schematach Zod (`src/schemas/`). Wszystkie poprawki dotyczą logiki
 - Krok 1b: testy napisane (red ✓: 5 failed w `trip-dates.test.ts` i `trip-days.test.ts`) · zabezpieczono `deriveTripDates` (opcjonalne łańcuchowanie + `''`) oraz `tripDayCount` (zwraca `0` dla pustych/nieprawidłowych dat) · green ✓ (9/9 celowane, pełna suita 275/275, 5650/5650, typecheck ✓, lint ✓) · `verifier` Step mode: PASS · użyty skill: `test-driven-development` · brak odstępstw.
 - Krok 1c: testy napisane (red ✓: 5 failed w `BudgetSheet.test.tsx`) · zsynchronizowano stan `texts` po `member.id` przy zmianach `members`, zabezpieczono `errorFor(i)` i `AmountField` przez `?? ''` oraz wyrównano `dailyMinor` przy zapisie · green ✓ (21/21 celowane, pełna suita 275/275, 5657/5657, typecheck ✓, lint ✓) · `verifier` Step mode: PASS · użyty skill: `test-driven-development` · brak odstępstw.
 - Krok 1d: testy napisane (red ✓: 2 failed w `ExpenseSheet.test.tsx`) · zabezpieczono `DateField.onValueChange` przez zamknięcie dialogu Android i `if (!date) return;` przed `date.toISOString()` · green ✓ (22/22 celowane, pełna suita 275/275, 5657/5657, typecheck ✓, lint ✓) · `verifier` Step mode: PASS · użyty skill: `test-driven-development` · brak odstępstw.
+
+- 2026-12-14: gałąź zrebase'owana na `origin/main`; commit kroku 1c pominięty, bo `main` ma równoważną poprawkę `2f3cca4` (zostaje wersja z `main`).
+- Krok 2a (2026-12-14): test `falls back to PLN, EUR, USD when there are no outbound segments` w `draft.test.ts` (red ✓: `TypeError … reading 'toIata'`) · `budgetCurrencyOptions` używa `draft.outbound.at(-1)?.toIata ?? ''` · green ✓ (pełna suita 286/286, 6004/6004, typecheck ✓, lint ✓) · `verifier` Step mode: PASS · skill: `test-driven-development`. Odstępstwo: `budget.tsx` i `budget.test.tsx` bez zmian — ekran przekierowuje na `/trips/new` przy pustych lotach (`FlightsStepInputSchema` wymaga `outbound`/`return` min 1, istniejący test sprawdza też brak `NaN`), `dailyMinor` i lista imion mapują po tym samym `draft.friends`, a `tripDayCount` zwraca `0` (krok 1b); nie dało się zbudować realnego testu red, więc nie dodano guardu bez testu.
 
 ## Ryzyka i otwarte pytania
 - Brak otwartych pytań — zakres i podejście (opcje 2A i 3A) zostały zatwierdzone przez Kacpra (2026-12-12).

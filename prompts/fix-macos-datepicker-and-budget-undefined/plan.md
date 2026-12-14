@@ -94,19 +94,23 @@ Każdy krok zaczyna się od testu, który najpierw pada (red), a potem przechodz
 ## Kroki
 
 ### Fala 1 (równolegle — brak wspólnych plików)
-- [ ] 1a. [frontend] Naprawić nachodzenie się `DateTimeField` w `SegmentCard` (macOS/iOS + Web) oraz zabezpieczyć `date === undefined` w `DateTimeField.tsx` — skill: `test-driven-development`, `ui-design-critic` — najpierw testy: `DateTimeField.test.tsx`, `DateTimeField.web.test.tsx`, `SegmentCard.test.tsx` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
-- [ ] 1b. [backend] Zabezpieczyć `deriveTripDates` (`src/lib/trip-dates.ts`) i `tripDayCount` (`src/lib/trip-days.ts`) przed pustymi tablicami lotów / pustymi datami — skill: `test-driven-development` — najpierw testy: `trip-dates.test.ts`, `trip-days.test.ts` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
-- [ ] 1c. [frontend] Zsynchronizować stan `texts` z `members` w `BudgetSheet.tsx` i zabezpieczyć `texts[i]` przed `undefined` — skill: `test-driven-development` — najpierw testy: `BudgetSheet.test.tsx` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
-- [ ] 1d. [frontend] Dodać guard `date === undefined` w prywatnym `DateField` w `ExpenseSheet.tsx` — skill: `test-driven-development` — najpierw testy: `ExpenseSheet.test.tsx` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
+- [x] 1a. [frontend] Naprawić nachodzenie się `DateTimeField` w `SegmentCard` (macOS/iOS + Web) oraz zabezpieczyć `date === undefined` w `DateTimeField.tsx` — skill: `test-driven-development`, `ui-design-critic` — najpierw testy: `DateTimeField.test.tsx`, `DateTimeField.web.test.tsx`, `SegmentCard.test.tsx` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
+- [x] 1b. [backend] Zabezpieczyć `deriveTripDates` (`src/lib/trip-dates.ts`) i `tripDayCount` (`src/lib/trip-days.ts`) przed pustymi tablicami lotów / pustymi datami — skill: `test-driven-development` — najpierw testy: `trip-dates.test.ts`, `trip-days.test.ts` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
+- [x] 1c. [frontend] Zsynchronizować stan `texts` z `members` w `BudgetSheet.tsx` i zabezpieczyć `texts[i]` przed `undefined` — skill: `test-driven-development` — najpierw testy: `BudgetSheet.test.tsx` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
+- [x] 1d. [frontend] Dodać guard `date === undefined` w prywatnym `DateField` w `ExpenseSheet.tsx` — skill: `test-driven-development` — najpierw testy: `ExpenseSheet.test.tsx` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
 
 ### Fala 2 (po zakończeniu 1b)
-- [ ] 2a. [frontend] Zabezpieczyć `budgetCurrencyOptions` (`draft.ts`) i ekran `src/app/trips/new/budget.tsx` przed pustymi lotami / brakiem dat (brak `undefined` i `NaN`) — skill: `test-driven-development` — najpierw testy: `draft.test.ts`, `budget.test.tsx` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
+- [x] 2a. [frontend] Zabezpieczyć `budgetCurrencyOptions` (`draft.ts`) i ekran `src/app/trips/new/budget.tsx` przed pustymi lotami / brakiem dat (brak `undefined` i `NaN`) — skill: `test-driven-development` — najpierw testy: `draft.test.ts`, `budget.test.tsx` — weryfikacja: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `verifier`
 
 ### Zamknięcie
 - [ ] 3. [orchestrator] Zaktualizować `docs/architecture/` (jeśli coś się zmieniło) → uruchomić `ui-designer` (zgodność z `docs/design/DESIGN.md` + skille designowe) → uruchomić `verifier` w trybie end-of-plan (cała gałąź + CodeRabbit) — skill: `code-review`
 
 ## Dziennik postępu
-*(jeszcze nie rozpoczęto — czeka na akceptację Kacpra)*
+- 2026-12-12: plan zaakceptowany (decyzje 1A, 2A, 3A).
+- Krok 1a: wszedł w PR #64 (`fix/macos-datepicker-overlap`), w tym guard `if (!date) return;` w `DateTimeField.tsx` z testem `ignores undefined date from onValueChange…` — sprawdzone na `origin/main` 2026-12-14, nic do zrobienia.
+- Kroki 1b, 1d: zrobione na `fix/budget-undefined` (szczegóły w `prompts/fix-budget-undefined/plan.md`), 2026-12-14 zrebase'owane na `origin/main` (konflikt importów w `ExpenseSheet.test.tsx` rozwiązany), testy celowane 115/115 ✓.
+- Krok 1c: commit gałęzi pominięty przy rebase — `origin/main` ma już równoważną poprawkę (`2f3cca4` „keep budget sheet amounts aligned when a person joins while open”, puste pole dla nowej osoby przy otwartym arkuszu). Odstępstwo: zostaje wersja z `main`, bez synchronizacji po `member.id`.
+- Krok 2a (2026-12-14): test `falls back to PLN, EUR, USD when there are no outbound segments` w `draft.test.ts` (red ✓: `TypeError … reading 'toIata'`) · `budgetCurrencyOptions` używa `draft.outbound.at(-1)?.toIata ?? ''` · green ✓ (pełna suita 286/286, 6004/6004, typecheck ✓, lint ✓) · `verifier` Step mode: PASS · skill: `test-driven-development`. Odstępstwo: `budget.tsx` i `budget.test.tsx` bez zmian — ekran przekierowuje na `/trips/new` przy pustych lotach (`FlightsStepInputSchema` wymaga `outbound`/`return` min 1, istniejący test sprawdza też brak `NaN`), `dailyMinor` i lista imion mapują po tym samym `draft.friends`, a `tripDayCount` zwraca `0` (krok 1b); nie dało się zbudować realnego testu red, więc nie dodano guardu bez testu.
 
 ## Ryzyka i otwarte pytania
 - **Rozstrzygnięte (2026-12-12):** 1 → A (wiersz z `minWidth: 0` + natywny picker na pełną szerokość pod wierszem), 2 → A (`tripDayCount` = `0`, brak `NaN`), 3 → A (2 osobne gałęzie od `origin/main`: `fix/macos-datepicker-overlap` i `fix/budget-undefined`).
