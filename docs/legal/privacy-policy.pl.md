@@ -111,7 +111,7 @@ Jeśli jesteś osobą dodaną do czyjejś podróży bez konta i chcesz usunięci
 
 ## 8. Usunięcie konta
 
-Konto usuniesz sam w Aplikacji: **Profil → Ustawienia → Usuń konto** (wymaga internetu). Usunięcie kasuje konto, profil, zdjęcie profilowe i wszystkie podróże, których jesteś organizatorem, razem z ich wydatkami i zdjęciami — także dla dodanych znajomych. Możesz też poprosić o usunięcie konta e-mailem.
+Konto usuniesz sam w Aplikacji: **Profil → Ustawienia → Usuń konto** (wymaga internetu). Usunięcie kasuje konto, profil, zdjęcie profilowe i wszystkie podróże, których jesteś organizatorem, razem z ich wydatkami i zdjęciami — także dla dodanych znajomych. Możesz też poprosić o usunięcie konta e-mailem (zob. [Usuń konto](delete-account.pl.html)).
 
 ## 9. Bezpieczeństwo
 

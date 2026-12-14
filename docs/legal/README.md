@@ -4,6 +4,7 @@ Privacy policy and terms of use, Polish and English:
 
 - `privacy-policy.pl.md`, `privacy-policy.en.md`
 - `terms.pl.md`, `terms.en.md`
+- `delete-account.pl.md`, `delete-account.en.md` (public account-deletion page required by Google Play; web only, not shown in the app)
 
 The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` in `src/i18n/locales/{pl,en}.json`). When a document changes, change both the file here and the i18n keys, and bump the version date.
 
@@ -15,6 +16,8 @@ The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` i
 - https://kacperbartlomiejczak.github.io/Travelo/privacy-policy.en.html
 - https://kacperbartlomiejczak.github.io/Travelo/terms.pl.html
 - https://kacperbartlomiejczak.github.io/Travelo/terms.en.html
+- https://kacperbartlomiejczak.github.io/Travelo/delete-account.pl.html
+- https://kacperbartlomiejczak.github.io/Travelo/delete-account.en.html
 
 One-time setup (repo owner): GitHub → repo `Travelo` → Settings → Pages → Build and deployment → Source: **GitHub Actions**. The pages go live after the workflow first runs on `main`.
 

@@ -111,7 +111,7 @@ If you were added to someone's trip without an account and want your data remove
 
 ## 8. Deleting your account
 
-You can delete your account yourself in the App: **Profile → Settings → Delete account** (needs internet). This erases your account, profile, profile photo and every trip you organize, with its expenses and photos — also for the friends added to it. You can also ask us by e-mail to delete your account.
+You can delete your account yourself in the App: **Profile → Settings → Delete account** (needs internet). This erases your account, profile, profile photo and every trip you organize, with its expenses and photos — also for the friends added to it. You can also ask us by e-mail to delete your account (see [Delete your account](delete-account.en.html)).
 
 ## 9. Security
 
