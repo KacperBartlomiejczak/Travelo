@@ -53,7 +53,7 @@ export type AiQuotaKind = z.infer<typeof AiQuotaKindSchema>;
 - [x] 4. [backend] RevenueCat `deleteSubscriber` best effort w `delete-account` — TDD — kryterium: błąd RevenueCat nigdy nie zmienia wyniku usunięcia.
 - [x] 5. [frontend] Strona `docs/legal/delete-account.{pl,en}.md` (kroki w aplikacji, kontakt z P3, co usuwamy), `exp://**` wg P2, profile `preview` (APK, internal) i `production` (`app-bundle`, `autoIncrement`, `environment: production`) w `eas.json` — **profil production czeka na P4 (#89)**.
 ### Fala 2
-- [ ] 7. [frontend] (#89) Zmiana tożsamości aplikacji: `app.json` `name`/`slug`/`scheme` → `travelo`, `android.package` (i iOS `bundleIdentifier`, jeśli jest) → `com.baxton.travelo`; wszystkie użycia `traveling://` w `src/` (redirect OAuth/magic link, deep linki) i w testach; `supabase/config.toml` redirect `travelo://**`. Najpierw test: istniejące testy redirectu/deep linków aktualizowane na `travelo://` muszą paść przed zmianą. Kryterium: grep `traveling` w `src/`, `app.json`, `config.toml` = 0 (poza historią w `docs/`). **Wspólny plik `config.toml` z krokiem 5 → krok 5 robi tylko usunięcie `exp://**`, krok 7 rusza się po 5 (fala 2).** Uwaga: slug EAS zmienia projekt w EAS — wykonawca sprawdza `extra.eas.projectId` i nie zmienia go bez pytania.
+- [x] 7. [frontend] (#89) Zmiana tożsamości aplikacji: `app.json` `name`/`slug`/`scheme` → `travelo`, `android.package` (i iOS `bundleIdentifier`, jeśli jest) → `com.baxton.travelo`; wszystkie użycia `traveling://` w `src/` (redirect OAuth/magic link, deep linki) i w testach; `supabase/config.toml` redirect `travelo://**`. Najpierw test: istniejące testy redirectu/deep linków aktualizowane na `travelo://` muszą paść przed zmianą. Kryterium: grep `traveling` w `src/`, `app.json`, `config.toml` = 0 (poza historią w `docs/`). **Wspólny plik `config.toml` z krokiem 5 → krok 5 robi tylko usunięcie `exp://**`, krok 7 rusza się po 5 (fala 2).** Uwaga: slug EAS zmienia projekt w EAS — wykonawca sprawdza `extra.eas.projectId` i nie zmienia go bez pytania.
 - [x] 2. [backend] (po 1) Kwota w `place-details` (consume przed Google, refund gdy wszystko padło) — TDD.
 ### Fala 3
 - [x] 3. [frontend] (po 2) Obsługa 429 `limit_reached` w kliencie + i18n pl/en — TDD, ui-critic.
@@ -76,7 +76,8 @@ export type AiQuotaKind = z.infer<typeof AiQuotaKindSchema>;
 - P5, P6: rekomendacje z sekcji pytań, zatwierdzane razem z planem.
 - **P1 zmienione (2026-12-15):** limit place-details podniesiony do **100 wywołań dziennie**. Powód: cache szczegółów jest tylko w pamięci, więc każde zimne uruchomienie z planem zużywa wywołanie.
 - **P8 (krok 3):** po limicie zamiast planu jest komunikat (bez szczegółów plan nie ma nazw miejsc, więc nie da się go wyrenderować). Tekst: pl „Dzisiejszy limit wczytywania miejsc został wykorzystany. Plan jest zapisany, wróć jutro.” / en „Place details are paused for today. Your plan is saved. Try again tomorrow.”, ogłaszany czytnikowi ekranu.
-- **P7 (krok 7):** slug EAS ma być **`travelo`**. Projekt na expo.dev jest zarejestrowany jako `traveling`, więc najpierw Kacper zmienia slug projektu na expo.dev, potem `app.json` `slug: "travelo"` + asercja w `src/__tests__/app-config.test.ts`; `eas config` musi przejść.
+- **P7 zmienione (2026-12-15):** slug EAS **zostaje `traveling`** — expo.dev pozwala zmienić tylko Display name (ustawione „Travelo”), slug istniejącego projektu jest niezmienny. Pakiet i scheme: `travelo`.
+- ~~**P7 (krok 7):** slug EAS ma być **`travelo`**. Projekt na expo.dev jest zarejestrowany jako `traveling`, więc najpierw Kacper zmienia slug projektu na expo.dev, potem `app.json` `slug: "travelo"` + asercja w `src/__tests__/app-config.test.ts`; `eas config` musi przejść.~~
 
 ## Dziennik postępu
 - 2026-12-14 krok 5 ✓ verifier PASS — `03e22cd` (strona usuwania konta, profile EAS, bez `exp://**`).
@@ -84,7 +85,7 @@ export type AiQuotaKind = z.infer<typeof AiQuotaKindSchema>;
 - 2026-12-14 krok 1 ✓ verifier PASS — `37b9e5d` (kind `place_details`). **pgTAP (`pnpm test:db`) nieuruchomiony — Docker wyłączony; do zrobienia przed `db push`.**
 - 2026-12-14 krok 2 ✓ verifier PASS — `51656d6` (+ zwrot limitu jak w replan-day); 2026-12-15 limit 100 — `81801bd`.
 - 2026-12-15 krok 3 ✓ verifier PASS (po P8), ui-critic PASS — `0134808`.
-- Krok 7: zmiany gotowe w working tree (scheme `travelo`, pakiet `com.baxton.travelo`), slug czeka na zmianę projektu na expo.dev przez Kacpra (P7).
+- 2026-12-15 krok 7 ✓ verifier PASS — scheme `travelo`, pakiet `com.baxton.travelo`, slug EAS zostaje `traveling` (P7). Lokalny `android/` (gitignored) jest nieaktualny — przed lokalnym dev buildem `expo prebuild --clean`.
 
 ## Ryzyka i otwarte pytania
 - **P1 Limit dzienny place-details:** A) 50; B) 100; C) 20. Rekomendacja: **B**.

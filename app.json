@@ -5,13 +5,13 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "traveling",
+    "scheme": "travelo",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
     },
     "android": {
-      "package": "com.baxton.traveling",
+      "package": "com.baxton.travelo",
       "adaptiveIcon": {
         "backgroundColor": "#F8FAF7",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

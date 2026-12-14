@@ -95,7 +95,7 @@ describe('dropAnonymousSession (auth-onboarding D2)', () => {
 });
 
 describe.each(['google', 'discord'] as const)('signInWithProvider(%s)', (provider) => {
-  const REDIRECT_TO = 'traveling://auth/callback';
+  const REDIRECT_TO = 'travelo://auth/callback';
   const AUTHORIZE_URL = `https://example.supabase.co/auth/v1/authorize?provider=${provider}`;
 
   function providerSetup(browser: { type: string; url?: string } = { type: 'success', url: `${REDIRECT_TO}?code=the-code` }) {
