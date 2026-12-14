@@ -709,6 +709,7 @@
     },
     "groupBudget": "Budżet grupy",
     "progress": "Wydano {{spent}} z {{total}} · dzień {{day}} z {{days}}",
+    "spentOfTotal": "Wydano {{spent}} z {{total}}",
     "nothingSpent": "Nic jeszcze nie wydano · {{amount}} dziennie na grupę",
     "today": "Dziś · {{date}}",
     "paidBy": "Płatnik: {{name}}"

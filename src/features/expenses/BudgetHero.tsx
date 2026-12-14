@@ -62,6 +62,17 @@ export function BudgetHero({ group, me, solo, currency, day, days, testID }: Pro
         : t('budget.today.over', { amount: money(today.leftMinor) })
     : null;
   const state = today ? todayState(today) : null;
+  // A trip with broken dates has no usable day count: drop the day part, and the per-day line when nothing is spent.
+  const validDays = Number.isFinite(days) && days >= 1;
+  const spentText = money(shown.spentMinor);
+  const captionText =
+    shown.spentMinor === 0
+      ? validDays
+        ? t('expenses.nothingSpent', { amount: money(Math.floor(totalMinor / days)) })
+        : null
+      : validDays
+        ? t('expenses.progress', { spent: spentText, total: money(totalMinor), day, days })
+        : t('expenses.spentOfTotal', { spent: spentText, total: money(totalMinor) });
   const overBudget = shown.leftMinor < 0;
   const iconProps = { 'aria-hidden': true, size: tokens.iconography.size.sm, strokeWidth: tokens.iconography.strokeWidth } as const;
 
@@ -98,11 +109,9 @@ export function BudgetHero({ group, me, solo, currency, day, days, testID }: Pro
             style={{ width: `${Math.round(remaining * 100)}%`, height: progress.trackHeight, borderRadius: progress.radius, backgroundColor: theme.primary }}
           />
         </View>
-        <Text style={[typography.scale.caption, { color: theme.textSecondary, marginTop: spacing[1], fontVariant: ['tabular-nums'] }]}>
-          {shown.spentMinor === 0
-            ? t('expenses.nothingSpent', { amount: money(Math.floor(totalMinor / days)) })
-            : t('expenses.progress', { spent: money(shown.spentMinor), total: money(totalMinor), day, days })}
-        </Text>
+        {captionText && (
+          <Text style={[typography.scale.caption, { color: theme.textSecondary, marginTop: spacing[1], fontVariant: ['tabular-nums'] }]}>{captionText}</Text>
+        )}
       </View>
       {(todayText || (today && today.carryoverMinor > 0)) && (
         <View style={{ gap: spacing[2] }}>
