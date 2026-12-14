@@ -42,7 +42,7 @@ Brak zmian. Mapa kwot w `BudgetSheet` to lokalny stan UI (`Record<string, string
 - `code-review` — zamknięcie — przegląd CodeRabbit przez verifier przed PR.
 
 ## Kroki
-- [ ] 1. [frontend] `summary.tsx`: obsługa pustego `draft.outbound` — skill: test-driven-development — najpierw testy: `summary.test.tsx` — weryfikacja: suite + typecheck + lint, verifier
+- [x] 1. [frontend] `summary.tsx`: obsługa pustego `draft.outbound` — skill: test-driven-development — najpierw testy: `summary.test.tsx` — weryfikacja: suite + typecheck + lint, verifier
 - [x] 2. [frontend] `ExpensesScreen.tsx` + `BudgetHero.tsx` + i18n: podpis przy błędnych datach (P5=b) — skill: test-driven-development — najpierw testy: test ExpensesScreen — weryfikacja: j.w.
 - [ ] 3. [frontend] `BudgetSheet.tsx`: kwoty po `memberId` — skill: test-driven-development — najpierw testy: test BudgetSheet — weryfikacja: j.w.
 - [ ] 4. [orchestrator] docs (jeśli trzeba) → verifier end-of-plan (cała gałąź + CodeRabbit) → PR „Closes #74”
@@ -53,6 +53,7 @@ Fala równoległa (różne pliki): kroki 1, 2, 3 jednocześnie, każdy z własny
 - 2026-12-14: plan zaakceptowany; gałąź `fix/guard-flights-dates-budget-sheet` z `origin/main` (a3467d6); kroki 1–3 uruchomione równolegle (3× frontend).
 
 - Krok 2: testy napisane (red ✓: stary kod renderował „dzień … z NaN/0” i kwotę dzienną Infinity/NaN) · `BudgetHero.tsx`: `validDays`, przy błędnych dniach `expenses.spentOfTotal` albo brak linii; nowy klucz i18n pl/en; `ExpensesScreen.tsx` bez zmian (tylko przekazuje `day`/`days`) · testy: 6× `BudgetHero` (days 0/-3/NaN × wydano/nie), 2× `ExpensesScreen` (koniec przed początkiem, nieparsowalna data) · green ✓ (typecheck, lint, `src/features/expenses` 112/112) · verifier PASS (uwaga stylistyczna: zagnieżdżony ternary w `captionText`, nie blokuje) · skill: test-driven-development · odstępstwo: zakres rozszerzony o `BudgetHero` + i18n (P5=b).
+- Krok 1: test napisany (red ✓: `TypeError` przy `toIata`, summary.tsx:74, sprawdzone przez stash) · `SummaryStep`: wczesny `<Redirect href={stepRoute('flights')} />` przy pustym `draft.outbound`, niezależnie od `isComplete` · test: ukończony szkic z `outbound: []` → `/trips/new`, bez `summary-trip` · green ✓ (tsc, eslint, pełny jest 6006/6006) · verifier PASS · skill: test-driven-development · uwaga: `pnpm` uruchamiał reinstalację zależności, więc agenci używali `node_modules/.bin/*` bezpośrednio.
 
 ## Ryzyka i otwarte pytania
 Decyzje Kacpra (2026-12-14):

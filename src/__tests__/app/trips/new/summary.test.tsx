@@ -538,6 +538,39 @@ describe('Summary step', () => {
     expect(rendered.getPathname()).toBe('/trips/new');
   });
 
+  it('sends a completed draft with no outbound flights back to the flights step instead of crashing (#74)', async () => {
+    function CompletedWithoutFlights() {
+      const { setDraft, complete } = useTripDraft();
+      const router = useRouter();
+      return (
+        <Pressable
+          onPress={() => {
+            setDraft((draft) => ({ ...draft, outbound: [] }));
+            complete();
+            router.push('/trips/new/summary');
+          }}
+        >
+          <Text>test: completed, no flights</Text>
+        </Pressable>
+      );
+    }
+    const rendered = await renderRouter(
+      {
+        _layout: RootLayout,
+        '(drawer)/_layout': DrawerLayout,
+        '(drawer)/(tabs)/_layout': TabsLayout,
+        '(drawer)/(tabs)/index': TripsProbe,
+        'trips/new/_layout': NewTripLayout,
+        'trips/new/index': CompletedWithoutFlights,
+        'trips/new/summary': SummaryStep,
+      },
+      { initialUrl: '/trips/new' },
+    );
+    await fireEvent.press(screen.getByText('test: completed, no flights'));
+    expect(rendered.getPathname()).toBe('/trips/new');
+    expect(screen.queryByTestId('summary-trip')).toBeNull();
+  });
+
   it('shows loading on "Utwórz podróż" while saving', async () => {
     mockHoldSave = true;
     await openSummary();
