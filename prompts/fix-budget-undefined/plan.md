@@ -1,5 +1,5 @@
 # Zadanie: Naprawa błędów `undefined` / `NaN` w przepływach budżetu, dat i wydatków
-Status: w trakcie
+Status: zrobione (czeka na PR)
 
 ## Zrozumienie i założenia
 - **Cel:** Usunięcie błędów runtime (`Cannot read properties of undefined`) oraz wyświetlania `NaN` w czterech miejscach związanych z datami wyjazdu, arkuszem budżetu, arkuszem wydatku oraz kreatorem wyjazdu (`/trips/new/budget`).
@@ -61,9 +61,9 @@ Brak zmian w schematach Zod (`src/schemas/`). Wszystkie poprawki dotyczą logiki
 - [x] 2a. [frontend] Zabezpieczyć `budgetCurrencyOptions` (puste `outbound`) i ekran `/trips/new/budget` (`days === 0`, brak `NaN`, bez nowych kluczy i18n) — skill: `test-driven-development` — najpierw testy: `draft.test.ts`, `budget.test.tsx` — weryfikacja: `pnpm test`, `pnpm typecheck`, `pnpm lint`, `verifier` (Step mode)
 
 ### Weryfikacja końcowa
-- [ ] Audyt `ui-designer` dla `BudgetSheet.tsx`, `ExpenseSheet.tsx`, `budget.tsx`
-- [ ] Przegląd aktualności `docs/architecture/`
-- [ ] Końcowy `verifier` (End-of-plan mode względem `origin/main` + CodeRabbit)
+- [x] Audyt `ui-designer` dla `BudgetSheet.tsx`, `ExpenseSheet.tsx`, `budget.tsx`
+- [x] Przegląd aktualności `docs/architecture/`
+- [x] Końcowy `verifier` (End-of-plan mode względem `origin/main` + CodeRabbit)
 
 ## Dziennik postępu
 - Setup: utworzono czystą gałąź `fix/budget-undefined` z `origin/main` i zapisano zatwierdzony plan.
@@ -73,6 +73,7 @@ Brak zmian w schematach Zod (`src/schemas/`). Wszystkie poprawki dotyczą logiki
 
 - 2026-12-14: gałąź zrebase'owana na `origin/main`; commit kroku 1c pominięty, bo `main` ma równoważną poprawkę `2f3cca4` (zostaje wersja z `main`).
 - Krok 2a (2026-12-14): test `falls back to PLN, EUR, USD when there are no outbound segments` w `draft.test.ts` (red ✓: `TypeError … reading 'toIata'`) · `budgetCurrencyOptions` używa `draft.outbound.at(-1)?.toIata ?? ''` · green ✓ (pełna suita 286/286, 6004/6004, typecheck ✓, lint ✓) · `verifier` Step mode: PASS · skill: `test-driven-development`. Odstępstwo: `budget.tsx` i `budget.test.tsx` bez zmian — ekran przekierowuje na `/trips/new` przy pustych lotach (`FlightsStepInputSchema` wymaga `outbound`/`return` min 1, istniejący test sprawdza też brak `NaN`), `dailyMinor` i lista imion mapują po tym samym `draft.friends`, a `tripDayCount` zwraca `0` (krok 1b); nie dało się zbudować realnego testu red, więc nie dodano guardu bez testu.
+- Krok 3 (2026-12-14): `docs/architecture/` bez zmian (same defensywne guardy, kontrakty bez zmian) · `ui-designer`: PASS (bez uwag blokujących) · końcowy `verifier` (End-of-plan + CodeRabbit, 0 uwag): PASS · pełna suita 286/286, 6004/6004, typecheck ✓, lint ✓. Uwagi poza zakresem dla Kacpra: `src/app/trips/new/summary.tsx:74` czyta `draft.outbound[draft.outbound.length - 1]` bez guarda; `ExpensesScreen.tsx:153` pokaże „dzień 0 z 0” dla wyjazdu z niepoprawnymi datami; `BudgetSheet` z `main` mapuje kwoty po indeksie (usunięcie + dodanie osoby przy otwartym arkuszu może przesunąć wpisany tekst).
 
 ## Ryzyka i otwarte pytania
 - Brak otwartych pytań — zakres i podejście (opcje 2A i 3A) zostały zatwierdzone przez Kacpra (2026-12-12).
