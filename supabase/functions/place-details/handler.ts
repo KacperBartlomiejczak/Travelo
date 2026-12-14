@@ -16,7 +16,7 @@ export interface PlaceDetailsPorts {
 }
 
 /** One call counts as 1 regardless of how many placeIds it carries (#91). */
-export const PLACE_DETAILS_PER_DAY = 20;
+export const PLACE_DETAILS_PER_DAY = 100;
 
 export interface PlaceDetailsHttpRequest {
   method: string;

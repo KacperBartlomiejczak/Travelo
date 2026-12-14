@@ -143,11 +143,11 @@ describe('handlePlaceDetails', () => {
   });
 
   describe('daily quota', () => {
-    it('consumes 20 per user once per call before lookups', async () => {
+    it('consumes 100 per user once per call before lookups', async () => {
       const { ports, calls } = makePorts();
       expect((await handlePlaceDetails(req(), ports)).status).toBe(200);
-      expect(calls.filter((c) => c.startsWith('consume'))).toEqual(['consume:20']);
-      expect(calls.indexOf('consume:20')).toBeLessThan(calls.indexOf('placeDetails'));
+      expect(calls.filter((c) => c.startsWith('consume'))).toEqual(['consume:100']);
+      expect(calls.indexOf('consume:100')).toBeLessThan(calls.indexOf('placeDetails'));
       expect(calls).not.toContain('refund');
     });
 
