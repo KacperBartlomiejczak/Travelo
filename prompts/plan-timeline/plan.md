@@ -1,5 +1,5 @@
 # Zadanie: widok planu jako timeline z awatarami
-Status: w trakcie (zaakceptowany 2026-11-14, P1–P3 jak zaproponowane)
+Status: zamknięty jako zastąpiony (Kacper, 2026-12-14) — widok przebudowały `alpine-redesign` i `ui-polish-motion`; kroki 5 i 8 nie będą wykonane.
 
 ## Zrozumienie i założenia
 - Kacper (2026-11-14): obecny widok planu (`PlanResult`, zwykła lista) wygląda słabo. Ma wyglądać „mniej więcej” jak screen referencyjny: wybór dnia, oś czasu (timeline), karty miejsc z awatarami znajomych; osoba bez zdjęcia = kolorowe kółko z pierwszą literą imienia.
@@ -48,7 +48,7 @@ Gałąź: `feature/plan-timeline` od `feature/ai-trip-plan` (PR planu AI nie jes
 - [x] 2. [frontend] tokeny `avatarFallback` + `Avatar` + `AvatarGroup` + klucze `a11y.avatar*` — skill: frontend-ui-engineering — najpierw testy: `Avatar.test.tsx`, kontrast tokenów — weryfikacja: verifier. *(fala A; kolor dostaje jako prop, bez importu z kroku 1)*
 - [x] 3. [frontend] `PlanDayPicker` + przebudowa `PlanResult` na timeline + `TripPlanSide` przekazuje osoby — skill: frontend-ui-engineering — najpierw testy: przepisany `PlanResult.test.tsx`, `PlanDayPicker` — weryfikacja: verifier. *(fala B, po 1 i 2)*
 - [x] 4. [docs] design-context §8.7, frontend.md, flow ai-trip-plan, app-context.
-- [ ] 5. Weryfikacja końcowa gałęzi (verifier Sonnet + CodeRabbit) i test na emulatorze (tester): PL/EN, jasny/ciemny, organizator i widok znajomego, zmiana dnia, długie nazwy, 6 miejsc w dniu, duży font.
+- [x] 5. *(zastąpiony 2026-12-14 — patrz dziennik)* Weryfikacja końcowa gałęzi (verifier Sonnet + CodeRabbit) i test na emulatorze (tester): PL/EN, jasny/ciemny, organizator i widok znajomego, zmiana dnia, długie nazwy, 6 miejsc w dniu, duży font.
 
 ### Poprawki po teście na emulatorze (2026-11-16) — zaakceptowane przez Kacpra 2026-11-16 (P5: nowy token `slotColumnWidth = 80`, P6: zawijanie linku)
 Decyzja Kacpra (2026-11-16): etykieta pory dnia — **poszerzyć kolumnę czasu** (nie przenosić etykiety nad kartę).
@@ -58,7 +58,7 @@ Decyzja Kacpra (2026-11-16): etykieta pory dnia — **poszerzyć kolumnę czasu*
   - Najpierw testy (`src/features/plan/__tests__/PlanResult.test.tsx`): kolumna pory dnia ma szerokość `slotColumnWidth` × skala fontu (dla skali 1 i 1.3); tekst linku do Map może się kurczyć (`flexShrink: 1`); przy okazji brakujący test z kroku 3 — po zmianie dnia karty wchodzą ponownie (nowe klucze/animacja wejścia).
   - Pliki: `src/theme/tokens.ts`, `src/features/plan/PlanResult.tsx`, `src/features/plan/__tests__/PlanResult.test.tsx`. Weryfikacja: verifier.
 - [x] 7. [docs] `context/design-context.md` §9.2 — kolumna czasu 56 dla godzin, 80 dla etykiet pory dnia; `docs/architecture/frontend.md`, jeśli opisuje szerokość kolumny. *(2026-11-17: zmienione §9.2; `frontend.md` nie opisuje szerokości kolumny — bez zmian.)*
-- [ ] 8. Ponowny test na emulatorze (tester w trybie `adb`, build deweloperski `com.anonymous.traveling`): scenariusze 1, 3, 11 (PL i EN, font 1.0 i 1.3) oraz ponowna animacja kart po zmianie dnia. Przed testem `cve-auditor` (pełny audyt) — definicja agenta jest na niezmergowanej gałęzi `chore/cve-auditor`, więc wymaga jej scalenia albo zgody Kacpra na pominięcie.
+- [x] 8. *(zastąpiony 2026-12-14 — patrz dziennik)* Ponowny test na emulatorze (tester w trybie `adb`, build deweloperski `com.anonymous.traveling`): scenariusze 1, 3, 11 (PL i EN, font 1.0 i 1.3) oraz ponowna animacja kart po zmianie dnia. Przed testem `cve-auditor` (pełny audyt) — definicja agenta jest na niezmergowanej gałęzi `chore/cve-auditor`, więc wymaga jej scalenia albo zgody Kacpra na pominięcie.
 
 Poza zakresem tych kroków (dane testowe, nie kod): dzień z 6 miejscami, kolorowe kółka z literą i „+N”, widok znajomego — wymagają podróży z kilkoma znajomymi i drugiego konta.
 
@@ -83,6 +83,13 @@ Poza zakresem tych kroków (dane testowe, nie kod): dzień z 6 miejscami, koloro
   - Do wyjaśnienia (minor): po restarcie aplikacji wywołanym zmianą skali fontu ekran był w jasnym motywie, choć ustawienia pokazywały „Ciemny” — niepotwierdzone, czy to błąd aplikacji.
   - Orchestrator potwierdził oba FAIL na zrzutach ekranu. Krok 5 pozostaje otwarty — poprawki wymagają decyzji Kacpra i nowych kroków.
 - Krok 6 (2026-11-17, dokończony po przerwanej sesji): token `slotColumnWidth = 80`, kolumna pory dnia w `PlanResult`, link do Map z `flexShrink: 1` + `maxWidth: '100%'` · red: niepotwierdzony w historii (agent przerwany limitem); asercje szerokości i linku nie mogą przejść na starym kodzie, testy zmiany dnia to testy regresji · suite 224/4437 ✓, typecheck ✓, lint ✓ (0 ostrzeżeń) · verifier PASS · uwaga: zawijanie sprawdzone tylko asercjami stylów — dowód na urządzeniu w kroku 8.
+
+- Krok 5/8 (2026-12-14, weryfikacja na `main` 5f7a3f0, verifier): testy powiązane 12 suit / 256 ✓, typecheck ✓, lint ✓; CodeRabbit pominięty (na `main` nie ma diffu do przejrzenia). Werdykt względem tego planu: **FAIL**, bo późniejsze plany zmieniły widok:
+  - zastąpione z zapisem decyzji: awatar neutralny zamiast palety `avatarFallback`, `avatar-color.ts` usunięty (`alpine-redesign`, D15); link do Map jako ikona `ArrowUpRight` zamiast tekstu (`ui-polish-motion` P6); zmiana dnia jako przenikanie 160 ms zamiast ponownego wejścia kart (`ui-polish-motion`); nagłówek dnia z „N propozycji AI” (`alpine-redesign`, `plan.result.aiCount`);
+  - bez zapisu decyzji: etykieta pory dnia jest wierszem nad pierwszą kartą (`PlanResult.tsx:198-203`), a token `slotColumnWidth` nie jest nigdzie używany; testy z kroku 6 nie istnieją na `main`;
+  - dokumentacja: `docs/architecture/flows/features/ai-trip-plan.md:19` nadal opisuje ponowne wejście kart i tekstowy link do Map.
+  - Test na emulatorze (krok 5 i 8) niewykonany: scenariusze sprawdzają wygląd, którego na `main` już nie ma.
+- Zamknięcie (2026-12-14, Kacper: „Zamknij jako zastąpiony”): kroki 5 i 8 odhaczone jako zastąpione; obecny wygląd `PlanResult` (etykieta pory nad kartą) przyjęty. `ai-trip-plan.md` opisuje teraz kod z `main`. Do osobnego zadania: nieużywany token `components.timeline.slotColumnWidth` w `src/theme/tokens.ts`.
 
 ## Ryzyka i otwarte pytania
 - **P4.** Litera w awatarze 24/32 dp to `labelSM` (12 dp) zamiast `labelMD` z §8.7 — zapiszę w §8.7 przy kroku 4, chyba że Kacper woli inaczej.
