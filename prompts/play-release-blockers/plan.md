@@ -49,14 +49,14 @@ export type AiQuotaKind = z.infer<typeof AiQuotaKindSchema>;
 
 ## Kroki
 ### Fala 1 (równolegle — brak wspólnych plików)
-- [ ] 1. [backend] `AiQuotaKindSchema` + nowa migracja `place_details` + regeneracja typów + parity — TDD — kryterium: zastosowane migracje nietknięte, parity zielone.
-- [ ] 4. [backend] RevenueCat `deleteSubscriber` best effort w `delete-account` — TDD — kryterium: błąd RevenueCat nigdy nie zmienia wyniku usunięcia.
-- [ ] 5. [frontend] Strona `docs/legal/delete-account.{pl,en}.md` (kroki w aplikacji, kontakt z P3, co usuwamy), `exp://**` wg P2, profile `preview` (APK, internal) i `production` (`app-bundle`, `autoIncrement`, `environment: production`) w `eas.json` — **profil production czeka na P4 (#89)**.
+- [x] 1. [backend] `AiQuotaKindSchema` + nowa migracja `place_details` + regeneracja typów + parity — TDD — kryterium: zastosowane migracje nietknięte, parity zielone.
+- [x] 4. [backend] RevenueCat `deleteSubscriber` best effort w `delete-account` — TDD — kryterium: błąd RevenueCat nigdy nie zmienia wyniku usunięcia.
+- [x] 5. [frontend] Strona `docs/legal/delete-account.{pl,en}.md` (kroki w aplikacji, kontakt z P3, co usuwamy), `exp://**` wg P2, profile `preview` (APK, internal) i `production` (`app-bundle`, `autoIncrement`, `environment: production`) w `eas.json` — **profil production czeka na P4 (#89)**.
 ### Fala 2
 - [ ] 7. [frontend] (#89) Zmiana tożsamości aplikacji: `app.json` `name`/`slug`/`scheme` → `travelo`, `android.package` (i iOS `bundleIdentifier`, jeśli jest) → `com.baxton.travelo`; wszystkie użycia `traveling://` w `src/` (redirect OAuth/magic link, deep linki) i w testach; `supabase/config.toml` redirect `travelo://**`. Najpierw test: istniejące testy redirectu/deep linków aktualizowane na `travelo://` muszą paść przed zmianą. Kryterium: grep `traveling` w `src/`, `app.json`, `config.toml` = 0 (poza historią w `docs/`). **Wspólny plik `config.toml` z krokiem 5 → krok 5 robi tylko usunięcie `exp://**`, krok 7 rusza się po 5 (fala 2).** Uwaga: slug EAS zmienia projekt w EAS — wykonawca sprawdza `extra.eas.projectId` i nie zmienia go bez pytania.
-- [ ] 2. [backend] (po 1) Kwota w `place-details` (consume przed Google, refund gdy wszystko padło) — TDD.
+- [x] 2. [backend] (po 1) Kwota w `place-details` (consume przed Google, refund gdy wszystko padło) — TDD.
 ### Fala 3
-- [ ] 3. [frontend] (po 2) Obsługa 429 `limit_reached` w kliencie + i18n pl/en — TDD, ui-critic.
+- [x] 3. [frontend] (po 2) Obsługa 429 `limit_reached` w kliencie + i18n pl/en — TDD, ui-critic.
 ### Zamknięcie
 - [ ] 6. [orchestrator] `docs/architecture/backend.md` (kind `place_details`, RevenueCat w delete-account) → verifier end-of-plan → **cve-auditor** (pełny audyt) → build `preview` z R8 (#72) → **tester**: (a) release build startuje bez crasha; (b) logowanie Google i magic link przez `travelo://`; (c) szczegóły miejsc się ładują, po przekroczeniu limitu widać komunikat pl/en; (d) usunięcie konta → subskrybent znika w RevenueCat, ponowne logowanie tworzy czysty profil; (e) strona usuwania konta działa na GitHub Pages.
 - #74/#86: kontynuacja `prompts/fix-macos-datepicker-and-budget-undefined/plan.md` w osobnej podsesji, równolegle.
@@ -79,7 +79,12 @@ export type AiQuotaKind = z.infer<typeof AiQuotaKindSchema>;
 - **P7 (krok 7):** slug EAS ma być **`travelo`**. Projekt na expo.dev jest zarejestrowany jako `traveling`, więc najpierw Kacper zmienia slug projektu na expo.dev, potem `app.json` `slug: "travelo"` + asercja w `src/__tests__/app-config.test.ts`; `eas config` musi przejść.
 
 ## Dziennik postępu
-(nie rozpoczęto)
+- 2026-12-14 krok 5 ✓ verifier PASS — `03e22cd` (strona usuwania konta, profile EAS, bez `exp://**`).
+- 2026-12-14 krok 4 ✓ verifier PASS — `f95f3d3` (RevenueCat DELETE best effort, timeout 5 s).
+- 2026-12-14 krok 1 ✓ verifier PASS — `37b9e5d` (kind `place_details`). **pgTAP (`pnpm test:db`) nieuruchomiony — Docker wyłączony; do zrobienia przed `db push`.**
+- 2026-12-14 krok 2 ✓ verifier PASS — `51656d6` (+ zwrot limitu jak w replan-day); 2026-12-15 limit 100 — `81801bd`.
+- 2026-12-15 krok 3 ✓ verifier PASS (po P8), ui-critic PASS — `0134808`.
+- Krok 7: zmiany gotowe w working tree (scheme `travelo`, pakiet `com.baxton.travelo`), slug czeka na zmianę projektu na expo.dev przez Kacpra (P7).
 
 ## Ryzyka i otwarte pytania
 - **P1 Limit dzienny place-details:** A) 50; B) 100; C) 20. Rekomendacja: **B**.
