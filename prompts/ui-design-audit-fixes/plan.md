@@ -1,5 +1,5 @@
 # Zadanie: ui-design-audit-fixes — kompleksowe poprawki UI, ruchu i design-engineering po audycie
-Status: w trakcie (zaakceptowany przez Kacpra; gałąź: `feature/ui-polish-motion`; decyzje: Q1=a, Q2=a, Q3=a, Q4=a)
+Status: zakończony 2026-12-14 (P3-c odłożone decyzją Kacpra; gałęzie: `feature/ui-polish-motion` — PR #61, domknięcie `docs/ui-design-audit-fixes-close`; decyzje: Q1=a, Q2=a, Q3=a, Q4=a)
 
 ## Zrozumienie i założenia
 - **Cel zadania:** Domknięcie wszystkich znalezisk z pełnego audytu aplikacji Travelo przeprowadzonego w trzech perspektywach:
@@ -181,11 +181,11 @@ Brak zmian. Wszystkie poprawki dotyczą warstwy UI, ruchu i dostępności.
 #### Fala 4 (opcjonalna, po fali 3)
 - [x] **P3-a. [frontend]** Tokeny dla `gap: 2` (`FriendCodeBox`, `CurrentTrip`), spinner w `DeleteTripSheet`, konsolidacja offline bannerów w `SettingsScreen`, hierarchia towarzyszy w `summary.tsx`, 2-liniowy overlay w `PastTrips` — pliki: `src/theme/tokens.ts`, `src/components/FriendCodeBox.tsx`, `src/features/home/CurrentTrip.tsx`, `src/features/home/DeleteTripSheet.tsx`, `src/features/profile/SettingsScreen.tsx`, `src/app/trips/new/summary.tsx`, `src/features/profile/PastTrips.tsx` — skill: `ui-design-critic`, `test-driven-development` — zależy od: 1a, 1f, 2c, 2d, 2f.
 - [x] **P3-b. [frontend]** Mikro-polish ruchu i haptyki: puls `AIButton` (`aiPulseMinOpacity`), płynny scroll `PlanDayPicker`, `haptics.selection()` w `Checkbox`/`SegmentedControl` (+ `FriendCodeBox` po P3-a), unifikacja `TripHero` na Reanimated (jeśli Q2 = b, tutaj także wskaźnik `SegmentedControl`) — pliki: `src/components/AIButton.tsx`, `src/features/plan/PlanDayPicker.tsx`, `src/components/Checkbox.tsx`, `src/components/SegmentedControl.tsx`, `src/components/TripHero.tsx` — skill: `animate`, `emil-design-eng`, `test-driven-development` — zależy od: 1d, 2a, 3b.
-- [ ] **P3-c. [frontend]** *(Rekomendowane jako osobny PR)* Podział dużych ekranów (>200 linii): `CurrentTrip.tsx`, `SettingsScreen.tsx`, `ProfileScreen.tsx` na kolokowane sub-moduły — skill: `frontend-ui-engineering`, `test-driven-development` — zależy od: P3-a.
+- [ ] **P3-c. [frontend]** *(Odłożone decyzją Kacpra 2026-12-14 — osobne zadanie poza tym planem)* Podział dużych ekranów (>200 linii): `CurrentTrip.tsx`, `SettingsScreen.tsx`, `ProfileScreen.tsx` na kolokowane sub-moduły — skill: `frontend-ui-engineering`, `test-driven-development` — zależy od: P3-a.
 
 ### Zamknięcie (Fala 5 — zawsze)
 - [x] **Z1. [docs]** Aktualizacja `docs/architecture/frontend.md` i `docs/architecture/decisions.md` o stan po zmianach (nowa fizyka `BottomSheet`, `ConfirmDialog`/`Snackbar` na Reanimated, `usePressScale`/`useStaggerEntrance`, kontrakt AI w Planie, ujednolicone nagłówki, decyzje Q1–Q4).
-- [ ] **Z2. [weryfikacja]** Pełna bramka automatyczna → `tester` na urządzeniu/emulatorze → końcowy `verifier` całej gałęzi z CodeRabbit.
+- [x] **Z2. [weryfikacja]** Pełna bramka automatyczna → `tester` na urządzeniu/emulatorze → końcowy `verifier` całej gałęzi z CodeRabbit.
 
 ### Pliki wspólne (właścicielstwo w falach)
 - `src/theme/tokens.ts` → Fala 1: tylko `1a`; Fala 4 (opcjonalna): tylko `P3-a`.
@@ -229,6 +229,8 @@ Brak zmian. Wszystkie poprawki dotyczą warstwy UI, ruchu i dostępności.
 - **2026-12-03 — Z2 tester (telefon Kacpra, Expo Go):** PASS — arkusze z menu ⋮ (budżet, nazwa i zdjęcie, usuń → Anuluj), loty, usuwanie zdjęcia → Anuluj, arkusz awatara, jeden baner offline (4 linie, zrzut do oceny Kacpra), brak podwójnego nagłówka Discover, ustawienia w ciemnym motywie, przejścia stosu/arkuszy. **FAIL** — Plan: „Couldn't load the plan.”. **Drobny** — na Discover pływający przycisk ⚙ zasłania koniec podtytułu. UNKNOWN — podsumowanie kreatora, minione podróże (brak na koncie), haptyka, Reduce Motion / Dynamic Type / <360dp, dwa usunięcia pod rząd (celowo pominięte).
 - **2026-12-03 — przyczyna FAIL Planu (nie regresja tej gałęzi):** Supabase zwraca 200, ale wiersz `trip_plans` dla podróży ma 8 dni z `cityPlaceId` zamiast `cityIata` — zapisany przez wdrożoną Edge Function z niezmergowanej gałęzi `fix/plan-nearby-cities` (PR #59). `StoredPlanDaySchema` na `main` i tutaj wymaga `cityIata`, więc parsowanie Zod pada → stan błędu. Rozwiązanie: zmergować PR #59 (osobne zadanie). Dodatkowo: `error.message` z `trip-plan.ts` nie jest nigdzie logowany.
 - **2026-12-07 — zębatka na Discover: bez zmian w kodzie.** Zrzut z testu pokazuje szary, półprzezroczysty przycisk ⚙ — to pływająca nakładka narzędzi deweloperskich Expo Go, nie element aplikacji (explorer: w `src/` jedyna zębatka to `IconButton` na Profilu, `ProfileScreen.tsx:119`; trasa Discover ma tylko `headerLeft`). W buildzie produkcyjnym jej nie ma.
+- **2026-12-14 — wznowienie (gałąź `docs/ui-design-audit-fixes-close` z `origin/main` `83fbb3d`):** `feature/ui-polish-motion` zmergowana (PR #61, 2026-12-13), końcowy verifier gałęzi z CodeRabbit PASS 2026-12-09 (zob. `prompts/ui-polish-motion/plan.md`). PR #59 (`fix/plan-nearby-cities`, przyczyna FAIL Planu) zmergowany 2026-12-13. Kacper: **P3-c odłożone** do osobnego zadania; Z2 — powtórzyć na emulatorze tylko scenariusz Planu (cve-auditor przed testerem).
+- **2026-12-14 — Z2 zamknięte.** Bramka na `origin/main` `83fbb3d`: `pnpm typecheck` ✅, `pnpm lint` ✅, `pnpm test --maxWorkers=2` ✅ 286/286 zestawów, 5996/5996 testów. cve-auditor CLEAN (34 advisories, wszystkie w narzędziach dev/build; `css-what` przez `react-native-svg` w runtime, ale nieosiągalny — brak `SvgCss*` w kodzie). Tester (emulator-5556, Expo Go SDK 58, tryb adb — mobile-mcp nie łączy się; Metro z tej gałęzi na 8082, bo Metro na 8081 z głównego checkoutu nie odpowiadało): **PASS** — Plan podróży „Test replan 2” pokazuje dni i pozycje, bez „Couldn't load the plan.”, 0 błędów `ReactNativeJS` w logcat. Końcowy verifier całej gałęzi z CodeRabbit: PASS 2026-12-09 (CodeRabbit częściowo — limit 150 plików) (`prompts/ui-polish-motion/plan.md`); ta gałąź zmienia tylko plan.
 
 ---
 
