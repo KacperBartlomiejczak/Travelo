@@ -233,3 +233,32 @@ describe('dailySpend (trip-spend-chart A2, P1, P2)', () => {
     expect(pts(r)).toEqual([['2026-01-30', 0], ['2026-01-31', 0], ['2026-02-01', 9], ['2026-02-02', 0]]);
   });
 });
+
+describe('invalid trip dates (#86)', () => {
+  const expenses = [expense({ amountMinor: 120 }), expense({ amountMinor: 80, memberId: MEMBER, category: 'transport' })];
+  const members = [{ id: MEMBER, displayName: 'Ola', dailyBudgetMinor: 200 }];
+  const numbers = (r: ReturnType<typeof run>) => [
+    r.group.spentMinor,
+    r.group.leftMinor,
+    ...r.people.flatMap((p) => [p.spentMinor, p.leftMinor, ...Object.values(p.byCategory)]),
+  ];
+
+  it.each([
+    ['unparsable startDate', { startDate: 'not-a-date' }],
+    ['unparsable endDate', { endDate: 'not-a-date' }],
+    ['empty dates', { startDate: '', endDate: '' }],
+  ])('%s: every number is finite and today is undefined', (_, over) => {
+    const r = run(expenses, '2026-11-11', { ...over, members });
+    numbers(r).forEach((v) => expect(Number.isFinite(v)).toBe(true));
+    expect(r.group.today).toBeUndefined();
+    r.people.forEach((p) => expect(p.today).toBeUndefined());
+  });
+
+  it('reversed dates: pools are 0, no negative pool', () => {
+    const r = run(expenses, '2026-11-11', { startDate: '2026-11-12', endDate: '2026-11-10', members });
+    r.people.forEach((p) => expect(p.leftMinor).toBe(-p.spentMinor));
+    expect(r.group.leftMinor).toBe(-r.group.spentMinor);
+    expect(r.group.today).toBeUndefined();
+    r.people.forEach((p) => expect(p.today).toBeUndefined());
+  });
+});
