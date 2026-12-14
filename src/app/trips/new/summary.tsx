@@ -45,6 +45,8 @@ export default function SummaryStep() {
   // The name is entered and checked on this step (`save`), so the guard uses a valid stand-in: even the
   // default name can be too long (PKY → NLI is 61 characters).
   const withNameFromThisStep = { ...draft, name: GUARD_NAME };
+  // Without outbound flights there is nothing to summarise, even after the trip was saved.
+  if (draft.outbound.length === 0) return <Redirect href={stepRoute('flights')} />;
   if (!isComplete && !CreateTripInputSchema.safeParse(toCreateTripInput(withNameFromThisStep, i18n.language)).success) {
     return <Redirect href="/trips/new" />;
   }

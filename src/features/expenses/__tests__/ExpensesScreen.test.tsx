@@ -334,6 +334,20 @@ describe('ExpensesScreen floating add button (expenses step 10, D14)', () => {
     expect(screen.getByText(`Wydano ${money(10000)} z ${money(300000)} · dzień 3 z 10`)).toBeOnTheScreen();
   });
 
+  it('a trip that ends before it starts: no day caption, no NaN', async () => {
+    const invalid = { data: { overview: { ...overview, trip: { ...overview.trip, startDate: '2026-11-12', endDate: '2026-11-03' } }, budgetSyncStatus: 'synced' } };
+    await setup({ trip: invalid as never, today: '2026-11-05', expenses: { data: [expense(null, 10000)] } });
+    expect(screen.queryByText(/dzień/)).toBeNull();
+    expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
+  });
+
+  // The budget totals themselves are NaN for an unparsable date (budget logic, out of scope here): only the day caption is asserted.
+  it('a trip with an unparsable date: no day caption', async () => {
+    const invalid = { data: { overview: { ...overview, trip: { ...overview.trip, endDate: 'nope' } }, budgetSyncStatus: 'synced' } };
+    await setup({ trip: invalid as never, today: '2026-11-05', expenses: { data: [expense(null, 10000)] } });
+    expect(screen.queryByText(/dzień/)).toBeNull();
+  });
+
   it('a row opens the edit sheet', async () => {
     await setup({ expenses: { data: [expense(null, 10000)] } });
     await fireEvent.press(screen.getByRole('button', { name: 'Kolacja' }));

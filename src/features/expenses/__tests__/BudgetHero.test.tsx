@@ -181,3 +181,18 @@ describe('BudgetHero (expenses D7, D9, D10)', () => {
     });
   });
 });
+
+describe('BudgetHero with an invalid trip day count', () => {
+  it.each([0, -3, NaN])('days=%s and something spent: spent of total, no day part', async (days) => {
+    await render(<BudgetHero group={group} currency="PLN" day={1} days={days} />);
+    expect(screen.getByText(`Wydano ${money(10000)} z ${money(50000)}`)).toBeOnTheScreen();
+    expect(screen.queryByText(/dzień/)).toBeNull();
+    expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
+  });
+
+  it.each([0, -3, NaN])('days=%s and nothing spent: no caption line', async (days) => {
+    await render(<BudgetHero group={{ ...group, spentMinor: 0, leftMinor: 50000 }} currency="PLN" day={1} days={days} />);
+    expect(screen.queryByText(/dziennie/)).toBeNull();
+    expect(screen.queryByText(/NaN|Infinity/)).toBeNull();
+  });
+});
