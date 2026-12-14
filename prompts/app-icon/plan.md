@@ -73,6 +73,8 @@ bez nowych zależności. Pliki szablonu w `assets/images/` (`react-logo*`, `expo
 
 - 2026-12-14 — krok 3: frontend (test `app identity`: red „traveling” → green) · suite 286/6000 ✓, typecheck ✓, lint ✓, `expo config` pokazuje `name: Travelo` · verifier PASS · wpis w `decisions.md`.
 
+- 2026-12-14 — krok 4: P2 = B (Kacper: „Teraz, dev build”). CVE audit czysty (brak EXISTS/UNKNOWN na urządzeniu). EAS dev build Android `04cf1303-3cb7-4dfe-98ea-d58e3449757f` FINISHED (APK: https://expo.dev/artifacts/eas/5bAYN48JWXL8dMzAIxqaXdlMv8ufuNNka9zFx_W69Qo.apk). Instalacja nie doszła do skutku: emulatory zniknęły z `adb devices`. Zostało: zainstalować APK, tester przechodzi kroki ręczne.
+
 ## Ryzyka
 - R1 — Zmiana `name` zmienia tylko podpis pod ikoną i nazwę w ustawieniach systemu; ikona i dane aplikacji zostają
   (ten sam `android.package`).
