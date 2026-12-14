@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Database } from '@/data/database.types';
+import { AiQuotaKindSchema } from '@/schemas/ai-usage';
 
 // ai_usage / consume_ai_quota parity (places-legal-navbar plan, step C3, D17): the migration exists, the generated
 // types match it, and the daily limit comes from the caller instead of being hard-coded in SQL.
@@ -45,5 +46,19 @@ describe('ai_usage database parity', () => {
     expect(fn).not.toMatch(/\b5\b/);
     expect(code).toMatch(/revoke execute on function public\.consume_ai_quota\(uuid, int\) from public, anon, authenticated/);
     expect(code).toMatch(/grant execute on function public\.consume_ai_quota\(uuid, int\) to service_role/);
+  });
+});
+
+// The latest ai_usage_kind_check across migrations lists exactly AiQuotaKindSchema (play-release-blockers, step 1).
+describe('ai_usage kind parity', () => {
+  it('the latest kind check lists exactly the AiQuotaKindSchema values', () => {
+    const latestKinds = readdirSync(migrationsDir)
+      .sort()
+      .map((file) => readFileSync(join(migrationsDir, file), 'utf8').replace(/--.*$/gm, ''))
+      .flatMap((sql) => [...sql.matchAll(/ai_usage_kind_check\s+check \(kind in \(([^)]*)\)/g)].map((m) => m[1]))
+      .at(-1) ?? '';
+    expect([...latestKinds.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort()).toEqual(
+      [...AiQuotaKindSchema.options].sort(),
+    );
   });
 });

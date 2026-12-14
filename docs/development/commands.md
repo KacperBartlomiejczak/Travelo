@@ -36,6 +36,18 @@ Run lint and typecheck before declaring any task done.
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
+## Release (Google Play)
+
+Set the app's public config once as EAS environment variables (values from `.env.example`; no secrets in `eas.json`), for both `preview` and `production`:
+
+```bash
+pnpm dlx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_URL --environment preview --environment production --visibility plaintext
+pnpm dlx eas-cli env:create --name EXPO_PUBLIC_SUPABASE_KEY --environment preview --environment production --visibility plaintext
+pnpm dlx eas-cli env:create --name EXPO_PUBLIC_REVENUECAT_API_KEY --environment preview --environment production --visibility plaintext  # the goog_ key
+```
+
+Build (Android): `pnpm dlx eas-cli build --profile preview --platform android` (APK, internal) or `pnpm dlx eas-cli build --profile production --platform android` (AAB for Play, version auto-incremented).
+
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.

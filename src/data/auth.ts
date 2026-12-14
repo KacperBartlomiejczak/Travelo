@@ -63,7 +63,7 @@ type AuthBrowserResult = { type: string; url?: string };
 export type OAuthSignInDeps = {
   auth: Pick<SignInAuth, 'signInWithOAuth' | 'exchangeCodeForSession'>;
   openAuthSession: (url: string, redirectTo: string) => Promise<AuthBrowserResult>;
-  /** Where the provider sends the user back to the app, e.g. `traveling://auth/callback`; must be on Supabase's redirect allow list. */
+  /** Where the provider sends the user back to the app, e.g. `travelo://auth/callback`; must be on Supabase's redirect allow list. */
   redirectTo: string;
 };
 

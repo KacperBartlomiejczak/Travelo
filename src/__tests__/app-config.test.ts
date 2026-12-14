@@ -39,11 +39,11 @@ describe('app identity', () => {
   });
 
   it('keeps the scheme used in OAuth redirect URLs', () => {
-    expect(appJson.expo.scheme).toBe('traveling');
+    expect(appJson.expo.scheme).toBe('travelo');
   });
 
   it('keeps the Android package', () => {
-    expect(appJson.expo.android.package).toBe('com.baxton.traveling');
+    expect(appJson.expo.android.package).toBe('com.baxton.travelo');
   });
 });
 const splash = (

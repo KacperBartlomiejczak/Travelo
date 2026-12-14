@@ -23,7 +23,8 @@
   - The `stage1.ts` adapter tests run in a Node subprocess (Node ≥ 24) because Jest cannot load the ESM-only `unpdf`; the Deno runtime path is covered only by `deno check`.
   - Not checked yet: the deployed function (bundling of `../../../src` imports, the `static_files` wasm, a ~6.7 MB request body, R3) and the Gemini model's handling of PDF input with this `responseJsonSchema` (R4); camera scanning, permissions and the picker on a device.
 - AI trip plan (`prompts/ai-trip-plan/plan.md`):
-  - `place-details` has no per-user limit: one call can fan out to 40 Place Details requests, from any signed-in user (CodeRabbit PR #40, kept by D28; separate plan).
+  - `place-details` is limited to 100 calls per user per day (play-release-blockers). Place details are cached in memory only, so every cold start with an open plan costs one call per 40 places; after the limit the Plan tab shows a message instead of the plan until the next UTC day.
+  - `place-details` refunds a unit only for Google outages detected at `fetch` (status ≥ 500, timeout, network). A timeout while reading a 200 body, or a malformed 200, is not refunded, so the user loses one of the 100 daily units (CodeRabbit, 2026-12-15; accepted).
   - Candidate places are searched within 20 km of the city's **airport**, not its centre; for airports far from the centre (CDG, LHR, FCO) part of the city can fall outside the circle (CodeRabbit PR #40, kept by D27; fix needs city-centre coordinates in the airport data).
   - `refund_ai_quota` recomputes the UTC day, so a generation that starts before midnight and fails after it refunds the next day's row: at most one extra plan that day (CodeRabbit PR #40, kept by D28; fix needs a new migration returning the charged date).
   - A saved plan needs internet to show names (Google allows storing only `placeId`).
@@ -68,6 +69,7 @@
   - **WebCrypto is partial:** the `web-crypto` polyfill gives only `getRandomValues` and `subtle.digest` (SHA-256). Anything in auth-js that needs more of `crypto.subtle` (`getClaims`' local JWT check) must not be used; the app calls `getUser` instead. auth-js also needs a global `TextEncoder` for S256 (Hermes has it; checked on the device run of pkce-sha256).
   - **Redirect lost on reload:** if the app is reloaded while the browser is open, the code in the returned URL is not exchanged, because `auth/callback` only redirects.
   - **Account deletion:** a future account deletion must also remove the user's files in `avatars` (R9).
+  - **Account deletion → RevenueCat** (play-release-blockers): the subscriber DELETE is best effort with no retry; if it fails (or `REVENUECAT_SECRET_KEY` is missing in production) the RevenueCat record stays and must be removed by hand on request. Deleting the account never cancels a Google Play subscription; the public deletion page tells users to cancel it in Play first.
   - **Device checks:** what is still pending is listed in the plan's step 9 (keyboard, TalkBack focus, Discord, the e-mail code, a taken nick, the save and the offline reopen, a revoked session).
 - Retrying "Utwórz podróż" after a lost response can create a second trip (new ids per attempt); `create_trip` itself is idempotent per id.
 - The 20 s request timeout covers the wait for the response, not a body that stalls after the headers. On phones React Native's fetch resolves only after the whole body, so this only matters on web.

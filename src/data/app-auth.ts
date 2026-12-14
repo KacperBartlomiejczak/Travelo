@@ -6,7 +6,7 @@ import type { EmailCodeInput, EmailSignInInput } from '@/schemas';
 import { sendEmailCode, signInWithProvider, verifyEmailCode, type OAuthProvider } from './auth';
 import { supabase } from './supabase';
 
-/** Where the provider sends the user back: `traveling://auth/callback` in a dev build, `exp://.../--/auth/callback` in Expo Go. */
+/** Where the provider sends the user back: `travelo://auth/callback` in a dev build, `exp://.../--/auth/callback` in Expo Go. */
 const redirectTo = Linking.createURL('auth/callback');
 
 /** The app's sign-in: Google or Discord in the system browser, or an e-mail code, on the app's Supabase client. */

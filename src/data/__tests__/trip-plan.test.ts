@@ -159,6 +159,12 @@ describe('fetchPlaceDetails', () => {
     s.invoke.mockResolvedValueOnce({ data: null, error: httpError(502, 'upstream_failed') });
     expect(await kindOf(fetchPlaceDetails(s.client, ['a'], 'en'))).toBe('failed');
   });
+
+  it('429 limit_reached (daily place-details quota) is "limit_reached"', async () => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: null, error: httpError(429, 'limit_reached') });
+    expect(await kindOf(fetchPlaceDetails(s.client, ['a'], 'en'))).toBe('limit_reached');
+  });
 });
 
 describe('day replan', () => {

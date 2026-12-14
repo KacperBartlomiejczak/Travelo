@@ -142,4 +142,35 @@ describe('delete-account ports', () => {
       await expect(bad.ports.removeFiles('avatars', ['u/a'])).rejects.toBeDefined();
     });
   });
+
+  describe('deleteSubscriber', () => {
+    const withFetch = (status: number, secret: string | undefined) => {
+      const fetch = jest.fn<Promise<Response>, Parameters<typeof globalThis.fetch>>(
+        async () => new Response(null, { status }),
+      );
+      const ports = createPorts({} as SupabaseClient, { fetch, revenueCatSecretKey: secret });
+      return { ports, fetch };
+    };
+
+    it('sends DELETE to the encoded subscriber URL with the secret key', async () => {
+      const { ports, fetch } = withFetch(200, 'sk_secret');
+      await ports.deleteSubscriber('a/b c');
+      expect(fetch).toHaveBeenCalledWith('https://api.revenuecat.com/v1/subscribers/a%2Fb%20c', {
+        method: 'DELETE',
+        headers: { Authorization: 'Bearer sk_secret' },
+        signal: expect.any(AbortSignal),
+      });
+    });
+
+    it('treats 404 as success and throws for other errors', async () => {
+      await expect(withFetch(404, 'sk_secret').ports.deleteSubscriber(UID)).resolves.toBeUndefined();
+      await expect(withFetch(500, 'sk_secret').ports.deleteSubscriber(UID)).rejects.toThrow('500');
+    });
+
+    it('throws without calling RevenueCat when the secret is missing', async () => {
+      const { ports, fetch } = withFetch(200, undefined);
+      await expect(ports.deleteSubscriber(UID)).rejects.toThrow();
+      expect(fetch).not.toHaveBeenCalled();
+    });
+  });
 });

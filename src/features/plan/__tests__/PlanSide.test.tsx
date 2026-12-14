@@ -361,6 +361,16 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(await screen.findByText('Alfama')).toBeTruthy();
   });
 
+  it('plan details hitting the daily limit shows the limit message, without retry', async () => {
+    jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
+    jest.mocked(fetchAppPlaceDetails).mockRejectedValue(new TripPlanCallError('limit_reached', 'x'));
+    await open();
+    const limit = await screen.findByText('Dzisiejszy limit wczytywania miejsc został wykorzystany. Plan jest zapisany, wróć jutro.');
+    expect(limit.props.accessibilityRole).toBe('alert');
+    expect(screen.queryByText('Nie udało się wczytać miejsc.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Spróbuj ponownie' })).toBeNull();
+  });
+
   it('regenerate asks first: cancel keeps the plan, confirm opens the wizard', async () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open();
@@ -468,7 +478,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
 
     it('limit_reached: the daily limit, no retry', async () => {
       await fail('limit_reached');
-      expect(await screen.findByText('Wykorzystano dzisiejszy limit planów (3). Spróbuj jutro.')).toBeTruthy();
+      expect((await screen.findByText('Wykorzystano dzisiejszy limit planów (3). Spróbuj jutro.')).props.accessibilityRole).toBe('alert');
       expect(screen.queryByRole('button', { name: 'Spróbuj ponownie' })).toBeNull();
     });
     it('no_places', async () => {

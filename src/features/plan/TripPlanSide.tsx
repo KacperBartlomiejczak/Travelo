@@ -74,7 +74,11 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     return () => onHideHeaderChange?.(false);
   }, [hideHeader, onHideHeaderChange]);
 
-  const message = (text: string) => <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{text}</Text>;
+  const message = (text: string, alert = false) => (
+    <Text accessibilityRole={alert ? 'alert' : undefined} style={[typography.scale.body, { color: theme.textPrimary }]}>
+      {text}
+    </Text>
+  );
   const failure = (text: string, retry: () => void, retryLabel = t('plan.side.retry')) => (
     <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
@@ -135,7 +139,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   // Shown alone when there is no saved plan, above the plan when a regeneration failed (DESIGN §9.4, §12 #8).
   const errorPanel = (
     <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
-      {kind === 'limit_reached' ? message(errorText) : failure(errorText, () => (lastRequest ? generate.mutate(lastRequest) : openWizard()), t('plan.error.retry'))}
+      {kind === 'limit_reached' ? message(errorText, true) : failure(errorText, () => (lastRequest ? generate.mutate(lastRequest) : openWizard()), t('plan.error.retry'))}
       <TextButton variant="ghost" label={t('plan.error.cancel')} onPress={() => generate.reset()} />
     </View>
   );
@@ -167,7 +171,9 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     body = failure(t('plan.side.loadError'), () => void plan.refetch());
   } else if (plan.data) {
     body = details.isError
-      ? failure(t('plan.side.detailsError'), () => void details.refetch())
+      ? details.error instanceof TripPlanCallError && details.error.kind === 'limit_reached'
+        ? message(t('plan.side.detailsLimit'), true)
+        : failure(t('plan.side.detailsError'), () => void details.refetch())
       : details.data
         ? <PlanResult
             plan={plan.data}

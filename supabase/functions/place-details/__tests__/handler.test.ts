@@ -1,4 +1,7 @@
-import { handlePlaceDetails, type PlaceDetailsPorts } from '../handler';
+import { PlaceDetailsResponseSchema } from '../../../../src/schemas/trip-plan';
+import { handlePlaceDetails, PlaceDetailsUpstreamError, type PlaceDetailsPorts } from '../handler';
+
+const outage = () => new PlaceDetailsUpstreamError(503);
 
 const ids = ['a', 'b', 'c'];
 const BODY = { placeIds: ids, locale: 'pl' };
@@ -16,7 +19,17 @@ function makePorts(overrides: Partial<PlaceDetailsPorts> = {}) {
       calls.push('authenticate');
       return { kind: 'user', id: 'u1' };
     },
-    placeDetails: async (placeId) => detail(placeId),
+    placeDetails: async (placeId) => {
+      calls.push('placeDetails');
+      return detail(placeId);
+    },
+    consumeQuota: async (_userId, limit) => {
+      calls.push(`consume:${limit}`);
+      return 5;
+    },
+    refundQuota: async () => {
+      calls.push('refund');
+    },
     ...overrides,
   };
   return { ports, calls };
@@ -129,5 +142,147 @@ describe('handlePlaceDetails', () => {
       },
     });
     expect(await handlePlaceDetails(req(), ports)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+  });
+
+  describe('daily quota', () => {
+    it('consumes 100 per user once per call before lookups', async () => {
+      const { ports, calls } = makePorts();
+      expect((await handlePlaceDetails(req(), ports)).status).toBe(200);
+      expect(calls.filter((c) => c.startsWith('consume'))).toEqual(['consume:100']);
+      expect(calls.indexOf('consume:100')).toBeLessThan(calls.indexOf('placeDetails'));
+      expect(calls).not.toContain('refund');
+    });
+
+    it('429 limit_reached when exhausted, no lookups', async () => {
+      const { ports, calls } = makePorts({ consumeQuota: async () => null });
+      expect(await handlePlaceDetails(req(), ports)).toEqual({ status: 429, body: { error: 'limit_reached' } });
+      expect(calls).not.toContain('placeDetails');
+    });
+
+    it('500 upstream_failed when the quota rpc fails, no lookups', async () => {
+      const { ports, calls } = makePorts({
+        consumeQuota: async () => {
+          throw new Error('rpc');
+        },
+      });
+      expect(await handlePlaceDetails(req(), ports)).toEqual({ status: 500, body: { error: 'upstream_failed' } });
+      expect(calls).not.toContain('placeDetails');
+    });
+
+    it('refunds exactly once when every lookup hit an outage', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const refundQuota = jest.fn(async () => undefined);
+      const { ports } = makePorts({
+        refundQuota,
+        placeDetails: async () => {
+          throw outage();
+        },
+      });
+      expect((await handlePlaceDetails(req(), ports)).status).toBe(502);
+      expect(refundQuota).toHaveBeenCalledTimes(1);
+      expect(refundQuota).toHaveBeenCalledWith('u1');
+    });
+
+    it.each([
+      ['timeouts/network errors', () => new PlaceDetailsUpstreamError(null)],
+      ['500s', () => new PlaceDetailsUpstreamError(500)],
+    ])('refunds exactly once when every lookup failed with %s', async (_label, err) => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const refundQuota = jest.fn(async () => undefined);
+      const { ports } = makePorts({
+        refundQuota,
+        placeDetails: async () => {
+          throw err();
+        },
+      });
+      expect((await handlePlaceDetails(req(), ports)).status).toBe(502);
+      expect(refundQuota).toHaveBeenCalledTimes(1);
+      expect(refundQuota).toHaveBeenCalledWith('u1');
+    });
+
+    it('still 502 when the refund itself fails', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { ports } = makePorts({
+        placeDetails: async () => {
+          throw outage();
+        },
+        refundQuota: async () => {
+          throw new Error('rpc');
+        },
+      });
+      expect(await handlePlaceDetails(req(), ports)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    });
+
+    it('refunds once when the response fails validation', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      jest
+        .spyOn(PlaceDetailsResponseSchema, 'safeParse')
+        .mockReturnValue({ success: false } as ReturnType<typeof PlaceDetailsResponseSchema.safeParse>);
+      const refundQuota = jest.fn(async () => undefined);
+      const { ports } = makePorts({ refundQuota });
+      expect(await handlePlaceDetails(req(), ports)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+      expect(refundQuota).toHaveBeenCalledTimes(1);
+    });
+
+    it('refunds once and 500s on an unexpected throw after consume', async () => {
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      jest.spyOn(console, 'warn').mockImplementation(() => {
+        throw new Error('boom');
+      });
+      const refundQuota = jest.fn(async () => undefined);
+      const { ports } = makePorts({
+        refundQuota,
+        placeDetails: async (id) => {
+          if (id === 'b') throw new Error('x');
+          return detail(id);
+        },
+      });
+      expect(await handlePlaceDetails(req(), ports)).toEqual({ status: 500, body: { error: 'upstream_failed' } });
+      expect(refundQuota).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['404s', (_id: string) => new PlaceDetailsUpstreamError(404)],
+      ['400s', (_id: string) => new PlaceDetailsUpstreamError(400)],
+      ['a 404 mixed with 503s', (id: string) => new PlaceDetailsUpstreamError(id === 'b' ? 404 : 503)],
+      ['untyped errors', (_id: string) => new Error('x')],
+    ])('no refund when every lookup failed with %s (P9)', async (_label, err) => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      jest.spyOn(console, 'error').mockImplementation(() => undefined);
+      const refundQuota = jest.fn(async () => undefined);
+      const { ports } = makePorts({
+        refundQuota,
+        placeDetails: async (id) => {
+          throw err(id);
+        },
+      });
+      expect(await handlePlaceDetails(req(), ports)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+      expect(refundQuota).not.toHaveBeenCalled();
+    });
+
+    it('no refund on partial success', async () => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { ports, calls } = makePorts({
+        placeDetails: async (id) => {
+          if (id === 'b') throw new Error('x');
+          return detail(id);
+        },
+      });
+      expect((await handlePlaceDetails(req(), ports)).status).toBe(200);
+      expect(calls).not.toContain('refund');
+    });
+
+    it.each([
+      ['missing jwt', { authorization: null }, undefined],
+      ['bad body', { body: { placeIds: [] } }, undefined],
+      ['invalid jwt', {}, { authenticate: async () => ({ kind: 'invalid' as const }) }],
+    ])('does not consume quota for %s', async (_n, over, portOver) => {
+      const { ports, calls } = makePorts(portOver);
+      await handlePlaceDetails(req(over), ports);
+      expect(calls.some((c) => c.startsWith('consume'))).toBe(false);
+    });
   });
 });

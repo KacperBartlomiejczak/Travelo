@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { PlaceDetailsUpstreamError } from '../handler';
 import { createPorts } from '../ports';
 
 const env = { placesApiKey: 'places-key' };
@@ -58,11 +59,56 @@ describe('place-details ports', () => {
     expect((await setup(ok(noAddress)).ports.placeDetails('ChIJ1', 'en')).address).toBeNull();
   });
 
-  it('throws on a non-OK response', async () => {
-    await expect(setup(bad(404)).ports.placeDetails('x', 'pl')).rejects.toBeDefined();
+  it.each([404, 400, 503])('throws an upstream error carrying status %i on a non-OK response', async (status) => {
+    const err = await setup(bad(status)).ports.placeDetails('x', 'pl').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PlaceDetailsUpstreamError);
+    expect(err).toMatchObject({ status });
+  });
+
+  it.each([
+    ['timeout', new DOMException('timed out', 'TimeoutError')],
+    ['network error', new TypeError('fetch failed')],
+  ])('surfaces a %s as an outage (status null)', async (_label, cause) => {
+    const fetchMock = jest.fn(async () => {
+      throw cause;
+    });
+    const ports = createPorts({ admin: {} as SupabaseClient, fetch: fetchMock as unknown as typeof fetch, env });
+    const err = await ports.placeDetails('x', 'pl').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PlaceDetailsUpstreamError);
+    expect(err).toMatchObject({ status: null });
   });
 
   it('throws on a malformed payload', async () => {
     await expect(setup(ok({ id: 'x' })).ports.placeDetails('x', 'pl')).rejects.toBeDefined();
+  });
+
+  it('consumes the place_details quota via rpc', async () => {
+    const rpc = jest.fn(async () => ({ data: 19, error: null }));
+    const ports = createPorts({ admin: { rpc } as unknown as SupabaseClient, fetch, env });
+    expect(await ports.consumeQuota('u1', 100)).toBe(19);
+    expect(rpc).toHaveBeenCalledWith('consume_ai_quota', { p_user_id: 'u1', p_limit: 100, p_kind: 'place_details' });
+  });
+
+  it('returns null when the quota is exhausted and throws on rpc error', async () => {
+    const exhausted = createPorts({
+      admin: { rpc: async () => ({ data: null, error: null }) } as unknown as SupabaseClient,
+      fetch,
+      env,
+    });
+    expect(await exhausted.consumeQuota('u1', 100)).toBeNull();
+    const broken = createPorts({
+      admin: { rpc: async () => ({ data: null, error: new Error('db') }) } as unknown as SupabaseClient,
+      fetch,
+      env,
+    });
+    await expect(broken.consumeQuota('u1', 100)).rejects.toThrow('db');
+    await expect(broken.refundQuota('u1')).rejects.toThrow('db');
+  });
+
+  it('refunds the place_details quota via rpc', async () => {
+    const rpc = jest.fn(async () => ({ data: null, error: null }));
+    const ports = createPorts({ admin: { rpc } as unknown as SupabaseClient, fetch, env });
+    await ports.refundQuota('u1');
+    expect(rpc).toHaveBeenCalledWith('refund_ai_quota', { p_user_id: 'u1', p_kind: 'place_details' });
   });
 });

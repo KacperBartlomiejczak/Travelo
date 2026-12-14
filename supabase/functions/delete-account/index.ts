@@ -7,7 +7,7 @@ import { createPorts } from './ports.ts';
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
-const ports = createPorts(admin);
+const ports = createPorts(admin, { revenueCatSecretKey: Deno.env.get('REVENUECAT_SECRET_KEY') });
 
 Deno.serve(async (req) => {
   const body = await req.json().catch(() => undefined);
