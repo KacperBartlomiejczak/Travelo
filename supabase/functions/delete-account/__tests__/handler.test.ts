@@ -44,6 +44,9 @@ function makePorts(overrides: Partial<AccountPorts> = {}, files: Record<string, 
       calls.push('deleteUser');
       return 'deleted';
     },
+    deleteSubscriber: async (id) => {
+      calls.push(`deleteSubscriber:${id}`);
+    },
     ...overrides,
   };
   return { ports, calls, folders };
@@ -311,6 +314,58 @@ describe('delete-account handler', () => {
       'list:trip-photos/trip-a@0',
       'list:trip-photos/trip-b@0',
       `list:avatars/${USER}@0`,
+      `deleteSubscriber:${USER}`,
     ]);
+  });
+
+  describe('RevenueCat subscriber deletion', () => {
+    const sub = `deleteSubscriber:${USER}`;
+    const failing = {
+      deleteSubscriber: async () => {
+        throw new Error('revenuecat down');
+      },
+    };
+
+    it('deletes the subscriber after the auth user', async () => {
+      const { ports, calls } = makePorts();
+      await handleDeleteAccount(request(), ports);
+      expect(calls.indexOf(sub)).toBeGreaterThan(calls.indexOf('deleteUser'));
+    });
+
+    it('still answers 200 deleted when subscriber deletion fails', async () => {
+      const { ports } = makePorts(failing);
+      const res = await handleDeleteAccount(request(), ports);
+      expect(res.status).toBe(200);
+      expect(DeleteAccountResultSchema.parse(res.body)).toEqual({ deleted: true });
+    });
+
+    it('deletes the subscriber for an already gone user, and survives its failure', async () => {
+      const gone = { authenticate: async () => ({ kind: 'gone' as const, id: USER }) };
+      const { ports, calls } = makePorts(gone);
+      await handleDeleteAccount(request(), ports);
+      expect(calls).toContain(sub);
+      expect((await handleDeleteAccount(request(), makePorts({ ...gone, ...failing }).ports)).status).toBe(200);
+    });
+
+    it('does not delete the subscriber on username mismatch, storage failure or deleteUser failure', async () => {
+      const cases: Array<Partial<AccountPorts>> = [
+        { getUsername: async () => 'someone-else' },
+        {
+          listFolder: async () => {
+            throw new Error('storage down');
+          },
+        },
+        {
+          deleteUser: async () => {
+            throw new Error('auth down');
+          },
+        },
+      ];
+      for (const overrides of cases) {
+        const { ports, calls } = makePorts(overrides);
+        await handleDeleteAccount(request(), ports);
+        expect(calls).not.toContain(sub);
+      }
+    });
   });
 });

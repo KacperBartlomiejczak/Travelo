@@ -21,6 +21,8 @@ export interface AccountPorts {
   listFolder(bucket: string, folder: string, offset: number, limit: number): Promise<string[]>;
   removeFiles(bucket: string, paths: string[]): Promise<void>;
   deleteUser(userId: string): Promise<'deleted' | 'not_found'>;
+  /** Removes the RevenueCat subscriber (app user id = Supabase user id); an unknown subscriber is a success. */
+  deleteSubscriber(userId: string): Promise<void>;
 }
 
 export interface DeleteAccountRequest {
@@ -52,6 +54,15 @@ async function emptyFolder(ports: AccountPorts, bucket: string, folder: string):
   }
 }
 
+/** Best effort: a RevenueCat outage must never undo or fail an account deletion. Logs only an event name. */
+async function deleteSubscriberQuietly(ports: AccountPorts, userId: string): Promise<void> {
+  try {
+    await ports.deleteSubscriber(userId);
+  } catch {
+    console.warn('delete_account.revenuecat_delete_failed');
+  }
+}
+
 export async function handleDeleteAccount(
   { method, authorization, body }: DeleteAccountRequest,
   ports: AccountPorts,
@@ -73,6 +84,7 @@ export async function handleDeleteAccount(
     } catch {
       // Ignored on purpose, see above.
     }
+    await deleteSubscriberQuietly(ports, auth.id);
     return { status: 200, body: { deleted: true } };
   }
 
@@ -109,5 +121,6 @@ export async function handleDeleteAccount(
       // Ignored on purpose, the account is already gone.
     }
   }
+  await deleteSubscriberQuietly(ports, userId);
   return { status: 200, body: { deleted: true } };
 }
