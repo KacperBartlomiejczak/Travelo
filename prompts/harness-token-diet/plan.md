@@ -54,11 +54,11 @@ Uwaga: task-planner nie był użyty do podziału tego planu, bo jest usuwany w t
 - [ ] A10. Verifier (Haiku) → commit → PR.
 
 ### B. Jeden folder Travelo (bez kodu)
-- [ ] B1. Backup: `git diff` każdego brudnego worktree + patch z expo58 → `C:\Users\Baxton\Developer\travelo-backup\`.
-- [ ] B2. (D1) push branchy z unikalną pracą na GitHub.
-- [ ] B3. `git worktree remove` dla wszystkich worktree poza `Travelo` (w tym 3 foldery-siostry, Antigravity, `C:/t*`), `git worktree prune`, skasować lokalne branche już zmergowane.
-- [ ] B4. Skasować 6 zmergowanych branchy zdalnych na GitHubie.
-- [ ] B5. Fast-forward lokalnego `main` do `origin/main`. Bieżący branch scroll-fix zostaje nietknięty (po swoim zakończeniu musi wciągnąć `main`).
+- [x] B1. Backup: `git diff` każdego brudnego worktree + patch z expo58 → `C:\Users\Baxton\Developer\travelo-backup\`.
+- [x] B2. (D1) push branchy z unikalną pracą na GitHub.
+- [x] B3. `git worktree remove` dla wszystkich worktree poza `Travelo` (w tym 3 foldery-siostry, Antigravity, `C:/t*`), `git worktree prune`, skasować lokalne branche już zmergowane.
+- [x] B4. Skasować 6 zmergowanych branchy zdalnych na GitHubie.
+- [x] B5. Fast-forward lokalnego `main` do `origin/main`. Bieżący branch scroll-fix zostaje nietknięty (po swoim zakończeniu musi wciągnąć `main`).
 
 ## Weryfikacja
 - `git worktree list` → 1 wpis (+ tymczasowy z A do czasu PR). `ls Developer` → tylko `Travelo` (+ backup).
@@ -74,3 +74,4 @@ Uwaga: task-planner nie był użyty do podziału tego planu, bo jest usuwany w t
 ## Dziennik postępu
 - 2026-12-14 — A1–A9 zrobione w `chore/harness-token-diet` (tymczasowy worktree). Lustra `.codex/agents` i `.agents/agents` wygenerowane z `.claude/agents`. Agenci ~43 KB → ~27 KB, CLAUDE.md 14,6 KB → 6,3 KB, skills.md 12 KB → 5,4 KB, subagents.md 15,6 KB → 6,6 KB. Dodana reguła: po PR-ze usuwamy worktree i lokalny branch (do potwierdzenia przez Kacpra). Verifier (Haiku): **PASS**. Uwagi do decyzji Kacpra: w `skills-lock.json` 7 starszych wpisów bez folderu (było tak już na `main`), `ui-design-critic` bez wpisu; pluginy `better-ui` / `better-interface` są w sesji, ale nie w `installed_plugins.json` — dostępność do sprawdzenia.
 - 2026-12-14 — B1 backup → `C:\Users\Baxton\Developer\travelo-backup\` (patch + status + nieśledzone pliki każdego brudnego worktree). B2: 17 branchy z unikalną pracą wypchniętych na GitHub.
+- 2026-12-14 — B3: wszystkie worktree poza `Travelo` usunięte (Windows wymagał kasowania z prefiksem `\\?\` przez długie ścieżki w `node_modules`); 107 zmergowanych lokalnych branchy skasowanych. B4: 5 zmergowanych branchy zdalnych skasowanych (było 5, nie 6). B5: lokalny `main` = `origin/main` (519ec4d). PR #65 otwarty. Końcowy verifier z CodeRabbit nie był uruchamiany (zmiana bez kodu) — do decyzji Kacpra.
