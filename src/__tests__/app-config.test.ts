@@ -24,7 +24,7 @@ const appJson = JSON.parse(read('app.json').toString('utf8')) as {
     slug: string;
     scheme: string;
     plugins: (string | [string, SplashOptions])[];
-    android: { adaptiveIcon: Record<string, string>; package: string };
+    android: { adaptiveIcon: Record<string, string>; package: string; allowBackup?: boolean };
     ios: { icon: string };
   };
 };
@@ -44,6 +44,10 @@ describe('app identity', () => {
 
   it('keeps the Android package', () => {
     expect(appJson.expo.android.package).toBe('com.baxton.travelo');
+  });
+
+  it('disables Android auto-backup so the session and local data are not copied to Google Drive (#93)', () => {
+    expect(appJson.expo.android.allowBackup).toBe(false);
   });
 });
 const splash = (
