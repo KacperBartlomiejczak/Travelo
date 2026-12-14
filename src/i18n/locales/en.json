@@ -283,6 +283,7 @@
       "loading": "Loading the plan",
       "loadError": "Couldn't load the plan.",
       "detailsError": "Couldn't load the places.",
+      "detailsLimit": "Place details are paused for today. Your plan is saved. Try again tomorrow.",
       "retry": "Try again",
       "needsInternet": "The plan needs an internet connection.",
       "emptyTitle": "No trip plan yet",
