@@ -42,12 +42,12 @@ The trip list and every trip opened on the phone are kept as copies in SQLite, s
 ## Folder tree
 ```
 Travelo/
-├── .agents/skills/             Real skill files (installed by the `skills` CLI)
+├── .agents/                    Antigravity mirror: agents/ (subagents) and skills/ (same skills as .claude/skills)
 ├── .claude/
-│   ├── agents/                 Subagent definitions (Explorer, Planner, Backend, Frontend, Verifier, Tester)
-│   ├── skills/                 A few symlinks to ../.agents/skills/*; the rest are copied in place (addyosmani/agent-skills, `expo-upgrade`, `migrate-to-strict-api`, …; which is which: docs/agents/skills.md)
+│   ├── agents/                 Subagent definitions (explorer, planner, backend, frontend, verifier, tester, cve-auditor, debugger, ui-critic); mirrored in .codex/agents and .agents/agents
+│   ├── skills/                 Project skills, real copies (list and sources: docs/agents/skills.md)
 │   ├── launch.json             Preview config: Expo web on port 8081 (dev tooling only)
-│   └── settings.json           Enables the official `expo` Claude plugin
+│   └── settings.json           Enables the official `expo` plugin, disables superpowers / mattpocock-skills for this project, CodeRabbit outside the sandbox
 ├── .vscode/                    Editor settings + recommended Expo extension
 ├── assets/                     App icon, Android adaptive icon, splash (`images/splash-icon.png` + `splash-icon-dark.png`, from `design/logo/kit/expo/`), favicon; `animations/splash.json` = the Lottie logo animation (exported from LottieFiles Creator, splash-animation); `covers/` = the bundled preset covers (`<id>.jpg` ≤ 2048 px + `<id>_thumb.jpg` ≤ 480 px, JPEG q80, made by `scripts/build-covers.ps1`); `template-images/` = Kacper's originals (not bundled)
 ├── context/design-context.md   Design system — single source of truth for visuals
