@@ -1,5 +1,5 @@
 # Task: Profile screen (header, photo, nick, travel stats card) + Settings with sign-out
-Status: in progress — revision 2 approved by Kacper 2026-10-20. Revision 1 was approved earlier the same day; Kacper then sent a
+Status: done — step 7 closed as outdated by Kacper 2026-12-14. Revision 2 approved by Kacper 2026-10-20. Revision 1 was approved earlier the same day; Kacper then sent a
 second reference screenshot and changed the layout and the stats. Nothing was built under revision 1 (only the baseline check).
 
 ## Understanding & assumptions
@@ -278,7 +278,7 @@ Written first and seen failing for the expected reason.
   theme.test.ts (light skeleton #DDD5C7), SkeletonBlock.test.tsx (light default = #DDD5C7), AppLoading.test.tsx (light chrome
   = #C5BBAA, still ≠ hero, ≠ background) — verify: full suite, typecheck, lint; verifier; device (light photo skeleton pulse
   noticeable, app-loading chrome visible).
-- [ ] 7. [tester] Device run of the manual steps below. — skill: none — verify: PASS per scenario. First run done 2026-10-21 (see log); re-run after 6b, 6c + scenarios 7, 8.
+- [x] 7. [tester] Device run of the manual steps below. — skill: none — verify: PASS per scenario. First run done 2026-10-21 (see log); re-run after 6b, 6c + scenarios 7, 8. **Zamknięty jako nieaktualny (Kacper, 2026-12-14)** — scenariusz 7 nieprzetestowany na urządzeniu, patrz dziennik.
 - [x] 8. [orchestrator] Docs (see Files). — skill: none — verify: every statement checked in the code.
 
 ## Manual test steps (step 7)
@@ -580,6 +580,15 @@ Written first and seen failing for the expected reason.
   `CLAUDE.md` (offline-scope line, D11; `Airport` + coordinates), `context/design-context.md` §10.18 (colour roles D24 / D27,
   chrome D25, pulse D9). `GLOSSARY.md` unchanged (no new term). Not changed (outside this feature, surgical): the stale idea
   "Prefill the profile setup …" in app-context (done by theme-split). · skill used: none.
+
+- Krok 7 (2026-12-14, orkiestrator) — przegląd względem `origin/main` (5f7a3f0): 6b i 6c zaliczone na emulatorze
+  2026-10-22 (9.1–9.4); scenariusz 8 i ostrzeżenie o niewysłanym budżecie (6) pominięte decyzją Kacpra (tylko testy
+  jednostkowe); otwarty był tylko scenariusz 7 (brak zakończonej podróży na koncie). Ekran zmienił się od tego czasu
+  (`profile-upgrade`: „Minione podróże”, kod znajomego, odznaka PRO; `settings-redesign`), ale mechanika z tego planu
+  istnieje (karta 5 statystyk z minionych podróży `TravelStatsCard.tsx`, szkielety `stat-skeleton` /
+  `profile-photo-skeleton`, zębatka → `/settings`, „Wyloguj się” + `ConfirmDialog`, offline, `hasUnsentChanges`).
+  Kacper (2026-12-14): **„Zamknij jako nieaktualny”** → krok 7 `[x]` bez testu na urządzeniu; scenariusz 7 pokryty tylko
+  testami jednostkowymi (`travel-stats`). Tester i CVE audit nieuruchamiane.
 
 ## Risks & open questions
 - **Q3 — Order with the background gradient (D14)** — accepted with revision 2 as proposed: profile first. Proposal was: this feature first on today's background, then
