@@ -1,5 +1,5 @@
 # Zadanie: play-release-blockers — blokery kodowe przed zamkniętymi testami Google Play
-Status: zaakceptowany 2026-12-14 (P1b = A, P5, P6 wg rekomendacji) — w realizacji
+Status: zrealizowany w kodzie 2026-12-15 — czeka na PR, wdrożenie (kroki Kacpra) i test na urządzeniu
 Gałąź: `feature/play-release-blockers` (z świeżego `origin/main`)
 Issues: #91, #92, #90, #88, #89, #74/#86 przez osobny plan
 

@@ -24,6 +24,7 @@
   - Not checked yet: the deployed function (bundling of `../../../src` imports, the `static_files` wasm, a ~6.7 MB request body, R3) and the Gemini model's handling of PDF input with this `responseJsonSchema` (R4); camera scanning, permissions and the picker on a device.
 - AI trip plan (`prompts/ai-trip-plan/plan.md`):
   - `place-details` is limited to 100 calls per user per day (play-release-blockers). Place details are cached in memory only, so every cold start with an open plan costs one call per 40 places; after the limit the Plan tab shows a message instead of the plan until the next UTC day.
+  - `place-details` refunds a unit only for Google outages detected at `fetch` (status ≥ 500, timeout, network). A timeout while reading a 200 body, or a malformed 200, is not refunded, so the user loses one of the 100 daily units (CodeRabbit, 2026-12-15; accepted).
   - Candidate places are searched within 20 km of the city's **airport**, not its centre; for airports far from the centre (CDG, LHR, FCO) part of the city can fall outside the circle (CodeRabbit PR #40, kept by D27; fix needs city-centre coordinates in the airport data).
   - `refund_ai_quota` recomputes the UTC day, so a generation that starts before midnight and fails after it refunds the next day's row: at most one extra plan that day (CodeRabbit PR #40, kept by D28; fix needs a new migration returning the charged date).
   - A saved plan needs internet to show names (Google allows storing only `placeId`).
