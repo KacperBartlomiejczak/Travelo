@@ -18,6 +18,11 @@ import { useTheme } from '@/theme/useTheme';
 type BudgetMode = TripBudgetForm['mode'];
 type Props = { visible: boolean; trip: TripSummary; members: TripMember[]; onClose: () => void; onDismissed?: () => void };
 
+const ORGANIZER_KEY = 'organizer';
+const keysOf = (members: TripMember[]) => [ORGANIZER_KEY, ...members.map((member) => member.id)];
+const byPerson = (members: TripMember[], values: string[]): Record<string, string> =>
+  Object.fromEntries(keysOf(members).map((key, i) => [key, values[i]]));
+
 // Changing the daily budget of an existing trip (trips-supabase D5, daily-budget B4): "Razem / Osobno" like the wizard, in the trip's
 // base currency. Opens in Razem when everyone has the same amount (A1). Saved on the phone first, so it works offline (D1); the sheet
 // closes after saving (D13).
@@ -29,15 +34,15 @@ export function BudgetSheet({ visible, trip, members, onClose, onDismissed }: Pr
   const solo = members.length === 0;
   const initial = [trip.dailyBudget.amountMinor, ...members.map((member) => member.dailyBudgetMinor)];
   const [mode, setMode] = useState<BudgetMode>(initial.every((amount) => amount === initial[0]) ? 'shared' : 'individual');
-  // The organizer first, then the friends in order.
-  const [storedTexts, setTexts] = useState(() => initial.map((amount) => formatAmountInput(amount, currency, i18n.language)));
+  // Typed texts are keyed by person (organizer, then each friend's id), so an amount stays with its person when others come or go.
+  const [storedTexts, setTexts] = useState(() => byPerson(members, initial.map((amount) => formatAmountInput(amount, currency, i18n.language))));
   const [submitted, setSubmitted] = useState(false);
   const wasVisible = useRef(visible);
   useEffect(() => {
     if (visible && !wasVisible.current) {
       const nextInitial = [trip.dailyBudget.amountMinor, ...members.map((member) => member.dailyBudgetMinor)];
       setMode(nextInitial.every((amount) => amount === nextInitial[0]) ? 'shared' : 'individual');
-      setTexts(nextInitial.map((amount) => formatAmountInput(amount, currency, i18n.language)));
+      setTexts(byPerson(members, nextInitial.map((amount) => formatAmountInput(amount, currency, i18n.language))));
       setSubmitted(false);
       setBudget.reset();
     }
@@ -45,7 +50,7 @@ export function BudgetSheet({ visible, trip, members, onClose, onDismissed }: Pr
   }, [visible, trip.dailyBudget.amountMinor, members, currency, i18n.language, setBudget]);
   const individual = !solo && mode === 'individual';
   // The sheet stays mounted, so people added meanwhile get an empty field instead of a missing one.
-  const texts = Array.from({ length: members.length + 1 }, (_, i) => storedTexts[i] ?? '');
+  const texts = keysOf(members).map((key) => storedTexts[key] ?? '');
   const scrollRef = useRef<ScrollViewInstance>(null);
   const keyboardScrollProps = useScrollFocusedFieldIntoView(scrollRef, tokens.spacing[4]);
 
@@ -74,11 +79,11 @@ export function BudgetSheet({ visible, trip, members, onClose, onDismissed }: Pr
 
   // Typing the shared amount in Razem sets everyone, so the amounts typed in Osobno survive a Razem round trip untouched.
   const setText = (i: number, text: string) =>
-    setTexts(texts.map((old, j) => (individual && j !== i ? old : text)));
+    setTexts(byPerson(members, texts.map((old, j) => (individual && j !== i ? old : text))));
   // Razem → Osobno: amounts already typed are kept; an empty one gets the shared amount.
   function changeMode(next: BudgetMode) {
     setMode(next);
-    if (next === 'individual') setTexts(texts.map((text) => (text.trim() === '' ? texts[0] : text)));
+    if (next === 'individual') setTexts(byPerson(members, texts.map((text) => (text.trim() === '' ? texts[0] : text))));
   }
 
   function save() {

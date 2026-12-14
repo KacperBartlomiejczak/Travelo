@@ -273,4 +273,27 @@ describe('BudgetSheet (trips-supabase D5, sunline-redesign D28)', () => {
     await view.rerender(frame([...unequalMembers, member('0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a04', 'Ania', 300000)]));
     expect(['Ty', 'Kasia', 'Ola', 'Ania'].map((name) => screen.getByLabelText(name).props.value)).toEqual(['3000', '2000', '1500', '']);
   });
+
+  it('keeps a typed amount with the same person when another is removed and a new one added while open', async () => {
+    const { setBudget, onClose, view, repository } = await setup(budget(), unequalMembers);
+    await fireEvent.changeText(screen.getByLabelText('Ola'), '2000');
+    const ania = '0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a04';
+    await view.rerender(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <AppProviders tripRepository={repository}>
+          <BudgetSheet visible trip={trip} members={[unequalMembers[1], member(ania, 'Ania', 300000)]} onClose={onClose} />
+        </AppProviders>
+      </SafeAreaProvider>,
+    );
+    expect(['Ty', 'Ola', 'Ania'].map((name) => screen.getByLabelText(name).props.value)).toEqual(['3000', '2000', '']);
+    await fireEvent.changeText(screen.getByLabelText('Ania'), '500');
+    await fireEvent.press(save());
+    expect(setBudget).toHaveBeenCalledWith(expect.anything(), {
+      organizerDailyMinor: 300000,
+      members: [
+        { memberId: OLA, dailyMinor: 200000 },
+        { memberId: ania, dailyMinor: 50000 },
+      ],
+    });
+  });
 });
