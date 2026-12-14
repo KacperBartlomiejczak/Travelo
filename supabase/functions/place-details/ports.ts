@@ -1,10 +1,12 @@
 // The real ports of the place details handler. No Deno globals: the Supabase client, `fetch` and the secret are
 // injected, so Jest tests it with fakes. Never log keys or tokens.
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
 import { GooglePlaceDetailsSchema } from '../../../src/schemas/place.ts';
 import type { PlaceDetailsPorts } from './handler.ts';
 
 const TIMEOUT_MS = 10_000;
+const QUOTA_KIND = 'place_details';
 const FIELD_MASK = 'id,displayName,formattedAddress,googleMapsUri';
 
 export interface PortsConfig {
@@ -21,6 +23,19 @@ export function createPorts({ admin, fetch, env }: PortsConfig): PlaceDetailsPor
       // Only a rejected token is invalid; rate limits, 5xx and network errors are failures.
       if (error?.status === 401 || error?.status === 403) return { kind: 'invalid' };
       throw error ?? new Error('getUser returned no user');
+    },
+    async consumeQuota(userId, limit) {
+      const { data, error } = await admin.rpc('consume_ai_quota', {
+        p_user_id: userId,
+        p_limit: limit,
+        p_kind: QUOTA_KIND,
+      });
+      if (error) throw error;
+      return z.number().int().nonnegative().nullable().parse(data);
+    },
+    async refundQuota(userId) {
+      const { error } = await admin.rpc('refund_ai_quota', { p_user_id: userId, p_kind: QUOTA_KIND });
+      if (error) throw error;
     },
     async placeDetails(placeId, locale) {
       const res = await fetch(

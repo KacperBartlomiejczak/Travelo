@@ -65,4 +65,34 @@ describe('place-details ports', () => {
   it('throws on a malformed payload', async () => {
     await expect(setup(ok({ id: 'x' })).ports.placeDetails('x', 'pl')).rejects.toBeDefined();
   });
+
+  it('consumes the place_details quota via rpc', async () => {
+    const rpc = jest.fn(async () => ({ data: 19, error: null }));
+    const ports = createPorts({ admin: { rpc } as unknown as SupabaseClient, fetch, env });
+    expect(await ports.consumeQuota('u1', 20)).toBe(19);
+    expect(rpc).toHaveBeenCalledWith('consume_ai_quota', { p_user_id: 'u1', p_limit: 20, p_kind: 'place_details' });
+  });
+
+  it('returns null when the quota is exhausted and throws on rpc error', async () => {
+    const exhausted = createPorts({
+      admin: { rpc: async () => ({ data: null, error: null }) } as unknown as SupabaseClient,
+      fetch,
+      env,
+    });
+    expect(await exhausted.consumeQuota('u1', 20)).toBeNull();
+    const broken = createPorts({
+      admin: { rpc: async () => ({ data: null, error: new Error('db') }) } as unknown as SupabaseClient,
+      fetch,
+      env,
+    });
+    await expect(broken.consumeQuota('u1', 20)).rejects.toThrow('db');
+    await expect(broken.refundQuota('u1')).rejects.toThrow('db');
+  });
+
+  it('refunds the place_details quota via rpc', async () => {
+    const rpc = jest.fn(async () => ({ data: null, error: null }));
+    const ports = createPorts({ admin: { rpc } as unknown as SupabaseClient, fetch, env });
+    await ports.refundQuota('u1');
+    expect(rpc).toHaveBeenCalledWith('refund_ai_quota', { p_user_id: 'u1', p_kind: 'place_details' });
+  });
 });

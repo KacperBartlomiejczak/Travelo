@@ -10,7 +10,13 @@ export type AuthResult = { kind: 'user'; id: string } | { kind: 'invalid' };
 export interface PlaceDetailsPorts {
   authenticate(jwt: string): Promise<AuthResult>;
   placeDetails(placeId: string, locale: 'pl' | 'en'): Promise<PlaceDetails>;
+  /** Remaining calls today, or null when the limit was already reached. */
+  consumeQuota(userId: string, limit: number): Promise<number | null>;
+  refundQuota(userId: string): Promise<void>;
 }
+
+/** One call counts as 1 regardless of how many placeIds it carries (#91). */
+export const PLACE_DETAILS_PER_DAY = 20;
 
 export interface PlaceDetailsHttpRequest {
   method: string;
@@ -43,14 +49,43 @@ export async function handlePlaceDetails(
   const input = PlaceDetailsRequestSchema.safeParse(body);
   if (!input.success) return fail(400, 'invalid_input');
 
-  // A failed or malformed lookup is dropped; one aggregated warning, no ids or names.
-  const settled = await Promise.allSettled(
-    input.data.placeIds.map(async (id) => PlaceDetailsSchema.parse(await ports.placeDetails(id, input.data.locale))),
-  );
-  const places = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
-  const failed = settled.length - places.length;
-  if (failed > 0) console.warn('details_failed', { count: failed });
-  if (places.length === 0) return fail(502, 'upstream_failed');
-  const response = PlaceDetailsResponseSchema.safeParse({ places });
-  return response.success ? { status: 200, body: response.data } : fail(502, 'upstream_failed');
+  let remainingToday: number | null;
+  try {
+    remainingToday = await ports.consumeQuota(auth.id, PLACE_DETAILS_PER_DAY);
+  } catch {
+    return fail(500, 'upstream_failed');
+  }
+  if (remainingToday === null) return fail(429, 'limit_reached');
+
+  const failRefunded = async (status: number, event: string): Promise<HandlerResponse> => {
+    console.error(event);
+    try {
+      await ports.refundQuota(auth.id);
+    } catch {
+      console.error('refund_failed');
+    }
+    return fail(status, 'upstream_failed');
+  };
+
+  const lookup = async (): Promise<HandlerResponse> => {
+    // A failed or malformed lookup is dropped; one aggregated warning, no ids or names.
+    const settled = await Promise.allSettled(
+      input.data.placeIds.map(async (id) => PlaceDetailsSchema.parse(await ports.placeDetails(id, input.data.locale))),
+    );
+    const places = settled.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
+    const failed = settled.length - places.length;
+    if (failed > 0) console.warn('details_failed', { count: failed });
+    // Nothing was delivered, so the call is given back.
+    if (places.length === 0) return failRefunded(502, 'details_all_failed');
+    const response = PlaceDetailsResponseSchema.safeParse({ places });
+    if (!response.success) return failRefunded(502, 'response_invalid');
+    return { status: 200, body: response.data };
+  };
+
+  // Any unexpected throw after the quota was spent still gives it back.
+  try {
+    return await lookup();
+  } catch {
+    return failRefunded(500, 'unexpected_failed');
+  }
 }
