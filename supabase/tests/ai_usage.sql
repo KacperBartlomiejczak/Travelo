@@ -69,6 +69,14 @@ select public.refund_ai_quota('00000000-0000-4000-a000-00000000000b', 'ticket');
 select test_helpers.ok(
   public.consume_ai_quota('00000000-0000-4000-a000-00000000000b', 2, 'ticket') = 0,
   'refund_ai_quota gives a ticket unit back');
+-- place_details kind: its own counter, independent of places (play-release-blockers, step 1).
+select test_helpers.ok(
+  (select array_agg(public.consume_ai_quota('00000000-0000-4000-a000-00000000000b', 2, 'place_details') order by n)
+   from generate_series(1, 3) as n) = array[1, 0, null]::int[],
+  'place_details kind counts down to the limit and then returns null');
+select test_helpers.ok(
+  public.consume_ai_quota('00000000-0000-4000-a000-00000000000b', 5) = 2,
+  'place_details does not affect the places counter');
 select test_helpers.throws(
   $q$select public.consume_ai_quota('00000000-0000-4000-a000-00000000000b', 5, 'bogus')$q$,
   '23514', 'an unknown kind violates the check constraint');

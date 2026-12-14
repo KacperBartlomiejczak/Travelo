@@ -74,6 +74,7 @@ export type AiQuotaKind = z.infer<typeof AiQuotaKindSchema>;
 - **P3:** kontakt na stronie usuwania konta = **adres z polityki prywatności**.
 - **P4 (#89):** pakiet **`com.baxton.travelo`**, nazwa i scheme `travelo` → dochodzi krok 7.
 - P5, P6: rekomendacje z sekcji pytań, zatwierdzane razem z planem.
+- **P7 (krok 7):** slug EAS ma być **`travelo`**. Projekt na expo.dev jest zarejestrowany jako `traveling`, więc najpierw Kacper zmienia slug projektu na expo.dev, potem `app.json` `slug: "travelo"` + asercja w `src/__tests__/app-config.test.ts`; `eas config` musi przejść.
 
 ## Dziennik postępu
 (nie rozpoczęto)
