@@ -35,7 +35,8 @@ function personToday(own: Expense[], budget: number, input: ExpenseBudgetInput):
 
 export function computeExpenseBudget(input: ExpenseBudgetInput): { group: GroupBudget; people: PersonBudget[] } {
   const live = input.expenses.filter((e) => e.deletedAt === null);
-  const days = tripDayCount(input.startDate, input.endDate);
+  // reversed dates give a negative count -> clamp so no negative pool
+  const days = Math.max(0, tripDayCount(input.startDate, input.endDate));
   // B3: the daily amount is fixed, so the trip length sets the pool
   const travelers = [
     { id: null as string | null, displayName: input.organizerName, pool: input.organizerDailyMinor * days },
