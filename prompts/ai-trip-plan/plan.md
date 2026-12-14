@@ -1,5 +1,5 @@
 # Zadanie: Generowanie planu podróży przez AI (pytania → generowanie → prosty plan)
-Status: w trakcie (zaakceptowany 2026-11-13)
+Status: kod zmergowany (PR #40); otwarte tylko testy na urządzeniu z kroku 10 — widok znajomego i porównanie modeli D25 (u Kacpra, 2026-12-14)
 
 ## Zrozumienie i założenia
 
@@ -212,10 +212,10 @@ Fala D (równolegle, po 5 i 6)
 Fala E
 - [x] 9. [frontend] Hooki + podpięcie w `PlanScreen`: stan pusty z „Ułóż plan z AI”, kreator → generowanie → wynik, zapisany plan z nazwami, „Ułóż ponownie” z `ConfirmDialog` (D15), stany offline / błąd / limit, linked friend tylko czyta; orchestrator aktualizuje `docs/architecture/` i `context/app-context.md`.
 Fala F (po teście na urządzeniu, równolegle)
-- [ ] 11. [backend] D22: linia w prompcie (`src/lib/plan-prompt.ts` 1:1 z planem) + filtr `reason` z `P\d` → pusty, w `validateGeneratedPlan` lub handlerze; ponowny deploy `generate-trip-plan`.
-- [ ] 12. [frontend] D22: `PlanResult` ukrywa pusty `reason`; D24: systemowe Wstecz w `PlanWizard`/`TripPlanSide`; błąd „To miasto jest już w planie” znika przy pisaniu.
+- [x] 11. [backend] D22: linia w prompcie (`src/lib/plan-prompt.ts` 1:1 z planem) + filtr `reason` z `P\d` → pusty, w `validateGeneratedPlan` lub handlerze; ponowny deploy `generate-trip-plan`. (Zrobione jako krok 11 w „Fala F (dokończenie)” niżej.)
+- [x] 12. [frontend] D22: `PlanResult` ukrywa pusty `reason`; D24: systemowe Wstecz w `PlanWizard`/`TripPlanSide`; błąd „To miasto jest już w planie” znika przy pisaniu. (Zrobione jako krok 12 w „Fala F (dokończenie)” niżej.)
 
-- [ ] 10. Deploy funkcji + sekret (Kacper), test na urządzeniu (tester) i porównanie `gemini-3.8-flash` vs `gemini-4-hydrogen` na 2–3 podróżach; na końcu verifier end-of-plan (CodeRabbit).
+- [ ] 10. (zastąpiony przez „10 (reszta)” niżej) Deploy funkcji + sekret (Kacper), test na urządzeniu (tester) i porównanie `gemini-3.8-flash` vs `gemini-4-hydrogen` na 2–3 podróżach; na końcu verifier end-of-plan (CodeRabbit).
 
 ### Plan naprawy PR #40 (analiza 2026-11-14, czeka na akceptację Kacpra)
 
@@ -255,7 +255,7 @@ Fala G (po F, równolegle — rozłączne pliki)
 - [x] 13. [backend] C2: usunięcie zdania o destynacji w pierwszy/ostatni dzień z `plan-prompt.ts` i z sekcji „Proponowany prompt” (po Q1); test na brak zdania.
 - [x] 14. [backend] C5 + C6: `PlanCitySchema`, `PlanPersonSchema`, `PlanTripSchema` w `src/schemas/trip-plan.ts`, `GooglePlaceDetailsSchema` do `src/schemas/place.ts`; typy z `z.infer`, bez zmiany zachowania — testy schematów najpierw.
 - [x] 15. [frontend] C3 + C4: `cancelQueries` w `useGenerateTripPlan`; przycisk „Ułóż plan” zablokowany i stan „generowanie” po powrocie z Odkryj, gdy mutacja dla tej podróży trwa — testy hooka i `TripPlanSide` najpierw.
-- [ ] 16. [orchestrator] C12, C13 w `CLAUDE.md` + `docs/agents/subagents.md`; C7–C9 zgodnie z Q2/Q3 (naprawa albo `known-limitations.md`); odpowiedzi w wątkach CodeRabbit (C10, C11 z uzasadnieniem).
+- [x] 16. [orchestrator] C12, C13 w `CLAUDE.md` + `docs/agents/subagents.md`; C7–C9 zgodnie z Q2/Q3 (naprawa albo `known-limitations.md`); odpowiedzi w wątkach CodeRabbit (C10, C11 z uzasadnieniem).
 
 Fala H (po teście na urządzeniu 2; 17 i 18 równolegle, 19 po 18)
 - [x] 17. [frontend] D23: domyślny promień w `PlanWizard` = 100 km (dziś `PLAN_RADII_KM[0]` = 50) — test najpierw: karta zasięgu ma zaznaczone „100 km”, a wysłany request bez zmiany wyboru ma `radiusKm: 100`.
@@ -263,7 +263,7 @@ Fala H (po teście na urządzeniu 2; 17 i 18 równolegle, 19 po 18)
 - [x] 19. [frontend] D31: `PlanResult` nie pokazuje `reason`, gdy `mentionsPersonId(reason)` — test najpierw (zapisany plan z „ideal for P1” → brak tego tekstu, miejsce nadal widoczne).
 
 Na koniec
-- [ ] 10 (reszta). Redeploy `generate-trip-plan`; tester: PL, motyw jasny, widok znajomego, ponowny test „P1”; porównanie modeli D25; verifier end-of-plan; aktualizacja test planu w opisie PR.
+- [ ] 10 (reszta). ~~Redeploy `generate-trip-plan`~~ ✓; tester: ~~PL, motyw jasny, ponowny test „P1”~~ ✓, **widok znajomego** — otwarte; **porównanie modeli D25** — otwarte; ~~verifier end-of-plan~~ ✓ (weryfikacja końcowa 2); ~~test plan w opisie PR~~ ✓. Oba otwarte punkty oddane Kacprowi (2026-12-14): wymagają emulatora/telefonu i dziennego limitu planów, bez zmian w kodzie.
 
 **Pytania do Kacpra (jedno naraz)**
 - Q1. C2: usuwamy zdanie „The destination city should get the first and last day.” z promptu? (rekomendacja: tak — reguła przylotu/wylotu już to pokrywa, a gdy przylotu nie ma, model i tak zaczyna od destynacji).
@@ -347,6 +347,7 @@ Tabela `trip_plans` (PK `trip_id`, `days jsonb`, `model`, `created_at`): RLS —
 - Krok 10, test na emulatorze 2 (2026-11-14, dev build przez `expo start --dev-client` + `adb reverse`; Expo Go nie uruchamia apki — brak `ExpoSQLite`): PL + motyw jasny. PASS: Wstecz systemowe (D24), błąd duplikatu znika przy pisaniu, generowanie TEST Lizbona < 60 s z przełączeniem Plan↔Odkryj bez drugiego zapytania (krok 15), brak „P1” w nowym planie (D22), przylot/wylot LIS w dniu 1 i 8 (D26), motyw jasny czytelny. FAIL: domyślny promień **50 km** zamiast 100 km (D23; `PlanWizard.tsx:99` bierze `PLAN_RADII_KM[0]`). Stary zapisany plan TEST Porto (sprzed D22) ma „P1” i angielskie uzasadnienia. Nazwy miast po angielsku („Tylko Lisbon”, „Dzień 1 · … · Lisbon”). „Ułóż ponownie” na Porto jest (pierwszy odczyt testera był błędny — nie przewinął do końca). Offline PASS na obu podróżach („Plan wymaga internetu.”, przycisk wyłączony); po powrocie sieci raz „Nie udało się wczytać planu.”, retry działa (jak w teście 1). Ustawienia przywrócone (Ciemny, English), tryb samolotowy wyłączony. Widok znajomego: brak podróży z drugim członkiem. Limit 3/3 wykorzystany dziś.
 - Fala H: krok 17 red (radiusKm 50) → green, verifier PASS, commit `b451ad5` · krok 18 red (brak eksportu) → green 18/18, `od -c` = prawdziwe `\b`, verifier PASS, commit `71e7310` · krok 19 red (tekst z „P1” widoczny) → green 14/14, suite 4380 ✓, typecheck ✓, lint ✓, verifier PASS · D32 (nazwy miast z lotnisk), D33 (tytuł karty preferencji). Bez zmian serwera → bez redeployu.
 - Weryfikacja końcowa gałęzi 2 (Sonnet, effort medium, CodeRabbit 71 plików, 2026-11-14): PASS · suite 4380 ✓, typecheck ✓, lint ✓ · CodeRabbit 1 uwaga (major: timeouty > 60 s) odrzucona — wyszukiwania miast idą równolegle (`handler.ts:146` `Promise.all`), max 10 s + 40 s = 50 s · test plan w opisie PR zaktualizowany. Zostaje z kroku 10: widok znajomego na urządzeniu, porównanie modeli D25.
+- Przegląd stanu (2026-12-14, względem `origin/main` `5f7a3f0`): PR #40 zmergowany. W `main` są: linia D22 w `plan-prompt.ts`, `mentionsPersonId` w `plan-validate.ts` (prawdziwe `\b`) i w `PlanResult`, `BackHandler` w `PlanWizard` (D24), wpisy C7–C9 w `known-limitations.md`, C13 w `docs/agents/subagents.md`. Odhaczone zdublowane kroki 11/12 z pierwszej „Fali F” i krok 16 (dziennik już je potwierdzał). Odpowiedzi w wątkach CodeRabbit wysłane 2026-11-14 — nic do zrobienia. Bez zmian w kodzie. Otwarte tylko z kroku 10: widok znajomego na urządzeniu i porównanie modeli D25 (od tego czasu doszły `plan-nearby-cities` i `day-replan`, więc porównanie trzeba robić na obecnym `main`) — decyzja i termin po stronie Kacpra.
 
 ## Ryzyka i otwarte pytania
 - Rozstrzygnięte: P1 → D6, P2 → D1, P3 → D2, P4 → D4, P5 → D3, P6 → D10, P7 → D8, P9 → D9, P11 → D5, P13 → D7. P8 → D11, P10 → D12, P12 → D13. Wszystkie pytania zamknięte.
