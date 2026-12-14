@@ -1,8 +1,12 @@
 {
   "enabledPlugins": {
-    "expo@claude-plugins-official": true
+    "expo@claude-plugins-official": true,
+    "superpowers@superpowers-marketplace": false,
+    "mattpocock-skills@mattpocock": false
   },
   "sandbox": {
-    "excludedCommands": ["coderabbit"]
+    "excludedCommands": [
+      "coderabbit"
+    ]
   }
 }

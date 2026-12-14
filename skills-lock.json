@@ -7,12 +7,6 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
-    "api-and-interface-design": {
-      "computedHash": "",
-      "skillPath": "skills/api-and-interface-design/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
     "apple-design": {
       "commit": "8660acef2380863cd8a6f40febd208e4f396d0d2",
       "computedHash": "51f46a0bb090131ec3eaff35e66e931564d9064aaf053a0498e4667471627fee",
@@ -39,12 +33,6 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
-    "ci-cd-and-automation": {
-      "computedHash": "",
-      "skillPath": "skills/ci-cd-and-automation/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
     "code-review": {
       "computedHash": "34a7128bb15aa8a2ec63f8a48838cd9dfc7cfe9af022401b79c020cb93c7668b",
       "skillPath": "skills/code-review/SKILL.md",
@@ -57,33 +45,15 @@
       "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },
-    "code-simplification": {
-      "computedHash": "",
-      "skillPath": "skills/code-simplification/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
     "constraint-driven-development": {
       "computedHash": "",
       "skillPath": "skills/constraint-driven-development/SKILL.md",
       "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },
-    "context-engineering": {
-      "computedHash": "",
-      "skillPath": "skills/context-engineering/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
     "debugging-and-error-recovery": {
       "computedHash": "",
       "skillPath": "skills/debugging-and-error-recovery/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
-    "deprecation-and-migration": {
-      "computedHash": "",
-      "skillPath": "skills/deprecation-and-migration/SKILL.md",
       "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },
@@ -148,12 +118,6 @@
       "source": "mattpocock/skills",
       "sourceType": "github"
     },
-    "idea-refine": {
-      "computedHash": "",
-      "skillPath": "skills/idea-refine/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
     "improve-codebase-architecture": {
       "computedHash": "",
       "skillPath": "skills/engineering/improve-codebase-architecture/SKILL.md",
@@ -166,46 +130,15 @@
       "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },
-    "interview-me": {
-      "computedHash": "",
-      "skillPath": "skills/interview-me/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
     "javascript-typescript-jest": {
       "computedHash": "",
       "skillPath": "skills/javascript-typescript-jest/SKILL.md",
       "source": "github/awesome-copilot",
       "sourceType": "github"
     },
-    "migrate-to-strict-api": {
-      "computedHash": "fefec09aab7b41939d32fdb759340998b3d912fe43a15acc985c1f1152407048",
-      "skillPath": "migrate-to-strict-api/SKILL.md",
-      "source": "react-native-community/skills",
-      "sourceType": "github"
-    },
-    "mobile-native": {
-      "commit": "8191efe18fc813cc77854c0b7dc10960d18130fa",
-      "computedHash": "844f98aeb3c7a0163673eef0a9287c0493d370f1429a7a21ceb2ab7b5b8c886e",
-      "skillPath": "skills/mobile-native/SKILL.md",
-      "source": "emilkowalski/skills",
-      "sourceType": "github"
-    },
     "observability-and-instrumentation": {
       "computedHash": "",
       "skillPath": "skills/observability-and-instrumentation/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
-    "performance-optimization": {
-      "computedHash": "",
-      "skillPath": "skills/performance-optimization/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
-    "planning-and-task-breakdown": {
-      "computedHash": "",
-      "skillPath": "skills/planning-and-task-breakdown/SKILL.md",
       "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },
@@ -224,12 +157,6 @@
     "source-driven-development": {
       "computedHash": "",
       "skillPath": "skills/source-driven-development/SKILL.md",
-      "source": "addyosmani/agent-skills",
-      "sourceType": "github"
-    },
-    "spec-driven-development": {
-      "computedHash": "",
-      "skillPath": "skills/spec-driven-development/SKILL.md",
       "source": "addyosmani/agent-skills",
       "sourceType": "github"
     },

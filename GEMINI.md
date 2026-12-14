@@ -12,19 +12,19 @@ Custom subagents for Antigravity live in `.agents/agents/<name>.md` (mirroring `
 |---|---|---|---|
 | `explorer` | Hydrogen 4 | `flash` | Read-only scout. For broad codebase searches, you may also invoke the built-in `research` subagent with `Model: "flash"` and the Explorer brief. |
 | `planner` | Gemini 4 Neon | `pro` | Read-only; drafts plans in Polish matching `docs/agents/workflow.md`. |
-| `task-planner` | `inherit` | `inherit` | Always used after Explorer maps files and before presenting the plan to Kacper. |
 | `backend` | Gemini 4 Neon (effort: `high`) | `pro` | Executes one approved backend step test-first (`src/schemas/`, `src/data/`, `src/lib/`, `src/providers/`, `src/test/`, `supabase/`). |
 | `frontend` | Gemini 4 Neon (effort: `medium`) | `pro` | Executes one approved frontend step test-first (`src/` outside schemas/data layer). |
 | `verifier` | Hydrogen 4 | `flash` | Fresh-context PASS/FAIL review; never edits files. |
 | `tester` | Hydrogen 4 | `flash` | Walks manual test steps on device/emulator via `mobile-mcp` (`.agents/mcp_config.json`) or `adb` fallback on Windows. |
-| `cve-auditor` | Gemini 4 Neon (effort: `low`) | `pro` | Read-only CVE/GHSA audit before phone testing or dependency changes. |
-| `ui-designer` | Gemini 4 Neon (effort: `medium`) | `pro` | Read-only UI/design reviewer; runs after every new UI feature against `docs/design/DESIGN.md` using `ui-design-critic`, `ui-taste`, `emil-design-eng`, `animate`. |
+| `cve-auditor` | Gemini 4 Neon (effort: `low`) | `pro` | Read-only offensive audit (attacker mindset): own-code attack paths + dependency CVEs / supply chain; static and local only. Before phone testing or dependency changes. |
+| `debugger` | Gemini 4 Neon (effort: `low`) | `pro` | Read-only root-cause investigation; never fixes. |
+| `ui-critic` | Gemini 4 Neon (effort: `medium`) | `pro` | Read-only UI critic after every UI feature, against `docs/design/DESIGN.md`; loads only the matching design skills. |
 
 > **Antigravity model/effort note:** `invoke_subagent` and `.agents/agents/*.md` frontmatter currently accept only model tiers (`inherit`, `flash_lite`, `flash`, `pro`) and do not expose a per-subagent `effort` parameter yet (`flash` maps to Hydrogen 4; `pro` maps to Gemini 4 Neon). Keep the target `effort` (`high` / `medium` / `low`) recorded above for sessions/surfaces that support explicit effort selection (e.g. UI model picker or `/swarm`).
 
 ### File exploration rule (always Hydrogen 4 first)
 - **Every file review / codebase lookup must start with Gemini 4 Hydrogen** (`explorer` or built-in `research` subagent invoked with `Model: "flash"`) so Gemini 4 Neon does not waste tokens reading and scanning files directly.
-- Pass the Hydrogen 4 Explorer's report (exact `path:line` findings, schemas, patterns) to Neon (`planner`, `task-planner`, `backend`, `frontend`) — only read a specific file directly on Neon when editing it or verifying a single known excerpt.
+- Pass the Hydrogen 4 Explorer's report (exact `path:line` findings, schemas, patterns) to Neon (`planner`, `backend`, `frontend`) — only read a specific file directly on Neon when editing it or verifying a single known excerpt.
 
 ### Parallel tasks and independent branches
 - **One task, parallel steps:** run independent `backend` / `frontend` subagents (no overlapping files) via `invoke_subagent` with `Workspace: "inherit"` (same task branch), or `Workspace: "share"` if isolated working trees are needed.
