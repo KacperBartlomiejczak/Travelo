@@ -18,6 +18,8 @@ const read = (suffix: string) => {
 const first = read('_friend_invite.sql');
 // Step 2b re-creates the lookup without the id, replaces create_trip and locks user_id; it never edits the file above.
 const codeOnly = read('_friend_invite_code_only.sql');
+// Security-hardening step 1 re-creates the lookup with a daily limit (30 per user per UTC day, FI003 over it).
+const lookupQuota = read('_friend_lookup_quota.sql');
 const generatedTypes = readFileSync(join(root, 'src/data/database.types.ts'), 'utf8');
 const apiConfig = readFileSync(join(root, 'supabase/config.toml'), 'utf8');
 
@@ -76,6 +78,17 @@ describe('Zod ↔ database parity: friend invite', () => {
     expect(body).toMatch(/p\.friend_code = find_profile_by_friend_code\.code/);
     expect(body).not.toMatch(/ilike|like |upper\(|lower\(/i);
     expect(codeOnly.text).toMatch(/revoke execute on function public\.find_profile_by_friend_code\(text\) from public, anon;/);
+  });
+
+  it('the rate-limited lookup keeps the guards, exact match and grants, and counts every call', () => {
+    const body = lookupQuota.text.match(/create or replace function public\.find_profile_by_friend_code[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(body).toMatch(/returns table \(username text, interests text\[\]\)/);
+    expect(body).toMatch(/plpgsql volatile security definer set search_path = ''/);
+    expect(body).toMatch(/public\.consume_ai_quota\(\(select auth\.uid\(\)\), 30, 'friend_lookup'\)/);
+    expect(body).toMatch(/errcode = 'FI003'/);
+    expect(body).toMatch(/p\.friend_code = find_profile_by_friend_code\.code/);
+    expect(lookupQuota.text).toMatch(/revoke execute on function public\.find_profile_by_friend_code\(text\) from public, anon;/);
+    expect(lookupQuota.text).toMatch(/grant execute on function public\.find_profile_by_friend_code\(text\) to authenticated, service_role;/);
   });
 
   it('the create_trip member payload has the columns of trip_members except user_id, plus friend_code', () => {

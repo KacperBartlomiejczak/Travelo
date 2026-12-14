@@ -193,6 +193,32 @@ select test_helpers.ok(
   'the lookup does not let C read other profiles directly');
 
 -- ---------------------------------------------------------------------------
+-- find_profile_by_friend_code: 30 lookups per user per UTC day, hits and misses alike (security-hardening, step 1)
+-- ---------------------------------------------------------------------------
+reset role;
+delete from public.ai_usage where user_id = '00000000-0000-4000-a000-00000000000c';
+select test_helpers.login('00000000-0000-4000-a000-00000000000c');
+select test_helpers.ok(
+  (select count(*) from public.find_profile_by_friend_code('QQQQQQ')) = 0, 'a miss returns no rows');
+do $$ begin for i in 2..30 loop perform * from public.find_profile_by_friend_code('K7QX2M'); end loop; end $$;
+select test_helpers.throws($$select * from public.find_profile_by_friend_code('K7QX2M')$$, 'FI003',
+  'the 31st lookup of the day raises FI003');
+reset role;
+select test_helpers.ok(
+  (select count from public.ai_usage where user_id = '00000000-0000-4000-a000-00000000000c'
+     and day = (now() at time zone 'utc')::date and kind = 'friend_lookup') = 30,
+  'every lookup (the miss too) counted as friend_lookup, the refused one did not');
+select test_helpers.ok(
+  not exists (select 1 from public.ai_usage where user_id = '00000000-0000-4000-a000-00000000000c' and kind <> 'friend_lookup'),
+  'lookups do not touch the other quota kinds');
+select test_helpers.ok(
+  public.consume_ai_quota('00000000-0000-4000-a000-00000000000c', 30, 'places') = 29,
+  'the places quota is still full after the lookup limit is reached');
+select test_helpers.ok(
+  not exists (select 1 from public.ai_usage where user_id = '00000000-0000-4000-a000-00000000000e'),
+  'an anonymous-session lookup consumed nothing');
+
+-- ---------------------------------------------------------------------------
 -- create_trip: accounts are linked only by a friend code the server resolves (D12)
 -- ---------------------------------------------------------------------------
 select test_helpers.login('00000000-0000-4000-a000-00000000000a');
