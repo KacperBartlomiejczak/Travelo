@@ -730,6 +730,18 @@ Written first, run red for the expected reason, per step:
   - **Wniosek:** dostawca Google jest włączony i działa, więc krok 0 jest zrobiony. MCP nie czyta ustawień Auth, więc przełącznik anonimowych i listę przekierowań potwierdzają tylko logi i dane, nie panel. Szablony e-mail z kodem i Gmail SMTP to część kroku 11 (ręcznie, Kacper).
   - **Krok 9:** nadal otwarty. Zostały scenariusze z przebiegu 3 na telefonie Kacpra (klawiatura G, TalkBack, 3a Discord, 4 kod e-mail, 6 zajęty nick, 7 zapis i ponowne otwarcie, 8 offline, 13 cofnięta sesja, ekrany e-mail i kodu w trybie ciemnym i po angielsku).
 
+- Krok 9, przebieg 4 (2026-12-14, `tester`, emulator Medium_Phone_API_37.0, Expo Go z Metro `exp://172.22.176.1:8083`, konto „baxtooonowski”). Przed nim CVE audit: podatności tylko w narzędziach deweloperskich (cross-spawn, node-forge, terser, glob, minimatch), nic w aplikacji. Kacper zgodził się na test. Kacper zdecydował: bez wylogowania, tylko scenariusze 7 i 8.
+
+  | Scenariusz | Wynik |
+  |---|---|
+  | 7. Zamknij i otwórz | **PASS**: od razu ekran główny („Trip”, podróż „Test replan 2”), bez ekranu powitalnego. Pusty stan nowego konta nie był sprawdzany. |
+  | 8. Tryb samolotowy, otwórz | **BLOCKED**: Expo Go pobiera bundle z Metro przy każdym uruchomieniu, więc bez sieci pokazuje „Failed to download remote update”, zanim aplikacja się otworzy. W trakcie Metro na 8083 przestało odpowiadać. Ten scenariusz wymaga dev buildu z wbudowanym bundlem. |
+  | G, 9, 3a, 6, tryb ciemny i angielski | NOT RUN: wymagają wylogowania (decyzja Kacpra: nie na tym koncie). |
+  | 4, 13 | NOT RUN: wymagają Kacpra (skrzynka, panel). |
+
+  Ustawienia przywrócone (`airplane_mode_on=0`, `wifi_on=1`). Na Pixel_10a działał bundle innego worktree bez env Supabase, więc go nie ruszano.
+  **Krok 9 przekazany Kacprowi:** scenariusze 8, G, 9, 3a, 4, 6, 13 oraz ekrany e-mail i kodu w trybie ciemnym i po angielsku, na telefonie z dev buildem (`traveling://`) albo na koncie testowym po wylogowaniu.
+
 ## Risks & open questions
 - **R1 — Existing data:** every trip created so far belongs to an anonymous user and becomes invisible after the switch (D2). Nothing migrates it.
 - **R2 — E-mail limits:** Supabase's built-in mailer sends only a few e-mails per hour per project. Enough for testing; a custom SMTP is needed before real users (a later decision). Since D25 the hosted project sends through Gmail SMTP (needed to save the templates); a provider with our own domain is still needed before a public release.
