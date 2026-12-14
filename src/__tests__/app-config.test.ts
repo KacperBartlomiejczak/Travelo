@@ -20,11 +20,32 @@ type SplashOptions = {
 
 const appJson = JSON.parse(read('app.json').toString('utf8')) as {
   expo: {
+    name: string;
+    slug: string;
+    scheme: string;
     plugins: (string | [string, SplashOptions])[];
-    android: { adaptiveIcon: Record<string, string> };
+    android: { adaptiveIcon: Record<string, string>; package: string };
     ios: { icon: string };
   };
 };
+
+describe('app identity', () => {
+  it('shows "Travelo" under the home-screen icon', () => {
+    expect(appJson.expo.name).toBe('Travelo');
+  });
+
+  it('keeps the slug', () => {
+    expect(appJson.expo.slug).toBe('traveling');
+  });
+
+  it('keeps the scheme used in OAuth redirect URLs', () => {
+    expect(appJson.expo.scheme).toBe('traveling');
+  });
+
+  it('keeps the Android package', () => {
+    expect(appJson.expo.android.package).toBe('com.baxton.traveling');
+  });
+});
 const splash = (
   appJson.expo.plugins.find((p) => Array.isArray(p) && p[0] === 'expo-splash-screen') as [string, SplashOptions]
 )[1];

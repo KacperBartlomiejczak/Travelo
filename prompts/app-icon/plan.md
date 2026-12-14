@@ -1,87 +1,81 @@
-# Task: App icon and splash from the new Travelo logo
-Status: awaiting approval
+# Task: Ikona aplikacji i splash z nowego logo Travelo
+Status: approved 2026-12-14 (Kacper: „Tak, zmień nazwę” = P1 A); krok 3 zrobiony, krok 4 czeka na decyzję P2. Kroki 1–2 zastąpione krokiem 23f redesignu Alpine.
 
-## Understanding & assumptions
-The app still uses the Expo template icon, adaptive icon, splash and favicon (blue `#E6F4FE` / `#208AEF`, the Expo symbol in `assets/expo.icon`). Kacper approved logo direction B "t-podróżnik" (2026-10-22). The finished logo kit is in `design/logo/kit/` (guidelines in `design/logo/kit/README.md`). This task swaps the app's icons and splash for the new logo.
+## Stan względem `origin/main` (2026-12-14, `5f7a3f0`)
+Plan z 2026-10-22 zakładał kolory Sunline i Expo SDK 57. Od tego czasu:
+- **Redesign Alpine Origin, krok 23f (`d9c26d9`, decyzje D50, D56–D58 w `prompts/alpine-redesign/plan.md`)** zrobił
+  prawie cały ten plan, ale w kolorach Alpine zamiast Sunline:
+  - kit logo ma wersję Alpine `design/logo/kit/alpine/` (ikony light/dark, Android adaptacyjne, monochrom, favicon,
+    splash light/dark, bundle Icon Composer `travelo.icon`);
+  - `assets/images/` = PNG z kitu Alpine bajt w bajt (sprawdzone `git hash-object`);
+  - `app.json`: adaptive icon i splash na `#F8FAF7`, ciemny splash `#101813` + `splash-icon-dark.png`;
+  - iOS: `ios.icon` = `./assets/expo.icon` — **to już nie szablon Expo**, tylko bundle Icon Composer z warstwami
+    „t” i słońca w Alpine (D58). Czyli Q1 rozstrzygnięte jako wariant B; ikona tinted/dark na iOS 26 powstaje z warstw
+    bundla, więc osobny PNG tinted nie jest potrzebny;
+  - `src/__tests__/app-config.test.ts` pilnuje kolorów, rozmiarów, zgodności z kitem i braku kolorów szablonu Expo.
+- **Expo SDK 58** (`b50f4a8`) — konfiguracja ikon i splasha bez zmian w formacie.
+- **`eas.json`** istnieje (profil `development`, APK), więc dev build przez EAS jest już możliwy (Q3 wariant B gotowy).
 
-"Done" means:
-- `app.json` points only at files that exist;
-- every icon has the size its platform needs;
-- the icon and splash background colours are Sunline tokens;
-- the old Expo template icon files used by the config are replaced or removed;
-- the full suite, typecheck and lint are green.
+| Krok starego planu | Stan |
+|---|---|
+| 1. [design] tinted iOS + ciemny splash | **zrobione inaczej** w 23f (bundle Icon Composer + `splash-icon-dark.png`) |
+| 2. [frontend] test konfiguracji, podmiana ikon, usunięcie `assets/expo.icon/` | **zrobione** w 23f; `assets/expo.icon/` zostaje, bo to teraz ikona iOS Travelo |
+| 3. [manual] sprawdzenie na urządzeniu | **otwarte** — 23f: „widoczne dopiero w nowym dev buildzie”; brak wpisu, że ktoś to sprawdził |
+| Q4. nazwa pod ikoną | **otwarte** — `expo.name` nadal `"traveling"` |
 
-Assumptions:
-- A1. Light icon: paper `#F8F4EC` (`neutral.100`) ground, ink t, coral sun (`design/logo/kit/expo/icon.png`).
-- A2. Android adaptive: foreground = the mark inside the 66 % safe zone, background = paper, monochrome = black mark (for Android 13+ themed icons).
-- A3. Web favicon: the 48 px small cut (`design/logo/kit/expo/favicon.png`).
-- A4. Only the icon and splash change. App name, `slug` and `scheme` stay as they are (`scheme` is in the OAuth redirect URLs).
-- A5. The unused template images in `assets/images/` (React/Expo logos, `tabIcons/`, `tutorial-web.png`, `logo-glow.png`, `expo-badge*.png`) are pre-existing dead files. They stay unless Kacper asks (CLAUDE.md rule 3).
+## Co zostało (do decyzji Kacpra)
+- **P1 — Nazwa pod ikoną.** `expo.name` = `"traveling"`; pod nową ikoną na ekranie głównym widać „traveling”.
+  - **A (rekomendacja):** zmienić tylko `name` na `"Travelo"` (test w `app-config.test.ts` najpierw na czerwono).
+    `slug`, `scheme` (`traveling`, jest w URL-ach przekierowań OAuth) i `android.package` zostają.
+  - **B:** zostawić `"traveling"`.
+- **Decyzja P1 (2026-12-14): A** — Kacper: „Tak, zmień nazwę”. P3 nie dotyczy.
+- **P2 — Sprawdzenie na urządzeniu.** (otwarte — zapytać przed krokiem 4)
+  - **A (rekomendacja):** przy następnym dev buildzie (EAS `development` albo `expo run:android`) przejść kroki
+    ręczne poniżej — bez osobnego builda tylko dla ikony.
+  - **B:** zrobić dev build teraz specjalnie dla tego (zajmuje jedyny emulator, potrzebna zgoda).
+- **P3 — Zamknięcie planu.** Jeśli P1 = B i P2 = A, plan zamykam jako zastąpiony przez krok 23f, bez gałęzi i kodu.
 
-## Approach
-Copy the finished PNGs from the logo kit into `assets/images/` under the names `app.json` already uses, so the diff is mostly binary files plus a few `app.json` values. A small Jest test reads `app.json` and guards the config: paths exist, PNG sizes are right, colours equal the tokens.
+## Zakres (jeśli P1 = A)
+Zmiana jednej wartości w `app.json` + jeden test. Bez Zod (konfiguracja aplikacji to nie dane), bez migracji,
+bez nowych zależności. Pliki szablonu w `assets/images/` (`react-logo*`, `expo-*`, `tabIcons/`, `tutorial-web.png`,
+`logo-glow.png`) to martwe pliki sprzed zadania — zostają (osobny porządek, tylko na prośbę Kacpra).
 
-Rejected: generating icons at build time from the SVG masters. It needs a new dependency (an SVG rasterizer) for files that change once in years.
+## Testy
+- `src/__tests__/app-config.test.ts`: `expo.name === 'Travelo'`; `slug` i `scheme` nadal `'traveling'`
+  (strażnik, żeby nie zepsuć OAuth). Red dziś na `name`.
 
-## Data structures (Zod)
-None. App config is not app data, and no schema changes.
-
-## Tests
-Step 2 — `src/__tests__/app-config.test.ts`. It reads `app.json`, and checks PNG sizes from the IHDR header with `fs` (no new dependency):
-- every local asset path in the config exists (`icon`, `ios.icon.*`, `android.adaptiveIcon.*`, `web.favicon`, splash `image` and `dark.image`);
-- `icon` and the iOS icons are 1024×1024;
-- adaptive foreground and background are equal squares ≥ 432 px, and monochrome is a square;
-- favicon is 48×48;
-- `android.adaptiveIcon.backgroundColor` = `colors.light.background.canvas` (`#F8F4EC`);
-- splash `backgroundColor` = `colors.light.background.canvas`, and splash `dark.backgroundColor` = the dark canvas token (`#171716`), if Q2 = yes;
-- the old Expo template colours `#E6F4FE` / `#208AEF` are gone.
-
-Red: fails today on the colours (and on the missing dark splash/icon files). Green after step 2.
-
-## Files
-- Modified: `app.json` (icon, `ios.icon`, `android.adaptiveIcon`, splash plugin options).
-- Replaced (binary): `assets/images/icon.png`, `android-icon-foreground.png`, `android-icon-background.png`, `android-icon-monochrome.png`, `splash-icon.png`, `favicon.png`.
-- Added (binary): `assets/images/icon-dark.png`, `icon-tinted.png`, `splash-icon-dark.png` (depending on Q1/Q2).
-- Deleted: `assets/expo.icon/` (no longer referenced after Q1 = A).
-- Added test: `src/__tests__/app-config.test.ts`.
-- Design kit (step 1): `design/logo/source/build_icons.py` gets the tinted iOS icon and the dark splash image; re-rendered into `design/logo/kit/expo/`.
-- Docs: `Architecture.md` (`assets/` line, changelog, Known limitations).
+## Pliki
+- Zmienione: `app.json` (`expo.name`), `src/__tests__/app-config.test.ts`.
+- Dokumentacja: `docs/architecture/decisions.md` (wpis o nazwie).
 
 ## Skills
-- `source-driven-development` — step 2 — the iOS `IOSIcons` object (light/dark/tinted) and the splash plugin's `dark` option. Already checked in the installed Expo SDK 57 types: `@expo/config-types@57.0.2` `ExpoConfig.d.ts` (`ios.icon?: string | IOSIcons`) and `expo-splash-screen` `plugin/build/types.d.ts` (`dark?: { backgroundColor, image }`).
-- `test-driven-development` — step 2 — red → green for the config test.
+- `test-driven-development` — krok 1 — red → green.
 
-## Steps
-- [ ] 1. [design] Add the missing variants to the logo kit: the iOS tinted icon (grayscale mark on transparent, per Apple's tinted icon rules) and the dark splash image (reversed symbol). Render the PNGs. — skill: none — **tests first: none.** This is pure asset generation outside the app, with no app behavior; it is checked by looking at the rendered PNGs. — verify: renders viewed; `svg_audit.py` clean.
-- [ ] 2. [frontend] Config test (red), then swap the icon files and update `app.json` (green); delete `assets/expo.icon/`. — skill: source-driven-development, test-driven-development — tests first: `app-config.test.ts` as above — verify: full suite, typecheck and lint green; `npx expo config --type public` resolves without errors and shows the new values; verifier PASS.
-- [ ] 3. [manual] Device check of the icon and splash in a native build (see Q3). — skill: none — verify: tester (or Kacper) walks the manual steps below.
+## Kroki
+- [x] 1. [design] Warianty logo (tinted iOS, ciemny splash) — zrobione w Alpine 23f (`d9c26d9`).
+- [x] 2. [frontend] Test konfiguracji i podmiana ikon — zrobione w Alpine 23f (`d9c26d9`).
+- [x] 3. [frontend] (P1 = A) Test `name`/`slug`/`scheme` (red), potem `expo.name = "Travelo"` (green).
+  — skill: test-driven-development — verify: pełny suite (`--maxWorkers=2`), typecheck, lint zielone;
+  `pnpm exec expo config --type public` pokazuje `name: Travelo`; verifier PASS.
+- [ ] 4. [manual] Sprawdzenie ikony i splasha w dev buildzie (wg P2). Przed testerem: cve-auditor i zgoda Kacpra.
 
-## Verification
-- Steps 1–2: as listed per step. `npx expo config` proves the config parses, and the test proves the files and colours.
-- Icons and splash are native resources. **Expo Go always shows its own icon and splash**, so only a native build can show them (Q3).
-- Manual steps (step 3):
-  1. Install the build. The home-screen icon shows the ink t with the coral sun on paper.
-  2. Android 13+: turn on themed icons. The icon shows the monochrome t.
-  3. Android: long-press the icon. The mark is not cut by the launcher mask (circle and squircle).
-  4. Cold start in light mode: paper splash with the symbol. In dark mode: dark splash with the reversed symbol (if Q2 = yes).
-  5. iOS (if a device is available): light, dark and tinted home-screen icons.
-  6. Web (`expo start --web`): the browser tab shows the small-cut favicon.
+## Weryfikacja ręczna (krok 4)
+1. Ikona na ekranie głównym: „t” w kolorze tekstu + zielone słońce Alpine na jasnym tle; podpis „Travelo” (jeśli P1 = A).
+2. Android 13+: ikony motywowe włączone → monochromatyczne „t”.
+3. Android: maska launchera (koło, squircle) nie ucina znaku.
+4. Zimny start w Light: splash `#F8FAF7` z symbolem; w Dark: `#101813` z odwróconym symbolem; bez skoku koloru
+   przy przejściu w `AnimatedSplash`.
+5. iOS (jeśli jest urządzenie): ikona light, dark i tinted.
+6. Web (`expo start --web`): favicon w karcie.
 
 ## Progress log
+- 2026-12-14 — weryfikacja planu względem `origin/main` (`5f7a3f0`): kroki 1–2 zrobione w Alpine 23f, otwarte P1–P3.
 
-## Risks & open questions
-- **Q1 — iOS icon format.**
-  - **A (recommended):** `ios.icon` = `{ light, dark, tinted }` PNGs. Works without a Mac, and Expo generates the sizes. iOS 26 adds the default glass effect to PNG icons.
-  - **B:** the Icon Composer bundle `design/logo/kit/expo/travelo.icon` (separate glass layers for the t and the sun). It is written by hand and unchecked, and Icon Composer only runs on macOS.
-- **Q2 — Splash follows the phone theme?**
-  - **Recommended: yes.** Paper + symbol in light mode, `#171716` + reversed symbol in dark mode, like the rest of the app (design-context: every screen follows the phone's theme).
-  - **No:** always paper.
-- **Q3 — How do we check it on a phone?** There is no `eas.json`, and native folders are gitignored. Day to day the app runs in Expo Go, which never shows our icon or splash.
-  - **A:** a local dev build `npx expo run:android` (needs Android Studio / SDK on this PC; the generated `android/` folder stays ignored).
-  - **B:** set up EAS Build (`eas.json`, an Expo account). That is a new piece of the stack, so `stack-review` and a separate plan.
-  - **C:** stop at step 2 and check the icon on the next native build, whenever that comes.
-- **Q4 — App name.** The name under the icon is `"traveling"` (`expo.name`). Change it to `"Travelo"` in this task?
-  - Only `name`; `slug` and `scheme` stay.
-  - Recommended: yes, it is one line and the new icon says Travelo. But it is scope beyond "icons", so only with your yes.
-- R1 — Coral on paper is 2.8 : 1 (just under 3 : 1 for graphics). The ink t carries recognition (≈ 15 : 1), so the icon still reads. Recorded in the logo guidelines.
-- R2 — No trademark search has been done for the logo.
+- 2026-12-14 — krok 3: frontend (test `app identity`: red „traveling” → green) · suite 286/6000 ✓, typecheck ✓, lint ✓, `expo config` pokazuje `name: Travelo` · verifier PASS · wpis w `decisions.md`.
+
+- 2026-12-14 — krok 4: P2 = B (Kacper: „Teraz, dev build”). CVE audit czysty (brak EXISTS/UNKNOWN na urządzeniu). EAS dev build Android `04cf1303-3cb7-4dfe-98ea-d58e3449757f` FINISHED (APK: https://expo.dev/artifacts/eas/5bAYN48JWXL8dMzAIxqaXdlMv8ufuNNka9zFx_W69Qo.apk). Instalacja nie doszła do skutku: emulatory zniknęły z `adb devices`. Zostało: zainstalować APK, tester przechodzi kroki ręczne.
+
+## Ryzyka
+- R1 — Zmiana `name` zmienia tylko podpis pod ikoną i nazwę w ustawieniach systemu; ikona i dane aplikacji zostają
+  (ten sam `android.package`).
+- R2 — Brak badania znaku towarowego dla logo (bez zmian).
