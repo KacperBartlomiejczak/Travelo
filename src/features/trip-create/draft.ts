@@ -172,7 +172,7 @@ const OTHER_CURRENCIES = ['PLN', 'EUR', 'USD']; // D34
 
 /** Destination currency first, then PLN, EUR, USD (D34). */
 export function budgetCurrencyOptions(draft: TripDraft): string[] {
-  const destination = defaultCurrency(draft.outbound[draft.outbound.length - 1].toIata);
+  const destination = defaultCurrency(draft.outbound.at(-1)?.toIata ?? '');
   return [...new Set([...(destination ? [destination] : []), ...OTHER_CURRENCIES])];
 }
 

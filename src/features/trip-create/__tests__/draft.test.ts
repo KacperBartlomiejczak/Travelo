@@ -214,6 +214,12 @@ describe('budget currency (D8, D34, D36)', () => {
     expect(budgetCurrencyOptions(bcn)).toEqual(['EUR', 'PLN', 'USD']);
   });
 
+  it('falls back to PLN, EUR, USD when there are no outbound segments', () => {
+    const empty = { ...emptyDraft(), outbound: [] };
+    expect(budgetCurrencyOptions(empty)).toEqual(['PLN', 'EUR', 'USD']);
+    expect(budgetCurrency(empty)).toBe('PLN');
+  });
+
   it("uses the destination's currency until the user picks one", () => {
     expect(budgetCurrency(bkk)).toBe('THB');
     expect(budgetCurrency({ ...bkk, budget: { ...emptyDraft().budget, currency: 'PLN' } })).toBe('PLN');

@@ -22,4 +22,18 @@ describe('deriveTripDates', () => {
     const back = [segment({ departAt: '2026-11-03T22:00', arriveAt: '2026-11-04T06:00' })];
     expect(deriveTripDates({ outbound, return: back })).toEqual({ startDate: '2026-11-03', endDate: '2026-11-03' });
   });
+
+  it('returns empty strings when both outbound and return segments are empty', () => {
+    expect(deriveTripDates({ outbound: [], return: [] })).toEqual({ startDate: '', endDate: '' });
+  });
+
+  it('returns empty startDate when outbound is empty', () => {
+    const back = [segment({ fromIata: 'BKK', departAt: '2026-11-15T23:50' })];
+    expect(deriveTripDates({ outbound: [], return: back })).toEqual({ startDate: '', endDate: '2026-11-15' });
+  });
+
+  it('returns empty endDate when return is empty', () => {
+    const outbound = [segment({ arriveAt: '2026-11-03T05:00' })];
+    expect(deriveTripDates({ outbound, return: [] })).toEqual({ startDate: '2026-11-03', endDate: '' });
+  });
 });

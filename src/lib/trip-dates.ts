@@ -7,5 +7,8 @@ export function deriveTripDates(flights: {
 }): Pick<Trip, 'startDate' | 'endDate'> {
   const lastOutbound = flights.outbound[flights.outbound.length - 1];
   const firstReturn = flights.return[0];
-  return { startDate: lastOutbound.arriveAt.slice(0, 10), endDate: firstReturn.departAt.slice(0, 10) };
+  return {
+    startDate: lastOutbound?.arriveAt.slice(0, 10) ?? '',
+    endDate: firstReturn?.departAt.slice(0, 10) ?? '',
+  };
 }
