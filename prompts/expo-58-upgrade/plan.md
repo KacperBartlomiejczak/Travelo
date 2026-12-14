@@ -1,5 +1,5 @@
 # Zadanie: aktualizacja do Expo SDK 58
-Status: w trakcie
+Status: zmergowane (PR #34, 2026-11-11); otwarty tylko krok 4 (tester na emulatorze) — czeka na zgodę Kacpra
 
 ## Decyzje Kacpra (2026-11-06)
 - Plan zaakceptowany („Akceptuję plan”), razem z rekomendacjami: P1 → a) lokalny dev build `npx expo run:android`; P2 → orkiestrator robi kroki 1 i 5, verifier je sprawdza; P3 → zgoda na podbicie zależności z tabeli.
@@ -175,7 +175,7 @@ Polecenie Kacpra: „Sprawdz otwarty pr za pomoca subagenta explorer [...] i stw
 - [x] 8. [tooling — orkiestrator] merge `origin/main` → `feature/expo-58-upgrade` (merge, nie rebase); konflikty w layoutach wg listy wyżej; `pnpm install`, `expo install --fix`, `expo-doctor`; zapis red (typecheck + suite) — skill: expo-upgrade — weryfikacja: doctor 20/20, lista błędów w dzienniku
 - [x] 9. [frontend] poprawki SDK 58 / RN 0.88 w kodzie z PR #35/#36 (refy `*Instance`, `await renderRouter`, mocki, `profile.test.tsx`) — skill: migrate-to-strict-api, test-driven-development — najpierw testy: red z kroku 8 — weryfikacja: pełna suite + typecheck + lint, verifier
 - [x] 10. [backend] `supabase-trip-repository.test.ts`: 14× `toHaveProperty('constructor.name', …)` → `rejects.toBeInstanceOf(Klasa)` (przywraca porównanie klasy, nie nazwy) — skill: test-driven-development — najpierw testy: sprawdzam, że asercja oblewa przy podmienionej klasie błędu — weryfikacja: suite + typecheck, verifier
-- [ ] 11. [docs — orkiestrator] `known-limitations.md` (iOS 26 nagłówki, R8 w release, brak testu na urządzeniu jeśli P6 = c), `overview.md` wg P5, sprzątanie wg P4/P5, status planu; odpowiedzi na wątki CodeRabbit wg P4 — weryfikacja: verifier
+- [x] 11. [docs — orkiestrator] `known-limitations.md` (iOS 26 nagłówki, R8 w release, brak testu na urządzeniu jeśli P6 = c), `overview.md` wg P5, sprzątanie wg P4/P5, status planu; odpowiedzi na wątki CodeRabbit wg P4 — weryfikacja: verifier
 - [x] 12. [verifier — Sonnet] końcowy przegląd całej gałęzi + nowy przegląd CodeRabbit na aktualnym HEAD; push do PR #34 dopiero po PASS i Twojej zgodzie
 - [ ] 4. [tester] scenariusze ręczne wyżej + **8. wylogowanie → `/welcome` (`redirectTo`)**; priorytet: 4 (strażnik), 2 (zakładki), 1 (splash), 3 (szuflada), 8 — zależy od P6
 
@@ -190,6 +190,7 @@ Polecenie Kacpra: „Sprawdz otwarty pr za pomoca subagenta explorer [...] i stw
 
 - Krok 12 (verifier Sonnet, HEAD 4575c23): **PASS**. typecheck ✓, lint ✓, suite 199/199 · 4042/4042, `--frozen-lockfile` ✓, `expo-doctor` 19/20 (tylko patche, P8). CodeRabbit (`--committed` vs `origin/main`): 2 uwagi Minor, obie w vendorowanym `.claude/skills/expo-upgrade/**` (P4), zero uwag w kodzie/testach/docs.
 - Zostaje: push + odpowiedzi w wątkach CodeRabbit (P4) — po zgodzie Kacpra; usunięcie `.agents/skills/{expo-upgrade,migrate-to-strict-api}` (zablokowane przez strażnik poleceń); krok 4 (tester).
+- **Przegląd stanu (2026-12-14, względem `origin/main`)**: PR #34 zmergowany 2026-11-11. Krok 11 zamknięty: `known-limitations.md` (sekcja „Expo SDK 58 upgrade”: brak testu na urządzeniu, strażnik kreatora, iOS 26 + R8) i `overview.md` (opis `.agents/`) są w `main` (a7dc164). P4: wszystkie 13 wątków CodeRabbit w PR #34 mają odpowiedź Kacpra i są rozwiązane. P5 nieaktualne: od 2026-12-14 `.agents/skills/` to celowe lustro `.claude/skills/` (`docs/agents/skills.md`), więc `.agents/skills/expo-upgrade` zostaje; `migrate-to-strict-api` usunięto z obu przy przycinaniu skilli. P6: `LongPathsEnabled` = 1 (sprawdzone 2026-12-14), więc krok 4 nie jest już zablokowany — uruchomienie testera (po CVE audycie) wymaga zgody Kacpra.
 
 Ryzyko: strażnik kreatora ustawia `leaving` i nigdy go nie resetuje — jeśli `repeat()` na urządzeniu nie odmontuje kreatora, dialog przestanie się pokazywać. Sprawdza scenariusz 4; jeśli padnie → najpierw test odtwarzający, potem poprawka.
 

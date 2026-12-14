@@ -207,7 +207,7 @@ Written first, run red for the expected reason, per step:
 - `domain-modeling` — step 1 — Profile vs TripMember (a member may later link to a profile by `userId`).
 
 ## Steps
-- [ ] 0. **[Kacper, manual, before step 9]** Supabase dashboard: enable the Google provider (Web client ID + secret from Google Cloud, authorized redirect `https://hwsqdlxojllclbwlhuwb.supabase.co/auth/v1/callback`); Auth → URL configuration: add `traveling://**` and `exp://**`; Auth → Emails: **both** the "Magic Link" and the "Confirm signup" templates with `{{ .Token }}` (body = `supabase/templates/magic_link.html`, subject "Your Travelo code" since D25; saving them needs a custom SMTP, D25), because `signInWithOtp` sends "Confirm signup" to a new address and "Magic Link" to an existing one (found in step 2); turn **off** anonymous sign-ins; apply the migration (through the Supabase MCP after Kacper's OK, D12). Before a release: remove `exp://**` from the allow list. Click-by-click instructions: see "Step 0 — instructions" below.
+- [x] 0. **[Kacper, manual, before step 9]** (sprawdzone 2026-12-14, patrz dziennik; szablony e-mail + SMTP zostają przy kroku 11) Supabase dashboard: enable the Google provider (Web client ID + secret from Google Cloud, authorized redirect `https://hwsqdlxojllclbwlhuwb.supabase.co/auth/v1/callback`); Auth → URL configuration: add `traveling://**` and `exp://**`; Auth → Emails: **both** the "Magic Link" and the "Confirm signup" templates with `{{ .Token }}` (body = `supabase/templates/magic_link.html`, subject "Your Travelo code" since D25; saving them needs a custom SMTP, D25), because `signInWithOtp` sends "Confirm signup" to a new address and "Magic Link" to an existing one (found in step 2); turn **off** anonymous sign-ins; apply the migration (through the Supabase MCP after Kacper's OK, D12). Before a release: remove `exp://**` from the allow list. Click-by-click instructions: see "Step 0 — instructions" below.
 - [x] 1. [backend] Zod schemas `profile.ts`, `auth.ts` — skill: domain-modeling, test-driven-development — tests first: Tests §1 — verify: red → green, full suite, typecheck, lint; verifier.
 - [x] 2. [backend] Migration `profiles` + friend-code trigger + RLS + grants + `avatars` bucket; `config.toml`; e-mail template; regenerate types; parity — skill: security-and-hardening, doubt-driven-development, test-driven-development — tests first: Tests §2 — verify: `pnpm test:db` (local Supabase in Docker), types regenerated, parity check; verifier.
 - [x] 3. [frontend] Auth data: `ensureSession` without anonymous sign-in, `dropAnonymousSession`, Google (PKCE) and e-mail code functions, `flowType: 'pkce'`, `auth/callback` route — skill: source-driven-development, security-and-hardening, test-driven-development — tests first: Tests §3 — verify: full suite; verifier.
@@ -230,7 +230,7 @@ Written first, run red for the expected reason, per step:
 
   Verify: full suite; verifier.
 - [x] 8c. [frontend] (D24, from step 9 run 1) Profile setup: the interests hint and error under the heading; a failed save scrolls to the first error and focuses it; a solid status-bar background on the onboarding route. Skill: frontend-ui-engineering, test-driven-development. Tests first. Verify: full suite; verifier; tester re-run of A, C, G, K.
-- [ ] 9. [tester] Device run (dev build, after step 0): the manual steps below — skill: none.
+- [ ] 9. [tester] Device run (dev build, after step 0): the manual steps below — skill: none. Zostało (2026-12-14): scenariusze z listy „Still to check on Kacper's phone” w przebiegu 3; tester tylko po zgodzie Kacpra.
 - [x] 10. Docs: `Architecture.md`, `context/app-context.md`, `CLAUDE.md` Data structures + offline decision line — no tests (docs only).
 - [x] 11. [backend] (D25) New code e-mail: `supabase/templates/magic_link.html` becomes the approved English Sunline design; both template subjects in `supabase/config.toml` become "Your Travelo code" — skill: test-driven-development — tests first: a Jest test reads the template and `config.toml` and asserts: `lang="en"`; `{{ .Token }}` in the visible code and in the preheader; no `{{ .ConfirmationURL }}`, `{{ .TokenHash }}` or `<a ` link; every hex colour is a value of `palette` in `src/theme/tokens.ts`; both `magic_link` and `confirmation` point to the file with the new subject — verify: red → green, full suite, typecheck, lint; verifier. Then Kacper (manual): Gmail SMTP, paste the file into "Confirm signup" and "Magic Link" with the new subject.
 
@@ -723,6 +723,24 @@ Written first, run red for the expected reason, per step:
     - The 12 px footer uses `neutral.500` on `neutral.50` (about 3.7:1), which §3.3 allows only for large text. `neutral.600` would be the in-palette fix; told Kacper.
   - **Skill used:** test-driven-development.
   - **Still open (Kacper, manual):** Gmail SMTP in the dashboard, then paste the file into "Confirm signup" and "Magic Link" with the subject "Your Travelo code".
+
+- Weryfikacja stanu (2026-12-14, podsesja, tylko odczyt, względem `origin/main` 5f7a3f0):
+  - **Kod:** `signInWithProvider` dla `'google' | 'discord'` (`src/data/auth.ts`), `flowType: 'pkce'` (`src/data/supabase.ts`), `useSignIn` i `app-auth` są w `main`; brak `signInAnonymously` w kodzie aplikacji.
+  - **Projekt Supabase (SQL przez MCP, odczyt):** `auth.identities` ma tożsamość `google` (ostatnie logowanie 2026-10-20), `discord` (2026-10-21) i `email` (4, ostatnie 2026-12-11). Ostatni użytkownik anonimowy logował się 2026-10-14, czyli przed wyłączeniem.
+  - **Wniosek:** dostawca Google jest włączony i działa, więc krok 0 jest zrobiony. MCP nie czyta ustawień Auth, więc przełącznik anonimowych i listę przekierowań potwierdzają tylko logi i dane, nie panel. Szablony e-mail z kodem i Gmail SMTP to część kroku 11 (ręcznie, Kacper).
+  - **Krok 9:** nadal otwarty. Zostały scenariusze z przebiegu 3 na telefonie Kacpra (klawiatura G, TalkBack, 3a Discord, 4 kod e-mail, 6 zajęty nick, 7 zapis i ponowne otwarcie, 8 offline, 13 cofnięta sesja, ekrany e-mail i kodu w trybie ciemnym i po angielsku).
+
+- Krok 9, przebieg 4 (2026-12-14, `tester`, emulator Medium_Phone_API_37.0, Expo Go z Metro `exp://172.22.176.1:8083`, konto „baxtooonowski”). Przed nim CVE audit: podatności tylko w narzędziach deweloperskich (cross-spawn, node-forge, terser, glob, minimatch), nic w aplikacji. Kacper zgodził się na test. Kacper zdecydował: bez wylogowania, tylko scenariusze 7 i 8.
+
+  | Scenariusz | Wynik |
+  |---|---|
+  | 7. Zamknij i otwórz | **PASS**: od razu ekran główny („Trip”, podróż „Test replan 2”), bez ekranu powitalnego. Pusty stan nowego konta nie był sprawdzany. |
+  | 8. Tryb samolotowy, otwórz | **BLOCKED**: Expo Go pobiera bundle z Metro przy każdym uruchomieniu, więc bez sieci pokazuje „Failed to download remote update”, zanim aplikacja się otworzy. W trakcie Metro na 8083 przestało odpowiadać. Ten scenariusz wymaga dev buildu z wbudowanym bundlem. |
+  | G, 9, 3a, 6, tryb ciemny i angielski | NOT RUN: wymagają wylogowania (decyzja Kacpra: nie na tym koncie). |
+  | 4, 13 | NOT RUN: wymagają Kacpra (skrzynka, panel). |
+
+  Ustawienia przywrócone (`airplane_mode_on=0`, `wifi_on=1`). Na Pixel_10a działał bundle innego worktree bez env Supabase, więc go nie ruszano.
+  **Krok 9 przekazany Kacprowi:** scenariusze 8, G, 9, 3a, 4, 6, 13 oraz ekrany e-mail i kodu w trybie ciemnym i po angielsku, na telefonie z dev buildem (`traveling://`) albo na koncie testowym po wylogowaniu.
 
 ## Risks & open questions
 - **R1 — Existing data:** every trip created so far belongs to an anonymous user and becomes invisible after the switch (D2). Nothing migrates it.
