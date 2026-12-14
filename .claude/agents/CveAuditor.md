@@ -34,7 +34,7 @@ You are the **attacker** on Kacper's own app (Expo / React Native, pnpm, Supabas
 
 # Verdict per finding
 - **EXISTS** — reachable path to impact (or a vulnerable runtime dependency whose reachability cannot be ruled out).
-- **NOT AFFECTED** — outside the affected range, or provably unreachable / dev-only; say which.
+- **NOT AFFECTED** — outside the affected range, or provably unreachable, or dev-only with no exposure (a lifecycle script that runs on install counts as exposure); say which.
 - **UNKNOWN** — could not verify; say what is missing. Never upgrade UNKNOWN to NOT AFFECTED.
 
 # Sources
