@@ -99,6 +99,12 @@ create function test_helpers.segments_payload(trip_id uuid) returns jsonb langua
   )
 $$;
 
+-- Today's friend_lookup count of organizer A (ai_usage is not readable by the caller).
+create function test_helpers.lookups_a() returns int language sql security definer set search_path = '' as $$
+  select coalesce((select count from public.ai_usage where user_id = '00000000-0000-4000-a000-00000000000a'
+    and day = (now() at time zone 'utc')::date and kind = 'friend_lookup'), 0)
+$$;
+
 grant execute on all functions in schema test_helpers to anon, authenticated;
 
 -- Organizer A, linked friend B, stranger C, anonymous-session user E.
@@ -221,6 +227,8 @@ select test_helpers.ok(
 -- ---------------------------------------------------------------------------
 -- create_trip: accounts are linked only by a friend code the server resolves (D12)
 -- ---------------------------------------------------------------------------
+reset role;
+delete from public.ai_usage where user_id = '00000000-0000-4000-a000-00000000000a';
 select test_helpers.login('00000000-0000-4000-a000-00000000000a');
 
 -- A user_id sent without a code is ignored: the member is stored as a friend without an account, and B cannot see the trip.
@@ -288,32 +296,35 @@ select test_helpers.ok(
     = '00000000-0000-4000-a000-00000000000b',
   'a retry with another code does not re-point an existing link');
 
--- An unknown code, a lowercase code and an empty code: FI002, nothing saved.
-select test_helpers.throws(
-  $$select public.create_trip(
-      test_helpers.trip_payload('10000000-0000-4000-8000-000000000008'),
-      jsonb_build_array(
-        test_helpers.member('20000000-0000-4000-8000-000000000081', '10000000-0000-4000-8000-000000000008', 'QQQQQQ', 'ghost')),
-      '[]'::jsonb)$$,
-  'FI002', 'an unknown friend code fails with FI002');
-select test_helpers.throws(
-  $$select public.create_trip(
-      test_helpers.trip_payload('10000000-0000-4000-8000-000000000008'),
-      jsonb_build_array(
-        test_helpers.member('20000000-0000-4000-8000-000000000081', '10000000-0000-4000-8000-000000000008', 'k7qx2m', 'bella')),
-      '[]'::jsonb)$$,
-  'FI002', 'a lowercase friend code fails with FI002 (exact match)');
-select test_helpers.throws(
-  $$select public.create_trip(
-      test_helpers.trip_payload('10000000-0000-4000-8000-000000000008'),
-      jsonb_build_array(
-        test_helpers.member('20000000-0000-4000-8000-000000000081', '10000000-0000-4000-8000-000000000008', '', 'ghost')),
-      '[]'::jsonb)$$,
-  'FI002', 'an empty friend code fails with FI002');
+-- Q3/Q4: an unknown, a lowercase or an empty code is silently not linked (no FI002, which would roll the quota back):
+-- the friend is saved without an account, and every newly linked code still uses one friend_lookup unit.
+select test_helpers.ok(test_helpers.lookups_a() = 2, 'each newly linked code (hit) used one friend_lookup unit');
+select public.create_trip(
+  test_helpers.trip_payload('10000000-0000-4000-8000-000000000008'),
+  jsonb_build_array(
+    test_helpers.member('20000000-0000-4000-8000-000000000081', '10000000-0000-4000-8000-000000000008', 'QQQQQQ', 'ghost'),
+    test_helpers.member('20000000-0000-4000-8000-000000000082', '10000000-0000-4000-8000-000000000008', 'k7qx2m', 'bella'),
+    test_helpers.member('20000000-0000-4000-8000-000000000083', '10000000-0000-4000-8000-000000000008', '', 'empty')),
+  '[]'::jsonb
+);
 select test_helpers.ok(
-  (select count(*) from public.trips where id = '10000000-0000-4000-8000-000000000008') = 0
-    and (select count(*) from public.trip_members where id = '20000000-0000-4000-8000-000000000081') = 0,
-  'a refused create_trip leaves no trip and no member behind');
+  (select count(*) from public.trips where id = '10000000-0000-4000-8000-000000000008') = 1
+    and (select count(*) from public.trip_members where trip_id = '10000000-0000-4000-8000-000000000008'
+         and user_id is null) = 3,
+  'unknown, lowercase (exact match) and empty codes save the friends without an account, no error');
+select test_helpers.ok(test_helpers.lookups_a() = 5, 'each miss used one friend_lookup unit too');
+-- Re-saving the same trip (retry / sync) uses no quota, for misses and hits alike.
+select public.create_trip(
+  test_helpers.trip_payload('10000000-0000-4000-8000-000000000008'),
+  jsonb_build_array(
+    test_helpers.member('20000000-0000-4000-8000-000000000081', '10000000-0000-4000-8000-000000000008', 'QQQQQQ', 'ghost'),
+    test_helpers.member('20000000-0000-4000-8000-000000000082', '10000000-0000-4000-8000-000000000008', 'K7QX2M', 'bella')),
+  '[]'::jsonb
+);
+select test_helpers.ok(
+  test_helpers.lookups_a() = 5
+    and (select user_id from public.trip_members where id = '20000000-0000-4000-8000-000000000082') is null,
+  'a re-saved trip uses no quota and does not link an already saved member');
 
 -- A cannot link themselves; FI001 is what the app maps to "That is your own code". Nothing saved.
 select test_helpers.throws(
@@ -364,6 +375,31 @@ select public.create_trip(
 select test_helpers.ok(
   (select count(*) from public.trip_members where user_id = '00000000-0000-4000-a000-00000000000b') = 2,
   'the same account can be linked to two different trips');
+select test_helpers.ok(test_helpers.lookups_a() = 6, 'refused calls (FI001, 23505) gave their unit back with the rollback');
+
+-- The pool is shared with find_profile_by_friend_code: at 30 the next new code raises FI003 and nothing is saved.
+reset role;
+update public.ai_usage set count = 29 where user_id = '00000000-0000-4000-a000-00000000000a' and kind = 'friend_lookup';
+select test_helpers.login('00000000-0000-4000-a000-00000000000a');
+select count(*) from public.find_profile_by_friend_code('QQQQQQ');
+select test_helpers.throws(
+  $$select public.create_trip(
+      test_helpers.trip_payload('10000000-0000-4000-8000-00000000000a'),
+      jsonb_build_array(
+        test_helpers.member('20000000-0000-4000-8000-0000000000a1', '10000000-0000-4000-8000-00000000000a', 'NPRSTU', 'carol')),
+      '[]'::jsonb)$$,
+  'FI003', 'a new code over the daily limit fails with FI003');
+select test_helpers.ok(
+  (select count(*) from public.trips where id = '10000000-0000-4000-8000-00000000000a') = 0
+    and test_helpers.lookups_a() = 30,
+  'the refused trip is not saved and the count stays at the limit');
+select public.create_trip(
+  test_helpers.trip_payload('10000000-0000-4000-8000-000000000004'),
+  jsonb_build_array(
+    test_helpers.member('20000000-0000-4000-8000-000000000031', '10000000-0000-4000-8000-000000000004', 'K7QX2M', 'bella')),
+  '[]'::jsonb
+);
+select test_helpers.ok(true, 'at the limit a re-save of an already saved trip still succeeds');
 
 -- ---------------------------------------------------------------------------
 -- Direct writes of user_id are refused (D12): only the server-side linking can set it

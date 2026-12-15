@@ -20,6 +20,8 @@ const first = read('_friend_invite.sql');
 const codeOnly = read('_friend_invite_code_only.sql');
 // Security-hardening step 1 re-creates the lookup with a daily limit (30 per user per UTC day, FI003 over it).
 const lookupQuota = read('_friend_lookup_quota.sql');
+// Security-hardening step 6 (Q3/Q4): codes linked by create_trip use the same friend_lookup pool.
+const codeQuota = read('_create_trip_code_quota.sql');
 const generatedTypes = readFileSync(join(root, 'src/data/database.types.ts'), 'utf8');
 const apiConfig = readFileSync(join(root, 'supabase/config.toml'), 'utf8');
 
@@ -144,5 +146,16 @@ describe('Zod ↔ database parity: friend invite', () => {
       expect([...columns].sort()).toEqual(['budget_level', 'dietary_notes', 'display_name', 'interests', 'pace', 'role']);
       expect(codeOnly.text).toMatch(/revoke update on public\.trip_members from authenticated;/);
     });
+  });
+
+  it('create_trip linking uses the friend_lookup quota and no longer raises FI002', () => {
+    const helper = codeQuota.text.match(/create or replace function private\.link_trip_member\(member_id uuid, code text\)[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(helper).toMatch(/security definer set search_path = ''/);
+    expect(helper).toMatch(/consume_ai_quota\(\(select auth\.uid\(\)\), 30, 'friend_lookup'\)/);
+    expect(helper).toMatch(/errcode = 'FI003'/);
+    expect(helper).toMatch(/errcode = 'FI001'/);
+    expect(helper).not.toMatch(/FI002/);
+    const createTrip = codeQuota.text.match(/create or replace function public\.create_trip\(trip jsonb, members jsonb, segments jsonb\) returns void[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(createTrip).toMatch(/security invoker set search_path = ''/);
   });
 });
