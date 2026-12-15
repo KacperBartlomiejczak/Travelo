@@ -28,7 +28,7 @@ import {
 import { ensureSession } from './auth';
 import { syncBudgetChanges, type SyncResult } from './budget-sync';
 import type { Database } from './database.types';
-import { FriendAlreadyAddedError, OwnFriendCodeError, ServerUnreachableError, UnknownFriendCodeError } from './errors';
+import { FriendAlreadyAddedError, FriendCodeLimitError, OwnFriendCodeError, ServerUnreachableError } from './errors';
 import { currentUserEpoch, type LocalStore } from './local-store';
 import { preparePhoto } from './photo-files';
 import { buildTrip, type TripRepository } from './trip-repository';
@@ -58,14 +58,14 @@ function assertPathIds(...ids: string[]): void {
 
 /** Postgres' "unique violation". */
 const UNIQUE_VIOLATION = '23505';
-/** SQLSTATEs `create_trip` raises for a friend code: the organizer's own code, and a code no account has (friend-invite D12). */
+/** SQLSTATEs `create_trip` raises for a friend code: the organizer's own code, and the daily lookup limit (security-hardening). */
 const OWN_FRIEND_CODE = 'FI001';
-const UNKNOWN_FRIEND_CODE = 'FI002';
+const FRIEND_CODE_LIMIT = 'FI003';
 
 /** Why `create_trip` refused: a friend code problem gets its own error, anything else stays a plain one. */
 function createFailure(error: { message: string; code?: string; details?: string }): Error {
   if (error.code === OWN_FRIEND_CODE) return new OwnFriendCodeError(error.message);
-  if (error.code === UNKNOWN_FRIEND_CODE) return new UnknownFriendCodeError(error.message);
+  if (error.code === FRIEND_CODE_LIMIT) return new FriendCodeLimitError(error.message);
   if (error.code === UNIQUE_VIOLATION && `${error.message} ${error.details ?? ''}`.includes('trip_members_trip_user_key')) {
     return new FriendAlreadyAddedError(error.message);
   }

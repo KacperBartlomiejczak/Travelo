@@ -13,7 +13,7 @@ import { IconButton } from '@/components/IconButton';
 import { LayoverLabel } from '@/components/LayoverLabel';
 import { TextField } from '@/components/TextField';
 import { usePressScale } from '@/components/usePressScale';
-import { FriendAlreadyAddedError, OwnFriendCodeError, UnknownFriendCodeError } from '@/data/errors';
+import { FriendAlreadyAddedError, FriendCodeLimitError, OwnFriendCodeError } from '@/data/errors';
 import { toCreateTripInput, tripName, type SegmentDraft } from '@/features/trip-create/draft';
 import { stepRoute, type WizardStep } from '@/features/trip-create/steps';
 import { TripCreatedOverlay } from '@/features/trip-create/TripCreatedOverlay';
@@ -95,7 +95,7 @@ function Summary() {
   // the organizer fixes it through the change button on the travellers card. Anything else is the general save error.
   function saveErrorText(error: unknown): string {
     if (error instanceof OwnFriendCodeError) return t('newTrip.friends.codeOwn');
-    if (error instanceof UnknownFriendCodeError) return t('newTrip.friends.codeUnknown');
+    if (error instanceof FriendCodeLimitError) return t('newTrip.friends.codeLimit');
     if (error instanceof FriendAlreadyAddedError) return t('newTrip.friends.codeDuplicate');
     return t('newTrip.summary.saveError');
   }

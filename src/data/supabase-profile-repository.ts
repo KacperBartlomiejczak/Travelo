@@ -20,7 +20,7 @@ import {
 
 import { ensureSession } from './auth';
 import type { Database } from './database.types';
-import { ServerUnreachableError } from './errors';
+import { FriendCodeLimitError, ServerUnreachableError } from './errors';
 import { currentUserEpoch, type LocalStore } from './local-store';
 import { prepareAvatar } from './photo-files';
 import { UsernameMismatchError, UsernameTakenError, type MyProfile, type ProfileRepository } from './profile-repository';
@@ -34,6 +34,8 @@ const SIGNED_URL_SECONDS = 3600;
 const SERVER_ERROR = 500;
 /** Postgres' "unique violation". */
 const UNIQUE_VIOLATION = '23505';
+/** `find_profile_by_friend_code`: the daily lookup limit is used up. */
+const LOOKUP_LIMIT = 'FI003';
 /** Storage paths are case-sensitive and the server accepts only lowercase ids in them (trip-photos step 5). */
 const PathIdSchema = z.uuid().regex(/^[0-9a-f-]+$/);
 
@@ -254,6 +256,7 @@ export function createSupabaseProfileRepository({
       // Signed in first: without a session the request would go out as `anon`, and the server would answer "nobody" (not "unknown code").
       await signedIn();
       const { data, error, status } = await supabase.rpc('find_profile_by_friend_code', { code: normalised });
+      if (error?.code === LOOKUP_LIMIT) throw new FriendCodeLimitError(error.message);
       if (error) throw failure(error, status);
       // At most one account has a code; the rows carry nick and interests only (an extra field such as an id is dropped).
       return FoundFriendSchema.array().max(1).parse(data)[0] ?? null;

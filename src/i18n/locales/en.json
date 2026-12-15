@@ -114,6 +114,7 @@
       "codeDuplicate": "This friend is already added.",
       "codeOffline": "Connect to the internet to check the code.",
       "codeCheckFailed": "Couldn't check the code. Try again.",
+      "codeLimit": "You've reached today's limit for friend code searches. Remove the code to add your friend without it, or try again tomorrow.",
       "name": "Name",
       "interests": "What do they enjoy?"
     },

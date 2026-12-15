@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { NotSignedInError } from '@/data/auth';
 import type { Database } from '@/data/database.types';
-import { FriendAlreadyAddedError, OwnFriendCodeError, ServerUnreachableError, UnknownFriendCodeError } from '@/data/errors';
+import { FriendAlreadyAddedError, FriendCodeLimitError, OwnFriendCodeError, ServerUnreachableError } from '@/data/errors';
 import { REQUEST_TIMEOUT_MS, withTimeout } from '@/data/fetch-timeout';
 import { migrateLocalDb } from '@/data/local-db';
 import { createLocalStore } from '@/data/local-store';
@@ -136,7 +136,7 @@ describe('create with friends found by code (friend-invite D12)', () => {
 
   it.each([
     ['its own code (FI001)', { message: 'cannot link yourself as a trip member', code: 'FI001' }, OwnFriendCodeError],
-    ['an unknown code (FI002)', { message: 'no user has this friend code', code: 'FI002' }, UnknownFriendCodeError],
+    ['the daily friend code limit (FI003)', { message: 'friend code lookup limit reached', code: 'FI003' }, FriendCodeLimitError],
     [
       'the same friend twice (23505 on trip_members_trip_user_key)',
       {
@@ -176,7 +176,7 @@ describe('create with friends found by code (friend-invite D12)', () => {
     const rejection = repository.create(linkedInput());
     await expect(rejection).rejects.toThrow('not allowed to link');
     await expect(rejection).rejects.not.toBeInstanceOf(OwnFriendCodeError);
-    await expect(rejection).rejects.not.toBeInstanceOf(UnknownFriendCodeError);
+    await expect(rejection).rejects.not.toBeInstanceOf(FriendCodeLimitError);
   });
 });
 

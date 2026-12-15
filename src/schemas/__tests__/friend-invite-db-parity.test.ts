@@ -18,6 +18,14 @@ const read = (suffix: string) => {
 const first = read('_friend_invite.sql');
 // Step 2b re-creates the lookup without the id, replaces create_trip and locks user_id; it never edits the file above.
 const codeOnly = read('_friend_invite_code_only.sql');
+// Security-hardening step 1 re-creates the lookup with a daily limit (30 per user per UTC day, FI003 over it).
+const lookupQuota = read('_friend_lookup_quota.sql');
+// Security-hardening step 6 (Q3/Q4): codes linked by create_trip use the same friend_lookup pool.
+const codeQuota = read('_create_trip_code_quota.sql');
+// Security-hardening step 8 (Q7): an anonymous session is never linked and uses no quota.
+const anonGuard = read('_link_trip_member_anon_guard.sql');
+// Security-hardening step 9 (Q8): own-code and duplicate-code checks run before any linking (no rollback oracle).
+const precheck = read('_create_trip_precheck_codes.sql');
 const generatedTypes = readFileSync(join(root, 'src/data/database.types.ts'), 'utf8');
 const apiConfig = readFileSync(join(root, 'supabase/config.toml'), 'utf8');
 
@@ -78,6 +86,17 @@ describe('Zod ↔ database parity: friend invite', () => {
     expect(codeOnly.text).toMatch(/revoke execute on function public\.find_profile_by_friend_code\(text\) from public, anon;/);
   });
 
+  it('the rate-limited lookup keeps the guards, exact match and grants, and counts every call', () => {
+    const body = lookupQuota.text.match(/create or replace function public\.find_profile_by_friend_code[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(body).toMatch(/returns table \(username text, interests text\[\]\)/);
+    expect(body).toMatch(/plpgsql volatile security definer set search_path = ''/);
+    expect(body).toMatch(/public\.consume_ai_quota\(\(select auth\.uid\(\)\), 30, 'friend_lookup'\)/);
+    expect(body).toMatch(/errcode = 'FI003'/);
+    expect(body).toMatch(/p\.friend_code = find_profile_by_friend_code\.code/);
+    expect(lookupQuota.text).toMatch(/revoke execute on function public\.find_profile_by_friend_code\(text\) from public, anon;/);
+    expect(lookupQuota.text).toMatch(/grant execute on function public\.find_profile_by_friend_code\(text\) to authenticated, service_role;/);
+  });
+
   it('the create_trip member payload has the columns of trip_members except user_id, plus friend_code', () => {
     // Fails `pnpm typecheck` when a column is added to or removed from trip_members or the payload schema.
     type Insert = Database['public']['Tables']['trip_members']['Insert'];
@@ -131,5 +150,44 @@ describe('Zod ↔ database parity: friend invite', () => {
       expect([...columns].sort()).toEqual(['budget_level', 'dietary_notes', 'display_name', 'interests', 'pace', 'role']);
       expect(codeOnly.text).toMatch(/revoke update on public\.trip_members from authenticated;/);
     });
+  });
+
+  it('create_trip linking uses the friend_lookup quota and no longer raises FI002', () => {
+    const helper = codeQuota.text.match(/create or replace function private\.link_trip_member\(member_id uuid, code text\)[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(helper).toMatch(/security definer set search_path = ''/);
+    expect(helper).toMatch(/consume_ai_quota\(\(select auth\.uid\(\)\), 30, 'friend_lookup'\)/);
+    expect(helper).toMatch(/errcode = 'FI003'/);
+    expect(helper).toMatch(/errcode = 'FI001'/);
+    expect(helper).not.toMatch(/FI002/);
+    const createTrip = codeQuota.text.match(/create or replace function public\.create_trip\(trip jsonb, members jsonb, segments jsonb\) returns void[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(createTrip).toMatch(/security invoker set search_path = ''/);
+  });
+
+  it('link_trip_member skips anonymous sessions before using quota, keeping its guards', () => {
+    expect(anonGuard.file).toBeDefined();
+    const helper = anonGuard.text.match(/create or replace function private\.link_trip_member\(member_id uuid, code text\)[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(helper).toMatch(/security definer set search_path = ''/);
+    const owner = helper.indexOf("errcode = '42501'");
+    const anon = helper.search(/\(\(select auth\.jwt\(\)\) ->> 'is_anonymous'\)::boolean, false\)/);
+    const consume = helper.search(/consume_ai_quota\(\(select auth\.uid\(\)\), 30, 'friend_lookup'\)/);
+    expect(owner).toBeGreaterThan(-1);
+    expect(anon).toBeGreaterThan(owner);
+    expect(consume).toBeGreaterThan(anon);
+    expect(helper).toMatch(/errcode = 'FI003'/);
+    expect(helper).toMatch(/errcode = 'FI001'/);
+    expect(anonGuard.text).not.toMatch(/function public\.create_trip/);
+  });
+
+  it('create_trip refuses the own code (FI001) and a duplicate code (23505) before any linking', () => {
+    expect(precheck.file).toBeDefined();
+    const createTrip = precheck.text.match(/create or replace function public\.create_trip\(trip jsonb, members jsonb, segments jsonb\) returns void[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(createTrip).toMatch(/security invoker set search_path = ''/);
+    const own = createTrip.indexOf("errcode = 'FI001'");
+    const duplicate = createTrip.search(/errcode = '23505'[\s\S]*trip_members_trip_user_key|trip_members_trip_user_key[\s\S]*errcode = '23505'/);
+    const link = createTrip.indexOf('private.link_trip_member(');
+    expect(own).toBeGreaterThan(-1);
+    expect(duplicate).toBeGreaterThan(-1);
+    expect(link).toBeGreaterThan(Math.max(own, duplicate));
+    expect(precheck.text).not.toMatch(/function private\.link_trip_member/);
   });
 });

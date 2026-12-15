@@ -12,6 +12,7 @@
     },
     "android": {
       "package": "com.baxton.travelo",
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#F8FAF7",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

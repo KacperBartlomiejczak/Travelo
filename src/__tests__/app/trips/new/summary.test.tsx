@@ -13,7 +13,7 @@ import BudgetStep from '@/app/trips/new/budget';
 import FriendsStep from '@/app/trips/new/friends';
 import NewTripLayout from '@/app/trips/new/_layout';
 import SummaryStep from '@/app/trips/new/summary';
-import { FriendAlreadyAddedError, OwnFriendCodeError, UnknownFriendCodeError } from '@/data/errors';
+import { FriendAlreadyAddedError, FriendCodeLimitError, OwnFriendCodeError } from '@/data/errors';
 import { emptyFriend, emptySegment, withCompanionCount, withFoundFriend } from '@/features/trip-create/draft';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useCurrentTrip } from '@/hooks/useTrips';
@@ -626,7 +626,7 @@ describe('Summary step', () => {
   describe('the server refuses a friend code (friend-invite D14)', () => {
     it.each([
       ['your own code', new OwnFriendCodeError('FI001'), 'To Twój kod.'],
-      ['a code nobody has', new UnknownFriendCodeError('FI002'), 'Nie ma użytkownika z tym kodem.'],
+      ['the daily code limit', new FriendCodeLimitError('FI003'), 'Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Usuń kod, żeby dodać znajomego bez niego, albo spróbuj jutro.'],
       ['the same friend twice', new FriendAlreadyAddedError('23505'), 'Ten znajomy jest już dodany.'],
     ])('%s: shows that text instead of the general error, announces it, and keeps everything', async (_name, error, message) => {
       const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
@@ -643,10 +643,10 @@ describe('Summary step', () => {
 
     it('reads in English', async () => {
       await i18n.changeLanguage('en');
-      mockSaveError = new UnknownFriendCodeError('FI002');
+      mockSaveError = new FriendCodeLimitError('FI003');
       await openSummary(2, TripsProbe, true);
       await fireEvent.press(screen.getByRole('button', { name: 'Create trip' }));
-      expect(await screen.findByText('No user has this code.')).toBeTruthy();
+      expect(await screen.findByText("You've reached today's limit for friend code searches. Remove the code to add your friend without it, or try again tomorrow.")).toBeTruthy();
     });
 
     it('still shows the general error for any other failure', async () => {
