@@ -92,6 +92,12 @@ export function FriendCard({ title, friend, onChange, nameError, codeError, take
             maxLength={FRIEND_CODE_LENGTH}
             onChangeText={(text) => onChange(withCodeText(friend, text.toUpperCase()))}
           />
+          {status === 'limit' && (
+            // Not a field error: it says nothing is wrong with the code, and the friend can still be added by name.
+            <Text testID="friend-code-limit" accessibilityRole="alert" style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>
+              {t('newTrip.friends.codeLimit')}
+            </Text>
+          )}
           {status === 'checking' && (
             <View
               testID="friend-code-checking"

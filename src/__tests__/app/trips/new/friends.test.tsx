@@ -14,7 +14,7 @@ import SummaryStep from '@/app/trips/new/summary';
 import { emptyFriend, emptySegment, withCompanionCount, withFoundFriend, type TripDraft } from '@/features/trip-create/draft';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useGoToNextStep } from '@/features/trip-create/WizardScreen';
-import { ServerUnreachableError } from '@/data/errors';
+import { FriendCodeLimitError, ServerUnreachableError } from '@/data/errors';
 import { createInMemoryProfileRepository, type ProfileRepository } from '@/data/profile-repository';
 import i18n from '@/i18n';
 import { setNetwork } from '@/test/mock-network';
@@ -389,6 +389,40 @@ describe('Friends step', () => {
       await type(1, OLA_CODE);
       await waitFor(() => expect(name(1).props.value).toBe('ola_b'));
       expect(calls).toHaveLength(2);
+    });
+
+    it('says the daily limit is used up, as an alert, and the friend can still be added by name', async () => {
+      await setUpAccounts(() => ({
+        findByFriendCode: async () => {
+          throw new FriendCodeLimitError('limit');
+        },
+      }));
+      await openFriends();
+      await type(1, OLA_CODE);
+      const message = await friend(1).findByText('Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Usuń kod, żeby dodać znajomego bez niego, albo spróbuj jutro.');
+      expect(message.props.accessibilityRole).toBe('alert');
+      expect(friend(1).queryByText('Nie udało się sprawdzić kodu. Spróbuj ponownie.')).toBeNull();
+      expect(name(1).props.editable).not.toBe(false);
+      await fireEvent.changeText(name(1), 'Kasia');
+      expect(name(1).props.value).toBe('Kasia');
+    });
+
+    it('in the limit state, clearing the code lets "Dalej" go on with the friend added by name (D13)', async () => {
+      await setUpAccounts(() => ({
+        findByFriendCode: async () => {
+          throw new FriendCodeLimitError('limit');
+        },
+      }));
+      const app = await openFriends();
+      await type(1, OLA_CODE);
+      await friend(1).findByText("Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Usuń kod, żeby dodać znajomego bez niego, albo spróbuj jutro.");
+      await fireEvent.changeText(name(1), 'Kasia');
+      await type(2, '');
+      await fireEvent.changeText(name(2), 'Ola');
+      await type(1, '');
+      expect(friend(1).queryByTestId('friend-code-limit')).toBeNull();
+      await fireEvent.press(screen.getByText('Dalej'));
+      expect(app.getPathname()).toBe('/trips/new/budget');
     });
 
     it('offline: the field is disabled and says to connect; the rest of the card works (D5)', async () => {

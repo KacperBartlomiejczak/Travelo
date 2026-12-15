@@ -2,7 +2,7 @@ import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { ServerUnreachableError } from '@/data/errors';
+import { FriendCodeLimitError, ServerUnreachableError } from '@/data/errors';
 import { createInMemoryProfileRepository, type ProfileRepository } from '@/data/profile-repository';
 import { useFriendLookup } from '@/hooks/useFriendLookup';
 import { AppProviders } from '@/providers/AppProviders';
@@ -99,6 +99,17 @@ describe('useFriendLookup', () => {
     });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toBeInstanceOf(ServerUnreachableError);
+    expect(findByFriendCode).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports the daily limit as that error, without retrying', async () => {
+    const base = createInMemoryProfileRepository();
+    const findByFriendCode = jest.fn().mockRejectedValue(new FriendCodeLimitError('limit'));
+    const { result } = await renderHook(() => useFriendLookup('5ZMRX8'), {
+      wrapper: setup({ ...base, findByFriendCode }).wrapper,
+    });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toBeInstanceOf(FriendCodeLimitError);
     expect(findByFriendCode).toHaveBeenCalledTimes(1);
   });
 

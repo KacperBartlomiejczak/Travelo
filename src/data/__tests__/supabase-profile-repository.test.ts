@@ -1,5 +1,5 @@
 import { NotSignedInError } from '@/data/auth';
-import { ServerUnreachableError } from '@/data/errors';
+import { FriendCodeLimitError, ServerUnreachableError } from '@/data/errors';
 import { migrateLocalDb } from '@/data/local-db';
 import { createLocalStore } from '@/data/local-store';
 import { UsernameMismatchError, UsernameTakenError } from '@/data/profile-repository';
@@ -657,6 +657,14 @@ describe('findByFriendCode (friend-invite D12)', () => {
     supabase.storedSession('none');
     await expect(repository.findByFriendCode('5ZMRX8')).rejects.toBeInstanceOf(NotSignedInError);
     expect(supabase.rpc).not.toHaveBeenCalled();
+  });
+
+  it('rejects with FriendCodeLimitError when the daily lookup limit is reached (SQLSTATE FI003)', async () => {
+    const { supabase, repository } = await setup();
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { code: 'FI003', message: 'friend code lookup limit reached' }, status: 400 });
+    const rejection = repository.findByFriendCode('5ZMRX8');
+    await expect(rejection).rejects.toBeInstanceOf(FriendCodeLimitError);
+    await expect(rejection).rejects.not.toBeInstanceOf(ServerUnreachableError);
   });
 
   it('rejects with the server message (not as unreachable) on a server error', async () => {

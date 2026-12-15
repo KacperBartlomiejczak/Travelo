@@ -114,6 +114,7 @@
       "codeDuplicate": "Ten znajomy jest już dodany.",
       "codeOffline": "Połącz się z internetem, żeby sprawdzić kod.",
       "codeCheckFailed": "Nie udało się sprawdzić kodu. Spróbuj ponownie.",
+      "codeLimit": "Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Usuń kod, żeby dodać znajomego bez niego, albo spróbuj jutro.",
       "name": "Imię",
       "interests": "Co lubi?"
     },

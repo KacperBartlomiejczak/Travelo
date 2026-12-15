@@ -57,6 +57,7 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 ## Decyzje Kacpra (2026-12-15)
 - **#93:** tylko `android.allowBackup: false` (bez SecureStore).
 - **#94:** limit **30 wyszukiwań dziennie** na użytkownika.
+- **Q1 zmienione (2026-12-15):** „Dalej” zostaje zablokowane przy niesprawdzonym kodzie (D13), więc tekst limitu mówi, co zrobić: pl „Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Usuń kod, żeby dodać znajomego bez niego, albo spróbuj jutro.” / en „You've reached today's limit for friend code searches. Remove the code to add your friend without it, or try again tomorrow.”
 - **#95:** dokładne wersje w `deno.json` (zod 4.6.7, supabase-js 2.119.0).
 
 ## Dziennik postępu

@@ -9,3 +9,6 @@ export class UnknownFriendCodeError extends Error {}
 
 /** `create_trip` refused the same friend twice in one trip (unique violation `trip_members_trip_user_key`, friend-invite D12). */
 export class FriendAlreadyAddedError extends Error {}
+
+/** `find_profile_by_friend_code` refused: the daily limit of 30 lookups is used up (SQLSTATE `FI003`, security-hardening). */
+export class FriendCodeLimitError extends Error {}
