@@ -40,6 +40,7 @@ const MESSAGE_KEYS: Partial<Record<CodeStatus, string>> = {
   offline: 'newTrip.friends.codeOffline',
   unreachable: 'newTrip.friends.codeOffline',
   failed: 'newTrip.friends.codeCheckFailed',
+  limited: 'newTrip.friends.codeLimitReached',
 };
 
 // One friend: an optional friend code, name and interests grouped as in D11 (D32). A found code fills in the nick and the

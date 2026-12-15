@@ -14,7 +14,7 @@ import SummaryStep from '@/app/trips/new/summary';
 import { emptyFriend, emptySegment, withCompanionCount, withFoundFriend, type TripDraft } from '@/features/trip-create/draft';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useGoToNextStep } from '@/features/trip-create/WizardScreen';
-import { ServerUnreachableError } from '@/data/errors';
+import { FriendLookupLimitError, ServerUnreachableError } from '@/data/errors';
 import { createInMemoryProfileRepository, type ProfileRepository } from '@/data/profile-repository';
 import i18n from '@/i18n';
 import { setNetwork } from '@/test/mock-network';
@@ -371,6 +371,17 @@ describe('Friends step', () => {
       await waitFor(() => expect(name(1).props.value).toBe('ola_b'));
       expect(calls).toEqual([OLA_CODE, OLA_CODE]);
       expect(friend(1).queryByText('Połącz się z internetem, żeby sprawdzić kod.')).toBeNull();
+    });
+
+    it('says there were too many code checks today when the daily limit is hit', async () => {
+      await setUpAccounts(() => ({
+        findByFriendCode: async () => {
+          throw new FriendLookupLimitError('limit');
+        },
+      }));
+      await openFriends();
+      await type(1, OLA_CODE);
+      expect(await friend(1).findByText('Za dużo sprawdzeń kodów na dziś. Spróbuj jutro.')).toBeTruthy();
     });
 
     it('says the check failed for any other error, and checks again after the code is edited', async () => {

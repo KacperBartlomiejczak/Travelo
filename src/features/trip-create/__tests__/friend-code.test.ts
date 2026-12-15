@@ -1,4 +1,4 @@
-import { ServerUnreachableError } from '@/data/errors';
+import { FriendLookupLimitError, ServerUnreachableError } from '@/data/errors';
 import { friendCodeStatus, type CodeLookup } from '@/features/trip-create/friend-code';
 
 const OLA = { username: 'ola_b', interests: ['museums' as const] };
@@ -51,6 +51,7 @@ describe('friendCodeStatus with the answer of the lookup', () => {
     ['nobody has the code', lookup({ data: null }), 'unknown'],
     ['a friend was found', lookup({ data: OLA }), 'found'],
     ['the server cannot be reached', lookup({ isError: true, error: new ServerUnreachableError('offline') }), 'unreachable'],
+    ['the daily limit of code checks is reached', lookup({ isError: true, error: new FriendLookupLimitError('limit') }), 'limited'],
     ['any other error', lookup({ isError: true, error: new Error('boom') }), 'failed'],
     ['an error that is not an Error', lookup({ isError: true, error: 'boom' }), 'failed'],
   ])('%s → %s', (_name, answer, status) => {

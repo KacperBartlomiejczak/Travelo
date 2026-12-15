@@ -114,6 +114,7 @@
       "codeDuplicate": "Ten znajomy jest już dodany.",
       "codeOffline": "Połącz się z internetem, żeby sprawdzić kod.",
       "codeCheckFailed": "Nie udało się sprawdzić kodu. Spróbuj ponownie.",
+      "codeLimitReached": "Za dużo sprawdzeń kodów na dziś. Spróbuj jutro.",
       "name": "Imię",
       "interests": "Co lubi?"
     },

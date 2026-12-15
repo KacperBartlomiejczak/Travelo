@@ -1,4 +1,4 @@
-import { ServerUnreachableError } from '@/data/errors';
+import { FriendLookupLimitError, ServerUnreachableError } from '@/data/errors';
 import { FRIEND_CODE_LENGTH, FriendCodeInputSchema, type FoundFriend } from '@/schemas';
 
 /** What a friend card's code field is doing (friend-invite D5, D7, D13). */
@@ -11,6 +11,7 @@ export type CodeStatus =
   | 'offline'
   | 'checking'
   | 'unreachable'
+  | 'limited'
   | 'failed'
   | 'found';
 
@@ -52,7 +53,10 @@ export function friendCodeStatus({ text, linked, offline, ownCode, takenCodes, l
     if (code === ownCode) return 'own';
     if (takenCodes.includes(code)) return 'duplicate';
     if (!lookup) return 'checking';
-    if (lookup.isError) return lookup.error instanceof ServerUnreachableError ? 'unreachable' : 'failed';
+    if (lookup.isError) {
+      if (lookup.error instanceof FriendLookupLimitError) return 'limited';
+      return lookup.error instanceof ServerUnreachableError ? 'unreachable' : 'failed';
+    }
     if (lookup.data === undefined) return 'checking';
     return lookup.data === null ? 'unknown' : 'found';
   }
