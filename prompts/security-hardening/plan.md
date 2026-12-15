@@ -49,7 +49,7 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - [x] 2. [frontend] (po 1) Klient: `FI003` → `limit_reached`, komunikat w UI (pl+en), bez retry.
 ### Fala 4 (Q3/Q4 — wyrocznia kodów w `create_trip`)
 - [x] 6. [backend] Nowa migracja: każdy kod znajomego nowo łączony przez `create_trip` / `private.link_trip_member` zużywa 1 z puli `friend_lookup` (30/dzień); po limicie `FI003` (podróż się nie zapisuje); nieznany kod → znajomy bez konta, bez błędu (koniec `FI002` z tej ścieżki); `FI001` bez zmian; ponowny zapis tej samej podróży nie zużywa limitu; typ zwrotny `create_trip` bez zmian. Testy SQL najpierw.
-- [ ] 7. [frontend] (po 6) Obsługa `FI003` przy zapisie podróży (komunikat pl+en, zachowanie przy synchronizacji offline) + sprzątnięcie martwego mapowania `FI002`, jeśli już nie występuje.
+- [x] 7. [frontend] (po 6) Obsługa `FI003` przy zapisie podróży (komunikat pl+en, zachowanie przy synchronizacji offline) + sprzątnięcie martwego mapowania `FI002`, jeśli już nie występuje.
 ### Zamknięcie
 - [ ] 5. [orchestrator] `docs/architecture/backend.md` (funkcja + limit), `known-limitations.md` (usunięcie wpisów o enumeracji, backupie, pinach), `decisions.md` → verifier end-of-plan → cve-auditor (pełny) → tester: dodanie znajomego po kodzie działa; po 30 próbach komunikat limitu; reinstalacja aplikacji wymaga ponownego logowania (efekt `allowBackup: false`).
 
@@ -65,7 +65,7 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - **Q4 (2026-12-15):** w Postgresie błąd w `create_trip` cofa też zużycie limitu, więc nieznany kod nie może rzucać FI002. Decyzja: „cicho nie łączyć” — każdy kod zużywa 1 jednostkę; nieznany kod → znajomy zapisany bez konta, bez błędu; FI001 zostaje; ponowny zapis tej samej podróży nie zużywa limitu; typ zwrotny `create_trip` bez zmian.
 - **#95:** dokładne wersje w `deno.json` (zod 4.6.7, supabase-js 2.119.0).
 - **Q5 (2026-12-15):** znajomy dodany po kodzie kosztuje 2 jednostki (sprawdzenie w formularzu + zapis) — zostaje tak (~15 znajomych po kodzie dziennie).
-- **Q6 (2026-12-15):** `FI003` przy synchronizacji offline → podróż zostaje lokalnie jako niezsynchronizowana, synchronizacja ponawia się następnego dnia, a na podróży widać komunikat: limit kodów, spróbuj jutro albo usuń kod.
+- **Q6 (2026-12-15, poprawione):** tworzenie podróży jest tylko online (offline: budżet i wydatki), więc nie ma synchronizacji podróży. `FI003` przy zapisie w kreatorze → komunikat limitu (tekst Q1, `newTrip.friends.codeLimit`), szkic zostaje; usunąć martwą obsługę `FI002` (`UnknownFriendCodeError`). Offline tworzenie podróży — poza zakresem.
 
 ## Dziennik postępu
 - Kroki 3, 4, 1, 2 i część 5 (docs) zacommitowane przez poprzednią sesję: `c3738a8` (#93), `1789f3b` (#95), `669da67` (#94 DB), `53d7808` (#94 UI), `f1c2fbd` (docs). Wyniki verifiera nie zostały zapisane — zweryfikuje je verifier końca planu.
@@ -73,6 +73,8 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - 2026-12-15 verifier wcześniejszych commitów: `c3738a8` ✓, `1789f3b` ✓ (funkcji z `deno.json` jest 6, nie 7 — wszystkie przypięte), `53d7808` ✓, `f1c2fbd` ✓ (do poprawy po kroku 6: zdanie, że `link_trip_member` nie ma limitu); `669da67` ✗ tylko dlatego, że testy SQL nie były uruchomione (Docker) — przeglądem kodu bez błędów; testy SQL uruchamia krok 6 i verifier końca planu.
 
 - 2026-12-15 krok 6 ✓ verifier PASS — migracja `20261215130000_create_trip_code_quota.sql`; 11/11 plików SQL (w tym blok kroku 1 — teraz zweryfikowany), 6075 testów Jest. Bez obejścia przez API (`private` nie jest wystawione). Drobne: zdublowane id członka w jednym payloadzie liczy się 2× (klient tego nie wysyła); kod nieznany przy zapisie nie połączy się później (Q4).
+- 2026-12-15 krok 7 ✓ verifier PASS + ui-critic PASS — `FI003` z `create_trip` → `FriendCodeLimitError` → `newTrip.friends.codeLimit` w podsumowaniu; usunięte `UnknownFriendCodeError`/`FI002`; fake repo jak serwer (Q4). Uwagi ui-critic na później: brak skrótu do kroku znajomych przy błędzie; długi tekst na 320dp przy dużej czcionce.
+- 2026-12-15 krok 5 (docs) — `backend.md`, `shared.md`, `trip-create.md`, `friend-invite.md`, `known-limitations.md`, `decisions.md` zaktualizowane o kroki 6–7. Dalej: verifier końca planu (CodeRabbit) → cve-auditor → PR.
 
 ## Ryzyka i otwarte pytania
 - **Q1 Tekst komunikatu limitu (#94):** propozycja pl „Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Spróbuj jutro.” / en „You've reached today's limit for friend code searches. Try again tomorrow.” — do akceptacji razem z planem.

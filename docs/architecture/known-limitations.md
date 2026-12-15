@@ -31,11 +31,11 @@
   - Nearby cities (`prompts/plan-nearby-cities/plan.md`): distances are measured from the destination airport, not the city centre (CGK is ~20 km from Jakarta), so cities near the radius edge can fall in or out unexpectedly (R2). The city search covers the radius with a centre circle (≤ 50 km) and a ring of 50 km circles at 0.6 × radius, so towns between them (e.g. 50–70 km for 200 km) and near the edge (e.g. 170–200 km) can be missed; 2–3 day nearby trips also pay for up to 9 city searches (step 13). Ranking is Google popularity per circle, no population (R1); at most 20 cities per circle (Nearby Search has no pagination, R3). Google city names need internet like place names. The 33-call cap can still leave free days for long trips to small places (R4). The 40 km gap applies only to Google cities, not to the user's own airport cities.
   - The haversine in `src/lib/plan-cities.ts` duplicates the private one in `travel-stats.ts` (a shared `geo.ts` later).
 - Friend invite (`prompts/friend-invite/plan.md` Risks):
-  - Friend codes can be guessed (31⁶ ≈ 887 M); the lookup is limited to 30 calls per user per UTC day (security-hardening, #94), so guessing needs many accounts. A hit still returns nick + interests. `private.link_trip_member` (used by `create_trip`) is not limited, but it never returns profile data.
+  - Friend codes can be guessed (31⁶ ≈ 887 M); the lookup is limited to 30 calls per user per UTC day (security-hardening, #94), so guessing needs many accounts. A hit still returns nick + interests. Codes linked by `create_trip` use the same pool (security-hardening Q3), so one friend added by code costs 2 units (lookup + save, Q5).
   - A linked member's `display_name` is a snapshot of the nick at save time (R2).
   - A linked member cannot leave a trip and the organizer cannot unlink (D10, later feature); there is no member editing.
   - If the own profile has not loaded yet, typing the own code asks the server; the save then fails with FI001 and the summary says „To Twój kod.”.
-  - A retry of `create_trip` after the friend's profile was deleted fails with FI002 although the link exists (rare).
+  - A friend saved with a code that was unknown at save time stays without an account forever; re-saves do not re-link (security-hardening Q4).
   - An owner may briefly see the read-only view on first render, before the own profile is read.
   - Photo-viewer delete was not checked on a device (no photos on the test trip; covered by `photos.test.tsx`).
 - Theme split and profile pre-fill (`prompts/theme-split-and-profile-prefill/plan.md`):
