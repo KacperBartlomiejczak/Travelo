@@ -1,5 +1,5 @@
 # Zadanie: Subskrypcja PRO przez RevenueCat (revenuecat)
-Status: zrobione. Kod zmergowany (PR #39, 2026-11-13; kroki 1–10 [x]); ponowny test na emulatorze po poprawkach D6, D7 i P6 (krok 5) przeszedł 2026-12-15 — scenariusze 2–4 PASS, scenariusz 1 pominięty decyzją Kacpra; nie sprawdzony na urządzeniu tylko wiersz „Subskrypcja” po starcie offline (wymaga konta PRO).
+Status: zrobione. Kod zmergowany (PR #39, 2026-11-13; kroki 1–10 [x]); ponowny test na emulatorze po poprawkach D6, D7 i P6 (krok 5) przeszedł 2026-12-15 — scenariusze 2–4 PASS, scenariusz 1 pominięty decyzją Kacpra; nie sprawdzony na urządzeniu tylko wiersz „Subskrypcja” po starcie offline (wymaga konta PRO) — Kacper 2026-12-15: zostawiamy, #68 zamknięte.
 
 Akceptacja: Kacper, 2026-11-11, „Akceptuję” (na pytanie o plan z P1 = gałąź od `fix/profile-pro-badge`). Kroki 6–7 (D6, Z6–Z8, P5 = bez tekstu): Kacper, 2026-11-12, „Akceptuję”. Kroki 8–9 (D7, Z9–Z10): Kacper, 2026-11-12, „Akceptuję”.
 
