@@ -55,7 +55,7 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 ### Fala 6 (po CodeRabbit, Q8)
 - [x] 9. [backend] `create_trip`: przed jakimkolwiek łączeniem odrzuca własny kod (`FI001`) i zdublowany tekst kodu wśród nowych członków (`23505`), żeby żaden błąd cofający limit nie zależał od istnienia kandydata + test SQL `[kandydat, kandydat, własny]` (identyczny wynik dla istniejącego i nieistniejącego kodu).
 ### Zamknięcie
-- [ ] 5. [orchestrator] `docs/architecture/backend.md` (funkcja + limit), `known-limitations.md` (usunięcie wpisów o enumeracji, backupie, pinach), `decisions.md` → verifier end-of-plan → cve-auditor (pełny) → tester: dodanie znajomego po kodzie działa; po 30 próbach komunikat limitu; reinstalacja aplikacji wymaga ponownego logowania (efekt `allowBackup: false`).
+- [x] 5. [orchestrator] `docs/architecture/backend.md` (funkcja + limit), `known-limitations.md` (usunięcie wpisów o enumeracji, backupie, pinach), `decisions.md` → verifier end-of-plan → cve-auditor (pełny) → tester: dodanie znajomego po kodzie działa; po 30 próbach komunikat limitu; reinstalacja aplikacji wymaga ponownego logowania (efekt `allowBackup: false`).
 
 ## Kroki tylko dla Kacpra
 - Docker + `pnpm test:db` przed `supabase db push` (migracja kroku 1).
@@ -87,12 +87,14 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - 2026-12-15 krok 9 zaimplementowany (agent backend: 11/11 SQL, 6077 testów Jest, typecheck/lint ✓), **bez PASS verifiera — wstrzymane na prośbę Kacpra**.
 - 2026-12-15 (wznowienie) krok 9 ✓ verifier PASS — `20261215150000_create_trip_precheck_codes.sql`; 11/11 SQL, 6077 testów; szukanie wyroczni kodów: brak. Drobne, sprzed planu: `create_trip` zdradza istnienie UUID członka z cudzej podróży (42501 vs sukces) — wpisane do `known-limitations.md`.
 
-## Stan na przerwę (2026-12-15)
-- Worktree: `C:\Users\Baxton\Developer\Travelo\.claude\worktrees\security-hardening`, lokalna gałąź `sh-takeover` → push przez `git push origin HEAD:feature/security-hardening` (główny checkout trzyma `feature/security-hardening`). Ostatni wypchnięty commit kroku: `0dbb069` (krok 8).
-- **Niezacommitowane w worktree (krok 9, czeka na verifiera):** `supabase/migrations/20261215150000_create_trip_precheck_codes.sql`, `supabase/tests/friend_invite.sql`, `src/schemas/__tests__/friend-invite-db-parity.test.ts`, `docs/architecture/backend.md` (zdanie o sprawdzeniach przed łączeniem). Nie pushować przed PASS.
-- Wznowienie: (1) verifier kroku 9 z szukaniem innych wyroczni (lokalna baza: `pnpm supabase db reset` z tego worktree; brak `psql` na hoście → `docker exec -i supabase_db_Travelo psql -v ON_ERROR_STOP=1 -U postgres < plik`; `trip_covers.sql` ma względne `\ir`), (2) commit + push, (3) verifier końca planu z CodeRabbit, (4) PR „Closes #93, #94, #95” z uwagami ui-critic na później, (5) po merge: `supabase db push` (CLI podlinkowany; pójdą `20261214120000` z #104 + `20261215120000`, `…130000`, `…140000`, `…150000`) i redeploy 6 funkcji Edge, (6) cve-auditor → tester na urządzeniu.
-- Logowanie OAuth na telefonach (poza planem): iPhone używa Expo Go (`exp://192.168.5.179…` — Supabase odrzuca IP z LAN). Otwarte pytania do Kacpra: co jest otwarte na telefonie z Androidem (Expo Go / stara `com.baxton.traveling` / nowy APK `com.baxton.travelo`) i czy jest konto Apple Developer na dev build iOS. Nowy APK: build EAS `9671a57c-b13c-4506-9be6-19740b068aac`.
-- Do posprzątania: zamknięty PR #105 i zdalna gałąź `feature/friend-code-throttle` (zastąpione tym planem) + worktree `bridge-cse_01DnzPwxAbTsFGh7V1tHeQc1`.
+- 2026-12-15 verifier końca planu ✓ PASS (Sonnet; CodeRabbit: 39 plików, 0 uwag; 6077 testów; 11/11 SQL; docs zgodne). Kacper: „spushuj i otwórz PR”.
+- 2026-12-15 logowanie Google/Discord na Androidzie (nowy APK, `travelo://auth/callback`) potwierdzone w logach Supabase. iOS bez konta Apple Developer → tylko Expo Go → OAuth na iOS niemożliwy (logowanie e-mailem).
+
+## Po merge (zostało)
+- `supabase db push` (CLI podlinkowany; pójdą `20261214120000` z #104 + `20261215120000`, `…130000`, `…140000`, `…150000`) i redeploy 6 funkcji Edge.
+- Tester na urządzeniu (Android): dodanie znajomego po kodzie; po 30 próbach komunikat limitu; reinstalacja wymaga ponownego logowania (`allowBackup: false`).
+- Sprzątanie: worktree `security-hardening` i lokalna gałąź `sh-takeover`, zamknięty PR #105 + zdalna gałąź `feature/friend-code-throttle`, worktree `bridge-cse_01DnzPwxAbTsFGh7V1tHeQc1`.
+- Na później: `deno.lock` dla 5 funkcji Edge; skrót „wróć do znajomych” przy błędzie limitu w podsumowaniu (ui-critic).
 
 ## Ryzyka i otwarte pytania
 - **Q1 Tekst komunikatu limitu (#94):** propozycja pl „Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Spróbuj jutro.” / en „You've reached today's limit for friend code searches. Try again tomorrow.” — do akceptacji razem z planem.
