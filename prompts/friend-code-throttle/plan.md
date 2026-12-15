@@ -67,3 +67,4 @@ Na koniec:
 - R3: funkcja zmienia się ze `stable` na `volatile` — sprawdzić, że PostgREST woła ją przez POST (supabase-js `rpc` domyślnie POST, OK).
 - 2026-12-15 krok 3 ✓ verifier PASS + ui-critic PASS — status `limited`, `newTrip.friends.codeLimitReached` (pl/en) — `df22054`.
 - 2026-12-15 krok 4 — docs: `backend.md`, `shared.md`, `known-limitations.md`, `flows/features/friend-invite.md`, `context/app-context.md`. Dalej: verifier całego brancha (CodeRabbit) → PR.
+- 2026-12-15 verifier końca planu PASS (CodeRabbit: 0 uwag; 6063 testy, 11/11 plików SQL). Do decyzji Kacpra: zdublowana asercja kind↔Zod w `friend-invite-db-parity.test.ts` (już jest w `ai-usage-db-parity.test.ts`). Dodany komunikat `limited` w `friend-invite.md`.
