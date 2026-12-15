@@ -1,5 +1,5 @@
 import { NotSignedInError } from '@/data/auth';
-import { ServerUnreachableError } from '@/data/errors';
+import { FriendLookupLimitError, ServerUnreachableError } from '@/data/errors';
 import { migrateLocalDb } from '@/data/local-db';
 import { createLocalStore } from '@/data/local-store';
 import { UsernameMismatchError, UsernameTakenError } from '@/data/profile-repository';
@@ -643,6 +643,20 @@ describe('findByFriendCode (friend-invite D12)', () => {
     const { supabase, repository } = await setup();
     supabase.rpc.mockResolvedValueOnce(NETWORK_FAILURE);
     await expect(repository.findByFriendCode('5ZMRX8')).rejects.toBeInstanceOf(ServerUnreachableError);
+  });
+
+  it('rejects with FriendLookupLimitError when the daily lookup limit is reached (HTTP 429, SQLSTATE PT429)', async () => {
+    const { supabase, repository } = await setup();
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'friend lookup limit reached', code: 'PT429' }, status: 429 });
+    await expect(repository.findByFriendCode('5ZMRX8')).rejects.toBeInstanceOf(FriendLookupLimitError);
+  });
+
+  it('rejects with a plain Error (not a limit error) on other server errors', async () => {
+    const { supabase, repository } = await setup();
+    supabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'boom' }, status: 500 });
+    const rejection = repository.findByFriendCode('5ZMRX8');
+    await expect(rejection).rejects.toThrow('boom');
+    await expect(rejection).rejects.not.toBeInstanceOf(FriendLookupLimitError);
   });
 
   it('rejects with ServerUnreachableError when the session cannot be read for lack of connection, and sends nothing', async () => {

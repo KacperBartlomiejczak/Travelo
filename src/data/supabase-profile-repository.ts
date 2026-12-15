@@ -20,7 +20,7 @@ import {
 
 import { ensureSession } from './auth';
 import type { Database } from './database.types';
-import { ServerUnreachableError } from './errors';
+import { FriendLookupLimitError, ServerUnreachableError } from './errors';
 import { currentUserEpoch, type LocalStore } from './local-store';
 import { prepareAvatar } from './photo-files';
 import { UsernameMismatchError, UsernameTakenError, type MyProfile, type ProfileRepository } from './profile-repository';
@@ -254,7 +254,7 @@ export function createSupabaseProfileRepository({
       // Signed in first: without a session the request would go out as `anon`, and the server would answer "nobody" (not "unknown code").
       await signedIn();
       const { data, error, status } = await supabase.rpc('find_profile_by_friend_code', { code: normalised });
-      if (error) throw failure(error, status);
+      if (error) throw status === 429 ? new FriendLookupLimitError(error.message) : failure(error, status);
       // At most one account has a code; the rows carry nick and interests only (an extra field such as an id is dropped).
       return FoundFriendSchema.array().max(1).parse(data)[0] ?? null;
     },
