@@ -50,6 +50,8 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 ### Fala 4 (Q3/Q4 — wyrocznia kodów w `create_trip`)
 - [x] 6. [backend] Nowa migracja: każdy kod znajomego nowo łączony przez `create_trip` / `private.link_trip_member` zużywa 1 z puli `friend_lookup` (30/dzień); po limicie `FI003` (podróż się nie zapisuje); nieznany kod → znajomy bez konta, bez błędu (koniec `FI002` z tej ścieżki); `FI001` bez zmian; ponowny zapis tej samej podróży nie zużywa limitu; typ zwrotny `create_trip` bez zmian. Testy SQL najpierw.
 - [x] 7. [frontend] (po 6) Obsługa `FI003` przy zapisie podróży (komunikat pl+en, zachowanie przy synchronizacji offline) + sprzątnięcie martwego mapowania `FI002`, jeśli już nie występuje.
+### Fala 5 (po cve-auditorze, Q7)
+- [x] 8. [backend] `private.link_trip_member`: ta sama blokada sesji anonimowej co w `find_profile_by_friend_code` — anonimowa sesja nie łączy kodu i nie zużywa limitu (znajomy zapisany bez konta, bez błędu) + test SQL + parity.
 ### Zamknięcie
 - [ ] 5. [orchestrator] `docs/architecture/backend.md` (funkcja + limit), `known-limitations.md` (usunięcie wpisów o enumeracji, backupie, pinach), `decisions.md` → verifier end-of-plan → cve-auditor (pełny) → tester: dodanie znajomego po kodzie działa; po 30 próbach komunikat limitu; reinstalacja aplikacji wymaga ponownego logowania (efekt `allowBackup: false`).
 
@@ -66,6 +68,7 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - **#95:** dokładne wersje w `deno.json` (zod 4.6.7, supabase-js 2.119.0).
 - **Q5 (2026-12-15):** znajomy dodany po kodzie kosztuje 2 jednostki (sprawdzenie w formularzu + zapis) — zostaje tak (~15 znajomych po kodzie dziennie).
 - **Q6 (2026-12-15, poprawione):** tworzenie podróży jest tylko online (offline: budżet i wydatki), więc nie ma synchronizacji podróży. `FI003` przy zapisie w kreatorze → komunikat limitu (tekst Q1, `newTrip.friends.codeLimit`), szkic zostaje; usunąć martwą obsługę `FI002` (`UnknownFriendCodeError`). Offline tworzenie podróży — poza zakresem.
+- **Q7 (2026-12-15, cve-auditor):** limit jest na konto, więc wiele kont go mnoży → Kacper sam sprawdza w panelu Supabase potwierdzanie e-maila / captchę (bez zmian w kodzie). `link_trip_member` dostaje blokadę sesji anonimowej (krok 8). Sprawdzone przez Kacpra 2026-12-15 (zrzut panelu): „Confirm email” włączone, „Allow anonymous sign-ins” wyłączone; captcha pominięta na zamknięte testy.
 
 ## Dziennik postępu
 - Kroki 3, 4, 1, 2 i część 5 (docs) zacommitowane przez poprzednią sesję: `c3738a8` (#93), `1789f3b` (#95), `669da67` (#94 DB), `53d7808` (#94 UI), `f1c2fbd` (docs). Wyniki verifiera nie zostały zapisane — zweryfikuje je verifier końca planu.
@@ -75,6 +78,8 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - 2026-12-15 krok 6 ✓ verifier PASS — migracja `20261215130000_create_trip_code_quota.sql`; 11/11 plików SQL (w tym blok kroku 1 — teraz zweryfikowany), 6075 testów Jest. Bez obejścia przez API (`private` nie jest wystawione). Drobne: zdublowane id członka w jednym payloadzie liczy się 2× (klient tego nie wysyła); kod nieznany przy zapisie nie połączy się później (Q4).
 - 2026-12-15 krok 7 ✓ verifier PASS + ui-critic PASS — `FI003` z `create_trip` → `FriendCodeLimitError` → `newTrip.friends.codeLimit` w podsumowaniu; usunięte `UnknownFriendCodeError`/`FI002`; fake repo jak serwer (Q4). Uwagi ui-critic na później: brak skrótu do kroku znajomych przy błędzie; długi tekst na 320dp przy dużej czcionce.
 - 2026-12-15 krok 5 (docs) — `backend.md`, `shared.md`, `trip-create.md`, `friend-invite.md`, `known-limitations.md`, `decisions.md` zaktualizowane o kroki 6–7. Dalej: verifier końca planu (CodeRabbit) → cve-auditor → PR.
+- 2026-12-15 cve-auditor (pełny, przed testem na urządzeniu): zmiany brancha czyste; UNKNOWN → Q7 (panel sprawdzony, krok 8). Do zrobienia później (bez decyzji teraz): `deno.lock` dla 5 pozostałych funkcji Edge; `pnpm audit` — tylko narzędzia buildu (node-forge, cross-spawn) i css-what bez ścieżki w aplikacji.
+- 2026-12-15 krok 8 ✓ verifier PASS (z testem mutacyjnym: bez blokady test SQL pada) — migracja `20261215140000_link_trip_member_anon_guard.sql`; 11/11 plików SQL, 6076 testów Jest.
 
 ## Ryzyka i otwarte pytania
 - **Q1 Tekst komunikatu limitu (#94):** propozycja pl „Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Spróbuj jutro.” / en „You've reached today's limit for friend code searches. Try again tomorrow.” — do akceptacji razem z planem.

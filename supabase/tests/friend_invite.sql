@@ -535,6 +535,24 @@ select test_helpers.ok(
     and (select count(*) from public.flight_segments where trip_id = '10000000-0000-4000-8000-000000000001') = 0,
   'C cannot read A''s trip, members or segments');
 
+-- Q7: an anonymous session creates its trip, but a friend code is neither linked nor counted (no quota pool per
+-- throwaway account).
+select test_helpers.login('00000000-0000-4000-a000-00000000000e', true);
+select public.create_trip(
+  test_helpers.trip_payload('10000000-0000-4000-8000-0000000000e1'),
+  jsonb_build_array(
+    test_helpers.member('20000000-0000-4000-8000-0000000000e1', '10000000-0000-4000-8000-0000000000e1', 'K7QX2M', 'bella')),
+  '[]'::jsonb
+);
+reset role;
+select test_helpers.ok(
+  (select count(*) from public.trips where id = '10000000-0000-4000-8000-0000000000e1') = 1
+    and (select count(*) from public.trip_members where id = '20000000-0000-4000-8000-0000000000e1' and user_id is null) = 1,
+  'an anonymous session saves the trip and the friend unlinked');
+select test_helpers.ok(
+  not exists (select 1 from public.ai_usage where user_id = '00000000-0000-4000-a000-00000000000e'),
+  'an anonymous session''s create_trip consumed no friend_lookup unit');
+
 -- Nothing of B's attempts took effect.
 reset role;
 select test_helpers.ok(
