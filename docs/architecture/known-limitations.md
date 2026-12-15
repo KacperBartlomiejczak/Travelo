@@ -142,7 +142,7 @@
   - Identity calls are not serialized: a late `logIn(A)` still running across a sign-out and a sign-in as B could, in theory, switch the native SDK back to A after B is confirmed (CodeRabbit on D6, not reproduced; would need native overlap of `logIn` / `logOut`). Hardening option: queue `logIn` / `logOut`.
   - After an offline start (`userId` null) the banner and the PRO „Subskrypcja” row (P6) stay disabled, without a reason text once the phone is back online, until a token refresh gives the session its user id (about 30–60 s after reconnect, app in the foreground) and the identity is confirmed; if the refresh never arrives or `logIn` then fails, until the next session change or app restart (D7, Z9).
   - `PAYWALL_RESULT.NOT_PRESENTED` (e.g. no current offering) shows nothing, like a cancel.
-  - Not checked on a device yet: purchase in Test Store, Customer Center, offline behaviour.
+  - Checked on an emulator: purchase in Test Store, Customer Center and the offline-disabled „Subskrypcja” row (2026-11-11, PRO account); the offline-disabled banner and, after an offline cold start, the banner enabled again ≤ ~18 s after reconnect (2026-12-15, non-PRO account). Not checked on a device: the „Subskrypcja” row after an offline cold start (needs a PRO account) and switching accounts.
   - **The paywall does not open in Expo Go (2026-12-01, alpine-redesign device test).** Expo Go has no `RNPaywalls`
     native module, so `react-native-purchases-ui` 11.0.1 runs in "Preview API mode" and routes `presentPaywall()` to
     the RevenueCat web SDK (`@revenuecat/purchases-js`), which throws "document is not available. This SDK requires a
