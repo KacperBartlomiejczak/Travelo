@@ -34,7 +34,7 @@ Status: **zaakceptowany 2026-12-15** (Kacper: „plan akceptuję” — P1–P3 
 
 ## Pliki
 - nowa migracja `supabase/migrations/20261215120000_friend_lookup_quota.sql` (nie edytujemy zastosowanych migracji)
-- `src/schemas/ai-usage.ts`, `src/types/supabase.ts` (regeneracja), `supabase/tests/friend_invite.sql`, `src/schemas/__tests__/friend-invite-db-parity.test.ts`
+- `src/schemas/ai-usage.ts`, `src/data/database.types.ts` (regeneracja niepotrzebna — sygnatura RPC bez zmian, `ai_usage.kind` to `text`), `supabase/tests/friend_invite.sql`, `src/schemas/__tests__/friend-invite-db-parity.test.ts`
 - `src/data/supabase-profile-repository.ts` (+ miejsce klas błędów obok `ServerUnreachableError`), jego test
 - `src/features/trip-create/friend-code.ts`, `src/features/trip-create/FriendCard.tsx`, `src/i18n/locales/{pl,en}.json`, testy
 - docs: `docs/architecture/backend.md`, `docs/architecture/known-limitations.md`, `docs/architecture/flows/features/friend-invite.md`, `context/app-context.md:65`
@@ -44,7 +44,7 @@ Status: **zaakceptowany 2026-12-15** (Kacper: „plan akceptuję” — P1–P3 
 
 ## Kroki
 Fala A (równolegle, bez wspólnych plików):
-- [ ] 1. [backend] Migracja `friend_lookup` + RPC z limitem + Zod kind + SQL test + parytet + regeneracja typów — kryterium: N+1-te wywołanie w dobie → 429/`PT429`, reszta zachowania bez zmian. Verifier.
+- [x] 1. [backend] Migracja `friend_lookup` + RPC z limitem + Zod kind + SQL test + parytet + regeneracja typów — kryterium: N+1-te wywołanie w dobie → 429/`PT429`, reszta zachowania bez zmian. Verifier.
 - [x] 2. [backend] `FriendLookupLimitError` dla 429 w `findByFriendCode` — kryterium: test repozytorium. Verifier.
 Fala B:
 - [ ] 3. [frontend] Status `limited` + komunikat pl/en w `FriendCard` — kryterium: testy statusu i ekranu. Verifier + ui-critic.
@@ -56,6 +56,7 @@ Na koniec:
 - 2026-12-15 plan utworzony, czeka na akceptację.
 - 2026-12-15 plan zaakceptowany; fala A (kroki 1 ∥ 2) przekazana agentom backend.
 - 2026-12-15 krok 2 ✓ verifier PASS — `FriendLookupLimitError` (`src/data/errors.ts`) dla HTTP 429 w `findByFriendCode`; `failure()` bez zmian.
+- 2026-12-15 krok 1 ✓ verifier PASS — migracja `20261215120000_friend_lookup_quota.sql` (30/dobę, `PT429`), Zod kind, test SQL i parytet. Lokalnie testy SQL przez `docker exec … psql` (brak `psql` na hoście). Niezweryfikowane na żywo: `PT429` → HTTP 429 — sprawdzi tester.
 
 ## Ryzyka i otwarte pytania
 - **P1 (pytanie do Kacpra): ile wyszukiwań na dobę?** Propozycja: **30 / dobę / użytkownik**, liczone wszystkie wyszukiwania. Przy 30/dobę wyliczenie nawet 1% kodów zajęłoby ~800 lat na konto; organizator dodaje zwykle kilku znajomych.

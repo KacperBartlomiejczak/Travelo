@@ -482,5 +482,25 @@ select test_helpers.ok(
     and (select count(*) from public.flight_segments where trip_id = '10000000-0000-4000-8000-000000000001') = 3,
   'the trip is unchanged after B''s write attempts');
 
+-- ---------------------------------------------------------------------------
+-- find_profile_by_friend_code: daily limit (friend-code-throttle, step 1, GitHub #94)
+-- 30 calls per user per UTC day (hits and misses), the 31st raises PT429 (HTTP 429 via PostgREST).
+-- ---------------------------------------------------------------------------
+select test_helpers.login('00000000-0000-4000-a000-00000000000b');
+select test_helpers.ok(
+  (select count(*) from generate_series(1, 30) as n,
+     lateral public.find_profile_by_friend_code(case when n % 2 = 0 then 'K7QX2M' else 'QQQQQQ' end)) = 15,
+  '30 lookups in a day succeed (hits and misses alike)');
+select test_helpers.throws($$select * from public.find_profile_by_friend_code('K7QX2M')$$, 'PT429',
+  'the 31st lookup of the day is refused with PT429');
+select test_helpers.login('00000000-0000-4000-a000-00000000000c');
+select test_helpers.ok(
+  (select username from public.find_profile_by_friend_code('K7QX2M')) = 'bella',
+  'another user has a separate counter');
+reset role;
+select test_helpers.ok(
+  (select count from public.ai_usage where user_id = '00000000-0000-4000-a000-00000000000b' and kind = 'friend_lookup') = 30,
+  'lookups are counted in ai_usage under kind friend_lookup');
+
 select 'friend_invite: all checks passed' as result;
 rollback;

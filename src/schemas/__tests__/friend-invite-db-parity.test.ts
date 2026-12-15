@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import type { Database } from '@/data/database.types';
-import { CreateTripMemberPayloadSchema, FoundFriendSchema, TripOverviewSchema, UsernameSchema } from '@/schemas';
+import { AiQuotaKindSchema, CreateTripMemberPayloadSchema, FoundFriendSchema, TripOverviewSchema, UsernameSchema } from '@/schemas';
 
 // Zod ↔ database parity for the friend-invite functions (prompts/friend-invite/plan.md, steps 2 and 2b): what
 // `find_profile_by_friend_code` returns must be exactly FoundFriendSchema, `trip_organizer_username` must return what
@@ -18,6 +18,8 @@ const read = (suffix: string) => {
 const first = read('_friend_invite.sql');
 // Step 2b re-creates the lookup without the id, replaces create_trip and locks user_id; it never edits the file above.
 const codeOnly = read('_friend_invite_code_only.sql');
+// friend-code-throttle step 1 re-creates the lookup with a daily limit (PT429).
+const quota = read('_friend_lookup_quota.sql');
 const generatedTypes = readFileSync(join(root, 'src/data/database.types.ts'), 'utf8');
 const apiConfig = readFileSync(join(root, 'supabase/config.toml'), 'utf8');
 
@@ -76,6 +78,19 @@ describe('Zod ↔ database parity: friend invite', () => {
     expect(body).toMatch(/p\.friend_code = find_profile_by_friend_code\.code/);
     expect(body).not.toMatch(/ilike|like |upper\(|lower\(/i);
     expect(codeOnly.text).toMatch(/revoke execute on function public\.find_profile_by_friend_code\(text\) from public, anon;/);
+  });
+
+  it('the lookup is rate limited: kind friend_lookup in ai_usage and Zod, 30 per day, PT429, same shape and grants', () => {
+    expect(quota.file).toBeDefined();
+    const body = quota.text.match(/create or replace function public\.find_profile_by_friend_code[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(body).toMatch(/returns table \(username text, interests text\[\]\)/);
+    expect(body).toMatch(/security definer set search_path = ''/);
+    expect(body).toMatch(/public\.consume_ai_quota\(\(select auth\.uid\(\)\), 30, 'friend_lookup'\)/);
+    expect(body).toMatch(/errcode = 'PT429'/);
+    expect(body).toMatch(/p\.friend_code = find_profile_by_friend_code\.code/);
+    expect(quota.text).toMatch(/revoke execute on function public\.find_profile_by_friend_code\(text\) from public, anon;/);
+    const kinds = quota.text.match(/check \(kind in \(([^)]*)\)\)/)?.[1] ?? '';
+    expect([...kinds.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort()).toEqual([...AiQuotaKindSchema.options].sort());
   });
 
   it('the create_trip member payload has the columns of trip_members except user_id, plus friend_code', () => {
