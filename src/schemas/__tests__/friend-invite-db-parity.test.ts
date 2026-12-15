@@ -24,6 +24,8 @@ const lookupQuota = read('_friend_lookup_quota.sql');
 const codeQuota = read('_create_trip_code_quota.sql');
 // Security-hardening step 8 (Q7): an anonymous session is never linked and uses no quota.
 const anonGuard = read('_link_trip_member_anon_guard.sql');
+// Security-hardening step 9 (Q8): own-code and duplicate-code checks run before any linking (no rollback oracle).
+const precheck = read('_create_trip_precheck_codes.sql');
 const generatedTypes = readFileSync(join(root, 'src/data/database.types.ts'), 'utf8');
 const apiConfig = readFileSync(join(root, 'supabase/config.toml'), 'utf8');
 
@@ -174,5 +176,18 @@ describe('Zod ↔ database parity: friend invite', () => {
     expect(helper).toMatch(/errcode = 'FI003'/);
     expect(helper).toMatch(/errcode = 'FI001'/);
     expect(anonGuard.text).not.toMatch(/function public\.create_trip/);
+  });
+
+  it('create_trip refuses the own code (FI001) and a duplicate code (23505) before any linking', () => {
+    expect(precheck.file).toBeDefined();
+    const createTrip = precheck.text.match(/create or replace function public\.create_trip\(trip jsonb, members jsonb, segments jsonb\) returns void[\s\S]*?\n\$\$;/)?.[0] ?? '';
+    expect(createTrip).toMatch(/security invoker set search_path = ''/);
+    const own = createTrip.indexOf("errcode = 'FI001'");
+    const duplicate = createTrip.search(/errcode = '23505'[\s\S]*trip_members_trip_user_key|trip_members_trip_user_key[\s\S]*errcode = '23505'/);
+    const link = createTrip.indexOf('private.link_trip_member(');
+    expect(own).toBeGreaterThan(-1);
+    expect(duplicate).toBeGreaterThan(-1);
+    expect(link).toBeGreaterThan(Math.max(own, duplicate));
+    expect(precheck.text).not.toMatch(/function private\.link_trip_member/);
   });
 });

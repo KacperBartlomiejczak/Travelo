@@ -353,6 +353,30 @@ select test_helpers.ok(
     and (select count(*) from public.trip_members where trip_id = '10000000-0000-4000-8000-000000000002') = 0,
   'a refused duplicate leaves no trip and no member behind');
 
+-- Q8: [candidate, candidate, own code] must not reveal whether the candidate exists (any error rolls the quota back).
+-- The own-code and duplicate checks run before any linking, so an existing and an unknown candidate fail alike.
+select test_helpers.throws(
+  $$select public.create_trip(
+      test_helpers.trip_payload('10000000-0000-4000-8000-0000000000f1'),
+      jsonb_build_array(
+        test_helpers.member('20000000-0000-4000-8000-0000000000f1', '10000000-0000-4000-8000-0000000000f1', 'K7QX2M', 'x'),
+        test_helpers.member('20000000-0000-4000-8000-0000000000f2', '10000000-0000-4000-8000-0000000000f1', 'K7QX2M', 'y'),
+        test_helpers.member('20000000-0000-4000-8000-0000000000f3', '10000000-0000-4000-8000-0000000000f1', 'ABCDEF', 'me')),
+      '[]'::jsonb)$$,
+  'FI001', 'an existing candidate twice plus the own code fails with FI001');
+select test_helpers.throws(
+  $$select public.create_trip(
+      test_helpers.trip_payload('10000000-0000-4000-8000-0000000000f1'),
+      jsonb_build_array(
+        test_helpers.member('20000000-0000-4000-8000-0000000000f1', '10000000-0000-4000-8000-0000000000f1', 'QQQQQQ', 'x'),
+        test_helpers.member('20000000-0000-4000-8000-0000000000f2', '10000000-0000-4000-8000-0000000000f1', 'QQQQQQ', 'y'),
+        test_helpers.member('20000000-0000-4000-8000-0000000000f3', '10000000-0000-4000-8000-0000000000f1', 'ABCDEF', 'me')),
+      '[]'::jsonb)$$,
+  'FI001', 'an unknown candidate twice plus the own code fails with the same FI001');
+select test_helpers.ok(
+  (select count(*) from public.trips where id = '10000000-0000-4000-8000-0000000000f1') = 0,
+  'the probe leaves no trip behind');
+
 -- Several friends without an account are fine (the index covers only linked members).
 select public.create_trip(
   test_helpers.trip_payload('10000000-0000-4000-8000-000000000003'),
@@ -393,6 +417,22 @@ select test_helpers.ok(
   (select count(*) from public.trips where id = '10000000-0000-4000-8000-00000000000a') = 0
     and test_helpers.lookups_a() = 30,
   'the refused trip is not saved and the count stays at the limit');
+-- Q8: at the limit the own code and a duplicate code still fail with FI001 / 23505, proving no unit is used first.
+select test_helpers.throws(
+  $$select public.create_trip(
+      test_helpers.trip_payload('10000000-0000-4000-8000-0000000000f2'),
+      jsonb_build_array(
+        test_helpers.member('20000000-0000-4000-8000-0000000000f4', '10000000-0000-4000-8000-0000000000f2', 'ABCDEF', 'me')),
+      '[]'::jsonb)$$,
+  'FI001', 'the own code is refused before any quota use');
+select test_helpers.throws(
+  $$select public.create_trip(
+      test_helpers.trip_payload('10000000-0000-4000-8000-0000000000f2'),
+      jsonb_build_array(
+        test_helpers.member('20000000-0000-4000-8000-0000000000f4', '10000000-0000-4000-8000-0000000000f2', 'QQQQQQ', 'x'),
+        test_helpers.member('20000000-0000-4000-8000-0000000000f5', '10000000-0000-4000-8000-0000000000f2', 'QQQQQQ', 'y')),
+      '[]'::jsonb)$$,
+  '23505', 'a duplicate code is refused before any linking');
 select public.create_trip(
   test_helpers.trip_payload('10000000-0000-4000-8000-000000000004'),
   jsonb_build_array(

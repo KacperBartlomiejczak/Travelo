@@ -36,6 +36,7 @@
   - A linked member cannot leave a trip and the organizer cannot unlink (D10, later feature); there is no member editing.
   - If the own profile has not loaded yet, typing the own code asks the server; the save then fails with FI001 and the summary says „To Twój kod.”.
   - A friend saved with a code that was unknown at save time stays without an account forever; re-saves do not re-link (security-hardening Q4).
+  - `create_trip` tells whether a member UUID exists on someone else's trip (`42501` vs success, because `on conflict (id) do nothing` skips rows hidden by RLS). It needs a random v4 UUID the caller does not have and reveals no profile data or friend code (security-hardening step 9 review).
   - An owner may briefly see the read-only view on first render, before the own profile is read.
   - Photo-viewer delete was not checked on a device (no photos on the test trip; covered by `photos.test.tsx`).
 - Theme split and profile pre-fill (`prompts/theme-split-and-profile-prefill/plan.md`):

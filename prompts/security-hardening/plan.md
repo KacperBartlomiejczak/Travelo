@@ -53,7 +53,7 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 ### Fala 5 (po cve-auditorze, Q7)
 - [x] 8. [backend] `private.link_trip_member`: ta sama blokada sesji anonimowej co w `find_profile_by_friend_code` — anonimowa sesja nie łączy kodu i nie zużywa limitu (znajomy zapisany bez konta, bez błędu) + test SQL + parity.
 ### Fala 6 (po CodeRabbit, Q8)
-- [ ] 9. [backend] `create_trip`: przed jakimkolwiek łączeniem odrzuca własny kod (`FI001`) i zdublowany tekst kodu wśród nowych członków (`23505`), żeby żaden błąd cofający limit nie zależał od istnienia kandydata + test SQL `[kandydat, kandydat, własny]` (identyczny wynik dla istniejącego i nieistniejącego kodu).
+- [x] 9. [backend] `create_trip`: przed jakimkolwiek łączeniem odrzuca własny kod (`FI001`) i zdublowany tekst kodu wśród nowych członków (`23505`), żeby żaden błąd cofający limit nie zależał od istnienia kandydata + test SQL `[kandydat, kandydat, własny]` (identyczny wynik dla istniejącego i nieistniejącego kodu).
 ### Zamknięcie
 - [ ] 5. [orchestrator] `docs/architecture/backend.md` (funkcja + limit), `known-limitations.md` (usunięcie wpisów o enumeracji, backupie, pinach), `decisions.md` → verifier end-of-plan → cve-auditor (pełny) → tester: dodanie znajomego po kodzie działa; po 30 próbach komunikat limitu; reinstalacja aplikacji wymaga ponownego logowania (efekt `allowBackup: false`).
 
@@ -85,6 +85,7 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - 2026-12-15 krok 8 ✓ verifier PASS (z testem mutacyjnym: bez blokady test SQL pada) — migracja `20261215140000_link_trip_member_anon_guard.sql`; 11/11 plików SQL, 6076 testów Jest.
 - 2026-12-15 verifier końca planu ✗ — CodeRabbit (potwierdzone): wyrocznia przez rollback (Q8) → krok 9. Reszta zielona.
 - 2026-12-15 krok 9 zaimplementowany (agent backend: 11/11 SQL, 6077 testów Jest, typecheck/lint ✓), **bez PASS verifiera — wstrzymane na prośbę Kacpra**.
+- 2026-12-15 (wznowienie) krok 9 ✓ verifier PASS — `20261215150000_create_trip_precheck_codes.sql`; 11/11 SQL, 6077 testów; szukanie wyroczni kodów: brak. Drobne, sprzed planu: `create_trip` zdradza istnienie UUID członka z cudzej podróży (42501 vs sukces) — wpisane do `known-limitations.md`.
 
 ## Stan na przerwę (2026-12-15)
 - Worktree: `C:\Users\Baxton\Developer\Travelo\.claude\worktrees\security-hardening`, lokalna gałąź `sh-takeover` → push przez `git push origin HEAD:feature/security-hardening` (główny checkout trzyma `feature/security-hardening`). Ostatni wypchnięty commit kroku: `0dbb069` (krok 8).
