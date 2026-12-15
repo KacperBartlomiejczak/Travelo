@@ -52,6 +52,8 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - [x] 7. [frontend] (po 6) Obsługa `FI003` przy zapisie podróży (komunikat pl+en, zachowanie przy synchronizacji offline) + sprzątnięcie martwego mapowania `FI002`, jeśli już nie występuje.
 ### Fala 5 (po cve-auditorze, Q7)
 - [x] 8. [backend] `private.link_trip_member`: ta sama blokada sesji anonimowej co w `find_profile_by_friend_code` — anonimowa sesja nie łączy kodu i nie zużywa limitu (znajomy zapisany bez konta, bez błędu) + test SQL + parity.
+### Fala 6 (po CodeRabbit, Q8)
+- [ ] 9. [backend] `create_trip`: przed jakimkolwiek łączeniem odrzuca własny kod (`FI001`) i zdublowany tekst kodu wśród nowych członków (`23505`), żeby żaden błąd cofający limit nie zależał od istnienia kandydata + test SQL `[kandydat, kandydat, własny]` (identyczny wynik dla istniejącego i nieistniejącego kodu).
 ### Zamknięcie
 - [ ] 5. [orchestrator] `docs/architecture/backend.md` (funkcja + limit), `known-limitations.md` (usunięcie wpisów o enumeracji, backupie, pinach), `decisions.md` → verifier end-of-plan → cve-auditor (pełny) → tester: dodanie znajomego po kodzie działa; po 30 próbach komunikat limitu; reinstalacja aplikacji wymaga ponownego logowania (efekt `allowBackup: false`).
 
@@ -69,6 +71,7 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - **Q5 (2026-12-15):** znajomy dodany po kodzie kosztuje 2 jednostki (sprawdzenie w formularzu + zapis) — zostaje tak (~15 znajomych po kodzie dziennie).
 - **Q6 (2026-12-15, poprawione):** tworzenie podróży jest tylko online (offline: budżet i wydatki), więc nie ma synchronizacji podróży. `FI003` przy zapisie w kreatorze → komunikat limitu (tekst Q1, `newTrip.friends.codeLimit`), szkic zostaje; usunąć martwą obsługę `FI002` (`UnknownFriendCodeError`). Offline tworzenie podróży — poza zakresem.
 - **Q7 (2026-12-15, cve-auditor):** limit jest na konto, więc wiele kont go mnoży → Kacper sam sprawdza w panelu Supabase potwierdzanie e-maila / captchę (bez zmian w kodzie). `link_trip_member` dostaje blokadę sesji anonimowej (krok 8). Sprawdzone przez Kacpra 2026-12-15 (zrzut panelu): „Confirm email” włączone, „Allow anonymous sign-ins” wyłączone; captcha pominięta na zamknięte testy.
+- **Q8 (2026-12-15, CodeRabbit / verifier końca planu):** wyrocznia przez rollback — `[kandydat, kandydat, własny kod]` daje `23505` gdy kandydat istnieje, `FI001` gdy nie, a błąd zwraca zużyty limit. Decyzja: krok 9 — sprawdzenia bez wyszukiwania innych kont (własny kod, duplikat kodu) przed łączeniem.
 
 ## Dziennik postępu
 - Kroki 3, 4, 1, 2 i część 5 (docs) zacommitowane przez poprzednią sesję: `c3738a8` (#93), `1789f3b` (#95), `669da67` (#94 DB), `53d7808` (#94 UI), `f1c2fbd` (docs). Wyniki verifiera nie zostały zapisane — zweryfikuje je verifier końca planu.
@@ -80,6 +83,15 @@ Issues: #93, #94, #95 (znaleziska cve-auditora z 2026-12-14, potwierdzone ponown
 - 2026-12-15 krok 5 (docs) — `backend.md`, `shared.md`, `trip-create.md`, `friend-invite.md`, `known-limitations.md`, `decisions.md` zaktualizowane o kroki 6–7. Dalej: verifier końca planu (CodeRabbit) → cve-auditor → PR.
 - 2026-12-15 cve-auditor (pełny, przed testem na urządzeniu): zmiany brancha czyste; UNKNOWN → Q7 (panel sprawdzony, krok 8). Do zrobienia później (bez decyzji teraz): `deno.lock` dla 5 pozostałych funkcji Edge; `pnpm audit` — tylko narzędzia buildu (node-forge, cross-spawn) i css-what bez ścieżki w aplikacji.
 - 2026-12-15 krok 8 ✓ verifier PASS (z testem mutacyjnym: bez blokady test SQL pada) — migracja `20261215140000_link_trip_member_anon_guard.sql`; 11/11 plików SQL, 6076 testów Jest.
+- 2026-12-15 verifier końca planu ✗ — CodeRabbit (potwierdzone): wyrocznia przez rollback (Q8) → krok 9. Reszta zielona.
+- 2026-12-15 krok 9 zaimplementowany (agent backend: 11/11 SQL, 6077 testów Jest, typecheck/lint ✓), **bez PASS verifiera — wstrzymane na prośbę Kacpra**.
+
+## Stan na przerwę (2026-12-15)
+- Worktree: `C:\Users\Baxton\Developer\Travelo\.claude\worktrees\security-hardening`, lokalna gałąź `sh-takeover` → push przez `git push origin HEAD:feature/security-hardening` (główny checkout trzyma `feature/security-hardening`). Ostatni wypchnięty commit kroku: `0dbb069` (krok 8).
+- **Niezacommitowane w worktree (krok 9, czeka na verifiera):** `supabase/migrations/20261215150000_create_trip_precheck_codes.sql`, `supabase/tests/friend_invite.sql`, `src/schemas/__tests__/friend-invite-db-parity.test.ts`, `docs/architecture/backend.md` (zdanie o sprawdzeniach przed łączeniem). Nie pushować przed PASS.
+- Wznowienie: (1) verifier kroku 9 z szukaniem innych wyroczni (lokalna baza: `pnpm supabase db reset` z tego worktree; brak `psql` na hoście → `docker exec -i supabase_db_Travelo psql -v ON_ERROR_STOP=1 -U postgres < plik`; `trip_covers.sql` ma względne `\ir`), (2) commit + push, (3) verifier końca planu z CodeRabbit, (4) PR „Closes #93, #94, #95” z uwagami ui-critic na później, (5) po merge: `supabase db push` (CLI podlinkowany; pójdą `20261214120000` z #104 + `20261215120000`, `…130000`, `…140000`, `…150000`) i redeploy 6 funkcji Edge, (6) cve-auditor → tester na urządzeniu.
+- Logowanie OAuth na telefonach (poza planem): iPhone używa Expo Go (`exp://192.168.5.179…` — Supabase odrzuca IP z LAN). Otwarte pytania do Kacpra: co jest otwarte na telefonie z Androidem (Expo Go / stara `com.baxton.traveling` / nowy APK `com.baxton.travelo`) i czy jest konto Apple Developer na dev build iOS. Nowy APK: build EAS `9671a57c-b13c-4506-9be6-19740b068aac`.
+- Do posprzątania: zamknięty PR #105 i zdalna gałąź `feature/friend-code-throttle` (zastąpione tym planem) + worktree `bridge-cse_01DnzPwxAbTsFGh7V1tHeQc1`.
 
 ## Ryzyka i otwarte pytania
 - **Q1 Tekst komunikatu limitu (#94):** propozycja pl „Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Spróbuj jutro.” / en „You've reached today's limit for friend code searches. Try again tomorrow.” — do akceptacji razem z planem.
