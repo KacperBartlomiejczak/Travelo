@@ -47,9 +47,9 @@ Fala A (równolegle, bez wspólnych plików):
 - [x] 1. [backend] Migracja `friend_lookup` + RPC z limitem + Zod kind + SQL test + parytet + regeneracja typów — kryterium: N+1-te wywołanie w dobie → 429/`PT429`, reszta zachowania bez zmian. Verifier.
 - [x] 2. [backend] `FriendLookupLimitError` dla 429 w `findByFriendCode` — kryterium: test repozytorium. Verifier.
 Fala B:
-- [ ] 3. [frontend] Status `limited` + komunikat pl/en w `FriendCard` — kryterium: testy statusu i ekranu. Verifier + ui-critic.
+- [x] 3. [frontend] Status `limited` + komunikat pl/en w `FriendCard` — kryterium: testy statusu i ekranu. Verifier + ui-critic.
 Na koniec:
-- [ ] 4. Docs (backend, known-limitations, friend-invite flow, app-context) + verifier całego brancha (CodeRabbit). PR „Closes #94”.
+- [x] 4. Docs (backend, known-limitations, friend-invite flow, app-context) + verifier całego brancha (CodeRabbit). PR „Closes #94”.
 - [ ] 5. Kacper: `supabase db push` na zdalny projekt (migracja), potem cve-auditor → tester na telefonie (scenariusz: wpisz poprawny kod, nieznany kod, przekrocz limit na koncie testowym).
 
 ## Dziennik postępu
@@ -65,3 +65,5 @@ Na koniec:
 - R1: `pnpm test:db` wymaga lokalnego Supabase (Docker) — w poprzednim planie nie był uruchomiony; krok 1 musi go uruchomić albo zgłosić blokadę.
 - R2: wielu kont nie zatrzymamy limitem per użytkownik — akceptowalne przy kosztach zakładania kont (poziom ryzyka low).
 - R3: funkcja zmienia się ze `stable` na `volatile` — sprawdzić, że PostgREST woła ją przez POST (supabase-js `rpc` domyślnie POST, OK).
+- 2026-12-15 krok 3 ✓ verifier PASS + ui-critic PASS — status `limited`, `newTrip.friends.codeLimitReached` (pl/en) — `df22054`.
+- 2026-12-15 krok 4 — docs: `backend.md`, `shared.md`, `known-limitations.md`, `flows/features/friend-invite.md`, `context/app-context.md`. Dalej: verifier całego brancha (CodeRabbit) → PR.

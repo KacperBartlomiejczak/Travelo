@@ -62,7 +62,7 @@ Platforms: iOS and Android (Expo / React Native). Languages: Polish (`pl`) and E
 - **Plan vs reality** — the daily budget comes with Expenses; still to do: plan ↔ expense link and the end-of-trip summary shareable as an image.
 
 ### Ideas recorded, not planned yet
-- A QR code and copy-to-clipboard for the friend code (profile-upgrade O3); a rate limit for code lookups before real users (friend-invite R1).
+- A QR code and copy-to-clipboard for the friend code (profile-upgrade O3).
 - Leaving a trip as a linked friend, and unlinking a friend as the organizer (friend-invite D10).
 - Prefill the profile setup with the name and photo from Google / Discord (Kacper, 2026-10-19).
 

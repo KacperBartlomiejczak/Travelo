@@ -83,7 +83,7 @@ DayPlanDraft   // AI output, validated before anything is saved
 ## Implemented schemas and tables
 Zod schemas in `src/schemas/` (constants `XSchema`, types `X = z.infer<typeof XSchema>`):
 - `common.ts` — `CurrencyCodeSchema`, `IataCodeSchema`, `IanaTimezoneSchema`, `IsoDateTimeSchema` (with offset), `IsoDateSchema`, `LocalDateTimeSchema` (airport-local wall clock from forms; must be a real calendar date — `isLocalDateTime`), `MoneySchema` (integer minor units + ISO 4217).
-- `ai-usage.ts` (play-release-blockers) — `AiQuotaKindSchema` (`places`, `trip_plan`, `ticket`, `ticket_rejected`, `day_replan`, `place_details`), kept equal to the `ai_usage_kind_check` constraint by `ai-usage-db-parity.test.ts`.
+- `ai-usage.ts` (play-release-blockers) — `AiQuotaKindSchema` (`places`, `trip_plan`, `ticket`, `ticket_rejected`, `day_replan`, `place_details`, `friend_lookup`), kept equal to the `ai_usage_kind_check` constraint by `ai-usage-db-parity.test.ts`.
 - `interests.ts` — `InterestTagSchema` (17 tags), `InterestGroupSchema` (6 groups), `INTEREST_GROUPS`.
 - `airport.ts` — `AirportSchema` (iata, name, city, countryCode, IANA timezone, currency, large, `latitude` −90…90, `longitude` −180…180; profile-screen D12).
 - `flight.ts` — `FlightSegmentSchema` (arrival after departure as instants), `FlightRouteSchema` (`{ fromIata, toIata }` — a segment's route on the trip list, profile-screen D11).
