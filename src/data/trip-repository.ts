@@ -37,7 +37,7 @@ import {
 } from '@/schemas';
 
 import type { SyncResult } from './budget-sync';
-import { FriendAlreadyAddedError, OwnFriendCodeError, UnknownFriendCodeError } from './errors';
+import { FriendAlreadyAddedError, OwnFriendCodeError } from './errors';
 import { LOCAL_PROFILE_ID } from './profile-repository';
 
 /**
@@ -192,7 +192,7 @@ export function createInMemoryTripRepository(
     buildTrip(CreateTripInputSchema.parse(input), { now: deps.now(), newId: deps.newId, ownerId: LOCAL_OWNER_ID });
   /**
    * Links the members that came with a friend code to the account that has it, with the server's errors (the helper behind
-   * `create_trip`): an unknown code, the organizer's own code, the same account twice.
+   * `create_trip`): the organizer's own code, the same account twice. An unknown code stays a friend without an account.
    */
   const linkFriends = ({ members, friendCodes }: CreatedTrip): TripMember[] => {
     const linked = new Set<string>();
@@ -200,7 +200,8 @@ export function createInMemoryTripRepository(
       const code = friendCodes[member.id];
       if (!code) return member;
       const userId = deps.friendAccounts?.[code];
-      if (!userId) throw code === deps.ownFriendCode ? new OwnFriendCodeError('own-friend-code') : new UnknownFriendCodeError('unknown-friend-code');
+      if (code === deps.ownFriendCode) throw new OwnFriendCodeError('own-friend-code');
+      if (!userId) return member;
       if (linked.has(userId)) throw new FriendAlreadyAddedError('friend-already-added');
       linked.add(userId);
       return TripMemberSchema.parse({ ...member, userId });

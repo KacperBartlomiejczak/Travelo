@@ -1,4 +1,4 @@
-import { FriendAlreadyAddedError, OwnFriendCodeError, UnknownFriendCodeError } from '@/data/errors';
+import { FriendAlreadyAddedError, OwnFriendCodeError } from '@/data/errors';
 import { buildTrip, createInMemoryTripRepository, LOCAL_OWNER_ID } from '@/data/trip-repository';
 import {
   CreateTripInputSchema,
@@ -169,11 +169,12 @@ describe('in-memory trip repository', () => {
       expect(members.map((member) => member.userId)).toEqual([OLA_ACCOUNT, null]);
     });
 
-    it('rejects an unknown code with UnknownFriendCodeError and stores nothing', async () => {
+    // create_trip stopped raising FI002 (security-hardening step 6): an unknown code is saved as a friend without an account.
+    it('saves an unknown code as a friend without an account', async () => {
       const repo = withAccounts();
-      await expect(repo.create(inputWithCodes('5ZMRX8', 'ZZZZZZ'))).rejects.toBeInstanceOf(UnknownFriendCodeError);
-      await expect(repo.list()).resolves.toEqual([]);
-      await expect(repo.current()).resolves.toBeNull();
+      await repo.create(inputWithCodes('5ZMRX8', 'ZZZZZZ'));
+      const members = (await repo.current())?.overview.members ?? [];
+      expect(members.map((member) => member.userId)).toEqual([OLA_ACCOUNT, null]);
     });
 
     it('rejects the owner\'s own code with OwnFriendCodeError and stores nothing', async () => {
@@ -194,7 +195,8 @@ describe('in-memory trip repository', () => {
 
     it('does not link anybody when it knows no accounts (the default)', async () => {
       const repo = repository();
-      await expect(repo.create(inputWithCodes('5ZMRX8'))).rejects.toBeInstanceOf(UnknownFriendCodeError);
+      await repo.create(inputWithCodes('5ZMRX8'));
+      expect((await repo.current())?.overview.members.map((member) => member.userId)).toEqual([null]);
     });
   });
 
