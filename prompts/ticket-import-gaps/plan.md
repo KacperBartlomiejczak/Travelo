@@ -1,0 +1,108 @@
+# Zadanie: ticket-import-gaps — import biletu do istniejącej podróży, więcej typów plików, aparat, nity `extract-ticket`
+Status: w trakcie (zaakceptowany 2026-12-16)
+Gałąź: `feature/ticket-import-gaps` (z świeżego `origin/main`)
+Issues: **#99** (całe), **#98** (tylko 2 punkty: `extract-ticket/index.ts:38` data UTC, `stage1.ts:113` rzutowanie bez powodu). Scenariusze urządzenia z #73 — tester w zamknięciu, bez zmian w #73.
+
+## Zrozumienie i założenia
+### Fakty sprawdzone (explorer, 2026-12-16)
+- Import biletu jest tylko w kreatorze: `src/app/trips/new/index.tsx:59-85` → `TicketImportSheet` (`src/features/trip-create/TicketImportSheet.tsx`) → `useExtractTicket` → `draftFromTicket` / `withBoardingPass` (`src/features/trip-create/draft.ts:130-170`). Wypełnia tylko segmenty lotów szkicu.
+- **Istniejąca podróż nie ma żadnej edycji lotów.** `FlightLegsSheet.tsx` tylko wyświetla; `TripRepository` (`src/data/trip-repository.ts:56-101`) zapisuje segmenty wyłącznie w `create` (`toSegments`, l.106). `TripDetailsSheet` edytuje tylko nazwę i okładkę.
+- RLS `flight_segments` już pozwala właścicielowi na insert/update/delete (`20261006090351_trips.sql:126-138`); linked friend tylko czyta. Unikat `(trip_id, direction, position)` (l.59) → dopisywanie wymaga `position = max + 1` w kierunku.
+- Loty są server-first, offline tylko do odczytu (`decisions.md`, zakres offline) → dopisywanie lotów działa tylko online (bez nowej decyzji offline).
+- `ticket-pick.ts:32-46`: wybór pliku przyjmuje tylko `application/pdf`; zdjęcie tylko z galerii (`:49-90`), skalowane do JPEG 2000 px / 0.8. `TicketMimeTypeSchema = ['application/pdf', 'image/jpeg']` (`src/schemas/ticket.ts:13`); `sniff.ts` zna `%PDF-` i `FF D8 FF`. `.pkpass` nigdzie.
+- `app.json:44-59`: `expo-camera` i `expo-image-picker` mają `cameraPermission`; `android/` jest w `.gitignore` (prebuild), w repo nie ma usunięcia CAMERA. Opis z #99 („lokalny manifest usuwa CAMERA”) dotyczył lokalnie wygenerowanego katalogu — trzeba sprawdzić, co generuje prebuild/EAS.
+- `extract-ticket/index.ts:38`: `today = new Date().toISOString().slice(0, 10)` (UTC), używane do wnioskowania roku w BCBP i w `validateTicket`. `ExtractTicketRequestSchema` nie ma daty klienta. Skaner na telefonie już używa lokalnej daty.
+- `extract-ticket/stage1.ts:112-113`: zwykły obiekt `{ data, width, height, colorSpace }` rzutowany `as unknown as ImageData` dla `readBarcodes` z `zxing-wasm/reader`, bez pisemnego powodu (narusza `rules.md`).
+
+### Decyzje Kacpra (2026-12-16)
+- **D1** Import w istniejącej podróży **dopisuje** loty z biletu (po podglądzie i potwierdzeniu). Bez zastępowania i bez ręcznej edycji lotów. Nowa metoda repozytorium.
+- **D2** Dodatkowe typy: **PNG i HEIC**, konwertowane na telefonie do JPEG (serwer i `TicketMimeTypeSchema` bez zmian). Zdjęcie biletu można też wybrać z menedżera plików. `.pkpass` — poza zakresem.
+- **D3** Aparat: **test konfiguracji** (manifest po prebuild ma CAMERA) **+ sprawdzenie na buildzie EAS preview** (scenariusz z #73).
+
+- **D4 (P4)** Lot poza datami podróży: **zapisujemy**, daty podróży bez zmian (budżet bez zmian), w podglądzie ostrzeżenie przy takim segmencie.
+- **D5 (P5)** Duplikat (ten sam numer lotu i ta sama data lokalna wylotu co lot już w podróży; bez numeru: ta sama trasa i godzina wylotu): w podglądzie oznaczony „już w podróży” i **nie zapisywany**.
+- **D6 (P7)** Segment bez godzin: w podglądzie oznaczony jako niepełny i **pomijany** przy zapisie. Gdy nie zostaje nic do zapisania, „Dodaj loty” jest wyłączone.
+
+## Podejście
+- **Nity #98 (serwer):** klient wysyła `clientToday` (swoja lokalna data `YYYY-MM-DD`). Serwer używa jej, jeśli różni się od daty UTC o najwyżej 1 dzień; inaczej (lub gdy brak pola — stare buildy) zostaje UTC. Pole opcjonalne → wdrożona funkcja i stare klienty dalej działają. Rzutowanie w `stage1.ts`: lokalny typ strukturalny zgodny z tym, czego `readBarcodes` używa; jeśli typ biblioteki wymaga `ImageData`, zostaje jedno rzutowanie z pisemnym powodem (Deno nie ma `ImageData`).
+- **Dopisywanie lotów:** `TripRepository.addSegments(tripId, input)` — online only; czyta maksymalne `position` w kierunku, wstawia nowe segmenty jednym insertem, odświeża kopię podróży w SQLite. Mapowanie `TicketSegment` → `SegmentInput` reużywa `ticketSegment` z `draft.ts` (wydzielone do wspólnego modułu, bez zmiany zachowania kreatora).
+- **UI:** `TicketImportSheet` przeniesiony do `src/features/ticket-import/` i używany w kreatorze oraz w nowym przepływie na ekranie głównym: akcja „Importuj bilet” w `FlightLegsSheet` (tylko organizator, wyłączona offline) → arkusz importu → podgląd segmentów (kierunek, trasa, godziny) → „Dodaj loty” → snackbar. Klasyfikacja segmentów podglądu to czysta funkcja `classifyTicketSegments(segments, existing, trip)` → `ready | duplicate | incomplete` + flaga `outsideTripDates` (D4–D6).
+- **Typy plików:** `pickTicketPdf` → `pickTicketFile`: `type: ['application/pdf', 'image/*']`; obraz (JPEG/PNG/HEIC) idzie tą samą ścieżką skalowania do JPEG co zdjęcie z galerii.
+- **Aparat:** test Jest uruchamia rozwiązanie konfiguracji Expo (`@expo/config` + pluginy, już w zależnościach Expo) i sprawdza, że wynikowy manifest Androida zawiera `android.permission.CAMERA`; jeśli tego nie da się zrobić bez nowej zależności → krok konfiguracyjny `expo prebuild -p android --no-install` w katalogu tymczasowym + grep (bez nowych zależności).
+- Odrzucone: zastępowanie lotów (ryzyko utraty danych, D1); dekodowanie PNG/HEIC na serwerze (większa powierzchnia ataku, wolniej); RPC „append” w Postgres (jeden organizator, wyścig mało prawdopodobny — do ponownej oceny, jeśli P5 wymaga atomowości).
+
+## Struktury danych (Zod)
+```ts
+// src/schemas/ticket.ts — zmiana (pole opcjonalne, wstecznie zgodne)
+export const ExtractTicketRequestSchema = z.object({
+  mimeType: TicketMimeTypeSchema,
+  dataBase64: z.string().min(1).max(Math.ceil(TICKET_MAX_BYTES / 3) * 4),
+  clientToday: IsoDateSchema.optional(), // the phone's local date; server accepts it within ±1 day of UTC
+});
+
+// src/schemas/flight.ts (lub create-trip-form.ts) — nowe
+export const AddFlightsInputSchema = z.object({
+  tripId: z.string().uuid(),
+  segments: z.array(SegmentInputSchema.extend({ direction: z.enum(['outbound', 'return']) }))
+    .min(1).max(MAX_TICKET_SEGMENTS),
+});
+export type AddFlightsInput = z.infer<typeof AddFlightsInputSchema>;
+```
+Bez migracji (RLS i kolumny już są) → bez regeneracji typów.
+
+## Testy (najpierw, czerwone z właściwego powodu)
+- K1 (serwer): `clientToday` w granicy ±1 dnia → używana do roku BCBP i walidacji; dalej niż ±1 dzień, zły format lub brak → UTC; schemat odrzuca `clientToday: '2026-13-01'`. Typecheck Deno `stage1.ts` bez rzutowania `as unknown` lub z komentarzem-powodem (grep w weryfikacji).
+- K2 (repozytorium): `addSegments` — pozycje kontynuują istniejące w kierunku (0,1 → 2,3); pusty kierunek zaczyna od 0; segment z `arriveAt <= departAt` odrzucony przed siecią; offline → `OfflineError` bez wywołania sieci; błąd Supabase → odrzucenie, kopia SQLite nietknięta; sukces → `current()` zwraca nowe segmenty. Fake repozytorium w `src/test` z tym samym kontraktem.
+- K3 (klient, pliki): `pickTicketFile` — PDF bez zmian; PNG i HEIC → wynik `image/jpeg` po skalowaniu; > 5 MiB → błąd rozmiaru; anulowanie → `null`. `extractTicket` wysyła `clientToday` = lokalna data telefonu (test z ustawioną strefą blisko północy).
+- K4 (UI): akcja „Importuj bilet” widoczna tylko dla organizatora; wyłączona offline z wyjaśnieniem; po imporcie podgląd segmentów; „Dodaj loty” woła mutację i zamyka arkusz + snackbar; błąd zapisu → komunikat i ponowienie; `classifyTicketSegments`: duplikat po numerze+dacie i po trasie+godzinie, niepełny, poza datami (tylko flaga), wszystko pominięte → przycisk wyłączony; podgląd pokazuje oznaczenia i ostrzeżenie dat; kreator dalej działa jak przed przeniesieniem arkusza (istniejące testy kreatora zielone bez zmian asercji); parity kluczy i18n pl/en.
+- K5 (konfiguracja): wynikowy manifest Androida zawiera `android.permission.CAMERA`; istniejący `app-config.test.ts` zielony.
+- Zawsze: `pnpm typecheck`, `pnpm lint`, `pnpm test -- --maxWorkers=2`.
+
+## Pliki
+- K1: `src/schemas/ticket.ts` (+ test), `supabase/functions/extract-ticket/{index.ts,handler.ts,stage1.ts}` + `__tests__/*`.
+- K2: `src/schemas/flight.ts` (+ test), `src/data/trip-repository.ts`, `src/data/supabase-trip-repository.ts`, `src/data/app-trip-repository.ts` (jeśli deleguje), fake w `src/test/`, testy w `src/data/__tests__/`.
+- K3: `src/features/trip-create/ticket-pick.ts` (→ `src/features/ticket-import/ticket-pick.ts`), `src/data/ticket-import.ts`, testy.
+- K4: `src/features/ticket-import/{TicketImportSheet.tsx,segments.ts}` (przeniesione/wydzielone), `src/app/trips/new/index.tsx` (tylko import ścieżki), `src/features/trip-create/draft.ts` (użycie wspólnego mapowania), `src/features/home/{FlightLegsSheet.tsx,CurrentTrip.tsx}`, nowy hook `src/hooks/useAddFlights.ts`, `src/i18n/locales/{pl,en}.json`, testy.
+- K5: `src/__tests__/app-config.test.ts` (lub skrypt w kroku konfiguracyjnym).
+- Zamknięcie: `docs/architecture/flows/features/ticket-import.md`, `docs/architecture/frontend.md` (nowa akcja), `docs/architecture/known-limitations.md` (aktualizacja l.24, `.pkpass` jako niewspierany), `docs/architecture/decisions.md` (D1–D3).
+
+## Skille
+- `test-driven-development` — kroki 1–5 — każdy krok red → green.
+- `supabase` — krok 1 i 2 — Edge Function i zapis do `flight_segments` z RLS.
+- `ui-design-critic` — krok 4 — nowy podgląd i akcja w arkuszu lotów (oraz ui-critic po kroku).
+- `code-review` — zamknięcie — CodeRabbit w końcowym przebiegu verifiera.
+
+## Kroki
+### Fala 1 (równolegle — brak wspólnych plików)
+- [ ] 1. [backend] (#98) `clientToday` w schemacie + użycie w `extract-ticket` z granicą ±1 dzień; rzutowanie w `stage1.ts` — skill: test-driven-development, supabase — najpierw testy K1 — weryfikacja: verifier; deploy funkcji — Kacper.
+- [ ] 2. [backend] (#99) `AddFlightsInputSchema` + `TripRepository.addSegments` (Supabase + fake), online only, odświeżenie kopii SQLite — skill: test-driven-development, supabase — najpierw testy K2 — weryfikacja: verifier.
+- [ ] 5. [frontend] (#99) Test konfiguracji: CAMERA w manifeście po prebuild — skill: test-driven-development — najpierw test K5 (jeśli zielony od razu, bo konfiguracja jest poprawna: zapisujemy to jako potwierdzenie, a punkt z #99 zamyka test na urządzeniu) — weryfikacja: verifier.
+### Fala 2
+- [ ] 3. [frontend] (#99, po 1) `pickTicketFile` (PDF + obrazy → JPEG) i wysyłanie `clientToday`; przeniesienie `ticket-pick.ts` do `src/features/ticket-import/` — skill: test-driven-development — najpierw testy K3 — weryfikacja: verifier.
+### Fala 3
+- [ ] 4. [frontend] (#99, po 2 i 3) Przeniesienie `TicketImportSheet`, wspólne mapowanie segmentów, akcja „Importuj bilet” w `FlightLegsSheet`, podgląd, `useAddFlights`, stany ładowania / błędu / offline, i18n pl+en — skill: test-driven-development, ui-design-critic — najpierw testy K4 — weryfikacja: verifier + ui-critic.
+### Zamknięcie
+- [ ] 6. [orchestrator] Docs architektury (pliki wyżej) → cve-auditor (zmiany w Edge Function i nowa ścieżka zapisu) → build EAS preview (Kacper) → tester: scenariusze #73 (PDF, zdjęcie, prompt injection, skan na telefonie + prośba o aparat) oraz import PNG/HEIC i dopisanie lotów do istniejącej podróży → verifier końcowy (cała gałąź + CodeRabbit) → PR.
+
+### Proponowane teksty (do akceptacji, pl / en)
+- Akcja: „Importuj bilet” / "Import ticket"
+- Podgląd, tytuł: „Loty z biletu” / "Flights from the ticket"
+- Przycisk: „Dodaj loty” / "Add flights"
+- Snackbar: „Dodano loty: {{count}}” / "Flights added: {{count}}"
+- Offline: „Połącz się z internetem, aby dodać loty.” / "Connect to the internet to add flights."
+- Niepełny segment: „Brak godzin — nie zostanie dodany” / "No times — won't be added"
+- Duplikat: „Już w podróży” / "Already in this trip"
+- Poza datami: „Poza datami podróży” / "Outside the trip dates"
+
+## Weryfikacja
+Po każdym kroku: verifier (plan, CLAUDE.md, `testing.md`), pełny zestaw + `pnpm typecheck` + `pnpm lint`. Po kroku 4: ui-critic. Przed testem na urządzeniu: cve-auditor. Na końcu: verifier całej gałęzi + CodeRabbit.
+
+## Dziennik postępu
+- (pusto)
+
+## Ryzyka i otwarte pytania
+- P4, P5, P7 — rozstrzygnięte 2026-12-16 (D4–D6).
+- **P6 (rozstrzygnięte przez kod)** Karta Loty (`CurrentTrip.tsx:211`, `FlightsCard`) renderuje się zawsze, także bez lotów, i otwiera `FlightLegsSheet`. Akcja „Importuj bilet” jest więc w arkuszu; pusty arkusz dostaje stan pusty („Brak lotów” + ta sama akcja). Test K4 obejmuje stan pusty.
+- Ryzyko: dekodowanie HEIC przez `expo-image-manipulator` na starszych Androidach — sprawdza tester; awaria = czytelny błąd „nieobsługiwany plik”, nie crash.
+- Ryzyko: `CurrentTrip.tsx` ma 789 linii (#82) — krok 4 dodaje tylko podłączenie akcji; logika w nowym module `src/features/ticket-import/`.
+- Deploy `extract-ticket` (krok 1) — Kacper; pole opcjonalne, więc kolejność deployu i wydania aplikacji jest dowolna.
