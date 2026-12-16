@@ -1,0 +1,49 @@
+# CodeRabbit review settings for Travelo (Kacper, 2026-12-16).
+# Used by GitHub PR reviews and by the CLI in the verifier's end-of-plan run.
+language: "en-US"
+early_access: true
+
+reviews:
+  profile: "assertive" # catches real bugs and edge cases; "chill" is too lenient
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+
+  # Generated files, lockfiles and build output
+  path_filters:
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/node_modules/**"
+    - "!**/pnpm-lock.yaml"
+    - "!**/*.min.js"
+    - "!android/**"
+    - "!ios/**"
+
+  path_instructions:
+    - path: "**/*.{ts,tsx}"
+      instructions: |
+        - Enforce strict typing: no `any`; prefer `unknown` narrowed by a Zod schema. `@ts-ignore` and casts need a written reason.
+        - Zod schemas in `src/schemas/` are the single source of truth: types only via `z.infer`; validate data at every boundary (network, Edge Function I/O, AI output, SQLite, forms).
+        - Check useEffect for leaks (missing cleanup, unsubscribes), missing dependencies and needless re-renders.
+        - Pure business logic belongs in `src/lib/` or the data layer (`src/data/`), wired to screens through hooks (`src/hooks/`); components stay presentational.
+        - Check error handling around network requests and data parsing, including offline behavior.
+        - Money is integer minor units plus an ISO 4217 code; timestamps are ISO 8601 with an offset.
+    - path: "src/**/*.tsx"
+      instructions: |
+        - All user-facing text goes through i18n with both `pl` and `en` keys; no hard-coded strings.
+        - Theme tokens only: no raw colors, spacing or font sizes.
+        - Every screen handles loading, empty, error and offline states.
+    - path: "supabase/functions/**"
+      instructions: |
+        - Validate request and response bodies with the shared Zod schemas; never trust client input.
+        - Gemini is called only from Edge Functions; the model must not invent places. No secrets in logs or responses.
+    - path: "**/*.sql"
+      instructions: |
+        - Check for SQL injection, missing indexes on foreign keys and blocking operations on large tables.
+        - Every table has RLS enabled with policies; flag `security definer` functions without a fixed `search_path`.
+        - Applied migrations in `supabase/migrations/` must never be edited; changes go in a new migration.
+
+chat:
+  auto_reply: true
