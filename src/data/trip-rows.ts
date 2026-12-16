@@ -66,25 +66,33 @@ export function toCreateTripArgs({ trip, members, friendCodes, segments }: Creat
       friend_code: friendCodes[member.id] ?? null,
     }),
   );
-  const segmentPayloads = segments.map(
-    (segment): SegmentPayload => ({
-      id: segment.id,
-      trip_id: segment.tripId,
-      direction: segment.direction,
-      position: segment.order,
-      flight_number: segment.flightNumber ?? null,
-      from_iata: segment.fromIata,
-      to_iata: segment.toIata,
-      depart_at: segment.departAt,
-      depart_tz: segment.departTz,
-      arrive_at: segment.arriveAt,
-      arrive_tz: segment.arriveTz,
-    }),
-  );
+  const segmentPayloads = segments.map(toSegmentRow);
   return { trip: tripPayload, members: memberPayloads, segments: segmentPayloads };
 }
 
+/** A leg as a `flight_segments` row, for `create_trip` and for appending flights (ticket-import-gaps #99). */
+export function toSegmentRow(segment: FlightSegment): SegmentPayload {
+  return {
+    id: segment.id,
+    trip_id: segment.tripId,
+    direction: segment.direction,
+    position: segment.order,
+    flight_number: segment.flightNumber ?? null,
+    from_iata: segment.fromIata,
+    to_iata: segment.toIata,
+    depart_at: segment.departAt,
+    depart_tz: segment.departTz,
+    arrive_at: segment.arriveAt,
+    arrive_tz: segment.arriveTz,
+  };
+}
+
 const DIRECTION_ORDER: Record<FlightDirection, number> = { outbound: 0, return: 1, internal: 2 };
+
+/** The legs in display order: outbound, return, then internal, each by position. */
+export function sortSegments(segments: FlightSegment[]): FlightSegment[] {
+  return [...segments].sort((a, b) => DIRECTION_ORDER[a.direction] - DIRECTION_ORDER[b.direction] || a.order - b.order);
+}
 
 function memberFromRow(row: MemberRow): TripMember {
   return TripMemberSchema.parse({
@@ -128,9 +136,7 @@ export function overviewFromRows(
   coverUrls?: CoverUrls,
 ): TripOverview {
   const members = memberRows.map(memberFromRow).sort((a, b) => a.displayName.localeCompare(b.displayName));
-  const segments = segmentRows
-    .map(segmentFromRow)
-    .sort((a, b) => DIRECTION_ORDER[a.direction] - DIRECTION_ORDER[b.direction] || a.order - b.order);
+  const segments = sortSegments(segmentRows.map(segmentFromRow));
   const trip = TripSummarySchema.parse({
     id: tripRow.id,
     ownerId: tripRow.owner_id,

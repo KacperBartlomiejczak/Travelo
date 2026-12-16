@@ -101,6 +101,7 @@ function setup({ list = async () => [BANGKOK, LISBON, ROME, OSLO], currentId = R
     photos: jest.fn(async () => []),
     addPhoto: jest.fn(async () => {}),
     deletePhoto: jest.fn(async () => {}),
+    addSegments: jest.fn(async () => []),
   };
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onClose = jest.fn();

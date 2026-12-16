@@ -2505,3 +2505,148 @@ describe('covers (trip-covers D1, D4, D5)', () => {
     });
   });
 });
+
+describe('addSegments (ticket-import-gaps #99)', () => {
+  const SIN_BKK = {
+    direction: 'outbound' as const,
+    fromIata: 'SIN',
+    departTz: 'Asia/Singapore',
+    toIata: 'BKK',
+    arriveTz: 'Asia/Bangkok',
+    departAt: '2026-05-01T08:00',
+    arriveAt: '2026-05-01T09:30',
+    flightNumber: 'TG404',
+  };
+  const BKK_HKT = { ...SIN_BKK, direction: 'return' as const, fromIata: 'BKK', departTz: 'Asia/Bangkok', toIata: 'HKT', flightNumber: undefined };
+  const READ_POSITIONS = {
+    table: 'flight_segments',
+    ops: [
+      ['select', ['direction, position']],
+      ['eq', ['trip_id', PAST_ID]],
+    ],
+  };
+  /** The trip has outbound legs 0 and 1 and no return yet. */
+  const existingOutboundOnly = { data: [{ direction: 'outbound', position: 1 }, { direction: 'outbound', position: 0 }] };
+
+  /** Chooses the past trip and keeps its copy on the phone. */
+  async function withCopy() {
+    const context = await setup();
+    await context.repository.select(PAST_ID);
+    context.supabase.respond('trips', { data: past().row });
+    await context.repository.current();
+    context.supabase.queries.length = 0;
+    return context;
+  }
+
+  it('reads the positions, then inserts every leg at once after the existing ones of its direction', async () => {
+    const { supabase, repository } = await setup();
+    supabase.respond('flight_segments', existingOutboundOnly);
+
+    const added = await repository.addSegments({ tripId: PAST_ID, segments: [SIN_BKK, BKK_HKT, SIN_BKK] });
+
+    expect(supabase.auth.getSession).toHaveBeenCalled();
+    expect(supabase.queries).toHaveLength(2);
+    expect(supabase.queries[0]).toEqual(READ_POSITIONS);
+    const [op, [rows]] = supabase.queries[1].ops[0] as [string, [Record<string, unknown>[]]];
+    expect(supabase.queries[1].table).toBe('flight_segments');
+    expect(op).toBe('insert');
+    expect(rows.map((row) => [row.direction, row.position])).toEqual([
+      ['outbound', 2],
+      ['return', 0],
+      ['outbound', 3],
+    ]);
+    expect(rows[0]).toEqual(
+      expect.objectContaining({
+        trip_id: PAST_ID,
+        flight_number: 'TG404',
+        from_iata: 'SIN',
+        to_iata: 'BKK',
+        depart_at: '2026-05-01T08:00:00+08:00',
+        depart_tz: 'Asia/Singapore',
+        arrive_at: '2026-05-01T09:30:00+07:00',
+        arrive_tz: 'Asia/Bangkok',
+      }),
+    );
+    expect(rows[1].flight_number).toBeNull();
+    expect(added.map((s) => [s.direction, s.order])).toEqual([
+      ['outbound', 2],
+      ['return', 0],
+      ['outbound', 3],
+    ]);
+    expect(added.map((s) => s.id)).toEqual(rows.map((row) => row.id));
+  });
+
+  it('rejects invalid input before any network call', async () => {
+    const { supabase, repository } = await setup();
+    await expect(repository.addSegments({ tripId: PAST_ID, segments: [] })).rejects.toMatchObject({ name: 'ZodError' });
+    await expect(repository.addSegments({ tripId: PAST_ID, segments: [{ ...SIN_BKK, direction: 'internal' as never }] })).rejects.toMatchObject({
+      name: 'ZodError',
+    });
+    expect(supabase.queries).toHaveLength(0);
+    expect(supabase.auth.getSession).not.toHaveBeenCalled();
+  });
+
+  it('rejects a leg whose arrival is not after its departure before any network call', async () => {
+    const { supabase, repository } = await setup();
+    const backwards = { ...SIN_BKK, arriveAt: '2026-05-01T06:00' };
+    await expect(repository.addSegments({ tripId: PAST_ID, segments: [backwards] })).rejects.toMatchObject({ name: 'ZodError' });
+    expect(supabase.queries).toHaveLength(0);
+    expect(supabase.auth.getSession).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['reading', 'cachedOverview'],
+    ['writing', 'cacheOverview'],
+  ] as const)('still resolves when %s the phone copy fails after the insert (a retry would duplicate the flights)', async (_label, method) => {
+    const { supabase, local, repository } = await withCopy();
+    jest.spyOn(local, method).mockRejectedValueOnce(new Error('disk I/O error'));
+    supabase.respond('flight_segments', existingOutboundOnly);
+
+    const added = await repository.addSegments({ tripId: PAST_ID, segments: [SIN_BKK] });
+
+    expect(added.map((s) => [s.direction, s.order])).toEqual([['outbound', 2]]);
+    expect(supabase.queries.filter((q) => q.ops.some(([op]) => op === 'insert'))).toHaveLength(1);
+  });
+
+  it('offline: reading the session fails for lack of connection, so it rejects as unreachable and asks nothing', async () => {
+    const { supabase, repository } = await setup();
+    const { AuthRetryableFetchError } = jest.requireActual('@supabase/supabase-js');
+    supabase.auth.getSession.mockResolvedValueOnce({ data: { session: null as never }, error: new AuthRetryableFetchError('Network request failed', 0) });
+    await expect(repository.addSegments({ tripId: PAST_ID, segments: [SIN_BKK] })).rejects.toBeInstanceOf(ServerUnreachableError);
+    expect(supabase.queries).toHaveLength(0);
+  });
+
+  it('offline when reading the positions: rejects as unreachable, inserts nothing and keeps the copy', async () => {
+    const { supabase, local, repository } = await withCopy();
+    const copy = await local.cachedOverview(PAST_ID);
+    supabase.respond('flight_segments', NETWORK_FAILURE);
+    await expect(repository.addSegments({ tripId: PAST_ID, segments: [SIN_BKK] })).rejects.toBeInstanceOf(ServerUnreachableError);
+    expect(supabase.queries).toEqual([READ_POSITIONS]);
+    await expect(local.cachedOverview(PAST_ID)).resolves.toEqual(copy);
+  });
+
+  it("rejects with the server's message when the insert is refused, and keeps the copy as it was", async () => {
+    const { supabase, local, repository } = await withCopy();
+    const copy = await local.cachedOverview(PAST_ID);
+    supabase.respond('flight_segments', existingOutboundOnly, { error: { message: 'new row violates row-level security policy' }, status: 403 });
+    await expect(repository.addSegments({ tripId: PAST_ID, segments: [SIN_BKK] })).rejects.toThrow('row-level security');
+    await expect(local.cachedOverview(PAST_ID)).resolves.toEqual(copy);
+  });
+
+  it('on success the copy on the phone shows the new legs: current() offline returns old + new in order', async () => {
+    const { supabase, repository } = await withCopy();
+    supabase.respond('flight_segments', { data: [{ direction: 'outbound', position: 0 }, { direction: 'outbound', position: 1 }, { direction: 'return', position: 0 }] });
+    await repository.addSegments({ tripId: PAST_ID, segments: [BKK_HKT, SIN_BKK] });
+
+    supabase.respond('trips', NETWORK_FAILURE);
+    const current = await repository.current();
+    expect(current?.fromCache).toBe(true);
+    expect(current?.overview.segments.map((s) => `${s.direction}${s.order}:${s.fromIata}-${s.toIata}`)).toEqual([
+      'outbound0:WAW-DXB',
+      'outbound1:DXB-BKK',
+      'outbound2:SIN-BKK',
+      'return0:BKK-WAW',
+      'return1:BKK-HKT',
+    ]);
+  });
+});

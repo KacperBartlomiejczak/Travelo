@@ -6,7 +6,9 @@ import { z } from 'zod';
 import { photoPaths, sortTripPhotos } from '@/lib/trip-photos';
 import { defaultTripId, deviceToday } from '@/lib/trip-sections';
 import {
+  AddFlightsInputSchema,
   CoverSchema,
+  FlightDirectionSchema,
   CreateTripInputSchema,
   CurrentTripSchema,
   PickedPhotoSchema,
@@ -31,8 +33,8 @@ import type { Database } from './database.types';
 import { FriendAlreadyAddedError, FriendCodeLimitError, OwnFriendCodeError, ServerUnreachableError } from './errors';
 import { currentUserEpoch, type LocalStore } from './local-store';
 import { preparePhoto } from './photo-files';
-import { buildTrip, type TripRepository } from './trip-repository';
-import { listItemFromRow, overviewFromRows, photoFromRow, toCreateTripArgs, toPhotoRow } from './trip-rows';
+import { appendSegments, buildTrip, type TripRepository } from './trip-repository';
+import { listItemFromRow, overviewFromRows, photoFromRow, sortSegments, toCreateTripArgs, toPhotoRow, toSegmentRow } from './trip-rows';
 
 /** The private Storage bucket of trip photos (trip-photos A2). */
 const PHOTO_BUCKET = 'trip-photos';
@@ -536,6 +538,30 @@ export function createSupabaseTripRepository({
       // anywhere and the owner can still remove them (trip-photos R6), so a failure here is not the delete's failure.
       const { file, thumbnail } = photoPaths({ id, tripId });
       await supabase.storage.from(PHOTO_BUCKET).remove([file, thumbnail]);
+    },
+
+    async addSegments(input) {
+      const epoch = currentUserEpoch();
+      const parsed = AddFlightsInputSchema.parse(input);
+      await signedIn();
+      // Positions continue per direction; the unique (trip_id, direction, position) key refuses a clash with a parallel add.
+      const existing = await supabase.from('flight_segments').select('direction, position').eq('trip_id', parsed.tripId);
+      if (existing.error) throw failure(existing.error, existing.status);
+      const stored = existing.data.map(({ direction, position }) => ({ direction: FlightDirectionSchema.parse(direction), order: position }));
+      const added = appendSegments(parsed, stored, newId);
+      const { error, status } = await supabase.from('flight_segments').insert(added.map(toSegmentRow));
+      if (error) throw failure(error, status);
+      // The phone's copy shows the new legs at once, also offline; the next online read replaces it anyway.
+      // Best effort: the legs are on the server now, so a failing copy must not reject — the organizer would retry and
+      // add the same flights twice. A stale copy is replaced by the next online read.
+      try {
+        const local = await localStore;
+        const copy = await local.cachedOverview(parsed.tripId);
+        if (copy) await local.cacheOverview({ ...copy, segments: sortSegments([...copy.segments, ...added]) }, now().toISOString(), epoch);
+      } catch {
+        // Ignored on purpose, see above.
+      }
+      return added;
     },
 
     async hasUnsentChanges() {

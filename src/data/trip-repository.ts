@@ -6,6 +6,7 @@ import { deriveTripDates } from '@/lib/trip-dates';
 import { defaultTripId, deviceToday } from '@/lib/trip-sections';
 import { photoPaths, sortTripPhotos } from '@/lib/trip-photos';
 import {
+  AddFlightsInputSchema,
   CreateTripInputSchema,
   CurrentTripSchema,
   DEFAULT_COVER,
@@ -20,6 +21,7 @@ import {
   TripBudgetChangeSchema,
   TripDetailsInputSchema,
   TripSummarySchema,
+  type AddFlightsInput,
   type CoverChoice,
   type CoverUrls,
   type CreateTripInput,
@@ -39,6 +41,7 @@ import {
 import type { SyncResult } from './budget-sync';
 import { FriendAlreadyAddedError, OwnFriendCodeError } from './errors';
 import { LOCAL_PROFILE_ID } from './profile-repository';
+import { sortSegments } from './trip-rows';
 
 /**
  * Owner of every trip in the in-memory repository, which only tests use now (trips-supabase D8). It is the in-memory
@@ -99,17 +102,27 @@ export interface TripRepository {
   addPhoto(tripId: string, photoId: string, picked: PickedPhoto): Promise<void>;
   /** Deletes the photo's row, then its files (R6). Online only. A photo already gone counts as deleted. */
   deletePhoto(photo: TripPhoto): Promise<void>;
+  /**
+   * Appends flights to an existing trip (ticket-import-gaps #99): each leg goes after the existing legs of its direction
+   * (position = current max + 1, or 0 for an empty direction), in the order given. Online only, like `updateDetails`
+   * (flights are server-first); the input is validated before any network call. On success the phone's copy of the trip
+   * shows the new legs (`current()` returns them); on failure nothing on the phone changes. Duplicates and date
+   * warnings are not checked here: the caller classifies the legs first (D4–D6).
+   */
+  addSegments(input: z.input<typeof AddFlightsInputSchema>): Promise<FlightSegment[]>;
 }
 
 type Deps = { now: Date; newId: () => string; ownerId: string };
 
-function toSegments(
-  segments: SegmentInput[],
+/** One entered leg as stored: airport-local times become ISO timestamps with offset. */
+function toSegment(
+  segment: SegmentInput,
   direction: 'outbound' | 'return',
+  order: number,
   tripId: string,
   newId: () => string,
-): FlightSegment[] {
-  return segments.map((segment, order) => ({
+): FlightSegment {
+  return FlightSegmentSchema.parse({
     id: newId(),
     tripId,
     direction,
@@ -121,7 +134,34 @@ function toSegments(
     departTz: segment.departTz,
     arriveAt: localToIso(segment.arriveAt, segment.arriveTz),
     arriveTz: segment.arriveTz,
-  }));
+  });
+}
+
+function toSegments(
+  segments: SegmentInput[],
+  direction: 'outbound' | 'return',
+  tripId: string,
+  newId: () => string,
+): FlightSegment[] {
+  return segments.map((segment, order) => toSegment(segment, direction, order, tripId, newId));
+}
+
+/**
+ * The legs `addSegments` stores: each after the existing legs of its direction (max position + 1, or 0), in input order.
+ * `existing` are the trip's stored legs (only their direction and position matter).
+ */
+export function appendSegments(
+  { tripId, segments }: AddFlightsInput,
+  existing: Pick<FlightSegment, 'direction' | 'order'>[],
+  newId: () => string,
+): FlightSegment[] {
+  const next = new Map<string, number>();
+  for (const { direction, order } of existing) next.set(direction, Math.max(next.get(direction) ?? 0, order + 1));
+  return segments.map(({ direction, ...segment }) => {
+    const order = next.get(direction) ?? 0;
+    next.set(direction, order + 1);
+    return toSegment(segment, direction, order, tripId, newId);
+  });
 }
 
 /** Turns the wizard's input into the entities that get stored. */
@@ -156,10 +196,7 @@ export function buildTrip(input: CreateTripInput, { now, newId, ownerId }: Deps)
       dailyBudgetMinor: friendDailyMinor[i],
     }),
   );
-  const segments = [
-    ...toSegments(outbound, 'outbound', tripId, newId),
-    ...toSegments(input.flights.return, 'return', tripId, newId),
-  ].map((segment) => FlightSegmentSchema.parse(segment));
+  const segments = [...toSegments(outbound, 'outbound', tripId, newId), ...toSegments(input.flights.return, 'return', tripId, newId)];
 
   const friendCodes = Object.fromEntries(
     input.friends.friends.flatMap((friend, i) => (friend.friendCode ? [[members[i].id, friend.friendCode] as const] : [])),
@@ -308,6 +345,14 @@ export function createInMemoryTripRepository(
       // An unknown photo is already gone: success, like the Supabase repository.
       const index = storedPhotos.findIndex((entry) => entry.id === id);
       if (index >= 0) storedPhotos.splice(index, 1);
+    },
+    async addSegments(input) {
+      const parsed = AddFlightsInputSchema.parse(input);
+      const found = stored.find((entry) => entry.trip.id === parsed.tripId);
+      if (!found) throw new Error('trip-not-found');
+      const added = appendSegments(parsed, found.segments, deps.newId);
+      found.segments = sortSegments([...found.segments, ...added]);
+      return added;
     },
   };
 }
