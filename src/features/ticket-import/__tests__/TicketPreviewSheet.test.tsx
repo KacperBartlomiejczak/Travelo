@@ -5,9 +5,11 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { createInMemoryTripRepository, type TripRepository } from '@/data/trip-repository';
 import i18n from '@/i18n';
+import { useCurrentTrip } from '@/hooks/useTrips';
 import { AppProviders } from '@/providers/AppProviders';
 import { useIsOffline } from '@/providers/BudgetSync';
-import type { FlightSegment, TicketSegment } from '@/schemas';
+import type { AddFlightsInput, FlightSegment, TicketSegment } from '@/schemas';
+import { createTripInputFixture, inDays } from '@/test/fixtures';
 import { lightTheme } from '@/theme/theme';
 
 import { TicketPreviewSheet } from '../TicketPreviewSheet';
@@ -237,5 +239,91 @@ describe('TicketPreviewSheet', () => {
     await setup([ready]);
     const day = within(screen.getByTestId('ticket-leg-0')).getByText(/15/);
     expect(StyleSheet.flatten(day.props.style).fontVariant).toContain('tabular-nums');
+  });
+
+  describe('after a save whose answer was lost', () => {
+    const legA: TicketSegment = {
+      direction: 'outbound',
+      fromIata: 'BKK',
+      toIata: 'HKT',
+      flightNumber: 'EK999',
+      flightDate: inDays(31, '08:30').slice(0, 10),
+      departAt: inDays(31, '08:30'),
+      arriveAt: inDays(31, '10:00'),
+    };
+    const legB: TicketSegment = {
+      direction: 'return',
+      fromIata: 'HKT',
+      toIata: 'BKK',
+      flightNumber: 'EK998',
+      flightDate: inDays(40, '11:00').slice(0, 10),
+      departAt: inDays(40, '11:00'),
+      arriveAt: inDays(40, '12:30'),
+    };
+    const noLegs = 'Nie udało się dodać lotów. Spróbuj ponownie.';
+
+    // The sheet gets `existing` from the current trip's query, as on the home screen. The first save commits on the "server"
+    // (only the first `committed` legs) and then rejects, as when the response is lost.
+    async function setupLive(committed: number) {
+      let n = 0;
+      const repository = createInMemoryTripRepository({ now: () => new Date(), newId: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}` });
+      await repository.create(createTripInputFixture());
+      let calls = 0;
+      const addSegments = jest.fn(async (input: AddFlightsInput) => {
+        calls += 1;
+        if (calls > 1) return repository.addSegments(input);
+        await repository.addSegments({ ...input, segments: input.segments.slice(0, committed) });
+        throw new Error('response lost');
+      });
+      const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+      function Harness() {
+        const overview = useCurrentTrip().data?.overview;
+        if (!overview) return null;
+        return (
+          <TicketPreviewSheet
+            visible
+            trip={{ id: overview.trip.id, startDate: overview.trip.startDate, endDate: overview.trip.endDate }}
+            existing={overview.segments}
+            segments={[legA, legB]}
+            onClose={onClose}
+            onAdded={onAdded}
+          />
+        );
+      }
+      await render(
+        <SafeAreaProvider initialMetrics={metrics}>
+          <AppProviders queryClient={queryClient} tripRepository={{ ...repository, addSegments }}>
+            <Harness />
+          </AppProviders>
+        </SafeAreaProvider>,
+      );
+      return { addSegments };
+    }
+
+    it('when everything was stored: marks the legs as already in the trip, shows no error and no retry', async () => {
+      const { addSegments } = await setupLive(2);
+      await fireEvent.press(await screen.findByRole('button', { name: 'Dodaj loty (2)' }));
+
+      expect(await screen.findByText('Nie ma nowych lotów do dodania.')).toBeTruthy();
+      expect(screen.queryByText(noLegs)).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Spróbuj ponownie' })).toBeNull();
+      expect(screen.getAllByRole('button', { name: 'Zamknij' })).toHaveLength(2);
+      expect(within(screen.getByTestId('ticket-leg-0')).getByText('Już w podróży')).toBeTruthy();
+      expect(within(screen.getByTestId('ticket-leg-1')).getByText('Już w podróży')).toBeTruthy();
+      expect(addSegments).toHaveBeenCalledTimes(1);
+    });
+
+    it('when only some were stored: keeps the error and a retry that sends only the missing leg', async () => {
+      const { addSegments } = await setupLive(1);
+      await fireEvent.press(await screen.findByRole('button', { name: 'Dodaj loty (2)' }));
+
+      expect(await screen.findByText(noLegs)).toBeTruthy();
+      expect(within(screen.getByTestId('ticket-leg-0')).getByText('Już w podróży')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+
+      await waitFor(() => expect(onAdded).toHaveBeenCalledWith(1));
+      expect(addSegments).toHaveBeenCalledTimes(2);
+      expect(addSegments.mock.calls[1][0].segments).toEqual([expect.objectContaining({ flightNumber: 'EK998' })]);
+    });
   });
 });

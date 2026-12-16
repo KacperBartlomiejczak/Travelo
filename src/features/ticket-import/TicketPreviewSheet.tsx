@@ -73,7 +73,8 @@ export function TicketPreviewSheet({ visible, trip, existing, segments, onClose,
         ))}
       </ScrollView>
       {offline && <OfflineBanner text={t('home.flightImport.offline')} />}
-      {add.isError && (
+      {/* With nothing left to add, the refreshed trip already holds the legs: the failed save did go through. */}
+      {add.isError && input && (
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing[1] }}>
           <CircleAlert
             testID="ticket-preview-error-icon"

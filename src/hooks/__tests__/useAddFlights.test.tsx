@@ -77,7 +77,7 @@ describe('useAddFlights', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['trips'] });
   });
 
-  it('surfaces the error, tries once, and invalidates nothing', async () => {
+  it('surfaces the error, tries once, and refreshes the trips queries', async () => {
     const repository = createInMemoryTripRepository({ now: () => NOW, newId });
     const trip = await repository.create(createTripInputFixture());
     const addSegments = jest.fn(() => Promise.reject(new Error('down')));
@@ -92,6 +92,36 @@ describe('useAddFlights', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(addSegments).toHaveBeenCalledTimes(1);
-    expect(invalidate).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['trips'] });
+  });
+
+  it('has refetched the current trip from the server before the error shows (the insert may have committed)', async () => {
+    const repository = createInMemoryTripRepository({ now: () => NOW, newId });
+    const trip = await repository.create(createTripInputFixture());
+    // The server stores the legs, then the response is lost.
+    const addSegments = jest.fn(async (input: AddFlightsInput) => {
+      await repository.addSegments(input);
+      throw new Error('response lost');
+    });
+    const { wrapper } = setup({ ...repository, addSegments });
+    const seenAtError: number[] = [];
+    const { result } = await renderHook(
+      () => {
+        const current = useCurrentTrip();
+        const add = useAddFlights();
+        if (add.isError) seenAtError.push(current.data?.overview.segments.length ?? -1);
+        return { current, add };
+      },
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.current.data?.overview.segments).toHaveLength(3));
+
+    await act(async () => {
+      await result.current.add.mutateAsync(extra(trip.id)).catch(() => {});
+    });
+
+    await waitFor(() => expect(result.current.add.isError).toBe(true));
+    expect(seenAtError.length).toBeGreaterThan(0);
+    expect(seenAtError.every((count) => count === 4)).toBe(true);
   });
 });
