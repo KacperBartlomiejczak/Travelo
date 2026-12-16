@@ -45,6 +45,14 @@ describe('ticket schemas', () => {
     expect(empty.success).toBe(false);
   });
 
+  it('accepts an optional client local date and rejects a malformed one', () => {
+    const base = { mimeType: 'application/pdf', dataBase64: 'AAAA' };
+    expect(ExtractTicketRequestSchema.safeParse(base).success).toBe(true);
+    expect(ExtractTicketRequestSchema.safeParse({ ...base, clientToday: '2026-12-16' }).data).toMatchObject({ clientToday: '2026-12-16' });
+    expect(ExtractTicketRequestSchema.safeParse({ ...base, clientToday: '2026-13-01' }).success).toBe(false);
+    expect(ExtractTicketRequestSchema.safeParse({ ...base, clientToday: '2026-12-16T00:00' }).success).toBe(false);
+  });
+
   it('validates flight number pattern', () => {
     for (const good of ['FR123', 'LO3A', 'U21234', 'W61234B']) expect(FLIGHT_NUMBER_PATTERN.test(good)).toBe(true);
     for (const bad of ['F1', 'fr123', 'FR', 'FR123456', 'FR 123']) expect(FLIGHT_NUMBER_PATTERN.test(bad)).toBe(false);

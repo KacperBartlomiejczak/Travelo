@@ -17,6 +17,8 @@ export const ExtractTicketRequestSchema = z.object({
     .string()
     .min(1)
     .max(Math.ceil(TICKET_MAX_BYTES / 3) * 4),
+  // The phone's local date; the server accepts it only within ±1 day of its UTC date. Optional for old builds.
+  clientToday: IsoDateSchema.optional(),
 });
 export type ExtractTicketRequest = z.infer<typeof ExtractTicketRequestSchema>;
 

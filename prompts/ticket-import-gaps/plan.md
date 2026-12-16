@@ -74,7 +74,7 @@ Bez migracji (RLS i kolumny już są) → bez regeneracji typów.
 
 ## Kroki
 ### Fala 1 (równolegle — brak wspólnych plików)
-- [ ] 1. [backend] (#98) `clientToday` w schemacie + użycie w `extract-ticket` z granicą ±1 dzień; rzutowanie w `stage1.ts` — skill: test-driven-development, supabase — najpierw testy K1 — weryfikacja: verifier; deploy funkcji — Kacper.
+- [x] 1. [backend] (#98) `clientToday` w schemacie + użycie w `extract-ticket` z granicą ±1 dzień; rzutowanie w `stage1.ts` — skill: test-driven-development, supabase — najpierw testy K1 — weryfikacja: verifier; deploy funkcji — Kacper.
 - [ ] 2. [backend] (#99) `AddFlightsInputSchema` + `TripRepository.addSegments` (Supabase + fake), online only, odświeżenie kopii SQLite — skill: test-driven-development, supabase — najpierw testy K2 — weryfikacja: verifier.
 - [ ] 5. [frontend] (#99) Test konfiguracji: CAMERA w manifeście po prebuild — skill: test-driven-development — najpierw test K5 (jeśli zielony od razu, bo konfiguracja jest poprawna: zapisujemy to jako potwierdzenie, a punkt z #99 zamyka test na urządzeniu) — weryfikacja: verifier.
 ### Fala 2
@@ -98,7 +98,10 @@ Bez migracji (RLS i kolumny już są) → bez regeneracji typów.
 Po każdym kroku: verifier (plan, CLAUDE.md, `testing.md`), pełny zestaw + `pnpm typecheck` + `pnpm lint`. Po kroku 4: ui-critic. Przed testem na urządzeniu: cve-auditor. Na końcu: verifier całej gałęzi + CodeRabbit.
 
 ## Dziennik postępu
-- (pusto)
+- 2026-12-16: sesja zrestartowała się w trakcie fali 1; wykonawcy wznowieni od swoich częściowych zmian. Równoległe pełne przebiegi Jest w jednym worktree wyczerpały pamięć (timeouty 15 s) → odtąd pełny zestaw uruchamia tylko orchestrator, raz na falę.
+- Krok 1: testy napisane (red ✓: schemat bez `clientToday`, `effectiveToday` nie istnieje, rok BCBP z daty UTC, zła data → 200) · `clientToday` opcjonalne w `ExtractTicketRequestSchema`; czysta `effectiveToday(utcToday, clientToday)` w `handler.ts` (±1 dzień kalendarzowy), port `today` dalej UTC, `index.ts` bez zmian; limit dzienny dalej liczony w UTC · `stage1.ts`: `readBarcodes` typowane klasą DOM `ImageData` → zostaje jedno rzutowanie z pisemnym powodem · green ✓ (76/76 testów ticket + extract-ticket; pełny zestaw 287/288 — jedyny czerwony `TripsDrawer` to niestabilny test sprzed zmian, osobno 3× zielony) · verifier PASS (Deno niedostępne lokalnie; `handler.ts`/`stage1.ts` objęte `tsc`, wykluczone są tylko `index.ts`) · skill: test-driven-development, supabase.
+- Krok 2: testy napisane (red ✓: schemat niezdefiniowany, `addSegments is not a function`) · `AddFlightSegmentInputSchema` (`.and`, bo Zod 4 nie pozwala `.extend` na schemacie z refine) + `AddFlightsInputSchema` w `create-trip-form.ts`; `TripRepository.addSegments`, wspólny `toSegment` (bez duplikacji konwersji czasu), `appendSegments` / `sortSegments`; Supabase: walidacja → sesja (offline = `ServerUnreachableError`) → odczyt pozycji → jeden insert → dopisanie do kopii SQLite; fake'i repozytorium w `TripsDrawer.test.tsx` i `useTrips.test.tsx` dostały jedną linię `addSegments` (wymóg typu interfejsu, bez zmian asercji) · green ✓ (pliki schematów i repozytorium) · weryfikacja: w toku · skill: test-driven-development, supabase. Odstępstwo: mapowanie wiersza segmentu i sortowanie zdublowane względem `trip-rows.ts` (plik spoza listy) → poprawka przed commitem. Daty, cel podróży i budżet nie zmieniają się po dopisaniu (zgodnie z D4).
+- Krok 5: test (`expo config --type introspect`, ~1,5 s, bez nowych zależności) sprawdza CAMERA w `android.permissions` i brak w `blockedPermissions` · zielony od razu, bo konfiguracja jest poprawna (CAMERA dodaje plugin `expo-camera`); dowód czerwieni: tymczasowe `blockedPermissions: [CAMERA]` w `app.json` → test czerwony, `app.json` przywrócony · wniosek: „manifest usuwa CAMERA” z #99 dotyczył nieaktualnego lokalnego `android/` (gitignored) · weryfikacja: w toku · skill: test-driven-development.
 
 ## Ryzyka i otwarte pytania
 - P4, P5, P7 — rozstrzygnięte 2026-12-16 (D4–D6).

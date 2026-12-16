@@ -10,6 +10,7 @@ import { validateParsed, validateTicket } from '../../../src/lib/ticket-parse/va
 import { TICKET_SYSTEM_INSTRUCTION, buildTicketUserContent } from '../../../src/lib/ticket-prompt.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import {
+  ExtractTicketRequestSchema,
   ExtractTicketResponseSchema,
   GeminiTicketSchema,
   TICKET_IMPORTS_PER_DAY,
@@ -74,7 +75,20 @@ export interface HandlerResponse {
 const fail = (status: number, error: ExtractTicketError['error']): HandlerResponse => ({ status, body: { error } });
 
 // Size is judged by sniffTicketFile (413), so this schema must not reject a long string first.
-const RequestSchema = z.object({ mimeType: TicketMimeTypeSchema, dataBase64: z.string().min(1) });
+const RequestSchema = z.object({
+  mimeType: TicketMimeTypeSchema,
+  dataBase64: z.string().min(1),
+  clientToday: ExtractTicketRequestSchema.shape.clientToday,
+});
+
+const DAY_MS = 86_400_000;
+
+/** The phone's local date when it is within ±1 calendar day of the server's UTC date, else the UTC date. */
+export function effectiveToday(utcToday: string, clientToday: string | undefined): string {
+  if (!clientToday) return utcToday;
+  const diff = Math.abs(Date.parse(`${clientToday}T00:00:00Z`) - Date.parse(`${utcToday}T00:00:00Z`));
+  return diff <= DAY_MS ? clientToday : utcToday;
+}
 
 export async function handleExtractTicket(
   { method, authorization, body }: ExtractTicketHttpRequest,
@@ -99,7 +113,7 @@ export async function handleExtractTicket(
   if (!sniffed.ok) return fail(sniffed.error === 'file_too_large' ? 413 : 415, sniffed.error);
   const { bytes } = sniffed;
 
-  const today = ports.today();
+  const today = effectiveToday(ports.today(), request.clientToday);
   const known = new Map(ports.airports.map((a) => [a.iata, a]));
   const lookup = (iata: string) => known.get(iata);
 
