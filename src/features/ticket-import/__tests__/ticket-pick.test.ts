@@ -4,7 +4,7 @@ import { ImageManipulator } from 'expo-image-manipulator';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 
 import { UnsupportedTicketFileError } from '@/data/ticket-import';
-import { pickTicketPdf, pickTicketPhoto } from '@/features/trip-create/ticket-pick';
+import { pickTicketFile, pickTicketPhoto } from '@/features/ticket-import/ticket-pick';
 import { TICKET_MAX_BYTES } from '@/schemas';
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
@@ -25,6 +25,7 @@ beforeEach(() => {
   launch.mockReset();
   base64.mockReset();
   remove.mockReset();
+  jest.mocked(ImageManipulator.manipulate).mockReset();
   fileUris.length = 0;
   localSize = undefined;
   jest.mocked(File).mockImplementation((uri: unknown) => {
@@ -33,49 +34,61 @@ beforeEach(() => {
   });
 });
 
+function mockManipulator(saved: { base64?: string; uri?: string }, side = { width: 4000, height: 3000 }) {
+  const saveAsync = jest.fn(async () => ({ uri: 'file:///cache/out.jpg', ...saved }));
+  const resize = jest.fn();
+  const shrunk = { release: jest.fn(), saveAsync };
+  const rendered = { ...side, release: jest.fn(), saveAsync };
+  const context = { release: jest.fn(), resize, renderAsync: jest.fn(async () => rendered) };
+  const resized = { release: jest.fn(), renderAsync: jest.fn(async () => shrunk) };
+  resize.mockReturnValue(resized);
+  jest.mocked(ImageManipulator.manipulate).mockReturnValue(context as never);
+  return { resize, saveAsync };
+}
+
 const picked = (size?: number) => ({ canceled: false as const, assets: [{ uri: 'file:///cache/t.pdf', name: 't.pdf', size, lastModified: 0 }] });
 
-describe('pickTicketPdf', () => {
-  it('asks for one PDF copied to the cache', async () => {
+describe('pickTicketFile', () => {
+  it('asks for one PDF or image copied to the cache', async () => {
     getDoc.mockResolvedValue({ canceled: true, assets: null });
-    await pickTicketPdf();
-    expect(getDoc).toHaveBeenCalledWith({ type: 'application/pdf', copyToCacheDirectory: true, multiple: false });
+    await pickTicketFile();
+    expect(getDoc).toHaveBeenCalledWith({ type: ['application/pdf', 'image/*'], copyToCacheDirectory: true, multiple: false });
   });
 
   it('gives null when cancelled', async () => {
     getDoc.mockResolvedValue({ canceled: true, assets: null });
-    await expect(pickTicketPdf()).resolves.toBeNull();
+    await expect(pickTicketFile()).resolves.toBeNull();
   });
 
   it('returns the base64 and mime type of a real PDF', async () => {
     getDoc.mockResolvedValue(picked(100));
     base64.mockResolvedValue(PDF_B64);
-    await expect(pickTicketPdf()).resolves.toEqual({ mimeType: 'application/pdf', dataBase64: PDF_B64 });
+    await expect(pickTicketFile()).resolves.toEqual({ mimeType: 'application/pdf', dataBase64: PDF_B64 });
   });
 
   it('throws unsupported_file when the file is not a PDF', async () => {
     getDoc.mockResolvedValue(picked(100));
     base64.mockResolvedValue(btoa('not a pdf at all'));
-    await expect(pickTicketPdf()).rejects.toMatchObject({ code: 'unsupported_file' });
-    await expect(pickTicketPdf()).rejects.toBeInstanceOf(UnsupportedTicketFileError);
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'unsupported_file' });
+    await expect(pickTicketFile()).rejects.toBeInstanceOf(UnsupportedTicketFileError);
   });
 
   it('throws file_too_large from the reported size without reading the file', async () => {
     getDoc.mockResolvedValue(picked(TICKET_MAX_BYTES + 1));
-    await expect(pickTicketPdf()).rejects.toMatchObject({ code: 'file_too_large' });
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'file_too_large' });
     expect(base64).not.toHaveBeenCalled();
   });
 
   it('reads a file whose size is not reported', async () => {
     getDoc.mockResolvedValue(picked(undefined));
     base64.mockResolvedValue(PDF_B64);
-    await expect(pickTicketPdf()).resolves.toEqual({ mimeType: 'application/pdf', dataBase64: PDF_B64 });
+    await expect(pickTicketFile()).resolves.toEqual({ mimeType: 'application/pdf', dataBase64: PDF_B64 });
   });
 
   it('throws file_too_large from the local file size when the picker reports none, without reading it', async () => {
     getDoc.mockResolvedValue(picked(undefined));
     localSize = TICKET_MAX_BYTES + 1;
-    await expect(pickTicketPdf()).rejects.toMatchObject({ code: 'file_too_large' });
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'file_too_large' });
     expect(base64).not.toHaveBeenCalled();
     expect(remove).toHaveBeenCalledTimes(1);
   });
@@ -83,7 +96,7 @@ describe('pickTicketPdf', () => {
   it('deletes the cached copy after a successful read', async () => {
     getDoc.mockResolvedValue(picked(100));
     base64.mockResolvedValue(PDF_B64);
-    await pickTicketPdf();
+    await pickTicketFile();
     expect(fileUris).toContain('file:///cache/t.pdf');
     expect(remove).toHaveBeenCalledTimes(1);
   });
@@ -91,31 +104,75 @@ describe('pickTicketPdf', () => {
   it('deletes the cached copy after a failed sniff', async () => {
     getDoc.mockResolvedValue(picked(100));
     base64.mockResolvedValue(btoa('not a pdf at all'));
-    await expect(pickTicketPdf()).rejects.toMatchObject({ code: 'unsupported_file' });
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'unsupported_file' });
     expect(remove).toHaveBeenCalledTimes(1);
   });
 
   it('deletes the cached copy when the file is too large', async () => {
     getDoc.mockResolvedValue(picked(TICKET_MAX_BYTES + 1));
-    await expect(pickTicketPdf()).rejects.toMatchObject({ code: 'file_too_large' });
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'file_too_large' });
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('pickTicketFile with an image', () => {
+  const image = (name: string, mimeType?: string, size = 100) => ({
+    canceled: false as const,
+    assets: [{ uri: `file:///cache/${name}`, name, size, mimeType, lastModified: 0 }],
+  });
+
+  it.each([
+    ['photo.png', 'image/png'],
+    ['photo.heic', 'image/heic'],
+    ['photo.heif', undefined],
+    ['photo.jpg', 'image/jpeg'],
+  ])('shrinks %s to a JPEG and sends it as image/jpeg', async (name, mime) => {
+    getDoc.mockResolvedValue(image(name, mime));
+    const { resize, saveAsync } = mockManipulator({ base64: JPEG_B64 });
+    await expect(pickTicketFile()).resolves.toEqual({ mimeType: 'image/jpeg', dataBase64: JPEG_B64 });
+    expect(resize).toHaveBeenCalledWith({ width: 2000 });
+    expect(saveAsync).toHaveBeenCalledWith(expect.objectContaining({ format: 'jpeg', base64: true }));
+    expect(base64).not.toHaveBeenCalled();
+  });
+
+  it('deletes the saved copy and the picker cache copy', async () => {
+    getDoc.mockResolvedValue(image('photo.png', 'image/png'));
+    mockManipulator({ base64: JPEG_B64 });
+    await pickTicketFile();
+    expect(fileUris).toEqual(['file:///cache/photo.png', 'file:///cache/out.jpg', 'file:///cache/photo.png']);
+    expect(remove).toHaveBeenCalledTimes(2);
+  });
+
+  it('throws file_too_large for an image over the limit without decoding it', async () => {
+    getDoc.mockResolvedValue(image('photo.png', 'image/png', TICKET_MAX_BYTES + 1));
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'file_too_large' });
+    expect(ImageManipulator.manipulate).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('throws unsupported_file when the image cannot be decoded', async () => {
+    getDoc.mockResolvedValue(image('photo.heic', 'image/heic'));
+    jest.mocked(ImageManipulator.manipulate).mockReturnValue({ release: jest.fn(), renderAsync: jest.fn().mockRejectedValue(new Error('boom')) } as never);
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'unsupported_file' });
+    await expect(pickTicketFile()).rejects.toBeInstanceOf(UnsupportedTicketFileError);
+    expect(remove).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['notes.txt', 'text/plain'],
+    ['anim.gif', 'image/gif'],
+    ['sheet.xlsx', undefined],
+  ])('throws unsupported_file for %s without reading it', async (name, mime) => {
+    getDoc.mockResolvedValue(image(name, mime));
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'unsupported_file' });
+    expect(base64).not.toHaveBeenCalled();
+    expect(ImageManipulator.manipulate).not.toHaveBeenCalled();
     expect(remove).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('pickTicketPhoto', () => {
   const asset = { uri: 'file:///data/user/0/app/cache/ImagePicker/p.jpeg', width: 4000, height: 3000 };
-
-  function mockManipulator(saved: { base64?: string; uri?: string }, side = { width: 4000, height: 3000 }) {
-    const saveAsync = jest.fn(async () => ({ uri: 'file:///cache/out.jpg', ...saved }));
-    const resize = jest.fn();
-    const shrunk = { release: jest.fn(), saveAsync };
-    const rendered = { ...side, release: jest.fn(), saveAsync };
-    const context = { release: jest.fn(), resize, renderAsync: jest.fn(async () => rendered) };
-    const resized = { release: jest.fn(), renderAsync: jest.fn(async () => shrunk) };
-    resize.mockReturnValue(resized);
-    jest.mocked(ImageManipulator.manipulate).mockReturnValue(context as never);
-    return { resize, saveAsync };
-  }
 
   it('opens the gallery for images only', async () => {
     launch.mockResolvedValue({ canceled: true, assets: null });

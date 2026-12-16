@@ -21,6 +21,7 @@ Issues: **#99** (całe), **#98** (tylko 2 punkty: `extract-ticket/index.ts:38` d
 
 - **D4 (P4)** Lot poza datami podróży: **zapisujemy**, daty podróży bez zmian (budżet bez zmian), w podglądzie ostrzeżenie przy takim segmencie.
 - **D5 (P5)** Duplikat (ten sam numer lotu i ta sama data lokalna wylotu co lot już w podróży; bez numeru: ta sama trasa i godzina wylotu): w podglądzie oznaczony „już w podróży” i **nie zapisywany**.
+- **D7 (2026-12-16)** Opcja „PDF” w przełączniku „Rodzaj pliku” arkusza importu zmienia nazwę na „Plik” / "File" (menedżer plików przyjmuje PDF i obrazy; „Zdjęcie” zostaje dla galerii). Realizuje krok 4 (właściciel i18n).
 - **D6 (P7)** Segment bez godzin: w podglądzie oznaczony jako niepełny i **pomijany** przy zapisie. Gdy nie zostaje nic do zapisania, „Dodaj loty” jest wyłączone.
 
 ## Podejście
@@ -78,7 +79,7 @@ Bez migracji (RLS i kolumny już są) → bez regeneracji typów.
 - [x] 2. [backend] (#99) `AddFlightsInputSchema` + `TripRepository.addSegments` (Supabase + fake), online only, odświeżenie kopii SQLite — skill: test-driven-development, supabase — najpierw testy K2 — weryfikacja: verifier.
 - [x] 5. [frontend] (#99) Test konfiguracji: CAMERA w manifeście po prebuild — skill: test-driven-development — najpierw test K5 (jeśli zielony od razu, bo konfiguracja jest poprawna: zapisujemy to jako potwierdzenie, a punkt z #99 zamyka test na urządzeniu) — weryfikacja: verifier.
 ### Fala 2
-- [ ] 3. [frontend] (#99, po 1) `pickTicketFile` (PDF + obrazy → JPEG) i wysyłanie `clientToday`; przeniesienie `ticket-pick.ts` do `src/features/ticket-import/` — skill: test-driven-development — najpierw testy K3 — weryfikacja: verifier.
+- [x] 3. [frontend] (#99, po 1) `pickTicketFile` (PDF + obrazy → JPEG) i wysyłanie `clientToday`; przeniesienie `ticket-pick.ts` do `src/features/ticket-import/` — skill: test-driven-development — najpierw testy K3 — weryfikacja: verifier.
 ### Fala 3
 - [ ] 4. [frontend] (#99, po 2 i 3) Przeniesienie `TicketImportSheet`, wspólne mapowanie segmentów, akcja „Importuj bilet” w `FlightLegsSheet`, podgląd, `useAddFlights`, stany ładowania / błędu / offline, i18n pl+en — skill: test-driven-development, ui-design-critic — najpierw testy K4 — weryfikacja: verifier + ui-critic.
 ### Zamknięcie
@@ -92,6 +93,7 @@ Bez migracji (RLS i kolumny już są) → bez regeneracji typów.
 - Offline: „Połącz się z internetem, aby dodać loty.” / "Connect to the internet to add flights."
 - Niepełny segment: „Brak godzin — nie zostanie dodany” / "No times — won't be added"
 - Duplikat: „Już w podróży” / "Already in this trip"
+- Etykieta wyboru pliku (D7): „Plik” / "File" (zamiast „PDF”)
 - Poza datami: „Poza datami podróży” / "Outside the trip dates"
 
 ## Weryfikacja
@@ -103,7 +105,11 @@ Po każdym kroku: verifier (plan, CLAUDE.md, `testing.md`), pełny zestaw + `pnp
 - Krok 2: testy napisane (red ✓: schemat niezdefiniowany, `addSegments is not a function`) · `AddFlightSegmentInputSchema` (`.and`, bo Zod 4 nie pozwala `.extend` na schemacie z refine) + `AddFlightsInputSchema` w `create-trip-form.ts`; `TripRepository.addSegments`, wspólny `toSegment` (bez duplikacji konwersji czasu), `appendSegments` / `sortSegments`; Supabase: walidacja → sesja (offline = `ServerUnreachableError`) → odczyt pozycji → jeden insert → dopisanie do kopii SQLite; fake'i repozytorium w `TripsDrawer.test.tsx` i `useTrips.test.tsx` dostały jedną linię `addSegments` (wymóg typu interfejsu, bez zmian asercji) · green ✓ · verifier PASS (457 testów w plikach kroku, typecheck, lint) · po uwagach: `toSegmentRow` i `sortSegments` tylko w `trip-rows.ts` (bez duplikacji); zapis kopii SQLite po insercie best effort (test: błąd kopii → nadal sukces, jeden insert); test repozytorium: przylot przed wylotem odrzucony przed siecią (zielony od razu — reguła już w schemacie) · skill: test-driven-development, supabase. Daty, cel podróży i budżet nie zmieniają się po dopisaniu (zgodnie z D4).
 - Krok 5: test (`expo config --type introspect`, ~1,5 s, bez nowych zależności) sprawdza CAMERA w `android.permissions` i brak w `blockedPermissions` · zielony od razu, bo konfiguracja jest poprawna (CAMERA dodaje plugin `expo-camera`); dowód czerwieni: tymczasowe `blockedPermissions: [CAMERA]` w `app.json` → test czerwony, `app.json` przywrócony · wniosek: „manifest usuwa CAMERA” z #99 dotyczył nieaktualnego lokalnego `android/` (gitignored) · verifier PASS; po uwadze verifiera CLI uruchamiane przenośnie (`process.execPath` + `require.resolve('expo/bin/cli')`, działa też na Windowsie), 18/18 · skill: test-driven-development.
 
+- Krok 3: testy (red ✓: `pickTicketFile` nie istnieje, obrazy, nieobsługiwane typy, błąd dekodera, `clientToday`) · `ticket-pick.ts` przeniesiony do `src/features/ticket-import/`, `pickTicketPdf` → `pickTicketFile` (`['application/pdf','image/*']`; JPEG/PNG/HEIC/HEIF przez wspólne `shrinkToJpeg`, to samo co zdjęcie z galerii; inne typy i błąd dekodera → `unsupported_file`); `extractTicket` wysyła `clientToday: deviceToday(now())` (istniejący helper z `src/lib/trip-sections.ts`) · verifier FAIL: test daty nie odróżniał lokalnej od UTC w strefach UTC− → poprawka: podstawiona data z lokalnymi getterami i innym `toISOString`, przypadki przed i za UTC; dowód czerwieni (implementacja UTC → oba padają: 2026-11-30 / 2026-12-02), przywrócone · ponowny verifier PASS · 98/98 w plikach kroku, typecheck ✓, lint ✓ · incydent: dwa uruchomienia Jest wykonawcy zawisły (0% CPU, 30+ min), zatrzymane przez orchestratora · skill: test-driven-development.
+
 ## Ryzyka i otwarte pytania
+- Niestabilny test (sprzed zmian): `TripsDrawer.test.tsx` „lists upcoming trips…” pada przy pełnym zestawie pod obciążeniem (nagłówek przed listą), osobno 3× zielony → `known-limitations.md` w kroku 6.
+- Do sprawdzenia poza tym zadaniem: `src/lib/__tests__/date-time.test.ts:12-20` przełącza `process.env.TZ` w trakcie Jest, co może nie działać — test może nie sprawdzać innych stref (uwaga wykonawcy kroku 3).
 - P4, P5, P7 — rozstrzygnięte 2026-12-16 (D4–D6).
 - **P6 (rozstrzygnięte przez kod)** Karta Loty (`CurrentTrip.tsx:211`, `FlightsCard`) renderuje się zawsze, także bez lotów, i otwiera `FlightLegsSheet`. Akcja „Importuj bilet” jest więc w arkuszu; pusty arkusz dostaje stan pusty („Brak lotów” + ta sama akcja). Test K4 obejmuje stan pusty.
 - Ryzyko: dekodowanie HEIC przez `expo-image-manipulator` na starszych Androidach — sprawdza tester; awaria = czytelny błąd „nieobsługiwany plik”, nie crash.

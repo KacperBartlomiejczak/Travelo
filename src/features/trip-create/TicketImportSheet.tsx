@@ -18,7 +18,7 @@ import type { ExtractTicketResponse } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { pickTicketPdf, pickTicketPhoto } from './ticket-pick';
+import { pickTicketFile, pickTicketPhoto } from '@/features/ticket-import/ticket-pick';
 
 type Props = {
   visible: boolean;
@@ -95,7 +95,7 @@ function Body({ onClose, onScan, onImported, busy, setBusy }: Omit<Props, 'visib
     sending.current = true;
     let started = false;
     try {
-      const file = await (kind === 'pdf' ? pickTicketPdf() : pickTicketPhoto());
+      const file = await (kind === 'pdf' ? pickTicketFile() : pickTicketPhoto());
       if (!file || !mounted.current || !acceptedRef.current) return;
       started = true;
       setBusy(true); // loading only once a file is chosen, not while the system picker is open

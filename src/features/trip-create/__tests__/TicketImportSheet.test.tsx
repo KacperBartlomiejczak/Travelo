@@ -5,7 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ServerUnreachableError } from '@/data/errors';
 import { extractTicket, NotATicketError, TicketImportError, TicketLimitError, UnsupportedTicketFileError } from '@/data/ticket-import';
-import { pickTicketPdf, pickTicketPhoto } from '@/features/trip-create/ticket-pick';
+import { pickTicketFile, pickTicketPhoto } from '@/features/ticket-import/ticket-pick';
 import i18n from '@/i18n';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { ExtractTicketResponse } from '@/schemas';
@@ -25,8 +25,8 @@ jest.mock('@/data/ticket-import', () => ({
   ...jest.requireActual('@/data/ticket-import'),
   extractTicket: jest.fn(),
 }));
-jest.mock('@/features/trip-create/ticket-pick', () => ({
-  pickTicketPdf: jest.fn(),
+jest.mock('@/features/ticket-import/ticket-pick', () => ({
+  pickTicketFile: jest.fn(),
   pickTicketPhoto: jest.fn(),
 }));
 jest.mock('@/providers/BudgetSync', () => ({
@@ -88,7 +88,7 @@ async function send() {
 beforeEach(async () => {
   jest.clearAllMocks();
   jest.mocked(useIsOffline).mockReturnValue(false);
-  jest.mocked(pickTicketPdf).mockResolvedValue(request);
+  jest.mocked(pickTicketFile).mockResolvedValue(request);
   jest.mocked(pickTicketPhoto).mockResolvedValue({ mimeType: 'image/jpeg', dataBase64: '/9j/' });
   await i18n.changeLanguage('pl');
 });
@@ -144,11 +144,11 @@ describe('TicketImportSheet', () => {
     await send();
     await waitFor(() => expect(onImported).toHaveBeenCalled());
     expect(pickTicketPhoto).toHaveBeenCalled();
-    expect(pickTicketPdf).not.toHaveBeenCalled();
+    expect(pickTicketFile).not.toHaveBeenCalled();
   });
 
   it('a closed picker sends nothing and stays on the consent', async () => {
-    jest.mocked(pickTicketPdf).mockResolvedValue(null);
+    jest.mocked(pickTicketFile).mockResolvedValue(null);
     await renderSheet();
     await toConsent();
     await accept();
@@ -159,7 +159,7 @@ describe('TicketImportSheet', () => {
 
   it('shows no loading while the picker is open, only once a file is chosen', async () => {
     let pick: (f: typeof request) => void = () => {};
-    jest.mocked(pickTicketPdf).mockReturnValue(new Promise((r) => (pick = r)));
+    jest.mocked(pickTicketFile).mockReturnValue(new Promise((r) => (pick = r)));
     jest.mocked(extractTicket).mockReturnValue(new Promise(() => {}));
     await renderSheet();
     await toConsent();
@@ -172,18 +172,18 @@ describe('TicketImportSheet', () => {
   });
 
   it('a second tap on "Wyślij" while the picker is open does not start a second pick', async () => {
-    jest.mocked(pickTicketPdf).mockReturnValue(new Promise(() => {}));
+    jest.mocked(pickTicketFile).mockReturnValue(new Promise(() => {}));
     await renderSheet();
     await toConsent();
     await accept();
     await send();
     await send();
-    expect(pickTicketPdf).toHaveBeenCalledTimes(1);
+    expect(pickTicketFile).toHaveBeenCalledTimes(1);
   });
 
   it('a sheet closed while the picker is still resolving uploads nothing and changes nothing', async () => {
     let pick: (f: typeof request) => void = () => {};
-    jest.mocked(pickTicketPdf).mockReturnValue(new Promise((r) => (pick = r)));
+    jest.mocked(pickTicketFile).mockReturnValue(new Promise((r) => (pick = r)));
     jest.mocked(extractTicket).mockResolvedValue(response);
     const client = new QueryClient();
     const ui = (visible: boolean) => (
@@ -208,7 +208,7 @@ describe('TicketImportSheet', () => {
 
   it('consent withdrawn while the picker is still resolving uploads nothing and stays on the consent', async () => {
     let pick: (f: typeof request) => void = () => {};
-    jest.mocked(pickTicketPdf).mockReturnValue(new Promise((r) => (pick = r)));
+    jest.mocked(pickTicketFile).mockReturnValue(new Promise((r) => (pick = r)));
     jest.mocked(extractTicket).mockResolvedValue(response);
     await renderSheet();
     await toConsent();
@@ -225,7 +225,7 @@ describe('TicketImportSheet', () => {
 
   it('consent kept while the picker is still resolving uploads as usual', async () => {
     let pick: (f: typeof request) => void = () => {};
-    jest.mocked(pickTicketPdf).mockReturnValue(new Promise((r) => (pick = r)));
+    jest.mocked(pickTicketFile).mockReturnValue(new Promise((r) => (pick = r)));
     jest.mocked(extractTicket).mockResolvedValue(response);
     await renderSheet();
     await toConsent();
@@ -256,7 +256,7 @@ describe('TicketImportSheet', () => {
 
   it('a cancelled pick never shows loading', async () => {
     let pick: (f: null) => void = () => {};
-    jest.mocked(pickTicketPdf).mockReturnValue(new Promise((r) => (pick = r)));
+    jest.mocked(pickTicketFile).mockReturnValue(new Promise((r) => (pick = r)));
     await renderSheet();
     await toConsent();
     await accept();
@@ -326,7 +326,7 @@ describe('TicketImportSheet', () => {
   });
 
   it('an unsupported file thrown by the picker shows the same message', async () => {
-    jest.mocked(pickTicketPdf).mockRejectedValue(new UnsupportedTicketFileError('file_too_large', 'x'));
+    jest.mocked(pickTicketFile).mockRejectedValue(new UnsupportedTicketFileError('file_too_large', 'x'));
     await renderSheet();
     await toConsent();
     await accept();
