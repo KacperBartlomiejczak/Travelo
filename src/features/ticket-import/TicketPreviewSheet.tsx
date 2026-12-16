@@ -132,8 +132,10 @@ function Leg({ index, item }: { index: number; item: ClassifiedSegment }) {
   const depart = segment.departAt?.slice(11, 16) ?? '—';
   const arrive = segment.arriveAt?.slice(11, 16) ?? '—';
   const day = segment.departAt ?? segment.flightDate;
+  const dayLabel = day ? formatShortDay(day, i18n.language) : null;
   const a11y = [
     segment.flightNumber,
+    dayLabel,
     t('home.flightLegLabel', { from: segment.fromIata, depart, to: segment.toIata, arrive }),
     badge ? t(badge.key) : null,
   ]
@@ -145,7 +147,7 @@ function Leg({ index, item }: { index: number; item: ClassifiedSegment }) {
     <View testID={`ticket-leg-${index}`} accessible accessibilityLabel={a11y} style={{ gap: spacing[1] }}>
       <View style={{ flexDirection: 'row', gap: spacing[2] }}>
         {segment.flightNumber && <Text style={[typography.scale.label, { color: theme.textSecondary }]}>{segment.flightNumber}</Text>}
-        {day && <Text style={secondary}>{formatShortDay(day, i18n.language)}</Text>}
+        {dayLabel && <Text style={secondary}>{dayLabel}</Text>}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[3] }}>
         <View style={{ alignItems: 'flex-start' }}>

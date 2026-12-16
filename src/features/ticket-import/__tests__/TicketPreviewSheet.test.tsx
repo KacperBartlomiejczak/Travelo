@@ -241,6 +241,16 @@ describe('TicketPreviewSheet', () => {
     expect(StyleSheet.flatten(day.props.style).fontVariant).toContain('tabular-nums');
   });
 
+  it('the row label includes the displayed date, so same-number legs on different dates differ', async () => {
+    const later: TicketSegment = { ...ready, flightDate: '2027-07-22', departAt: '2027-07-22T08:30', arriveAt: '2027-07-22T17:45' };
+    await setup([ready, later]);
+    const first = screen.getByTestId('ticket-leg-0');
+    const second = screen.getByTestId('ticket-leg-1');
+    expect(first.props.accessibilityLabel).not.toBe(second.props.accessibilityLabel);
+    expect(first.props.accessibilityLabel).toContain(within(first).getByText(/15/).props.children);
+    expect(second.props.accessibilityLabel).toContain(within(second).getByText(/22/).props.children);
+  });
+
   describe('after a save whose answer was lost', () => {
     const legA: TicketSegment = {
       direction: 'outbound',

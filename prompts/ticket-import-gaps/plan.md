@@ -91,7 +91,7 @@ Bez migracji (RLS i kolumny już są) → bez regeneracji typów.
 - [x] 4c. [frontend] (Kacper, 2026-12-16: „popraw te dwie drobne uwagi ui-critica”) `TicketPreviewSheet`: wiersz błędu `alignItems: 'flex-start'` (ikona nie pływa przy zawijaniu); `fontVariant: ['tabular-nums']` w linii daty lotu (jak `FlightLegsSheet`) — skill: test-driven-development — weryfikacja: verifier.
 ### Fala 5 (uwagi CodeRabbit, Kacper 2026-12-16: „Napraw teraz”, „Tak, dopisz”)
 - [x] 4d. [frontend] Zgubiona odpowiedź przy zapisie: po błędzie `useAddFlights` odświeża `TRIPS_KEY` (i czeka na odświeżenie), więc podgląd przelicza duplikaty na świeżych lotach z serwera; loty już zapisane dostają „Już w podróży” i ponowienie ich nie dopisuje; gdy nie zostało nic do dodania, nie pokazujemy komunikatu błędu (loty jednak się zapisały), tylko „Nie ma nowych lotów do dodania.” + Zamknij — skill: test-driven-development — weryfikacja: verifier.
-- [ ] 4e. [frontend] Etykieta dostępności wiersza lotu w `TicketPreviewSheet` zawiera datę lotu (jak na ekranie) — skill: test-driven-development — weryfikacja: verifier.
+- [x] 4e. [frontend] Etykieta dostępności wiersza lotu w `TicketPreviewSheet` zawiera datę lotu (jak na ekranie) — skill: test-driven-development — weryfikacja: verifier.
 ### Zamknięcie
 - [ ] 6. [orchestrator] Docs architektury (pliki wyżej) → cve-auditor (zmiany w Edge Function i nowa ścieżka zapisu) → build EAS preview (Kacper) → tester: scenariusze #73 (PDF, zdjęcie, prompt injection, skan na telefonie + prośba o aparat) oraz import PNG/HEIC i dopisanie lotów do istniejącej podróży → verifier końcowy (cała gałąź + CodeRabbit) → PR.
 
@@ -123,6 +123,7 @@ Po każdym kroku: verifier (plan, CLAUDE.md, `testing.md`), pełny zestaw + `pnp
 - Krok 4c: `TicketPreviewSheet.tsx` wiersz błędu `alignItems: 'flex-start'`, styl linii daty `fontVariant: ['tabular-nums']` (jak `FlightLegsSheet`) · 2 testy stylu red ✓ → green · pełny zestaw 294/294, 6207 testów, typecheck ✓, lint ✓ · verifier PASS · skill: test-driven-development.
 - Zawieszenia Jest: proces nie kończył się sam po testach (otwarte uchwyty) → uruchomienia z `--forceExit`; do zbadania osobno.
 - Krok 4d (CodeRabbit, uwaga o zgubionej odpowiedzi): `useAddFlights` `onError` czeka na odświeżenie `TRIPS_KEY` przed stanem błędu (sprawdzone w źródle `@tanstack/query-core` 5.104.1); `TicketPreviewSheet` pokazuje wiersz błędu tylko gdy jest co dodać · test „invalidates nothing” zastąpiony „refreshes the trips queries” (zmiana zachowania zatwierdzona) · 4 nowe testy red ✓ → green · verifier PASS (mutacje: brak `onError` → 4 testy padają, brak `&& input` → 1) · docs: ticket-import.md, known-limitations.md (odświeżenie też zawodzi → możliwy duplikat po powrocie sieci) · skill: test-driven-development.
+- Krok 4e (CodeRabbit, a11y): etykieta wiersza lotu w `TicketPreviewSheet` = numer, data (ta sama wartość `dayLabel` co na ekranie), trasa/godziny, znaczek · 1 test red ✓ (dwa EK372 w różne dni miały tę samą etykietę) → green · pełny zestaw 294/294, 6211 testów, typecheck ✓, lint ✓ · verifier PASS (mutacja: bez daty → test pada) · skill: test-driven-development.
 
 ## Ryzyka i otwarte pytania
 - Niestabilny test (sprzed zmian): `TripsDrawer.test.tsx` „lists upcoming trips…” pada przy pełnym zestawie pod obciążeniem (nagłówek przed listą), osobno 3× zielony → `known-limitations.md` w kroku 6.
