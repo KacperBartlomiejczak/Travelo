@@ -20,7 +20,8 @@ let headerBytes: Uint8Array | null;
 const closeHandle = jest.fn();
 const fileUris: string[] = [];
 const PDF_B64 = btoa('%PDF-1.4 hello');
-const JPEG_B64 = btoa('\xff\xd8\xff\xe0 jpeg');
+// A saved JPEG as the manipulator writes it: SOI, APP0, SOF of 2000x1500 (the server reads the frame size).
+const JPEG_B64 = btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, 0x05, 0xdc, 0x07, 0xd0, 3, 1, 0x22, 0));
 
 beforeEach(() => {
   getDoc.mockReset();

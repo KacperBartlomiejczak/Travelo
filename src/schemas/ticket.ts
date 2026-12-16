@@ -7,6 +7,10 @@ import { IataCodeSchema, IsoDateSchema, LocalDateTimeSchema } from './common.ts'
 export const TICKET_MAX_BYTES = 5 * 1024 * 1024;
 /** Decoded size cap (width x height) for a picked image: a small file can still decode to gigabytes (decompression bomb). */
 export const TICKET_MAX_IMAGE_PIXELS = 50_000_000;
+/** Longer side of a ticket photo the app sends (ticket-import D8). */
+export const TICKET_PHOTO_MAX_SIDE = 2000;
+/** Server cap on a JPEG's declared size: the app never sends more, so anything larger is refused before decoding. */
+export const TICKET_SERVER_MAX_IMAGE_PIXELS = TICKET_PHOTO_MAX_SIDE * TICKET_PHOTO_MAX_SIDE;
 export const TICKET_IMPORTS_PER_DAY = 5; // Gemini calls per user per UTC day
 export const TICKET_REJECTS_PER_DAY = 10;
 export const MAX_TICKET_SEGMENTS = 8;

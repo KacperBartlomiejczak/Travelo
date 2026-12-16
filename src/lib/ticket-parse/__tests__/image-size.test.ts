@@ -1,4 +1,5 @@
-import { parseImageSize, readImageSize } from '@/features/ticket-import/image-size';
+import { readImageSize } from '@/features/ticket-import/image-size';
+import { parseImageSize } from '@/lib/ticket-parse/image-size';
 
 const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
 const u16 = (n: number) => [(n >>> 8) & 255, n & 255];

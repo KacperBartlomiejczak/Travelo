@@ -90,12 +90,17 @@ export function effectiveToday(utcToday: string, clientToday: string | undefined
   return diff <= DAY_MS ? clientToday : utcToday;
 }
 
+/** The token of a `Bearer <token>` header, else null; index.ts checks it before reading the body. */
+export function bearerToken(authorization: string | null): string | null {
+  return /^Bearer (\S+)$/.exec(authorization ?? '')?.[1] ?? null;
+}
+
 export async function handleExtractTicket(
   { method, authorization, body }: ExtractTicketHttpRequest,
   ports: ExtractTicketPorts,
 ): Promise<HandlerResponse> {
   if (method !== 'POST') return fail(405, 'invalid_input');
-  const jwt = /^Bearer (\S+)$/.exec(authorization ?? '')?.[1];
+  const jwt = bearerToken(authorization);
   if (!jwt) return fail(401, 'unauthorized');
   let auth: AuthResult;
   try {

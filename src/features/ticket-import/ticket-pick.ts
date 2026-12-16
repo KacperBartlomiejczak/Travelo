@@ -7,10 +7,8 @@ import { UnsupportedTicketFileError } from '@/data/ticket-import';
 import { readImageSize, type ImageSize } from '@/features/ticket-import/image-size';
 import { sniffTicketFile } from '@/lib/ticket-parse/sniff';
 import { fitWithin } from '@/lib/trip-photos';
-import { TICKET_MAX_BYTES, TICKET_MAX_IMAGE_PIXELS, type ExtractTicketRequest } from '@/schemas';
+import { TICKET_MAX_BYTES, TICKET_MAX_IMAGE_PIXELS, TICKET_PHOTO_MAX_SIDE, type ExtractTicketRequest } from '@/schemas';
 
-/** Longer side of a ticket photo sent to the server (ticket-import D8). */
-const TICKET_PHOTO_MAX_SIDE = 2000;
 const JPEG_QUALITY = 0.8;
 
 /** Throws the typed error when the file fails the same checks the server runs; the file contents are never logged. */

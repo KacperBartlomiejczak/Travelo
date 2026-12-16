@@ -4,7 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import airports from '../../../src/data/airports.json' with { type: 'json' };
 import { readJsonBody } from './body.ts';
-import { handleExtractTicket } from './handler.ts';
+import { bearerToken, handleExtractTicket } from './handler.ts';
 import { createPorts } from './ports.ts';
 import { createStage1Ports } from './stage1.ts';
 
@@ -27,6 +27,9 @@ const real = createPorts({
 });
 
 Deno.serve(async (req) => {
+  // Shape check only ("Bearer x" passes): a caller with no Bearer header is refused before the body is buffered.
+  // The JWT signature is verified by the gateway (verify_jwt = true) and by the handler.
+  if (!bearerToken(req.headers.get('Authorization'))) return Response.json({ error: 'unauthorized' }, { status: 401 });
   const parsed = await readJsonBody(req);
   if (!parsed.ok) return Response.json({ error: 'file_too_large' }, { status: 413 });
   const body = parsed.body;
