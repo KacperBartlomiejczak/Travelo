@@ -5,7 +5,7 @@ import { launchImageLibraryAsync } from 'expo-image-picker';
 
 import { UnsupportedTicketFileError } from '@/data/ticket-import';
 import { pickTicketFile, pickTicketPhoto } from '@/features/ticket-import/ticket-pick';
-import { TICKET_MAX_BYTES } from '@/schemas';
+import { TICKET_MAX_BYTES, TICKET_MAX_IMAGE_PIXELS } from '@/schemas';
 
 jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
@@ -16,6 +16,8 @@ const launch = jest.mocked(launchImageLibraryAsync);
 const base64 = jest.fn();
 const remove = jest.fn();
 let localSize: number | undefined;
+let headerBytes: Uint8Array | null;
+const closeHandle = jest.fn();
 const fileUris: string[] = [];
 const PDF_B64 = btoa('%PDF-1.4 hello');
 const JPEG_B64 = btoa('\xff\xd8\xff\xe0 jpeg');
@@ -28,9 +30,15 @@ beforeEach(() => {
   jest.mocked(ImageManipulator.manipulate).mockReset();
   fileUris.length = 0;
   localSize = undefined;
+  headerBytes = null;
+  closeHandle.mockReset();
   jest.mocked(File).mockImplementation((uri: unknown) => {
     fileUris.push(String(uri));
-    return { base64, delete: remove, size: localSize } as unknown as File;
+    const open = () => {
+      if (!headerBytes) throw new Error('unreadable');
+      return { readBytes: async () => headerBytes, close: closeHandle };
+    };
+    return { base64, delete: remove, size: localSize, open } as unknown as File;
   });
 });
 
@@ -168,6 +176,75 @@ describe('pickTicketFile with an image', () => {
     expect(base64).not.toHaveBeenCalled();
     expect(ImageManipulator.manipulate).not.toHaveBeenCalled();
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('decompression bombs', () => {
+  const u32 = (n: number) => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const u16 = (n: number) => [(n >>> 8) & 255, n & 255];
+  const ascii = (t: string) => [...t].map((c) => c.charCodeAt(0));
+  const png = (w: number, h: number) =>
+    new Uint8Array([0x89, ...ascii('PNG'), 0x0d, 0x0a, 0x1a, 0x0a, ...u32(13), ...ascii('IHDR'), ...u32(w), ...u32(h), 8, 6, 0, 0, 0]);
+  const jpeg = (w: number, h: number) =>
+    new Uint8Array([0xff, 0xd8, 0xff, 0xc0, ...u16(11), 8, ...u16(h), ...u16(w), 3, 1, 0x22, 0]);
+  const heic = (w: number, h: number) =>
+    new Uint8Array([...u32(24), ...ascii('ftyp'), ...ascii('heic'), ...u32(0), ...ascii('mif1'), ...u32(40), ...ascii('meta'), ...u32(20), ...ascii('ispe'), ...u32(0), ...u32(w), ...u32(h)]);
+  const image = (name: string, mimeType: string) => ({
+    canceled: false as const,
+    assets: [{ uri: `file:///cache/${name}`, name, size: 100, mimeType, lastModified: 0 }],
+  });
+  const side = Math.ceil(Math.sqrt(TICKET_MAX_IMAGE_PIXELS)) + 1;
+
+  it.each([
+    ['photo.png', 'image/png', png(20000, 20000)],
+    ['photo.jpg', 'image/jpeg', jpeg(20000, 20000)],
+    ['photo.heic', 'image/heic', heic(20000, 20000)],
+  ])('throws file_too_large for an over-limit %s before decoding', async (name, mime, bytes) => {
+    getDoc.mockResolvedValue(image(name, mime));
+    headerBytes = bytes;
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'file_too_large' });
+    await expect(pickTicketFile()).rejects.toBeInstanceOf(UnsupportedTicketFileError);
+    expect(ImageManipulator.manipulate).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalled();
+  });
+
+  it('rejects just over the pixel limit and accepts exactly at it', async () => {
+    getDoc.mockResolvedValue(image('photo.png', 'image/png'));
+    headerBytes = png(TICKET_MAX_IMAGE_PIXELS + 1, 1);
+    await expect(pickTicketFile()).rejects.toMatchObject({ code: 'file_too_large' });
+    headerBytes = png(TICKET_MAX_IMAGE_PIXELS, 1);
+    mockManipulator({ base64: JPEG_B64 });
+    await expect(pickTicketFile()).resolves.toEqual({ mimeType: 'image/jpeg', dataBase64: JPEG_B64 });
+  });
+
+  it('resizes an image within the limit as before', async () => {
+    getDoc.mockResolvedValue(image('photo.png', 'image/png'));
+    headerBytes = png(4000, 3000);
+    const { resize } = mockManipulator({ base64: JPEG_B64 });
+    await expect(pickTicketFile()).resolves.toEqual({ mimeType: 'image/jpeg', dataBase64: JPEG_B64 });
+    expect(resize).toHaveBeenCalledWith({ width: 2000 });
+    expect(closeHandle).toHaveBeenCalled();
+  });
+
+  it('lets the decoder try when the dimensions cannot be read', async () => {
+    getDoc.mockResolvedValue(image('photo.png', 'image/png')); // headerBytes null: open() throws
+    const { resize } = mockManipulator({ base64: JPEG_B64 });
+    await expect(pickTicketFile()).resolves.toEqual({ mimeType: 'image/jpeg', dataBase64: JPEG_B64 });
+    expect(resize).toHaveBeenCalled();
+  });
+
+  it('throws file_too_large for a gallery asset over the limit from its width and height, without decoding', async () => {
+    launch.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///cache/p.jpeg', width: side, height: side }] } as never);
+    await expect(pickTicketPhoto()).rejects.toMatchObject({ code: 'file_too_large' });
+    expect(ImageManipulator.manipulate).not.toHaveBeenCalled();
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the header of a gallery asset that reports 0 x 0', async () => {
+    launch.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///cache/p.heic', width: 0, height: 0 }] } as never);
+    headerBytes = heic(20000, 20000);
+    await expect(pickTicketPhoto()).rejects.toMatchObject({ code: 'file_too_large' });
+    expect(ImageManipulator.manipulate).not.toHaveBeenCalled();
   });
 });
 

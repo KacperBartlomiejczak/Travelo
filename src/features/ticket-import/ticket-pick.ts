@@ -4,9 +4,10 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 
 import { UnsupportedTicketFileError } from '@/data/ticket-import';
+import { readImageSize, type ImageSize } from '@/features/ticket-import/image-size';
 import { sniffTicketFile } from '@/lib/ticket-parse/sniff';
 import { fitWithin } from '@/lib/trip-photos';
-import { TICKET_MAX_BYTES, type ExtractTicketRequest } from '@/schemas';
+import { TICKET_MAX_BYTES, TICKET_MAX_IMAGE_PIXELS, type ExtractTicketRequest } from '@/schemas';
 
 /** Longer side of a ticket photo sent to the server (ticket-import D8). */
 const TICKET_PHOTO_MAX_SIDE = 2000;
@@ -44,8 +45,9 @@ function kindOf({ mimeType, name }: { mimeType?: string; name?: string }): Picke
   return extension && IMAGE_EXTENSIONS.includes(extension) ? 'image' : null;
 }
 
-/** Shrinks the image at `pickedUri` to a JPEG (longer side 2000 px) and returns its base64; a file that cannot be decoded is an unsupported file. The caller deletes `pickedUri`. */
-async function shrinkToJpeg(pickedUri: string): Promise<ExtractTicketRequest> {
+/** Shrinks the image at `pickedUri` to a JPEG (longer side 2000 px) and returns its base64; a file that cannot be decoded is an unsupported file. `size` is the pixel size read without decoding (`null` when unknown): above the pixel cap nothing is decoded. The caller deletes `pickedUri`. */
+async function shrinkToJpeg(pickedUri: string, size: ImageSize | null): Promise<ExtractTicketRequest> {
+  if (size && size.width * size.height > TICKET_MAX_IMAGE_PIXELS) throw new UnsupportedTicketFileError('file_too_large', 'file_too_large');
   const context = ImageManipulator.manipulate(pickedUri);
   try {
     // The picker's width and height can be 0, so the real size comes from rendering once.
@@ -96,7 +98,7 @@ export async function pickTicketFile(): Promise<ExtractTicketRequest | null> {
     if (file.size > TICKET_MAX_BYTES) throw new UnsupportedTicketFileError('file_too_large', 'file_too_large');
     if (kind === 'image') {
       try {
-        return await shrinkToJpeg(uri);
+        return await shrinkToJpeg(uri, await readImageSize(file));
       } catch (error) {
         if (error instanceof UnsupportedTicketFileError) throw error;
         throw new UnsupportedTicketFileError('unsupported_file', 'unsupported_file'); // Decoder failure: never a crash.
@@ -112,9 +114,11 @@ export async function pickTicketFile(): Promise<ExtractTicketRequest | null> {
 export async function pickTicketPhoto(): Promise<ExtractTicketRequest | null> {
   const result = await launchImageLibraryAsync({ mediaTypes: ['images'] });
   if (result.canceled) return null;
-  const pickedUri = result.assets[0].uri;
+  const { uri: pickedUri, width, height } = result.assets[0];
   try {
-    return await shrinkToJpeg(pickedUri);
+    // The asset's own size is free; it can be 0, then the file header tells.
+    const size = width > 0 && height > 0 ? { width, height } : await readImageSize(new File(pickedUri));
+    return await shrinkToJpeg(pickedUri, size);
   } finally {
     discard(pickedUri); // D5: the picker's app-cache copy is never kept.
   }

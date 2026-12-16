@@ -5,6 +5,8 @@ import { IataCodeSchema, IsoDateSchema, LocalDateTimeSchema } from './common.ts'
 
 // Ticket import (ticket-import-ai plan). No passenger name and no PNR anywhere (D9).
 export const TICKET_MAX_BYTES = 5 * 1024 * 1024;
+/** Decoded size cap (width x height) for a picked image: a small file can still decode to gigabytes (decompression bomb). */
+export const TICKET_MAX_IMAGE_PIXELS = 50_000_000;
 export const TICKET_IMPORTS_PER_DAY = 5; // Gemini calls per user per UTC day
 export const TICKET_REJECTS_PER_DAY = 10;
 export const MAX_TICKET_SEGMENTS = 8;
