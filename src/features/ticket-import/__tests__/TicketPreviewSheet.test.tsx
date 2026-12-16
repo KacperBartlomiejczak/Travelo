@@ -225,4 +225,17 @@ describe('TicketPreviewSheet', () => {
     expect(screen.getByText('Outside the trip dates')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Add flights (2)' })).toBeEnabled();
   });
+
+  it('the error row aligns its icon to the top, so wrapped text does not float the icon', async () => {
+    await setup([ready], { addSegments: jest.fn().mockRejectedValue(new Error('down')) });
+    await fireEvent.press(screen.getByRole('button', { name: 'Dodaj loty (1)' }));
+    const text = await screen.findByText('Nie udało się dodać lotów. Spróbuj ponownie.');
+    expect(StyleSheet.flatten(text.parent!.props.style)).toMatchObject({ alignItems: 'flex-start' });
+  });
+
+  it('the date line uses tabular figures', async () => {
+    await setup([ready]);
+    const day = within(screen.getByTestId('ticket-leg-0')).getByText(/15/);
+    expect(StyleSheet.flatten(day.props.style).fontVariant).toContain('tabular-nums');
+  });
 });

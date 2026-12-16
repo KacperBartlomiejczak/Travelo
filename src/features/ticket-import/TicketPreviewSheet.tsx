@@ -74,7 +74,7 @@ export function TicketPreviewSheet({ visible, trip, existing, segments, onClose,
       </ScrollView>
       {offline && <OfflineBanner text={t('home.flightImport.offline')} />}
       {add.isError && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: spacing[1] }}>
           <CircleAlert
             testID="ticket-preview-error-icon"
             size={tokens.iconography.size.xs}
@@ -138,7 +138,7 @@ function Leg({ index, item }: { index: number; item: ClassifiedSegment }) {
   ]
     .filter(Boolean)
     .join(', ');
-  const secondary = [typography.scale.caption, { color: theme.textSecondary }];
+  const secondary = [typography.scale.caption, { color: theme.textSecondary, fontVariant: ['tabular-nums' as const] }];
 
   return (
     <View testID={`ticket-leg-${index}`} accessible accessibilityLabel={a11y} style={{ gap: spacing[1] }}>
