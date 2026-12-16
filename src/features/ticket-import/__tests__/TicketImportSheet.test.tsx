@@ -101,6 +101,18 @@ describe('TicketImportSheet', () => {
     expect(onScan).toHaveBeenCalled();
   });
 
+  it('without onScan (existing-trip flow, D8) offers no scan option', async () => {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <QueryClientProvider client={new QueryClient()}>
+          <TicketImportSheet visible onClose={onClose} onImported={onImported} />
+        </QueryClientProvider>
+      </SafeAreaProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Wczytaj z pliku' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Zeskanuj kartę pokładową' })).toBeNull();
+  });
+
   it('offline: the file choice is disabled with a hint, the scan still works (Z6)', async () => {
     jest.mocked(useIsOffline).mockReturnValue(true);
     await renderSheet();
@@ -120,6 +132,14 @@ describe('TicketImportSheet', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Polityka prywatności' }));
     expect(onClose).toHaveBeenCalled();
     expect(mockPush).toHaveBeenCalledWith('/legal/privacy');
+  });
+
+  it('names the file-manager choice "Plik" / "File", not "PDF" (D7); the file picker is still used', async () => {
+    await renderSheet();
+    await toConsent();
+    expect(screen.getByRole('radio', { name: 'Plik' })).toBeChecked();
+    expect(screen.queryByRole('radio', { name: 'PDF' })).toBeNull();
+    expect(i18n.getFixedT('en')('newTrip.flights.import.pdf')).toBe('File');
   });
 
   it('sends the picked PDF, shows loading, and hands the response over', async () => {

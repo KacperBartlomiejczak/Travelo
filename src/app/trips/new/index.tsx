@@ -15,7 +15,7 @@ import { BoardingPassScanner } from '@/features/trip-create/BoardingPassScanner'
 import { addLayover, draftFromTicket, isFlightsDraftEmpty, withBoardingPass, withOutbound, type SegmentDraft } from '@/features/trip-create/draft';
 import { fieldErrors } from '@/features/trip-create/field-errors';
 import { SegmentCard } from '@/features/trip-create/SegmentCard';
-import { TicketImportSheet } from '@/features/trip-create/TicketImportSheet';
+import { TicketImportSheet } from '@/features/ticket-import/TicketImportSheet';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useGoToNextStep, WizardScreen } from '@/features/trip-create/WizardScreen';
 import { findAirport } from '@/lib/airport-search';
