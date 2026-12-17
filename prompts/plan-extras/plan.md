@@ -1,6 +1,14 @@
 # Plan: rozszerzenia planu podróży (linki, przesiadki, własne miejsca)
 
-Status: **szkic do akceptacji** (2026-12-17). Nic nie jest zaimplementowane.
+Status: **zaakceptowany** przez Kacpra (2026-12-17). Nic nie jest zaimplementowane.
+
+## Decyzje
+
+- **D1 (2026-12-17):** blok przesiadki od **8 h** (`LAYOVER_MIN_HOURS = 8`), okno zwiedzania = przesiadka − 3 h.
+- **D2 (2026-12-17):** `websiteUri` w `place-details` mimo droższego SKU (Enterprise).
+- **D3 (2026-12-17):** własne miejsca tylko jako **miejscowości** (`locality`, zapas `administrative_area_level_3`), bez pojedynczych atrakcji.
+- **D4 (2026-12-17):** limit **3** własnych miejsc na plan.
+- **D5 (2026-12-17):** Google Search grounding (linki do rezerwacji z wyszukiwarki) w osobnym planie później.
 Zależność: realizacja startuje **po merge** `feature/gemini-places-tool` (narzędzie `search_places`, decyzje D1–D5 w `prompts/gemini-places-tool/plan.md`). Gałąź robocza zostanie wtedy odświeżona z `origin/main`.
 
 ## Zrozumienie i założenia
@@ -117,10 +125,10 @@ Pełny zestaw Jest (`--maxWorkers=2`), `pnpm typecheck`, `pnpm lint`, verifier p
 - **Wizy.** Aplikacja nie wie nic o tranzycie bezwizowym. Pokazujemy tylko ogólną uwagę.
 - **Wyniki z Google.** Text Search z ograniczeniem do miejscowości może pominąć np. wyspę albo park narodowy wpisany jako „miejsce”. Na start akceptujemy, decyzja do potwierdzenia.
 
-## Pytania do Kacpra (przed akceptacją)
+## Otwarte pytania
 
-1. Próg przesiadki: **8 h** (rekomendacja), 6 h czy 12 h?
-2. Link do strony miejsca z `place-details` w droższym SKU (rekomendacja: tak, to zwykle kilka groszy na plan), czy na razie tylko Google Maps?
-3. Własne miejsca: tylko **miejscowości** (rekomendacja, prościej i pewniej), czy też atrakcje (np. „Wielki Mur”) jako konkretne miejsca w planie?
-4. Limit własnych miejsc: **3** (rekomendacja) czy inny?
-5. Google Search grounding (linki do rezerwacji z wyszukiwarki): osobny plan później (rekomendacja), czy od razu?
+Brak. Odpowiedzi zapisane jako D1–D5.
+
+## Dziennik postępu
+
+- 2026-12-17: plan zaakceptowany. Realizacja startuje po merge `feature/gemini-places-tool`.
