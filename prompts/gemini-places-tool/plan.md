@@ -104,6 +104,16 @@ Każdy krok: agent `backend` (Opus 5.5 low) test-first → `verifier` → commit
 - [x] 4. Dokumentacja: `docs/architecture/flows/ai-day-plan.md`, `backend.md`, `decisions.md`, zdanie w `README.md` (manager).
 - [x] 5. Verifier końca planu z CodeRabbit, cve-auditor (prompt injection przez nazwy miejsc, koszt Places), PR. Wdrożenie `generate-trip-plan` i test na telefonie robi Kacper po merge (wdrożenie to jego decyzja).
 
+- [ ] 6. Poprawki po CodeRabbit z PR #114 (polecenie Kacpra z 2026-12-17: naprawić każdą zasadną uwagę) — backend.
+  - Południk 180°: zawijanie długości geograficznej prostokąta w `buildTextSearchBody`.
+  - To samo miejsce znalezione dla dwóch miast: rejestracja w każdym z nich, jeden rekord szczegółów.
+  - Wyniki dalej niż promień miasta: odrzucane przed zwrotem do Gemini i przed rejestracją.
+  - Pierwsze wywołanie planu: pełne 80 s; rezerwa 25 s dopiero od rundy po użyciu narzędzia.
+  - `console.info` zamiast `console.log` dla `tool_loop`.
+  - Testy: typowany skrypt tur Gemini, typowane szpiegi konsoli, uzasadnione rzutowania.
+  - Schematy odpowiedzi Gemini i Text Search do `src/schemas/`. `GenerateWithToolsInput` zostaje interfejsem: to argument wewnętrznego portu, nie dane z zewnątrz.
+  - Uwaga architektoniczna (tekst zapytania do Google): reguła w prompcie (tylko rodzaj miejsca, bez dat, godzin i osób) oraz `bad_args`, gdy zapytanie zawiera id osoby (`P1`).
+
 ## Dziennik postępu
 
 - 2026-12-17: plan zaakceptowany, gałąź `feature/gemini-places-tool` założona z `origin/main`.
