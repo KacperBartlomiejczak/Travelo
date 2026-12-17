@@ -1,13 +1,14 @@
 import cityJakarta from '../../../../src/lib/__tests__/fixtures/city-search-jakarta.json';
 import nearby from '../../../../src/lib/__tests__/fixtures/nearby-search.json';
 import { AIRPORTS } from '../../../../src/data/airports';
-import { placeTypesFor, PLAN_NEARBY_FIELD_MASK } from '../../../../src/lib/place-types';
+import { buildTextSearchBody, placeTypesFor, PLAN_NEARBY_FIELD_MASK } from '../../../../src/lib/place-types';
 import {
   GenerateTripPlanResponseSchema,
   MAX_PLACES_CALLS_PER_PLAN,
   TripPlanErrorSchema,
 } from '../../../../src/schemas/trip-plan';
 import { handleGenerateTripPlan, type GeneratePlanPorts, type PlanTrip } from '../handler';
+import type { GeminiContent, GenerateWithToolsInput } from '../ports';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const TRIP_ID = '22222222-2222-4222-8222-222222222222';
@@ -60,6 +61,16 @@ const GOOD = plan([
   { date: '2026-12-03', cityId: 'LIS', items: [] },
 ]);
 
+const dataOf = (input: GenerateWithToolsInput) =>
+  ((input.contents[0] as { parts: { text: string }[] }).parts[0]!.text);
+// A model that answers with plain text from the first request's instruction and data (no tool calls).
+const fromText =
+  (answer: (input: { systemInstruction: string; data: string }) => Promise<string>) =>
+  async (input: GenerateWithToolsInput) => ({
+    role: 'model',
+    parts: [{ text: await answer({ systemInstruction: input.systemInstruction, data: dataOf(input) }) }],
+  });
+
 function makePorts(overrides: Partial<GeneratePlanPorts> = {}) {
   const calls: string[] = [];
   const seen: {
@@ -70,7 +81,8 @@ function makePorts(overrides: Partial<GeneratePlanPorts> = {}) {
     saved?: unknown;
     nearbyBodies: unknown[];
     quota?: [string, number];
-  } = { nearbyBodies: [] };
+    toolInputs: GenerateWithToolsInput[];
+  } = { nearbyBodies: [], toolInputs: [] };
   const ports: GeneratePlanPorts = {
     model: 'gemini-test-model',
     airports: AIRPORTS,
@@ -99,11 +111,16 @@ function makePorts(overrides: Partial<GeneratePlanPorts> = {}) {
       seen.nearbyBodies.push(body);
       return nearby;
     },
-    generateWithGemini: async ({ systemInstruction, data }) => {
-      calls.push('generateWithGemini');
-      seen.systemInstruction = systemInstruction;
-      seen.data = data;
-      return GOOD;
+    textSearch: async () => {
+      calls.push('textSearch');
+      return { places: [] };
+    },
+    generateWithTools: async (input) => {
+      calls.push('generateWithTools');
+      seen.systemInstruction = input.systemInstruction;
+      seen.data = dataOf(input);
+      seen.toolInputs.push(structuredClone(input));
+      return { role: 'model', parts: [{ text: GOOD }] };
     },
     // Default pick: every listed id (at most ten), i.e. the Google order.
     pickCitiesWithGemini: async ({ systemInstruction, data }) => {
@@ -207,14 +224,14 @@ describe('handleGenerateTripPlan', () => {
     const { ports, calls } = makePorts({ nearbySearch: async () => throws() });
     expect((await handleGenerateTripPlan(req(), ports)).status).toBe(502);
     expect(calls).toContain('refundQuota');
-    expect(calls).not.toContain('generateWithGemini');
+    expect(calls).not.toContain('generateWithTools');
   });
 
   it('422 no_places + refund when there are no candidates', async () => {
     const { ports, calls } = makePorts({ nearbySearch: async () => ({}) });
     expect(await handleGenerateTripPlan(req(), ports)).toEqual({ status: 422, body: { error: 'no_places' } });
     expect(calls).toContain('refundQuota');
-    expect(calls).not.toContain('generateWithGemini');
+    expect(calls).not.toContain('generateWithTools');
   });
 
   it.each([
@@ -234,8 +251,8 @@ describe('handleGenerateTripPlan', () => {
           { date: '2026-12-03', cityId: 'LIS', items: [] },
         ]),
     ],
-  ])('502 + refund when the model output is bad: %s', async (_name, generateWithGemini) => {
-    const { ports, calls } = makePorts({ generateWithGemini });
+  ])('502 + refund when the model output is bad: %s', async (_name, answer) => {
+    const { ports, calls } = makePorts({ generateWithTools: fromText(answer) });
     expect(await handleGenerateTripPlan(req(), ports)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
     expect(calls).toContain('refundQuota');
     expect(calls).not.toContain('savePlan');
@@ -386,11 +403,11 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
         nearbyCalls.push({ body: body as NearbyCall['body'], mask });
         return uniquePlaces();
       },
-      generateWithGemini: async (input: { systemInstruction: string; data: string }) => {
+      generateWithTools: fromText(async (input: { systemInstruction: string; data: string }) => {
         made.seen.systemInstruction = input.systemInstruction;
         made.seen.data = input.data;
         return geminiFor(input);
-      },
+      }),
       ...over,
     } as Partial<GeneratePlanPorts>);
     const run = () => handleGenerateTripPlan(req({ body: { ...BODY, scope } }), made.ports);
@@ -454,18 +471,18 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
     for (const c of t.nearbyCalls) expect(c.body.includedTypes).toEqual(placeTypesFor([...INTERESTS]));
   });
 
-  it('sends at most min(200, days x 8) candidates, taken evenly from every (city, group) list', async () => {
+  it('sends at most min(200, days x 4) candidates, taken evenly from every (city, group) list', async () => {
     const t = setupNearby('2026-12-21', NEARBY_SCOPE);
     await t.run();
     const d = parseData(t.seen.data!);
-    expect(d.candidates).toHaveLength(21 * 8);
+    expect(d.candidates).toHaveLength(21 * 4);
     const perCity = new Map<string, number>();
     for (const c of d.candidates) perCity.set(c.cityId, (perCity.get(c.cityId) ?? 0) + 1);
-    // 24 lists x 7 candidates: the destination has 5 lists, four cities 4 lists, one city 3 lists.
-    expect([...perCity.values()].sort((a, b) => a - b)).toEqual([21, 28, 28, 28, 28, 35]);
+    // 24 lists, 3 candidates each plus one more for the first 12 lists (the destination's 5, then group by group).
+    expect([...perCity.values()].sort((a, b) => a - b)).toEqual([10, 13, 13, 14, 14, 20]);
     const short = setupNearby('2026-12-03', NEARBY_SCOPE);
     await short.run();
-    expect(parseData(short.seen.data!).candidates).toHaveLength(24);
+    expect(parseData(short.seen.data!).candidates).toHaveLength(12);
   });
 
   it('dedupes places that several searches return', async () => {
@@ -637,5 +654,258 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
       expect(cityOnly.calls).not.toContain('pickCitiesWithGemini');
       expect(oneDay.calls).not.toContain('pickCitiesWithGemini');
     });
+  });
+});
+
+describe('search_places tool loop', () => {
+  const TOOL_PLACE = {
+    id: 'ChIJ-tool-fado',
+    displayName: { text: 'Secret Fado Bar' },
+    location: { latitude: 38.71, longitude: -9.14 },
+    types: ['bar'],
+    googleMapsUri: 'https://maps.google.com/?cid=9',
+    rating: 4.6,
+    priceLevel: 'PRICE_LEVEL_MODERATE',
+  };
+  const QUERY = 'hidden fado evenings';
+  const fc = (id: string, args: Record<string, unknown>, name = 'search_places') => ({
+    functionCall: { id, name, args },
+  });
+  const ask = (...calls: ReturnType<typeof fc>[]) => ({
+    role: 'model',
+    parts: [{ text: 'thinking', thought: true, thoughtSignature: 'sig-abc' }, ...calls],
+  });
+  const answer = (text: string) => ({ role: 'model', parts: [{ text: 'plan', thought: true }, { text }] });
+  const search = (id: string, extra: Record<string, unknown> = {}) =>
+    fc(id, { cityId: 'LIS', query: QUERY, interest: 'local_cuisine', ...extra });
+  const WITH_TOOL_PLACE = plan([
+    {
+      date: '2026-12-01',
+      cityId: 'LIS',
+      items: [{ placeId: 'ChIJ-lisbon-castle', slot: 'afternoon', reason: 'View.', forPeople: ['P1', 'P2'] }],
+    },
+    {
+      date: '2026-12-02',
+      cityId: 'LIS',
+      items: [{ placeId: 'ChIJ-tool-fado', slot: 'evening', reason: 'Fado.', forPeople: ['P2'] }],
+    },
+    { date: '2026-12-03', cityId: 'LIS', items: [] },
+  ]);
+  type Responses = { functionResponse: { id: string; name: string; response: { places: { placeId: string }[]; error?: string } } }[];
+
+  // The model answers with the scripted contents in order; every request is recorded (cloned: contents grow).
+  const setup = (script: unknown[], over: Partial<GeneratePlanPorts> = {}) => {
+    const textBodies: unknown[] = [];
+    let turn = 0;
+    const made = makePorts({
+      textSearch: async (body) => {
+        made.calls.push('textSearch');
+        textBodies.push(body);
+        return { places: [TOOL_PLACE] };
+      },
+      generateWithTools: async (input) => {
+        made.seen.toolInputs.push(structuredClone(input));
+        return script[Math.min(turn++, script.length - 1)] as GeminiContent;
+      },
+      ...over,
+    });
+    const responsesOf = (request: number) =>
+      (made.seen.toolInputs[request]!.contents.at(-1) as { parts: Responses }).parts;
+    return { ...made, textBodies, responsesOf };
+  };
+
+  beforeEach(() => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('no tool call: plans from the pool with one request and no toolConfig, the tool is declared', async () => {
+    const t = setup([answer(GOOD)]);
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.seen.toolInputs).toHaveLength(1);
+    const first = t.seen.toolInputs[0]!;
+    expect(first.toolConfig).toBeUndefined();
+    expect(first.contents).toHaveLength(1);
+    expect(first.tools).toEqual([
+      {
+        functionDeclarations: [
+          expect.objectContaining({ name: 'search_places', parametersJsonSchema: expect.objectContaining({ type: 'object' }) }),
+        ],
+      },
+    ]);
+    expect(first.timeoutMs).toBeGreaterThan(0);
+    expect(first.timeoutMs).toBeLessThanOrEqual(80_000);
+  });
+
+  it('one call: answers with the same id and name, sends the model content back unchanged, accepts the tool place', async () => {
+    const t = setup([ask(search('call-1')), answer(WITH_TOOL_PLACE)]);
+    const res = await handleGenerateTripPlan(req(), t.ports);
+    expect(res.status).toBe(200);
+    const second = t.seen.toolInputs[1]!;
+    expect(second.contents[1]).toEqual(ask(search('call-1')));
+    expect(second.contents[2]).toEqual({ role: 'user', parts: [expect.anything()] });
+    const [r] = t.responsesOf(1);
+    expect(r!.functionResponse.id).toBe('call-1');
+    expect(r!.functionResponse.name).toBe('search_places');
+    expect(r!.functionResponse.response).toEqual({
+      places: [{ placeId: 'ChIJ-tool-fado', name: 'Secret Fado Bar', primaryType: 'bar', rating: 4.6, priceLevel: 'PRICE_LEVEL_MODERATE' }],
+    });
+    const body = GenerateTripPlanResponseSchema.parse(res.body);
+    expect(body.places).toContainEqual(
+      expect.objectContaining({ placeId: 'ChIJ-tool-fado', name: 'Secret Fado Bar', googleMapsUri: 'https://maps.google.com/?cid=9' }),
+    );
+  });
+
+  it('parallel calls: one response per call, in the same order', async () => {
+    const t = setup([ask(search('a'), search('b', { query: 'tiles' }), search('c')), answer(GOOD)]);
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.responsesOf(1).map((r) => r.functionResponse.id)).toEqual(['a', 'b', 'c']);
+    expect(t.textBodies).toHaveLength(3);
+  });
+
+  it.each([
+    ['a city outside the list', search('x', { cityId: 'OPO' })],
+    ['a bad query', search('x', { query: 'a' })],
+    ['an unknown function', fc('x', { cityId: 'LIS', query: QUERY }, 'book_hotel')],
+  ])('bad_args for %s, no Places call, the loop continues', async (_name, call) => {
+    const t = setup([ask(call), answer(GOOD)]);
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.responsesOf(1)[0]!.functionResponse.response).toEqual({ places: [], error: 'bad_args' });
+    expect(t.calls).not.toContain('textSearch');
+  });
+
+  it('places_failed when Text Search throws; the plan is still produced', async () => {
+    const t = setup([ask(search('x')), answer(GOOD)], { textSearch: async () => throws() });
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.responsesOf(1)[0]!.functionResponse.response).toEqual({ places: [], error: 'places_failed' });
+  });
+
+  it('5 calls in one round: the 5th gets limit_reached without Places', async () => {
+    const t = setup([ask(...['1', '2', '3', '4', '5'].map((id) => search(id))), answer(GOOD)]);
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.responsesOf(1).map((r) => r.functionResponse.response.error)).toEqual([
+      undefined, undefined, undefined, undefined, 'limit_reached',
+    ]);
+    expect(t.textBodies).toHaveLength(4);
+  });
+
+  it('calls in every round: over 8 in total get limit_reached, after round 3 a forced call with mode NONE', async () => {
+    const four = (r: number) => ask(...[1, 2, 3, 4].map((i) => search(`${r}-${i}`)));
+    const t = setup([four(1), four(2), four(3), answer(GOOD)]);
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.seen.toolInputs).toHaveLength(4);
+    expect(t.seen.toolInputs.slice(0, 3).map((i) => i.toolConfig)).toEqual([undefined, undefined, undefined]);
+    expect(t.seen.toolInputs[3]!.toolConfig).toEqual({ functionCallingConfig: { mode: 'NONE' } });
+    expect(t.seen.toolInputs[3]!.tools).toEqual(t.seen.toolInputs[0]!.tools);
+    expect(t.responsesOf(3).map((r) => r.functionResponse.response.error)).toEqual(Array(4).fill('limit_reached'));
+    expect(t.textBodies).toHaveLength(8);
+  });
+
+  it('remaining time under the reserve: limit_reached without Places, then a forced NONE call', async () => {
+    let clock = 0;
+    const t = setup([ask(search('x')), answer(GOOD)], {
+      now: () => clock,
+      generateWithTools: async (input) => {
+        t.seen.toolInputs.push(structuredClone(input));
+        clock += 60_000; // the first answer leaves 20 s of the 80 s budget
+        return t.seen.toolInputs.length === 1 ? ask(search('x')) : answer(GOOD);
+      },
+    });
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.calls).not.toContain('textSearch');
+    expect(t.responsesOf(1)[0]!.functionResponse.response).toEqual({ places: [], error: 'limit_reached' });
+    expect(t.seen.toolInputs[1]!.toolConfig).toEqual({ functionCallingConfig: { mode: 'NONE' } });
+    expect(t.seen.toolInputs[1]!.timeoutMs).toBe(20_000);
+  });
+
+  it('non-final calls keep the final reserve out of their timeout', async () => {
+    const t = setup([ask(search('x')), answer(GOOD)], { now: () => 0 });
+    await handleGenerateTripPlan(req(), t.ports);
+    expect(t.seen.toolInputs[0]!.timeoutMs).toBe(55_000);
+    expect(t.seen.toolInputs[1]!.timeoutMs).toBe(55_000);
+  });
+
+  it('a non-final call that fails falls through to a forced NONE call and the plan is saved', async () => {
+    let clock = 0;
+    const t = setup([], {
+      now: () => clock,
+      generateWithTools: async (input) => {
+        t.seen.toolInputs.push(structuredClone(input));
+        if (t.seen.toolInputs.length === 1) {
+          clock += 55_000;
+          throw new DOMException('timed out', 'TimeoutError');
+        }
+        return answer(GOOD);
+      },
+    });
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.calls).toContain('savePlan');
+    expect(t.seen.toolInputs[1]!.toolConfig).toEqual({ functionCallingConfig: { mode: 'NONE' } });
+    expect(t.seen.toolInputs[1]!.timeoutMs).toBe(25_000);
+  });
+
+  it('a round whose Places calls could eat the reserve answers limit_reached without Places', async () => {
+    let clock = 0;
+    const t = setup([], {
+      now: () => clock,
+      generateWithTools: async (input) => {
+        t.seen.toolInputs.push(structuredClone(input));
+        clock += 50_000; // 30 s left: 30 - 10 s Places < 25 s reserve
+        return t.seen.toolInputs.length === 1 ? ask(search('x')) : answer(GOOD);
+      },
+    });
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.calls).not.toContain('textSearch');
+    expect(t.responsesOf(1)[0]!.functionResponse.response).toEqual({ places: [], error: 'limit_reached' });
+  });
+
+  it('omits the id of a functionResponse when the call has none', async () => {
+    const t = setup([{ role: 'model', parts: [{ functionCall: { name: 'search_places', args: { cityId: 'LIS', query: QUERY } } }] }, answer(GOOD)]);
+    await handleGenerateTripPlan(req(), t.ports);
+    expect(Object.keys(t.responsesOf(1)[0]!.functionResponse)).toEqual(['name', 'response']);
+  });
+
+  it('a placeId from neither the pool nor the tool is dropped; a plan of only such ids is rejected with a refund', async () => {
+    const mixed = setup([ask(search('x')), answer(WITH_TOOL_PLACE.replace('ChIJ-lisbon-castle', 'ChIJ-invented'))]);
+    const ok = GenerateTripPlanResponseSchema.parse((await handleGenerateTripPlan(req(), mixed.ports)).body);
+    expect(JSON.stringify(ok)).not.toContain('ChIJ-invented');
+    const only = plan([
+      { date: '2026-12-01', cityId: 'LIS', items: [{ placeId: 'ChIJ-invented', slot: 'morning', reason: 'x', forPeople: ['P1'] }] },
+      { date: '2026-12-02', cityId: 'LIS', items: [] },
+      { date: '2026-12-03', cityId: 'LIS', items: [] },
+    ]);
+    const t = setup([ask(search('x')), answer(only)]);
+    expect(await handleGenerateTripPlan(req(), t.ports)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).toContain('refundQuota');
+    expect(t.calls).not.toContain('savePlan');
+  });
+
+  it('502 + refund when a tool round throws', async () => {
+    let turn = 0;
+    const t = setup([], {
+      generateWithTools: async () => (turn++ === 0 ? ask(search('x')) : throws()),
+    });
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(502);
+    expect(t.calls).toContain('refundQuota');
+  });
+
+  it('logs counts only: no query, place name, key or prompt', async () => {
+    const t = setup([ask(search('x'), search('y', { cityId: 'OPO' })), answer(WITH_TOOL_PLACE)]);
+    await handleGenerateTripPlan(req(), t.ports);
+    await handleGenerateTripPlan(req(), setup([ask(search('x')), answer('nope')]).ports);
+    const logged = JSON.stringify([console.error, console.warn, console.log].flatMap((f) => (f as jest.Mock).mock.calls));
+    expect(logged).toContain('tool_loop');
+    expect(logged).not.toMatch(/hidden fado|Secret Fado|ChIJ|DATA|textQuery|places-key|gemini-key|search_places/);
+  });
+
+  it('Text Search uses the city server coordinates, never coordinates from the model', async () => {
+    const t = setup([ask(search('x', { latitude: 0, longitude: 0 })), answer(GOOD)]);
+    await handleGenerateTripPlan(req(), t.ports);
+    const lis = AIRPORTS.find((a) => a.iata === 'LIS')!;
+    expect(t.textBodies[0]).toEqual(
+      buildTextSearchBody({ latitude: lis.latitude, longitude: lis.longitude, query: QUERY, includedType: 'restaurant', locale: 'en' }),
+    );
   });
 });

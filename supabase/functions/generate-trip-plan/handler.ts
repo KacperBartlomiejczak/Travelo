@@ -15,10 +15,13 @@ import { validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
 import {
   buildCitySearchBodies,
   buildNearbySearchBody,
+  buildTextSearchBody,
   parseCitySearches,
   parseNearbySearch,
+  parseTextSearch,
   PLAN_NEARBY_FIELD_MASK,
   planSearchGroups,
+  textSearchTypeFor,
 } from '../../../src/lib/place-types.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import type { GoogleCity, Place } from '../../../src/schemas/place.ts';
@@ -29,15 +32,25 @@ import {
   GeneratedPlanSchema,
   MAX_PLACES_CALLS_PER_PLAN,
   MAX_PLAN_CANDIDATES,
+  MAX_TOOL_CALLS,
+  MAX_TOOL_CALLS_PER_ROUND,
+  MAX_TOOL_RESULTS,
+  MAX_TOOL_ROUNDS,
   PLANS_PER_DAY,
+  SearchPlacesArgsSchema,
+  searchPlacesParametersJsonSchema,
+  SearchPlacesResultSchema,
 } from '../../../src/schemas/trip-plan.ts';
 import type {
   GenerateTripPlanResponse,
   PlaceDetails,
   PlanTrip,
+  SearchPlacesArgs,
+  SearchPlacesResult,
   TripPlan,
   TripPlanError,
 } from '../../../src/schemas/trip-plan.ts';
+import type { GeminiContent, GeminiPart, GenerateWithToolsInput } from './ports.ts';
 
 export type AuthResult = { kind: 'user'; id: string } | { kind: 'invalid' };
 
@@ -57,8 +70,12 @@ export interface GeneratePlanPorts {
   /** Google Nearby Search (localities) (cities near the destination), raw response. */
   citySearch(body: unknown): Promise<unknown>;
   nearbySearch(body: unknown, fieldMask: string): Promise<unknown>;
-  /** The model's JSON text. */
-  generateWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
+  /** Google Text Search; the handler builds the body, the location never comes from the model. */
+  textSearch(body: unknown): Promise<unknown>;
+  /** One plan model turn; the content is sent back unchanged (Gemini 3 thought signatures). */
+  generateWithTools(input: GenerateWithToolsInput): Promise<GeminiContent>;
+  /** Clock for the tool loop deadline; tests inject it. Defaults to Date.now. */
+  now?(): number;
   /** The model's JSON text of the short city pick call. */
   pickCitiesWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
   /** Upsert per trip. */
@@ -75,6 +92,20 @@ export interface HandlerResponse {
   status: number;
   body: GenerateTripPlanResponse | TripPlanError;
 }
+
+// Same as the former single Gemini timeout, so the 120 s app budget holds; the reserve keeps room for the final call.
+const TOOL_LOOP_BUDGET_MS = 80_000;
+// Per Places request (ports use it as the fetch timeout); a tool round needs this much before the reserve.
+export const PLACES_TIMEOUT_MS = 10_000;
+const FINAL_CALL_RESERVE_MS = 25_000;
+const SEARCH_PLACES = 'search_places';
+const SEARCH_PLACES_DESCRIPTION =
+  'Searches Google Places in one of the trip cities. Use only places returned here or in the candidates list; never name a place you did not get.';
+const NO_TOOLS = { functionCallingConfig: { mode: 'NONE' } };
+
+// The plan text: every non-thought text part.
+const textOf = (content: GeminiContent) =>
+  content.parts.map((p: GeminiPart) => (p.thought === true ? '' : (p.text ?? ''))).join('');
 
 const fail = (status: number, error: TripPlanError['error']): HandlerResponse => ({ status, body: { error } });
 
@@ -243,7 +274,7 @@ export async function handleGenerateTripPlan(
         ),
       );
       // Round-robin over the lists up to the candidate cap; the first list keeps a place that several return.
-      const cap = Math.min(MAX_PLAN_CANDIDATES, dates.length * 8);
+      const cap = Math.min(MAX_PLAN_CANDIDATES, dates.length * 4);
       const next = lists.map(() => 0);
       for (let progress = true; progress && candidates.length < cap; ) {
         progress = false;
@@ -277,25 +308,135 @@ export async function handleGenerateTripPlan(
       return cities.find((c) => c.name === name)?.cityId;
     };
 
-    let text: string;
+    const placesByCity: Record<string, Set<string>> = Object.fromEntries(
+      cities.map((c) => [c.cityId, new Set<string>()]),
+    );
+    for (const c of candidates) placesByCity[c.cityId]!.add(c.placeId);
+
+    const stats = { rounds: 0, calls: 0, placesFailed: 0, forced: false };
+    // search_places: Text Search around the city's server-side coordinates; a pool place is never overwritten.
+    const searchPlaces = async (city: (typeof cities)[number], args: SearchPlacesArgs): Promise<SearchPlacesResult> => {
+      try {
+        const found = parseTextSearch(
+          await ports.textSearch(
+            buildTextSearchBody({
+              latitude: city.latitude,
+              longitude: city.longitude,
+              query: args.query,
+              includedType: args.interest ? textSearchTypeFor(args.interest) : undefined,
+              locale: request.locale,
+            }),
+          ),
+        ).slice(0, MAX_TOOL_RESULTS);
+        const result = SearchPlacesResultSchema.parse({
+          places: found.map(({ place, priceLevel, openNow }) => ({
+            placeId: place.placeId,
+            name: place.name,
+            primaryType: place.typeLabel ?? place.types[0],
+            rating: place.rating,
+            priceLevel,
+            openNow,
+          })),
+        });
+        for (const { place } of found) {
+          if (placesById.has(place.placeId)) continue;
+          placesById.set(place.placeId, place);
+          placesByCity[city.cityId]!.add(place.placeId);
+        }
+        return result;
+      } catch {
+        stats.placesFailed++;
+        return { places: [], error: 'places_failed' };
+      }
+    };
+
+    const now = () => ports.now?.() ?? Date.now();
+    const deadline = now() + TOOL_LOOP_BUDGET_MS;
+    const tools = [
+      {
+        functionDeclarations: [
+          {
+            name: SEARCH_PLACES,
+            description: SEARCH_PLACES_DESCRIPTION,
+            parametersJsonSchema: searchPlacesParametersJsonSchema(cities.map((c) => c.cityId)),
+          },
+        ],
+      },
+    ];
+    const systemInstruction = buildSystemInstruction(request.locale);
+    const contents: unknown[] = [
+      {
+        role: 'user',
+        parts: [
+          {
+            text: buildPlanData({
+              dates,
+              arriveLocalTime: lastOutbound && localTime(lastOutbound.arriveAt, lastOutbound.arriveTz),
+              departLocalTime: firstReturn && localTime(firstReturn.departAt, firstReturn.departTz),
+              destinationCityId: cities[0]!.cityId,
+              arrivalCityId: cityIdFor(lastOutbound?.toIata),
+              departureCityId: cityIdFor(firstReturn?.fromIata),
+              cities,
+              people,
+              preferences: request.preferences,
+              candidates,
+            }),
+          },
+        ],
+      },
+    ];
+
+    let text = '';
     try {
-      text = await ports.generateWithGemini({
-        systemInstruction: buildSystemInstruction(request.locale),
-        data: buildPlanData({
-          dates,
-          arriveLocalTime: lastOutbound && localTime(lastOutbound.arriveAt, lastOutbound.arriveTz),
-          departLocalTime: firstReturn && localTime(firstReturn.departAt, firstReturn.departTz),
-          destinationCityId: cities[0]!.cityId,
-          arrivalCityId: cityIdFor(lastOutbound?.toIata),
-          departureCityId: cityIdFor(firstReturn?.fromIata),
-          cities,
-          people,
-          preferences: request.preferences,
-          candidates,
-        }),
-      });
+      for (let round = 1; ; round++) {
+        const forced = round > MAX_TOOL_ROUNDS || deadline - now() < FINAL_CALL_RESERVE_MS;
+        let content: GeminiContent;
+        try {
+          content = await ports.generateWithTools({
+            systemInstruction,
+            contents,
+            tools,
+            ...(forced ? { toolConfig: NO_TOOLS } : {}),
+            // A tool round leaves the reserve for the forced final call.
+            timeoutMs: deadline - now() - (forced ? 0 : FINAL_CALL_RESERVE_MS),
+          });
+        } catch (error) {
+          if (forced) throw error;
+          // Any non-final failure (timeout or not) falls through to the forced call; its failure still refunds.
+          round = MAX_TOOL_ROUNDS;
+          continue;
+        }
+        stats.rounds = round;
+        stats.forced = forced;
+        const calls = content.parts.flatMap((p: GeminiPart) => (p.functionCall ? [p.functionCall] : []));
+        if (forced || calls.length === 0) {
+          text = textOf(content);
+          break;
+        }
+        contents.push(content);
+        const placesFit = deadline - now() - PLACES_TIMEOUT_MS >= FINAL_CALL_RESERVE_MS;
+        const results = await Promise.all(
+          calls.map((call, i): Promise<SearchPlacesResult> | SearchPlacesResult => {
+            stats.calls++;
+            if (i >= MAX_TOOL_CALLS_PER_ROUND || stats.calls > MAX_TOOL_CALLS || !placesFit) {
+              return { places: [], error: 'limit_reached' };
+            }
+            const args = call.name === SEARCH_PLACES ? SearchPlacesArgsSchema.safeParse(call.args) : undefined;
+            const city = args?.success ? cities.find((c) => c.cityId === args.data.cityId) : undefined;
+            return args?.success && city ? searchPlaces(city, args.data) : { places: [], error: 'bad_args' };
+          }),
+        );
+        contents.push({
+          role: 'user',
+          parts: calls.map((call, i) => ({
+            functionResponse: { ...(call.id === undefined ? {} : { id: call.id }), name: call.name, response: results[i] },
+          })),
+        });
+      }
     } catch {
       return failRefunded(502, 'upstream_failed', 'gemini_failed');
+    } finally {
+      console.log('tool_loop', stats); // counts only
     }
 
     let generated;
@@ -306,10 +447,6 @@ export async function handleGenerateTripPlan(
     }
     if (!generated.success) return failRefunded(502, 'upstream_failed', 'plan_invalid');
 
-    const placesByCity: Record<string, Set<string>> = Object.fromEntries(
-      cities.map((c) => [c.cityId, new Set<string>()]),
-    );
-    for (const c of candidates) placesByCity[c.cityId]!.add(c.placeId);
     const validated = validateGeneratedPlan({
       plan: generated.data,
       placesByCity,

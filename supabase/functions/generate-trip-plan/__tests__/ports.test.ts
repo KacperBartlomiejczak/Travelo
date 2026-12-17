@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../../src/schemas/trip-plan';
 import { CITY_FIELD_MASK, PLAN_NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../../../../src/lib/place-types';
-import { CITY_PICK_TIMEOUT_MS, createPorts, GEMINI_TIMEOUT_MS, PLACES_TIMEOUT_MS } from '../ports';
+import { CITY_PICK_TIMEOUT_MS, createPorts, GEMINI_TIMEOUT_MS, generateJsonWithGemini, PLACES_TIMEOUT_MS } from '../ports';
 
 const env = { placesApiKey: 'places-key', geminiApiKey: 'gemini-key', geminiModel: 'gemini-env-model' };
 const airports = [] as const;
@@ -97,8 +97,14 @@ describe('generate-trip-plan ports', () => {
   });
 
   it('sends Gemini the instruction apart from the data, with the schema, low thinking and env model', async () => {
-    const { ports, fetchMock } = setup(ok({ candidates: [{ content: { parts: [{ text: '{"days":[]}' }] } }] }));
-    expect(await ports.generateWithGemini({ systemInstruction: 'RULES', data: 'DATA {}' })).toBe('{"days":[]}');
+    const { fetchMock } = setup(ok({ candidates: [{ content: { parts: [{ text: '{"days":[]}' }] } }] }));
+    const { $schema: _m, ...planSchema } = z.toJSONSchema(GeneratedPlanSchema);
+    expect(
+      await generateJsonWithGemini(
+        { fetch: fetchMock as unknown as typeof fetch, apiKey: 'gemini-key', model: 'gemini-env-model', jsonSchema: planSchema },
+        { systemInstruction: 'RULES', data: 'DATA {}' },
+      ),
+    ).toBe('{"days":[]}');
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-env-model:generateContent');
     expect(init?.headers).toEqual({ 'Content-Type': 'application/json', 'x-goog-api-key': 'gemini-key' });
@@ -141,13 +147,12 @@ describe('generate-trip-plan ports', () => {
   });
 
   it('throws on a Gemini error status or an empty answer', async () => {
+    const gemini = (fetchMock: jest.Mock) =>
+      generateJsonWithGemini({ fetch: fetchMock as unknown as typeof fetch, apiKey: 'k', model: 'm', jsonSchema: {} }, { systemInstruction: 's', data: 'd' });
     await expect(
-      setup(bad(429, { error: { status: 'RESOURCE_EXHAUSTED', message: 'quota' } })).ports.generateWithGemini({
-        systemInstruction: 's',
-        data: 'd',
-      }),
+      gemini(setup(bad(429, { error: { status: 'RESOURCE_EXHAUSTED', message: 'quota' } })).fetchMock),
     ).rejects.toThrow('Gemini failed: 429 RESOURCE_EXHAUSTED quota');
-    await expect(setup(ok({})).ports.generateWithGemini({ systemInstruction: 's', data: 'd' })).rejects.toThrow(
+    await expect(gemini(setup(ok({})).fetchMock)).rejects.toThrow(
       'Gemini returned no text',
     );
   });

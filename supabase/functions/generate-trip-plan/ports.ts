@@ -6,14 +6,16 @@ import { CITY_FIELD_MASK, NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../.
 import type { Airport } from '../../../src/schemas/airport.ts';
 import { InterestTagSchema } from '../../../src/schemas/interests.ts';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
-import type { GeneratePlanPorts, PlanTrip } from './handler.ts';
+import { PLACES_TIMEOUT_MS, type GeneratePlanPorts, type PlanTrip } from './handler.ts';
 
-// Two Places stages in a row (city search, then the parallel Nearby Searches), 10 s each.
-export const PLACES_TIMEOUT_MS = 10_000;
+// Two Places stages in a row (city search, then the parallel Nearby Searches), 10 s each. Defined in the handler,
+// which also budgets tool rounds with it.
+export { PLACES_TIMEOUT_MS };
 // The short Gemini call that picks the towns, between the two Places stages.
 export const CITY_PICK_TIMEOUT_MS = 15_000;
 // The app waits 120 s: 2 x Places (10 s) + city pick (15 s) + Gemini (80 s) = 115 s + DB stay under it, so the refund
-// and the error reach the app.
+// and the error reach the app. The plan's tool loop shares one 80 s deadline (handler TOOL_LOOP_BUDGET_MS); this is
+// the default timeout of the single structured calls (replan-day).
 export const GEMINI_TIMEOUT_MS = 80_000;
 const QUOTA_KIND = 'trip_plan';
 
@@ -113,9 +115,6 @@ export interface GenerateWithToolsInput {
 export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch'> & {
   // Optional fieldMask keeps replan-day (1-arg call) compatible alongside generate-trip-plan (explicit mask).
   nearbySearch(body: unknown, fieldMask?: string): Promise<unknown>;
-  // The handler builds the body; the location never comes from the model.
-  textSearch(body: unknown): Promise<unknown>;
-  generateWithTools(input: GenerateWithToolsInput): Promise<GeminiContent>;
 };
 
 export function createPorts({ admin, fetch, env, airports }: PortsConfig): CreatedPlanPorts {
@@ -253,11 +252,6 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Creat
       if (content === undefined) throw new Error('Gemini returned no content');
       return GeminiContentSchema.parse(content);
     },
-    generateWithGemini: (input) =>
-      generateJsonWithGemini(
-        { fetch, apiKey: env.geminiApiKey, model: env.geminiModel, jsonSchema: planJsonSchema, timeoutMs: GEMINI_TIMEOUT_MS },
-        input,
-      ),
     pickCitiesWithGemini: (input) =>
       generateJsonWithGemini(
         {
