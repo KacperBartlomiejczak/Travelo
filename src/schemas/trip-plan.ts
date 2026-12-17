@@ -120,6 +120,7 @@ export const StoredLayoverSchema = z.object({
   start: IsoDateTimeSchema,
   end: IsoDateTimeSchema,
   items: z.array(StoredLayoverItemSchema).min(1).max(MAX_LAYOVER_ITEMS),
+  direction: z.enum(['outbound', 'return']).optional(), // absent in blocks saved before it existed
 });
 export type StoredLayover = z.infer<typeof StoredLayoverSchema>;
 

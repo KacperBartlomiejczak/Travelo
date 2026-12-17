@@ -53,14 +53,16 @@ export function AISuggestionCard({ title, reason, address, matches = [], onOpenM
         </Text>
       ))}
       {onOpenMaps || onOpenWebsite ? (
-        <View style={[styles.row, { alignSelf: 'flex-end', gap: tokens.spacing[1] }]}>
+        <View testID="ai-card-actions" style={[styles.row, { alignSelf: 'flex-end', flexWrap: 'wrap', justifyContent: 'flex-end', gap: tokens.spacing[1] }]}>
           {onOpenWebsite ? (
-            <TextButton
-              variant="ghost"
-              label={t('plan.result.website')}
-              accessibilityLabel={t('plan.result.websiteLabel', { place: title })}
-              onPress={onOpenWebsite}
-            />
+            <View testID="ai-card-website" style={{ flexShrink: 1 }}>
+              <TextButton
+                variant="ghost"
+                label={t('plan.result.website')}
+                accessibilityLabel={t('plan.result.websiteLabel', { place: title })}
+                onPress={onOpenWebsite}
+              />
+            </View>
           ) : null}
           {onOpenMaps ? (
             <IconButton

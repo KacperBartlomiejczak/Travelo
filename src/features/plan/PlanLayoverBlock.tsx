@@ -13,11 +13,17 @@ import type { PlaceDetails, PlanPersonRef, StoredLayover } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { PlanResultItem } from './PlanResultItem';
+
 type Props = {
   layover: StoredLayover;
   places: Record<string, PlaceDetails>;
   cityName: (iata: string) => string;
   resolvePeople: (forPeople: readonly PlanPersonRef[]) => PlanPersonView[];
+  /** Stagger index of this block's first card, continuing the day's visual order. */
+  startIndex: number;
+  animateInitial: boolean;
+  reduceMotion: boolean;
 };
 
 const { spacing, typography } = tokens;
@@ -26,8 +32,8 @@ const { spacing, typography } = tokens;
 export const layoverLocal = (iso: string, iata: string) => isoToLocal(iso, findAirport(iata)?.timezone ?? 'UTC');
 
 // Sightseeing during a layover (plan-extras): header, window in the airport's local time, the same AI cards as trip days,
-// and a constant visa/transit note. No entry animation of its own, so reduced motion needs nothing special.
-export function PlanLayoverBlock({ layover, places, cityName, resolvePeople }: Props) {
+// and a constant visa/transit note. Cards enter with the same stagger as the day cards (PlanResultItem).
+export function PlanLayoverBlock({ layover, places, cityName, resolvePeople, startIndex, animateInitial, reduceMotion }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const start = layoverLocal(layover.start, layover.airportIata);
@@ -43,33 +49,35 @@ export function PlanLayoverBlock({ layover, places, cityName, resolvePeople }: P
   const secondary = { color: theme.textSecondary };
 
   return (
-    <View testID="plan-layover" style={{ gap: spacing[1], paddingBottom: spacing[3] }}>
+    <View testID="plan-layover" style={{ gap: spacing[1] }}>
       <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary }]}>
         {t('plan.layover.title', { city: cityName(layover.airportIata) })}
       </Text>
       <Text style={[typography.scale.caption, secondary]}>{window}</Text>
+      <Text style={[typography.scale.caption, secondary]}>{t('plan.layover.visaNote')}</Text>
       <View style={{ paddingTop: spacing[2] }}>
         {layover.items.map((item, i) => {
           const place = places[item.placeId];
           const website = place?.websiteUri;
           const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
           return (
-            <TimelineRow key={`${item.placeId}-${i}`} variant="ai" isLast={i === layover.items.length - 1}>
-              <AISuggestionCard
-                title={place?.name ?? t('plan.result.unavailable')}
-                reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
-                address={place?.address ?? undefined}
-                onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
-                onOpenWebsite={website ? () => void Linking.openURL(website).catch(() => {}) : undefined}
-              />
-              <View style={{ alignSelf: 'flex-end' }}>
-                <AvatarGroup people={people} />
-              </View>
-            </TimelineRow>
+            <PlanResultItem key={`${item.placeId}-${i}`} index={startIndex + i} animateInitial={animateInitial} reduceMotion={reduceMotion}>
+              <TimelineRow variant="ai" isLast={i === layover.items.length - 1}>
+                <AISuggestionCard
+                  title={place?.name ?? t('plan.result.unavailable')}
+                  reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
+                  address={place?.address ?? undefined}
+                  onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
+                  onOpenWebsite={website ? () => void Linking.openURL(website).catch(() => {}) : undefined}
+                />
+                <View style={{ alignSelf: 'flex-end' }}>
+                  <AvatarGroup people={people} />
+                </View>
+              </TimelineRow>
+            </PlanResultItem>
           );
         })}
       </View>
-      <Text style={[typography.scale.caption, secondary]}>{t('plan.layover.visaNote')}</Text>
     </View>
   );
 }

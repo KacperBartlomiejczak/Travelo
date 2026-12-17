@@ -73,4 +73,13 @@ describe('AISuggestionCard', () => {
       expect(screen.queryByText('Strona miejsca')).toBeNull();
     });
   });
+
+  it('wraps the actions row on large text instead of overflowing, keeping 44 targets', async () => {
+    await i18n.changeLanguage('pl');
+    await render(<AISuggestionCard title="Wat Pho" reason="r" onOpenMaps={jest.fn()} onOpenWebsite={jest.fn()} />);
+    const row = StyleSheet.flatten(screen.getByTestId('ai-card-actions').props.style);
+    expect(row).toMatchObject({ flexWrap: 'wrap', justifyContent: 'flex-end' });
+    expect(StyleSheet.flatten(screen.getByTestId('ai-card-website').props.style).flexShrink).toBe(1);
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Strona miejsca, Wat Pho' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
+  });
 });

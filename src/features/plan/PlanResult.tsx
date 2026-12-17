@@ -1,8 +1,8 @@
 import { RotateCcw } from 'lucide-react-native';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, ScrollView, Text, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AIBadge } from '@/components/AIBadge';
 import { AISuggestionCard } from '@/components/AISuggestionCard';
@@ -19,6 +19,7 @@ import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { PlanDayPicker } from './PlanDayPicker';
+import { PlanResultItem } from './PlanResultItem';
 import { layoverLocal, PlanLayoverBlock } from './PlanLayoverBlock';
 
 type Props = {
@@ -39,7 +40,6 @@ type Props = {
 };
 
 const { spacing, typography, motion } = tokens;
-const { cardEnterDuration, cardStagger, maxStaggeredCards } = motion.planGenerated;
 const [x1, y1, x2, y2] = motion.easing.easeOutStrong;
 const SLOTS = PlanSlotSchema.options;
 
@@ -48,54 +48,12 @@ const localToday = () => {
   return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
-// Outbound layovers come before the day's own plan, return ones after it. By position: the first plan day takes outbound,
+// Outbound layovers come before the day's own plan, return ones after it. The stored direction decides; for blocks saved without it, by position: the first plan day takes outbound,
 // the last takes return; a one-day plan is told apart by the window's airport-local date against the day.
 function layoverGoesBefore(layover: StoredLayover, dayIndex: number, dayCount: number, date: string): boolean {
+  if (layover.direction) return layover.direction === 'outbound';
   if (dayCount > 1) return dayIndex < dayCount - 1;
   return layoverLocal(layover.start, layover.airportIata).slice(0, 10) <= date;
-}
-
-type ItemProps = {
-  index: number;
-  animateInitial: boolean;
-  reduceMotion: boolean;
-  children: ReactNode;
-};
-
-function PlanResultItem({ index, animateInitial, reduceMotion, children }: ItemProps) {
-  const shouldAnimate = animateInitial && !reduceMotion;
-  const progress = useSharedValue(shouldAnimate ? 0 : 1);
-  const played = useRef(!shouldAnimate);
-
-  useEffect(() => {
-    if (reduceMotion || !animateInitial) {
-      cancelAnimation(progress);
-      progress.set(1);
-      played.current = true;
-      return;
-    }
-    if (played.current) return;
-    played.current = true;
-    progress.set(0);
-    const timing = withTiming(1, {
-      duration: cardEnterDuration,
-      easing: Easing.bezier(x1, y1, x2, y2),
-    });
-    const delayMs = Math.min(index, maxStaggeredCards - 1) * cardStagger;
-    progress.set(delayMs > 0 ? withDelay(delayMs, timing) : timing);
-    return () => cancelAnimation(progress);
-  }, [animateInitial, reduceMotion, progress, index]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * spacing[2] }],
-  }));
-
-  return (
-    <Animated.View testID={`plan-result-item-${index}`} style={animatedStyle}>
-      {children}
-    </Animated.View>
-  );
 }
 
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
@@ -122,9 +80,21 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   const layoverCount = layovers.reduce((sum, l) => sum + l.items.length, 0);
   const before = layovers.filter((l) => layoverGoesBefore(l, index, plan.days.length, day.date));
   const after = layovers.filter((l) => !before.includes(l));
-  const layoverBlock = (l: StoredLayover, i: number) => (
-    <PlanLayoverBlock key={`layover-${i}`} layover={l} places={places} cityName={cityName} resolvePeople={resolvePeople} />
+  // Stagger indices run in visual order: before blocks, then the day's items, then after blocks.
+  const beforeCount = before.reduce((sum, l) => sum + l.items.length, 0);
+  const layoverBlock = (l: StoredLayover, startIndex: number, key: string) => (
+    <PlanLayoverBlock
+      key={key}
+      layover={l}
+      places={places}
+      cityName={cityName}
+      resolvePeople={resolvePeople}
+      startIndex={startIndex}
+      animateInitial={!hasSwitchedDay}
+      reduceMotion={reduceMotion}
+    />
   );
+  const startOf = (list: StoredLayover[], i: number, base: number) => list.slice(0, i).reduce((sum, l) => sum + l.items.length, base);
 
   const dayOpacity = useSharedValue(1);
   const prevIndex = useRef(index);
@@ -200,8 +170,8 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
           )
         ) : null}
       </View>
-      <Animated.View testID="plan-result-day-list" style={dayListStyle}>
-        {before.map(layoverBlock)}
+      <Animated.View testID="plan-result-day-list" style={[{ gap: tokens.layout.sectionGap }, dayListStyle]}>
+        {before.map((l, i) => layoverBlock(l, startOf(before, i, 0), `layover-before-${i}`))}
         {items.length === 0 ? (
           <Text style={[typography.scale.body, secondary]}>{t('plan.result.freeDay')}</Text>
         ) : (
@@ -218,7 +188,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                       {t(`plan.result.slot.${item.slot}`)}
                     </Text>
                   ) : null}
-                  <PlanResultItem index={i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
+                  <PlanResultItem index={beforeCount + i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
                     <TimelineRow variant="ai" isLast={i === items.length - 1}>
                       <AISuggestionCard
                         title={place?.name ?? t('plan.result.unavailable')}
@@ -237,7 +207,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
             })}
           </View>
         )}
-        {after.map(layoverBlock)}
+        {after.map((l, i) => layoverBlock(l, startOf(after, i, beforeCount + items.length), `layover-after-${i}`))}
       </Animated.View>
     </ScrollView>
   );

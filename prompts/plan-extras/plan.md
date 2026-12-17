@@ -11,6 +11,9 @@ Status: **zaakceptowany** przez Kacpra (2026-12-17). Nic nie jest zaimplementowa
 - **D5 (2026-12-17):** Google Search grounding (linki do rezerwacji z wyszukiwarki) w osobnym planie później.
 - **D6 (2026-12-17):** Kacper zlecił przesiadki i linki na gałęzi `feature/gemini-places-tool` (PR #114), bez czekania na merge. Własne miejsca (D3, D4, krok 3 i ich część kroków 1 i 5) **nie** są częścią tego zlecenia i zostają na później.
 
+- **D7 (2026-12-17):** blok przesiadki zapisuje kierunek (`direction`: `outbound` | `return`, opcjonalny dla starych planów), żeby plan jednodniowy pokazywał go przed albo po dniu (wariant A).
+- **D8 (2026-12-17):** po ocenie UI poprawiamy teraz: odstęp bloku przesiadki (major), zawijanie przycisków w karcie AI, uwagę o wizie pod oknem czasu i animację wejścia kart przesiadki. Cyfry stałej szerokości w oknie czasu idą jako notatka do PR. Przycisk „Strona miejsca” zostaje zielony (`primary`), kontrast w trybie ciemnym do sprawdzenia na telefonie.
+
 Pierwotna zależność (zastąpiona przez D6): realizacja startuje **po merge** `feature/gemini-places-tool` (narzędzie `search_places`, decyzje D1–D5 w `prompts/gemini-places-tool/plan.md`). Gałąź robocza zostanie wtedy odświeżona z `origin/main`.
 
 ## Zrozumienie i założenia
@@ -147,4 +150,5 @@ Brak. Odpowiedzi zapisane jako D1–D5.
 - Krok 4 (z resztą kroku 1 dla przesiadek): testy napisane (red ✓: 25 i brak modułu) · nowy `src/lib/plan-layovers.ts` (wykrywanie, okno), schematy `layovers`, blok w prompcie (tylko gdy jest przesiadka), osobna pula 40 km i `L1`/`L2` w `search_places`, walidacja, szczegóły miejsc w odpowiedzi · green ✓ (296 zestawów, 6344 testy), typecheck ✓, lint ✓ · decyzje: przy tym samym miejscu wygrywa dzień podróży; wadliwe pozycje przesiadki są odrzucane pojedynczo; przy 3 przesiadkach liczą się dwie pierwsze · Deno nie jest zainstalowane lokalnie, więc funkcji nie uruchomiono w Deno.
 - Krok 5 (bez własnych miejsc): testy napisane (red ✓) · `AISuggestionCard` z przyciskiem strony, nowy `PlanLayoverBlock`, `planPlaceIds` z przesiadkami, odświeżenie szczegółów w tle po wygenerowaniu, `TripPlanSide` woli istniejące dane niż błąd odświeżenia, i18n pl/en · green ✓ (297 zestawów, 6368 testów; jedyny błąd to znany niestabilny `TripsDrawer`, powtórzony osobno przeszedł), typecheck ✓, lint ✓ · otwarte: kierunek przesiadki w planie jednodniowym (dziś wg daty okna), pytanie do Kacpra.
 - Krok 6: dokumentacja (`backend.md`, `shared.md`, `decisions.md`, `ai-day-plan.md`, `ai-trip-plan.md`, README).
+- Krok 5b (D7, D8): `direction` w zapisanym bloku przesiadki (backend, red ✓ → green ✓) · ekran: kierunek z danych, odstęp 24 dp, zawijanie przycisków, uwaga o wizie pod oknem, wspólny `PlanResultItem` z animacją dla kart przesiadki · green ✓ (297 zestawów, 6380 testów; jedyny błąd to znany niestabilny `TripsDrawer`, osobno 28/28), typecheck ✓, lint ✓.
 - Krok 4b: `replan-day` nie wybiera miejsc użytych już w bloku przesiadki (uwaga agenta z kroku 4).

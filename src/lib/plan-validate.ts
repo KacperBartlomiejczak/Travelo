@@ -89,7 +89,7 @@ export function validateGeneratedPlan(input: {
     }
     if (items.length === 0) continue;
     const day = days[layover.direction === 'outbound' ? 0 : days.length - 1]!;
-    const block: StoredLayover = { airportIata: layover.airport.iata, start: layover.start, end: layover.end, items };
+    const block: StoredLayover = { airportIata: layover.airport.iata, direction: layover.direction, start: layover.start, end: layover.end, items };
     day.layovers = [...(day.layovers ?? []), block];
   }
   return { ok: true, days };

@@ -3,6 +3,7 @@ import {
   GenerateTripPlanRequestSchema,
   GenerateTripPlanResponseSchema,
   GeneratedPlanSchema,
+  StoredLayoverSchema,
   MAX_EXTRA_CITIES,
   MAX_PLACES_CALLS_PER_PLAN,
   MAX_PLAN_CANDIDATES,
@@ -129,6 +130,13 @@ describe('stored plan', () => {
     expect(TripPlanSchema.safeParse({ ...plan, days: [] }).success).toBe(false);
     expect(TripPlanSchema.safeParse({ ...plan, model: '' }).success).toBe(false);
     expect(TripPlanSchema.safeParse({ ...plan, createdAt: '2026-11-02T10:15:00' }).success).toBe(false);
+  });
+  it('a layover block takes an optional outbound or return direction', () => {
+    const block = { airportIata: 'PEK', start: '2026-11-30T23:00:00.000Z', end: '2026-12-01T07:00:00.000Z', items: [{ placeId: 'abc', reason: 'Nice', forPeople: ['owner'] }] };
+    expect(StoredLayoverSchema.safeParse(block).success).toBe(true);
+    expect(StoredLayoverSchema.parse({ ...block, direction: 'outbound' }).direction).toBe('outbound');
+    expect(StoredLayoverSchema.parse({ ...block, direction: 'return' }).direction).toBe('return');
+    expect(StoredLayoverSchema.safeParse({ ...block, direction: 'inbound' }).success).toBe(false);
   });
 });
 

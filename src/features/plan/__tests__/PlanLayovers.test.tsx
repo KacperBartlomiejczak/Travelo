@@ -1,12 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import { PlanResult } from '@/features/plan/PlanResult';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
+import { tokens } from '@/theme/tokens';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import type { PlaceDetails, PlanPersonRef, StoredLayover, TripPlan } from '@/schemas';
 
+const mockWithDelay = jest.fn((_delayMs: number, animation: number) => animation);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withDelay: (delayMs: number, animation: number) => mockWithDelay(delayMs, animation),
+}));
 jest.mock('@/hooks/useReduceMotion');
 
 const TRIP_ID = '11111111-1111-4111-8111-111111111111';
@@ -33,6 +39,7 @@ const order = (...names: string[]) => {
 };
 
 beforeEach(async () => {
+  mockWithDelay.mockClear();
   await i18n.changeLanguage('pl');
   jest.mocked(useReduceMotion).mockReturnValue(true);
 });
@@ -140,5 +147,76 @@ describe('layover block in the plan', () => {
     expect(screen.queryByText(/Przesiadka/)).toBeNull();
     expect(screen.queryByText(/wizę/)).toBeNull();
     expect(screen.getByText('1 propozycja AI do przejrzenia')).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['before', [day('2026-11-20', [item('a')], [pek]), day('2026-11-21', [item('b')])], '2026-11-20'],
+    ['after', [day('2026-11-19', [item('b')]), day('2026-11-20', [item('a')], [pek])], '2026-11-20'],
+  ] as const)('separates a %s layover from the timeline by the section gap token', async (_pos, days, today) => {
+    await setup(plan([...days]), today);
+    const list = StyleSheet.flatten(screen.getByTestId('plan-result-day-list').props.style);
+    expect(list.gap).toBe(tokens.layout.sectionGap);
+    expect(StyleSheet.flatten(screen.getByTestId('plan-layover').props.style).paddingBottom).toBeUndefined();
+  });
+
+  it('adds no day-list gap spacing for a day without layovers', async () => {
+    await setup(plan([day('2026-11-20', [item('a')])]));
+    const list = screen.getByTestId('plan-result-day-list');
+    expect(list.children).toHaveLength(1);
+  });
+});
+
+describe('layover direction', () => {
+  const outbound: StoredLayover = { ...pek, direction: 'outbound', items: [stop('forbidden')] };
+  const ret: StoredLayover = { ...pek, direction: 'return', items: [stop('gone')] };
+
+  it('puts outbound before and return after the timeline of a one-day plan, whatever the dates', async () => {
+    await setup(plan([day('2026-11-20', [item('a')], [ret, outbound])]));
+    expect(order('Zakazane Miasto', 'Park Guell', 'Miejsce niedostępne')).toEqual(['Zakazane Miasto', 'Park Guell', 'Miejsce niedostępne']);
+  });
+
+  it('trusts direction over the date: an outbound block dated after the day still goes first', async () => {
+    const late: StoredLayover = { ...outbound, start: '2026-11-25T10:00:00Z', end: '2026-11-25T15:00:00Z' };
+    await setup(plan([day('2026-11-20', [item('a')], [late])]));
+    expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Zakazane Miasto', 'Park Guell']);
+  });
+
+  it('keeps the position rule for a block without direction (older plans)', async () => {
+    await setup(plan([day('2026-11-19', [item('b')]), day('2026-11-20', [item('a')], [pek])]), '2026-11-20');
+    expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Park Guell', 'Zakazane Miasto']);
+  });
+});
+
+describe('layover block details', () => {
+  it('puts the visa note directly under the window line, before the place cards', async () => {
+    await setup(plan([day('2026-11-20', [item('a')], [sameDay]), day('2026-11-21', [])]));
+    const texts = within(screen.getByTestId('plan-layover')).getAllByText(/./).map((n) => n.props.children as string);
+    const note = texts.indexOf('Sprawdź wizę i zasady tranzytu przed wyjściem z lotniska.');
+    expect(texts.indexOf('20 lis, 09:00–15:00')).toBe(note - 1);
+    expect(note).toBeLessThan(texts.indexOf('Zakazane Miasto'));
+  });
+});
+
+describe('layover entry animation', () => {
+  const outbound: StoredLayover = { ...pek, direction: 'outbound', items: [stop('forbidden'), stop('forbidden')] };
+  const ret: StoredLayover = { ...pek, direction: 'return', items: [stop('gone')] };
+  const days = () => plan([day('2026-11-20', [item('a')], [ret, outbound])]);
+
+  it('does not animate in reduced motion', async () => {
+    await setup(days());
+    expect(mockWithDelay).not.toHaveBeenCalled();
+  });
+
+  it('continues the stagger indices in visual order: before cards, day items, after cards, and does not re-stagger on day switch', async () => {
+    jest.mocked(useReduceMotion).mockReturnValue(false);
+    await setup(plan([...days().days, day('2026-11-21', [item('b')])]));
+    const ids = screen.getAllByTestId(/^plan-result-item-/).map((n) => n.props.testID as string);
+    expect(ids).toEqual(['plan-result-item-0', 'plan-result-item-1', 'plan-result-item-2', 'plan-result-item-3']);
+    expect(within(screen.getByTestId('plan-result-item-2')).getByText('Park Guell')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('plan-result-item-3')).getByText('Miejsce niedostępne')).toBeOnTheScreen();
+    expect(mockWithDelay.mock.calls.map(([ms]) => ms)).toEqual([45, 90, 135]);
+    mockWithDelay.mockClear();
+    await fireEvent.press(screen.getAllByRole('tab')[1]);
+    expect(mockWithDelay).not.toHaveBeenCalled();
   });
 });

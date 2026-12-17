@@ -143,8 +143,8 @@ describe('layovers', () => {
       placesByCity: sets, cities, dates, refs, layovers: [L1, L2],
     });
     if (!res.ok) throw new Error('expected ok');
-    expect(res.days[0]!.layovers).toEqual([{ airportIata: 'PEK', ...window, items: [{ placeId: 'x1', reason: 'r', forPeople: [M1] }] }]);
-    expect(res.days[1]!.layovers).toEqual([{ airportIata: 'PEK', ...window, items: [{ placeId: 'y1', reason: 'r', forPeople: ['owner'] }] }]);
+    expect(res.days[0]!.layovers).toEqual([{ airportIata: 'PEK', direction: 'outbound', ...window, items: [{ placeId: 'x1', reason: 'r', forPeople: [M1] }] }]);
+    expect(res.days[1]!.layovers).toEqual([{ airportIata: 'PEK', direction: 'return', ...window, items: [{ placeId: 'y1', reason: 'r', forPeople: ['owner'] }] }]);
     for (const d of res.days) expect(StoredPlanDaySchema.parse(d)).toEqual(d);
   });
 
@@ -153,7 +153,7 @@ describe('layovers', () => {
       plan: { days: [plan([item('a1')]).days[0]!], layovers: [{ layoverId: 'L1', items: [stop('x1')] }, { layoverId: 'L2', items: [stop('y1')] }] },
       placesByCity: sets, cities, dates: ['2026-12-01'], refs, layovers: [L1, L2],
     });
-    expect(res.ok && res.days[0]!.layovers).toHaveLength(2);
+    expect(res.ok && res.days[0]!.layovers!.map((l) => l.direction)).toEqual(['outbound', 'return']);
   });
 
   it('drops places of another set, places of a trip day and repeats across layovers', () => {
