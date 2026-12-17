@@ -5,7 +5,15 @@ import type { PlaceDetails, PlaceDetailsRequest, TripPlan } from '@/schemas';
 
 export const placeDetailsKey = (placeIds: string[], locale: PlaceDetailsRequest['locale']) => ['place-details', locale, [...placeIds].sort()] as const;
 
-export const planPlaceIds = (plan: TripPlan) => [...new Set(plan.days.flatMap((day) => [...(day.cityPlaceId ? [day.cityPlaceId] : []), ...day.items.map((item) => item.placeId)]))];
+export const planPlaceIds = (plan: TripPlan) => [
+  ...new Set(
+    plan.days.flatMap((day) => [
+      ...(day.cityPlaceId ? [day.cityPlaceId] : []),
+      ...day.items.map((item) => item.placeId),
+      ...(day.layovers ?? []).flatMap((layover) => layover.items.map((item) => item.placeId)),
+    ]),
+  ),
+];
 
 /**
  * Names and Maps links of stored place ids. In memory only (Google ToS allows storing just the placeId): staleTime/gcTime Infinity,

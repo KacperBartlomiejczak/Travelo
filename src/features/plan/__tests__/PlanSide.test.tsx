@@ -218,7 +218,40 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(generateAppTripPlan).toHaveBeenCalledWith(mockRequest);
     resolve({ plan, places: [place], remainingToday: 2 });
     expect(await screen.findByText('Alfama')).toBeTruthy();
-    expect(fetchAppPlaceDetails).not.toHaveBeenCalled();
+  });
+
+  describe('links after generating (plan-extras step 5)', () => {
+    const generated = async () => {
+      jest.mocked(generateAppTripPlan).mockResolvedValue({ plan, places: [place], remainingToday: 2 } as never);
+      await ownerReady();
+      await fireEvent.press(button('Ułóż plan z AI'));
+      await fireEvent.press(button('stub-submit'));
+      expect(await screen.findByText('Alfama')).toBeTruthy();
+    };
+
+    it('refreshes the place details in the background and shows the website link', async () => {
+      jest.mocked(fetchAppPlaceDetails).mockResolvedValue({ p1: { ...place, websiteUri: 'https://alfama.example/' } });
+      await generated();
+      expect(await screen.findByRole('button', { name: 'Strona miejsca, Alfama' })).toBeTruthy();
+      expect(fetchAppPlaceDetails).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the plan, without links or an error, when the background refresh fails', async () => {
+      jest.mocked(fetchAppPlaceDetails).mockRejectedValue(new TripPlanCallError('failed', 'x'));
+      await generated();
+      await waitFor(() => expect(fetchAppPlaceDetails).toHaveBeenCalled());
+      expect(screen.getByText('Alfama')).toBeTruthy();
+      expect(screen.queryByText('Nie udało się wczytać miejsc.')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Strona miejsca, Alfama' })).toBeNull();
+    });
+
+    it('keeps the plan when the refresh hits the daily details limit', async () => {
+      jest.mocked(fetchAppPlaceDetails).mockRejectedValue(new TripPlanCallError('limit_reached', 'x'));
+      await generated();
+      await waitFor(() => expect(fetchAppPlaceDetails).toHaveBeenCalled());
+      expect(screen.getByText('Alfama')).toBeTruthy();
+      expect(screen.queryByText(/limit wczytywania miejsc/)).toBeNull();
+    });
   });
 
   it('passes the organizer nick and members to the timeline and shows the interest basis', async () => {

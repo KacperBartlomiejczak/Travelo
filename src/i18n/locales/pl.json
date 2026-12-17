@@ -278,7 +278,9 @@
       "aiCount_one": "{{count}} propozycja AI do przejrzenia",
       "aiCount_few": "{{count}} propozycje AI do przejrzenia",
       "aiCount_many": "{{count}} propozycji AI do przejrzenia",
-      "aiCount_other": "{{count}} propozycji AI do przejrzenia"
+      "aiCount_other": "{{count}} propozycji AI do przejrzenia",
+      "website": "Strona miejsca",
+      "websiteLabel": "Strona miejsca, {{place}}"
     },
     "side": {
       "loading": "Wczytuję plan",
@@ -304,7 +306,13 @@
       "retry": "Spróbuj ponownie",
       "cancel": "Anuluj"
     },
-    "match": "{{interest}} · {{count}} z {{total}}"
+    "match": "{{interest}} · {{count}} z {{total}}",
+    "layover": {
+      "title": "Przesiadka · {{city}}",
+      "window": "{{date}}, {{from}}–{{to}}",
+      "windowSpan": "{{startDate}}, {{start}} – {{endDate}}, {{end}}",
+      "visaNote": "Sprawdź wizę i zasady tranzytu przed wyjściem z lotniska."
+    }
   },
   "ai": {
     "thinking": "Myślę…",

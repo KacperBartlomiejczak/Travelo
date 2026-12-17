@@ -47,7 +47,7 @@ describe('trip plan hooks', () => {
     expect(fetchAppPlaceDetails).not.toHaveBeenCalled();
   });
 
-  it('a successful generation fills the plan cache and the details cache (no second call)', async () => {
+  it('a successful generation fills the plan cache and the details cache, then refreshes the details once in the background', async () => {
     jest.mocked(generateAppTripPlan).mockResolvedValue(response);
     jest.mocked(fetchAppTripPlan).mockResolvedValue(null);
     jest.mocked(fetchAppPlaceDetails).mockResolvedValue({});
@@ -56,11 +56,11 @@ describe('trip plan hooks', () => {
       { wrapper: setup() },
     );
     await waitFor(() => expect(result.current.plan.data).toBeNull());
-    jest.mocked(fetchAppPlaceDetails).mockClear();
+    jest.mocked(fetchAppPlaceDetails).mockClear().mockResolvedValue({ p1: { ...place, websiteUri: 'https://example.com/' } });
     await act(async () => void (await result.current.gen.mutateAsync(request)));
     await waitFor(() => expect(result.current.plan.data).toEqual(plan));
-    await waitFor(() => expect(result.current.details.data).toEqual({ p1: place }));
-    expect(fetchAppPlaceDetails).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.details.data).toEqual({ p1: { ...place, websiteUri: 'https://example.com/' } }));
+    expect(fetchAppPlaceDetails).toHaveBeenCalledTimes(1);
   });
 
   describe('after a generation timeout', () => {

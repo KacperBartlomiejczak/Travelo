@@ -28,4 +28,19 @@ describe('planPlaceIds', () => {
     };
     expect(planPlaceIds(plan).sort()).toEqual(['a', 'city1', 'city2']);
   });
+
+  it('also returns the place ids of layover items, without duplicates', () => {
+    const plan: TripPlan = {
+      ...base,
+      days: [
+        {
+          date: '2026-11-20',
+          cityIata: 'BCN',
+          items: [item('a')],
+          layovers: [{ airportIata: 'PEK', start: '2026-11-19T10:00:00Z', end: '2026-11-19T16:00:00Z', items: [{ placeId: 'l1', reason: '', forPeople: ['owner'] }, { placeId: 'a', reason: '', forPeople: ['owner'] }] }],
+        },
+      ],
+    };
+    expect(planPlaceIds(plan).sort()).toEqual(['a', 'l1']);
+  });
 });

@@ -14,11 +14,12 @@ import { initialOf } from '@/lib/initial-of';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
 import { ProBadge } from '@/features/profile/ProBadge';
-import { PlanSlotSchema, type PlaceDetails, type PlanPersonRef, type TripPlan } from '@/schemas';
+import { PlanSlotSchema, type PlaceDetails, type PlanPersonRef, type StoredLayover, type TripPlan } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { PlanDayPicker } from './PlanDayPicker';
+import { layoverLocal, PlanLayoverBlock } from './PlanLayoverBlock';
 
 type Props = {
   plan: TripPlan;
@@ -46,6 +47,13 @@ const localToday = () => {
   const now = new Date();
   return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
+
+// Outbound layovers come before the day's own plan, return ones after it. By position: the first plan day takes outbound,
+// the last takes return; a one-day plan is told apart by the window's airport-local date against the day.
+function layoverGoesBefore(layover: StoredLayover, dayIndex: number, dayCount: number, date: string): boolean {
+  if (dayCount > 1) return dayIndex < dayCount - 1;
+  return layoverLocal(layover.start, layover.airportIata).slice(0, 10) <= date;
+}
 
 type ItemProps = {
   index: number;
@@ -110,6 +118,13 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   // Stable sort: slot order first, the plan's own order inside a slot.
   const items = [...day.items].sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
   const secondary = { color: theme.textSecondary };
+  const layovers = day.layovers ?? [];
+  const layoverCount = layovers.reduce((sum, l) => sum + l.items.length, 0);
+  const before = layovers.filter((l) => layoverGoesBefore(l, index, plan.days.length, day.date));
+  const after = layovers.filter((l) => !before.includes(l));
+  const layoverBlock = (l: StoredLayover, i: number) => (
+    <PlanLayoverBlock key={`layover-${i}`} layover={l} places={places} cityName={cityName} resolvePeople={resolvePeople} />
+  );
 
   const dayOpacity = useSharedValue(1);
   const prevIndex = useRef(index);
@@ -161,7 +176,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
         <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
           {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${day.cityPlaceId ? (places[day.cityPlaceId]?.name ?? t('plan.result.cityUnknown')) : cityName(day.cityIata ?? '')}`}
         </Text>
-        <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length })}</Text>
+        <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length + layoverCount })}</Text>
         {onOpenReplan && day.date === todayDate ? (
           Boolean(day.cityIata) ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[2] }}>
@@ -186,12 +201,14 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
         ) : null}
       </View>
       <Animated.View testID="plan-result-day-list" style={dayListStyle}>
+        {before.map(layoverBlock)}
         {items.length === 0 ? (
           <Text style={[typography.scale.body, secondary]}>{t('plan.result.freeDay')}</Text>
         ) : (
           <View>
             {items.map((item, i) => {
               const place = places[item.placeId];
+              const website = place?.websiteUri;
               const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
               const firstOfSlot = i === 0 || items[i - 1].slot !== item.slot;
               return (
@@ -208,6 +225,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                         reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                         address={place?.address ?? undefined}
                         onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
+                        onOpenWebsite={website ? () => void Linking.openURL(website).catch(() => {}) : undefined}
                       />
                       <View style={{ alignSelf: 'flex-end' }}>
                         <AvatarGroup people={people} />
@@ -219,6 +237,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
             })}
           </View>
         )}
+        {after.map(layoverBlock)}
       </Animated.View>
     </ScrollView>
   );

@@ -122,7 +122,7 @@ Każdy krok: agent `backend` (Opus 5.5 low) albo `frontend` (Sonnet 5.5 medium),
 - [ ] 3. Własne miejsca w `generate-trip-plan`: weryfikacja w Places, `skippedPlaces` (backend).
 - [x] 4. Przesiadki w `generate-trip-plan`: wyliczenie okien, blok w prompcie i walidacja (backend, po 3, ten sam handler).
 - [ ] 5. UI: pole „Dodaj miejsce”, komunikat o pominiętych, przycisk „Strona miejsca”, blok przesiadki (frontend), potem ui-critic.
-- [ ] 6. Dokumentacja (manager).
+- [x] 6. Dokumentacja (manager).
 - [ ] 7. Verifier końca planu z CodeRabbit, cve-auditor, PR. Wdrożenie Edge Functions i test na telefonie robi Kacper.
 
 ## Weryfikacja
@@ -145,4 +145,6 @@ Brak. Odpowiedzi zapisane jako D1–D5.
 - 2026-12-17: plan zaakceptowany. Realizacja startuje po merge `feature/gemini-places-tool` (zmienione przez D6).
 - Krok 2 (z częścią kroku 1 dla `websiteUri`): testy napisane (red ✓: 19) · `WebsiteUriSchema` (tylko http/https) w `src/schemas/place.ts`, `PlaceDetailsSchema.websiteUri` (null domyślnie), maska i mapowanie w `place-details`, `generate-trip-plan` i `replan-day` zwracają `null` · green ✓ (295 zestawów, 6302 testy), typecheck ✓, lint ✓ · do kroku 5: odświeżenie `place-details` w tle także po zmianie dnia (`useReplanDay`).
 - Krok 4 (z resztą kroku 1 dla przesiadek): testy napisane (red ✓: 25 i brak modułu) · nowy `src/lib/plan-layovers.ts` (wykrywanie, okno), schematy `layovers`, blok w prompcie (tylko gdy jest przesiadka), osobna pula 40 km i `L1`/`L2` w `search_places`, walidacja, szczegóły miejsc w odpowiedzi · green ✓ (296 zestawów, 6344 testy), typecheck ✓, lint ✓ · decyzje: przy tym samym miejscu wygrywa dzień podróży; wadliwe pozycje przesiadki są odrzucane pojedynczo; przy 3 przesiadkach liczą się dwie pierwsze · Deno nie jest zainstalowane lokalnie, więc funkcji nie uruchomiono w Deno.
+- Krok 5 (bez własnych miejsc): testy napisane (red ✓) · `AISuggestionCard` z przyciskiem strony, nowy `PlanLayoverBlock`, `planPlaceIds` z przesiadkami, odświeżenie szczegółów w tle po wygenerowaniu, `TripPlanSide` woli istniejące dane niż błąd odświeżenia, i18n pl/en · green ✓ (297 zestawów, 6368 testów; jedyny błąd to znany niestabilny `TripsDrawer`, powtórzony osobno przeszedł), typecheck ✓, lint ✓ · otwarte: kierunek przesiadki w planie jednodniowym (dziś wg daty okna), pytanie do Kacpra.
+- Krok 6: dokumentacja (`backend.md`, `shared.md`, `decisions.md`, `ai-day-plan.md`, `ai-trip-plan.md`, README).
 - Krok 4b: `replan-day` nie wybiera miejsc użytych już w bloku przesiadki (uwaga agenta z kroku 4).

@@ -173,7 +173,9 @@ async function propose(
   const generate = async (): Promise<HandlerResponse> => {
     const slots = PlanSlotSchema.options.slice(PlanSlotSchema.options.indexOf(request.fromSlot));
     const keptItems = day.items.filter((i) => !slots.includes(i.slot));
-    const usedPlaceIds = new Set(plan.days.flatMap((d) => d.items.map((i) => i.placeId)));
+    const usedPlaceIds = new Set(
+      plan.days.flatMap((d) => [...d.items, ...(d.layovers ?? []).flatMap((l) => l.items)].map((i) => i.placeId)),
+    );
     const keptIds = new Set(keptItems.map((i) => i.placeId));
     const { people, refs } = planPeople({ interests: trip.ownerInterests }, trip.members);
     const interests = [...new Set(people.flatMap((p) => p.interests))];
