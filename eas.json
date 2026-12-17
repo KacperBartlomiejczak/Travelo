@@ -14,6 +14,7 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
+      "env": { "EXPO_PUBLIC_APP_ENV": "preview" },
       "android": {
         "buildType": "apk"
       }
@@ -21,6 +22,7 @@
     "production": {
       "autoIncrement": true,
       "environment": "production",
+      "env": { "EXPO_PUBLIC_APP_ENV": "production" },
       "android": {
         "buildType": "app-bundle"
       }
