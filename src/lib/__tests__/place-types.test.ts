@@ -386,3 +386,15 @@ describe('parseTextSearch', () => {
     expect(() => parseTextSearch({ places: [{ id: 'x' }] })).toThrow(Error);
   });
 });
+
+describe('search radius override', () => {
+  const base = { latitude: 0, longitude: 10, locale: 'en' as const };
+
+  it('Nearby Search and Text Search take a wider radius', () => {
+    const nearby = buildNearbySearchBody({ ...base, interests: ['beaches'], radiusMeters: 40_000 });
+    expect(nearby.locationRestriction.circle.radius).toBe(40_000);
+    const { low, high } = buildTextSearchBody({ ...base, query: 'ramen', radiusMeters: 40_000 }).locationRestriction.rectangle;
+    expect((high.latitude - low.latitude) * 111_320).toBeCloseTo(80_000, 0);
+    expect((high.longitude - low.longitude) * 111_320).toBeCloseTo(80_000, 0);
+  });
+});

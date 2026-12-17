@@ -1,4 +1,4 @@
-import type { PlanSlot, StoredPlanDay, StoredPlanItem } from '../../schemas/trip-plan.ts';
+import { StoredPlanDaySchema, type PlanSlot, type StoredPlanDay, type StoredPlanItem } from '../../schemas/trip-plan.ts';
 import { mergeReplannedDay } from '../replan-merge';
 
 const item = (placeId: string, slot: PlanSlot): StoredPlanItem => ({ placeId, slot, reason: '', forPeople: ['owner'] });
@@ -37,6 +37,20 @@ describe('mergeReplannedDay', () => {
     mergeReplannedDay(days, '2026-05-01', 'afternoon', items);
     expect(days).toEqual(snapshot);
     expect(ids(day('', items))).toEqual(['n-a']);
+  });
+
+  it('keeps the layover blocks of the replanned day through the merge and the schema', () => {
+    const layovers = [
+      {
+        airportIata: 'PEK',
+        start: '2026-05-01T00:00:00Z',
+        end: '2026-05-01T08:00:00Z',
+        items: [{ placeId: 'lay', reason: '', forPeople: ['owner' as const] }],
+      },
+    ];
+    const out = mergeReplannedDay([{ ...d1, layovers }, d2], '2026-05-01', 'morning', [item('n-m', 'morning')]);
+    expect(ids(out[0])).toEqual(['n-m']);
+    expect(StoredPlanDaySchema.parse(out[0]).layovers).toEqual(layovers);
   });
 
   it('throws on unknown date', () => {

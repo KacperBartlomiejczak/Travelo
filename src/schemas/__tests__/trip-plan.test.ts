@@ -313,3 +313,34 @@ describe('searchPlacesParametersJsonSchema', () => {
     expect(b.properties.cityId.enum).toEqual(['b']);
   });
 });
+
+describe('layover blocks', () => {
+  const generated = (layovers: unknown) =>
+    GeneratedPlanSchema.safeParse({ days: [{ date: '2026-12-01', cityId: 'CGK', items: [] }], layovers }).success;
+  const item = { placeId: 'x', reason: 'r', forPeople: ['P1'] };
+
+  it('model output: optional, L1 or L2, at most 2 blocks of at most 3 items', () => {
+    expect(generated(undefined)).toBe(true);
+    expect(generated([{ layoverId: 'L1', items: [item, item, item] }, { layoverId: 'L2', items: [] }])).toBe(true);
+    expect(generated([{ layoverId: 'L3', items: [] }])).toBe(false);
+    expect(generated([{ layoverId: 'L1', items: [item, item, item, item] }])).toBe(false);
+    expect(generated(Array(3).fill({ layoverId: 'L1', items: [] }))).toBe(false);
+    expect(generated([{ layoverId: 'L1', items: [{ ...item, reason: 'x'.repeat(201) }] }])).toBe(false);
+    expect(generated([{ layoverId: 'L1', items: [{ ...item, forPeople: [] }] }])).toBe(false);
+  });
+
+  const stored = { placeId: 'x', reason: 'r', forPeople: ['owner'] };
+  const block = { airportIata: 'PEK', start: '2026-12-01T00:00:00Z', end: '2026-12-01T08:00:00Z', items: [stored] };
+
+  it.each([{ cityIata: 'CGK' }, { cityPlaceId: 'ChIJ-city' }])('stored day %j: old rows parse unchanged, blocks are kept', (city) => {
+    const day = { date: '2026-12-01', items: [], ...city };
+    const ok = (layovers: unknown) => StoredPlanDaySchema.safeParse({ ...day, layovers }).success;
+    expect(StoredPlanDaySchema.parse(day)).toEqual(day);
+    expect(StoredPlanDaySchema.parse(day)).not.toHaveProperty('layovers');
+    expect(StoredPlanDaySchema.parse({ ...day, layovers: [block, block] })).toEqual({ ...day, layovers: [block, block] });
+    expect(ok([block, block, block])).toBe(false);
+    expect(ok([{ ...block, items: [] }])).toBe(false);
+    expect(ok([{ ...block, items: Array(4).fill(stored) }])).toBe(false);
+    expect(ok([{ ...block, start: '2026-12-01T00:00' }])).toBe(false);
+  });
+});

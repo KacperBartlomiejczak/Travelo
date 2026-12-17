@@ -34,6 +34,8 @@ export const INTEREST_PLACE_TYPES: Record<InterestTag, readonly string[]> = {
 
 // City coordinates come from the city's airport, which can be far from the centre.
 export const SEARCH_RADIUS_METERS = 20000;
+// Layover sights can be further from the airport (the Forbidden City is about 25 km from PEK).
+export const LAYOVER_RADIUS_METERS = 40000;
 
 // rating + userRatingCount make this Nearby Search Enterprise SKU (D7, verified 2026-11-07); photos is Pro.
 // No other Enterprise fields (opening hours, reviews, price level).
@@ -74,12 +76,16 @@ export const buildNearbySearchBody = (input: {
   interests: InterestTag[];
   locale: 'pl' | 'en';
   types?: string[];
+  radiusMeters?: number;
 }) => ({
   includedTypes: input.types ?? placeTypesFor(input.interests),
   maxResultCount: 20,
   languageCode: input.locale,
   locationRestriction: {
-    circle: { center: { latitude: input.latitude, longitude: input.longitude }, radius: SEARCH_RADIUS_METERS },
+    circle: {
+      center: { latitude: input.latitude, longitude: input.longitude },
+      radius: input.radiusMeters ?? SEARCH_RADIUS_METERS,
+    },
   },
 });
 
@@ -96,9 +102,11 @@ export const buildTextSearchBody = (input: {
   query: string;
   includedType?: string;
   locale: 'pl' | 'en';
+  radiusMeters?: number;
 }) => {
-  const dLat = SEARCH_RADIUS_METERS / METERS_PER_DEGREE;
-  const dLng = SEARCH_RADIUS_METERS / (METERS_PER_DEGREE * Math.cos((input.latitude * Math.PI) / 180));
+  const radius = input.radiusMeters ?? SEARCH_RADIUS_METERS;
+  const dLat = radius / METERS_PER_DEGREE;
+  const dLng = radius / (METERS_PER_DEGREE * Math.cos((input.latitude * Math.PI) / 180));
   const clamp = (lat: number) => Math.max(-90, Math.min(90, lat));
   const wrap = (lng: number) => (lng > 180 ? lng - 360 : lng < -180 ? lng + 360 : lng);
   // Near a pole the box spans the whole globe.

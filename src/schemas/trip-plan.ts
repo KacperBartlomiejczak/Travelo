@@ -19,6 +19,10 @@ export const MAX_PLAN_CANDIDATES = 200;
 export const PLANS_PER_DAY = 3;
 // Extra IATA cities the organizer may add on top of the destination.
 export const MAX_EXTRA_CITIES = 2;
+// Sightseeing during a long layover (plan-extras D1).
+export const LAYOVER_MIN_HOURS = 8;
+export const MAX_PLAN_LAYOVERS = 2;
+export const MAX_LAYOVER_ITEMS = 3;
 
 const isUnique = (items: readonly unknown[]) => new Set(items).size === items.length;
 export const LocaleSchema = z.enum(['pl', 'en']);
@@ -76,7 +80,23 @@ export type GeneratedPlanDay = z.infer<typeof GeneratedPlanDaySchema>;
 export const CityPickSchema = z.object({ cityIds: z.array(z.string().min(1).max(300)).max(MAX_PICKED_CITIES) });
 export type CityPick = z.infer<typeof CityPickSchema>;
 
-export const GeneratedPlanSchema = z.object({ days: z.array(GeneratedPlanDaySchema).min(1) });
+// Short layover ids; also extra `cityId` values of the search_places tool.
+export const LayoverIdSchema = z.enum(['L1', 'L2']);
+export type LayoverId = z.infer<typeof LayoverIdSchema>;
+
+export const GeneratedLayoverItemSchema = GeneratedPlanItemSchema.omit({ slot: true });
+export type GeneratedLayoverItem = z.infer<typeof GeneratedLayoverItemSchema>;
+
+export const GeneratedLayoverSchema = z.object({
+  layoverId: LayoverIdSchema,
+  items: z.array(GeneratedLayoverItemSchema).max(MAX_LAYOVER_ITEMS),
+});
+export type GeneratedLayover = z.infer<typeof GeneratedLayoverSchema>;
+
+export const GeneratedPlanSchema = z.object({
+  days: z.array(GeneratedPlanDaySchema).min(1),
+  layovers: z.array(GeneratedLayoverSchema).max(MAX_PLAN_LAYOVERS).optional(),
+});
 export type GeneratedPlan = z.infer<typeof GeneratedPlanSchema>;
 
 // Stored plan: only placeId is kept long-term (Google ToS); people are 'owner' or a member uuid.
@@ -91,8 +111,24 @@ export const StoredPlanItemSchema = z.object({
 });
 export type StoredPlanItem = z.infer<typeof StoredPlanItemSchema>;
 
+export const StoredLayoverItemSchema = StoredPlanItemSchema.omit({ slot: true });
+export type StoredLayoverItem = z.infer<typeof StoredLayoverItemSchema>;
+
+// Sightseeing window of a layover: outbound ones sit on the first plan day, return ones on the last.
+export const StoredLayoverSchema = z.object({
+  airportIata: IataCodeSchema,
+  start: IsoDateTimeSchema,
+  end: IsoDateTimeSchema,
+  items: z.array(StoredLayoverItemSchema).min(1).max(MAX_LAYOVER_ITEMS),
+});
+export type StoredLayover = z.infer<typeof StoredLayoverSchema>;
+
 // A day has either cityIata (rows saved before nearby cities) or cityPlaceId. Plain objects keep stripping unknown keys.
-const storedDayBase = { date: IsoDateSchema, items: z.array(StoredPlanItemSchema).max(6) };
+const storedDayBase = {
+  date: IsoDateSchema,
+  items: z.array(StoredPlanItemSchema).max(6),
+  layovers: z.array(StoredLayoverSchema).max(MAX_PLAN_LAYOVERS).optional(), // absent in older rows
+};
 export const StoredPlanDaySchema = z.union([
   z.object({ ...storedDayBase, cityIata: IataCodeSchema, cityPlaceId: z.undefined().optional() }),
   z.object({ ...storedDayBase, cityPlaceId: z.string().min(1).max(300), cityIata: z.undefined().optional() }),

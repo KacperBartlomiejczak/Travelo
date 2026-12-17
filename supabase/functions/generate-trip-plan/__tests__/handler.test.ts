@@ -1014,3 +1014,182 @@ describe('search_places tool loop', () => {
     );
   });
 });
+
+describe('layover sightseeing', () => {
+  const PEK = AIRPORTS.find((a) => a.iata === 'PEK')!;
+  const flight = (direction: 'outbound' | 'return', order: number, from: [string, string], to: [string, string]) => ({
+    direction, order, fromIata: from[0], departAt: from[1], departTz: 'UTC', toIata: to[0], arriveAt: to[1], arriveTz: 'UTC',
+  });
+  // 11 h in Beijing on the way out: window 07:00-15:00 local.
+  const OUT = [
+    flight('outbound', 0, ['WAW', '2026-11-30T12:00:00Z'], ['PEK', '2026-11-30T22:00:00Z']),
+    flight('outbound', 1, ['PEK', '2026-12-01T09:00:00Z'], ['CGK', '2026-12-01T16:00:00Z']),
+  ];
+  // 10 h in Doha on the way back.
+  const BACK = [
+    flight('return', 0, ['CGK', '2026-12-03T00:00:00Z'], ['DOH', '2026-12-03T08:00:00Z']),
+    flight('return', 1, ['DOH', '2026-12-03T18:00:00Z'], ['WAW', '2026-12-04T00:00:00Z']),
+  ];
+  const place = (id: string, over: object = {}) => ({
+    id, displayName: { text: `Name ${id}` }, location: { latitude: PEK.latitude, longitude: PEK.longitude },
+    types: ['museum'], googleMapsUri: 'https://maps.google.com/?cid=7', ...over,
+  });
+  const NearbySchema = z.object({
+    includedTypes: z.array(z.string()),
+    locationRestriction: z.object({ circle: z.object({ center: z.object({ latitude: z.number(), longitude: z.number() }), radius: z.number() }) }),
+  });
+  const stop = (placeId: string) => ({ placeId, reason: 'Nice.', forPeople: ['P1'] });
+  const answerWith = (layovers: unknown) =>
+    JSON.stringify({
+      days: ['2026-12-01', '2026-12-02', '2026-12-03'].map((date, i) => ({
+        date, cityId: 'CGK', items: i === 1 ? [{ ...stop('trip-0'), slot: 'morning' }] : [],
+      })),
+      layovers,
+    });
+  const say = (text: string): GeminiContent => ({ role: 'model', parts: [{ text }] });
+  const askL1 = (cityId = 'L1'): GeminiContent => ({
+    role: 'model',
+    parts: [{ functionCall: { id: 'c', name: 'search_places', args: { cityId, query: 'imperial palace' } } }],
+  });
+
+  const setup = (script: GeminiContent[], over: Partial<GeneratePlanPorts> = {}, segments: PlanTrip['segments'] = OUT) => {
+    const nearbyCalls: { body: z.infer<typeof NearbySchema>; mask: string }[] = [];
+    const textBodies: unknown[] = [];
+    let turn = 0;
+    const made = makePorts({
+      loadTrip: async () => ({ ...TRIP, destination: 'CGK', segments }),
+      nearbySearch: async (raw, mask) => {
+        const body = NearbySchema.parse(raw);
+        nearbyCalls.push({ body, mask });
+        const prefix = body.locationRestriction.circle.radius === 40_000 ? 'lay' : 'trip';
+        return { places: Array.from({ length: 20 }, (_, i) => place(`${prefix}-${i}`)) };
+      },
+      textSearch: async (body) => {
+        textBodies.push(body);
+        return { places: [place('tool-near', { location: { latitude: PEK.latitude - 0.22, longitude: PEK.longitude } }), place('tool-far', { location: { latitude: PEK.latitude - 0.4, longitude: PEK.longitude } })] };
+      },
+      generateWithTools: async (input) => {
+        made.seen.data = dataOf(input);
+        made.seen.systemInstruction = input.systemInstruction;
+        made.seen.toolInputs.push(structuredClone(input));
+        return script[Math.min(turn++, script.length - 1)]!;
+      },
+      ...over,
+    });
+    const DataSchema = z.object({
+      cities: z.array(z.object({ cityId: z.string() })),
+      candidates: z.array(z.object({ placeId: z.string() })),
+      layovers: z.array(z.looseObject({ candidates: z.array(z.object({ placeId: z.string() })) })).optional(),
+    });
+    const sent = () => DataSchema.parse(JSON.parse(made.seen.data!.slice(made.seen.data!.indexOf('\n') + 1)));
+    return { ...made, nearbyCalls, textBodies, sent };
+  };
+  const ok = async (t: { ports: GeneratePlanPorts }) => {
+    const res = await handleGenerateTripPlan(req(), t.ports);
+    expect(res.status).toBe(200);
+    return GenerateTripPlanResponseSchema.parse(res.body);
+  };
+
+  beforeEach(() => {
+    for (const method of ['error', 'warn', 'info', 'log'] as const) jest.spyOn(console, method).mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('searches 40 km around the layover airport, sends 15 candidates and saves the block on the first day', async () => {
+    const t = setup([say(answerWith([{ layoverId: 'L1', items: [stop('lay-0'), stop('trip-1')] }]))]);
+    const body = await ok(t);
+    expect(t.nearbyCalls).toHaveLength(2);
+    const wide = t.nearbyCalls.find((c) => c.body.locationRestriction.circle.radius === 40_000)!;
+    expect(wide.mask).toBe(PLAN_NEARBY_FIELD_MASK);
+    expect(wide.body.locationRestriction.circle.center).toEqual({ latitude: PEK.latitude, longitude: PEK.longitude });
+    expect(wide.body.includedTypes).toEqual(placeTypesFor(['museums', 'local_cuisine']));
+
+    expect(t.sent().cities.map((c) => c.cityId)).toEqual(['CGK']);
+    expect(t.sent().candidates.some((c) => c.placeId.startsWith('lay'))).toBe(false);
+    expect(t.sent().layovers).toHaveLength(1);
+    expect(t.sent().layovers![0]).toMatchObject({ layoverId: 'L1', city: 'Beijing', windowStart: '2026-12-01 07:00', windowEnd: '2026-12-01 15:00' });
+    expect(t.sent().layovers![0]!.candidates).toHaveLength(15);
+    expect(t.seen.systemInstruction).toMatch(/layover/i);
+
+    expect(body.plan.days[0]!.layovers).toEqual([
+      { airportIata: 'PEK', start: '2026-11-30T23:00:00.000Z', end: '2026-12-01T07:00:00.000Z', items: [{ placeId: 'lay-0', reason: 'Nice.', forPeople: ['owner'] }] },
+    ]);
+    expect(t.seen.saved).toEqual(body.plan);
+    expect(body.places.map((p) => p.placeId).sort()).toEqual(['lay-0', 'trip-0']);
+  });
+
+  it('saves a return layover on the last day', async () => {
+    const body = await ok(setup([say(answerWith([{ layoverId: 'L2', items: [stop('lay-1')] }]))], {}, [...OUT, ...BACK]));
+    expect(body.plan.days.map((d) => d.layovers?.[0]?.airportIata)).toEqual([undefined, undefined, 'DOH']);
+  });
+
+  it('search_places takes L1: airport coordinates, 40 km box and distance filter', async () => {
+    const t = setup([askL1(), say(answerWith([{ layoverId: 'L1', items: [stop('tool-far'), stop('tool-near')] }]))]);
+    const body = await ok(t);
+    expect(JSON.stringify(t.seen.toolInputs[0]!.tools)).toContain('"enum":["CGK","L1"]');
+    expect(t.textBodies).toEqual([
+      buildTextSearchBody({ latitude: PEK.latitude, longitude: PEK.longitude, query: 'imperial palace', locale: 'en', radiusMeters: 40_000 }),
+    ]);
+    expect(body.plan.days[0]!.layovers![0]!.items.map((i) => i.placeId)).toEqual(['tool-near']);
+    expect(body.places.map((p) => p.placeId)).toContain('tool-near');
+  });
+
+  it('a failed layover search leaves the layover without candidates and the plan intact', async () => {
+    const t = setup([askL1(), say(answerWith([{ layoverId: 'L1', items: [stop('tool-near')] }]))], {
+      nearbySearch: async (raw) => {
+        if (NearbySchema.parse(raw).locationRestriction.circle.radius === 40_000) throw new Error('secret detail');
+        return { places: [place('trip-0')] };
+      },
+    });
+    const body = await ok(t);
+    expect(t.sent().layovers![0]!.candidates).toEqual([]);
+    expect(body.plan.days[0]!.layovers).toHaveLength(1);
+    expect((console.warn as jest.Mock).mock.calls).toEqual([['layover_search_failed']]);
+    expect(t.calls).not.toContain('refundQuota');
+  });
+
+  it.each([['missing', undefined], ['null', null], ['junk', [{ layoverId: 'L7' }, 3]]])(
+    '%s layovers from the model do not fail the plan',
+    async (_name, layovers) => {
+      const body = await ok(setup([say(answerWith(layovers))]));
+      expect(body.plan.days.every((d) => d.layovers === undefined)).toBe(true);
+    },
+  );
+
+  it('a trip day cannot be planned in a layover city', async () => {
+    const t = setup([say(answerWith([]).replaceAll('"CGK"', '"L1"'))]);
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(502);
+  });
+
+  it('a short layover adds no search, no data, no rules and no tool id', async () => {
+    const short = [OUT[0]!, { ...OUT[1]!, departAt: '2026-12-01T05:59:00Z' }];
+    const t = setup([askL1(), say(answerWith([{ layoverId: 'L1', items: [stop('trip-1')] }]))], {}, short);
+    const body = await ok(t);
+    expect(t.nearbyCalls).toHaveLength(1);
+    expect(t.sent().layovers).toBeUndefined();
+    expect(t.seen.systemInstruction).not.toMatch(/layover/i);
+    expect(t.textBodies).toEqual([]);
+    expect(body.plan.days[0]!.layovers).toBeUndefined();
+  });
+
+  it('counts the layover searches inside the Places cap', async () => {
+    let places = 0;
+    const t = setup([say('{}')], {
+      loadTrip: async () => ({
+        ...TRIP, destination: 'CGK', startDate: '2026-12-01', endDate: '2026-12-25', segments: [...OUT, ...BACK],
+        ownerInterests: ['nightlife', 'museums', 'local_cuisine', 'beaches', 'shopping'],
+      }),
+      citySearch: async () => (places++, cityJakarta),
+    });
+    const before = () => places + t.nearbyCalls.length;
+    await handleGenerateTripPlan(req({ body: { ...BODY, scope: { kind: 'nearby', radiusKm: 300 } } }), t.ports);
+    expect(t.nearbyCalls.filter((c) => c.body.locationRestriction.circle.radius === 40_000)).toHaveLength(2);
+    expect(before()).toBeLessThanOrEqual(MAX_PLACES_CALLS_PER_PLAN);
+  });
+
+  it('logs no layover names or ids', async () => {
+    await ok(setup([askL1(), say(answerWith([{ layoverId: 'L1', items: [stop('lay-0')] }]))]));
+    const logged = JSON.stringify((['error', 'warn', 'info', 'log'] as const).flatMap((m) => (console[m] as jest.Mock).mock.calls));
+    expect(logged).not.toMatch(/Beijing|PEK|lay-|imperial/);
+  });
+});

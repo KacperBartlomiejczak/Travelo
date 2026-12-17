@@ -2,6 +2,7 @@
 // Jest tests it with fakes. index.ts wires the real ones. Logs carry event names only: never prompts, names or ids.
 import { placeCategory } from '../../../src/lib/plan-categories.ts';
 import { cityPickList, distanceKm, pickNearbyCities, planCandidateCities } from '../../../src/lib/plan-cities.ts';
+import { planLayovers } from '../../../src/lib/plan-layovers.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
 import {
   buildCityPickData,
@@ -11,11 +12,12 @@ import {
   localTime,
   type PlanDataInput,
 } from '../../../src/lib/plan-prompt.ts';
-import { mentionsPersonId, validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
+import { mentionsPersonId, parseGeneratedPlan, validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
 import {
   buildCitySearchBodies,
   buildNearbySearchBody,
   buildTextSearchBody,
+  LAYOVER_RADIUS_METERS,
   parseCitySearches,
   parseNearbySearch,
   parseTextSearch,
@@ -31,7 +33,6 @@ import {
   CityPickSchema,
   GenerateTripPlanRequestSchema,
   GenerateTripPlanResponseSchema,
-  GeneratedPlanSchema,
   MAX_PLACES_CALLS_PER_PLAN,
   MAX_PLAN_CANDIDATES,
   MAX_TOOL_CALLS,
@@ -100,6 +101,7 @@ const TOOL_LOOP_BUDGET_MS = 80_000;
 // Per Places request (ports use it as the fetch timeout); a tool round needs this much before the reserve.
 export const PLACES_TIMEOUT_MS = 10_000;
 const FINAL_CALL_RESERVE_MS = 25_000;
+const MAX_LAYOVER_CANDIDATES = 15;
 const SEARCH_PLACES = 'search_places';
 const SEARCH_PLACES_DESCRIPTION =
   'Searches Google Places in one of the trip cities. Use only places returned here or in the candidates list; never name a place you did not get.';
@@ -248,13 +250,36 @@ export async function handleGenerateTripPlan(
 
     // One search per (city, group). Trimmed to the Places cap: the destination keeps every group, the other cities
     // lose the last groups first (group by group across cities, so every city gets food before any gets museums).
+    const layovers = planLayovers(trip.segments, ports.airports);
     const groups = planSearchGroups(interests, dates.length);
     const typeLists = groups.length > 0 ? groups.map((g) => g.types) : [[]];
     const [home, ...others] = cities;
     const searches = [
       ...typeLists.map((types) => ({ city: home!, types })),
       ...typeLists.flatMap((types) => others.map((city) => ({ city, types }))),
-    ].slice(0, MAX_PLACES_CALLS_PER_PLAN - citySearchCalls);
+    ].slice(0, MAX_PLACES_CALLS_PER_PLAN - citySearchCalls - layovers.length);
+
+    // Runs next to the trip searches and never rejects: a failure leaves that layover without starting candidates.
+    const layoverSearches = Promise.all(
+      layovers.map(async ({ airport }): Promise<Place[]> => {
+        try {
+          const raw = await ports.nearbySearch(
+            buildNearbySearchBody({
+              latitude: airport.latitude,
+              longitude: airport.longitude,
+              interests,
+              locale: request.locale,
+              radiusMeters: LAYOVER_RADIUS_METERS,
+            }),
+            PLAN_NEARBY_FIELD_MASK,
+          );
+          return parseNearbySearch(raw).slice(0, MAX_LAYOVER_CANDIDATES);
+        } catch {
+          console.warn('layover_search_failed');
+          return [];
+        }
+      }),
+    );
 
     const candidates: PlanDataInput['candidates'][number][] = [];
     const placesById = new Map<string, Place>();
@@ -302,6 +327,9 @@ export async function handleGenerateTripPlan(
     }
     if (candidates.length === 0) return failRefunded(422, 'no_places', 'no_candidates');
 
+    const layoverPlaces = await layoverSearches;
+    for (const place of layoverPlaces.flat()) if (!placesById.has(place.placeId)) placesById.set(place.placeId, place);
+
     // A trip airport the city list dropped (same city, other airport) maps to the city that is in the list.
     const cityIdFor = (iata: string | undefined) => {
       if (!iata) return undefined;
@@ -314,16 +342,30 @@ export async function handleGenerateTripPlan(
       cities.map((c) => [c.cityId, new Set<string>()]),
     );
     for (const c of candidates) placesByCity[c.cityId]!.add(c.placeId);
+    layovers.forEach(({ layoverId }, i) => {
+      placesByCity[layoverId] = new Set(layoverPlaces[i]!.map((p) => p.placeId));
+    });
+    // Where search_places may look: the trip cities, plus the layovers with their wider radius.
+    const searchAreas = [
+      ...cities.map(({ cityId, latitude, longitude }) => ({ cityId, latitude, longitude, radiusMeters: SEARCH_RADIUS_METERS })),
+      ...layovers.map(({ layoverId, airport: { latitude, longitude } }) => ({
+        cityId: layoverId,
+        latitude,
+        longitude,
+        radiusMeters: LAYOVER_RADIUS_METERS,
+      })),
+    ];
 
     const stats = { rounds: 0, calls: 0, placesFailed: 0, forced: false };
-    // search_places: Text Search around the city's server-side coordinates; a pool place is never overwritten.
-    const searchPlaces = async (city: (typeof cities)[number], args: SearchPlacesArgs): Promise<SearchPlacesResult> => {
+    // search_places: Text Search around the area's server-side coordinates; a pool place is never overwritten.
+    const searchPlaces = async (area: (typeof searchAreas)[number], args: SearchPlacesArgs): Promise<SearchPlacesResult> => {
       try {
         const found = parseTextSearch(
           await ports.textSearch(
             buildTextSearchBody({
-              latitude: city.latitude,
-              longitude: city.longitude,
+              latitude: area.latitude,
+              longitude: area.longitude,
+              radiusMeters: area.radiusMeters,
               query: args.query,
               includedType: args.interest ? textSearchTypeFor(args.interest) : undefined,
               locale: request.locale,
@@ -331,7 +373,7 @@ export async function handleGenerateTripPlan(
           ),
         )
           // The search box is larger than the city circle: its corners are dropped before the model sees them.
-          .filter(({ place }) => distanceKm(city, place.location) * 1000 <= SEARCH_RADIUS_METERS)
+          .filter(({ place }) => distanceKm(area, place.location) * 1000 <= area.radiusMeters)
           .slice(0, MAX_TOOL_RESULTS);
         const result = SearchPlacesResultSchema.parse({
           places: found.map(({ place, priceLevel, openNow }) => ({
@@ -345,7 +387,7 @@ export async function handleGenerateTripPlan(
         });
         for (const { place } of found) {
           if (!placesById.has(place.placeId)) placesById.set(place.placeId, place);
-          placesByCity[city.cityId]!.add(place.placeId); // every city whose search returned it may use it
+          placesByCity[area.cityId]!.add(place.placeId); // every area whose search returned it may use it
         }
         return result;
       } catch {
@@ -362,12 +404,12 @@ export async function handleGenerateTripPlan(
           {
             name: SEARCH_PLACES,
             description: SEARCH_PLACES_DESCRIPTION,
-            parametersJsonSchema: searchPlacesParametersJsonSchema(cities.map((c) => c.cityId)),
+            parametersJsonSchema: searchPlacesParametersJsonSchema(searchAreas.map((c) => c.cityId)),
           },
         ],
       },
     ];
-    const systemInstruction = buildSystemInstruction(request.locale);
+    const systemInstruction = buildSystemInstruction(request.locale, { hasLayovers: layovers.length > 0 });
     const contents: unknown[] = [
       {
         role: 'user',
@@ -384,6 +426,19 @@ export async function handleGenerateTripPlan(
               people,
               preferences: request.preferences,
               candidates,
+              layovers: layovers.map(({ layoverId, airport, start, end }, i) => ({
+                layoverId,
+                city: airport.city,
+                timeZone: airport.timezone,
+                start,
+                end,
+                candidates: layoverPlaces[i]!.map(({ placeId, name, types }) => ({
+                  placeId,
+                  name,
+                  category: placeCategory(types),
+                  types,
+                })),
+              })),
             }),
           },
         ],
@@ -429,8 +484,8 @@ export async function handleGenerateTripPlan(
               return { places: [], error: 'limit_reached' };
             }
             const args = call.name === SEARCH_PLACES ? SearchPlacesArgsSchema.safeParse(call.args) : undefined;
-            const city = args?.success ? cities.find((c) => c.cityId === args.data.cityId) : undefined;
-            return args?.success && city && !mentionsPersonId(args.data.query) ? searchPlaces(city, args.data) : { places: [], error: 'bad_args' };
+            const area = args?.success ? searchAreas.find((c) => c.cityId === args.data.cityId) : undefined;
+            return args?.success && area && !mentionsPersonId(args.data.query) ? searchPlaces(area, args.data) : { places: [], error: 'bad_args' };
           }),
         );
         contents.push({
@@ -448,18 +503,19 @@ export async function handleGenerateTripPlan(
 
     let generated;
     try {
-      generated = GeneratedPlanSchema.safeParse(JSON.parse(text));
+      generated = parseGeneratedPlan(JSON.parse(text));
     } catch {
       return failRefunded(502, 'upstream_failed', 'plan_invalid');
     }
-    if (!generated.success) return failRefunded(502, 'upstream_failed', 'plan_invalid');
+    if (!generated) return failRefunded(502, 'upstream_failed', 'plan_invalid');
 
     const validated = validateGeneratedPlan({
-      plan: generated.data,
+      plan: generated,
       placesByCity,
       cities,
       dates,
       refs,
+      layovers,
     });
     if (!validated.ok) return failRefunded(502, 'upstream_failed', 'plan_invalid');
     if (citySearchOk) {
@@ -489,7 +545,7 @@ export async function handleGenerateTripPlan(
     };
     const cityPlaceIds = plan.days.flatMap((d) => ('cityPlaceId' in d && d.cityPlaceId ? [d.cityPlaceId] : []));
     const places: PlaceDetails[] = [
-      ...new Set([...plan.days.flatMap((d) => d.items.map((i) => i.placeId)), ...cityPlaceIds]),
+      ...new Set([...plan.days.flatMap((d) => [...(d.layovers ?? []).flatMap((l) => l.items), ...d.items].map((i) => i.placeId)), ...cityPlaceIds]),
     ].flatMap(details);
     const response = GenerateTripPlanResponseSchema.safeParse({
       plan,

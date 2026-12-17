@@ -158,3 +158,45 @@ describe('city pick prompt', () => {
     expect(text).toMatch(/ids? from the list/i);
   });
 });
+
+describe('layovers in the prompt', () => {
+  const layover = {
+    layoverId: 'L1' as const,
+    city: 'Beijing',
+    timeZone: 'Asia/Shanghai',
+    start: '2026-12-01T13:00:00.000Z',
+    end: '2026-12-02T00:00:00.000Z',
+    candidates: [{ placeId: 'ChIJ-fc', name: 'Forbidden City', category: 'museum' as const, types: ['museum'] }],
+  };
+
+  it('puts the local window and the own candidates of a layover in DATA', () => {
+    const text = buildPlanData({ ...input, layovers: [layover] });
+    expect(JSON.parse(text.slice(text.indexOf('\n') + 1))).toMatchObject({
+      layovers: [
+        {
+          layoverId: 'L1',
+          city: 'Beijing',
+          windowStart: '2026-12-01 21:00',
+          windowEnd: '2026-12-02 08:00',
+          candidates: layover.candidates,
+        },
+      ],
+    });
+  });
+
+  it('leaves the key out without layovers', () => {
+    expect(data()).not.toHaveProperty('layovers');
+    expect(buildPlanData({ ...input, layovers: [] })).toBe(buildPlanData(input));
+  });
+
+  it('appends the layover rules only when asked, the rest of the instruction is unchanged', () => {
+    const plain = buildSystemInstruction('en');
+    const text = buildSystemInstruction('en', { hasLayovers: true });
+    expect(plain).not.toMatch(/layover/i);
+    expect(text.startsWith(plain)).toBe(true);
+    expect(text).toContain('at most 3 places');
+    expect(text).toContain('use that "layoverId" as "cityId"');
+    expect(text).toContain('Never use a layover place on a trip day');
+    expect(text).toMatch(/never state visa rules, opening hours or booking links/i);
+  });
+});
