@@ -33,8 +33,42 @@ describe('buildSentryOptions', () => {
 });
 
 describe('initSentry', () => {
+  const env = { dsn: process.env.EXPO_PUBLIC_SENTRY_DSN, appEnv: process.env.EXPO_PUBLIC_APP_ENV };
+  const wasDev = __DEV__;
+  const init = Sentry.init as jest.Mock;
+
+  beforeEach(() => {
+    init.mockClear();
+    process.env.EXPO_PUBLIC_SENTRY_DSN = DSN;
+    delete process.env.EXPO_PUBLIC_APP_ENV;
+    (globalThis as unknown as { __DEV__: boolean }).__DEV__ = false;
+  });
+  afterEach(() => {
+    for (const [k, v] of [['EXPO_PUBLIC_SENTRY_DSN', env.dsn], ['EXPO_PUBLIC_APP_ENV', env.appEnv]] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    (globalThis as unknown as { __DEV__: boolean }).__DEV__ = wasDev;
+  });
+
   it('calls Sentry.init exactly once', () => {
     initSentry();
-    expect(Sentry.init).toHaveBeenCalledTimes(1);
+    expect(init).toHaveBeenCalledTimes(1);
+  });
+  it('is disabled when EXPO_PUBLIC_APP_ENV is unset', () => {
+    initSentry();
+    expect(init.mock.calls[0][0]).toMatchObject({ enabled: false });
+  });
+  it('is disabled for an invalid EXPO_PUBLIC_APP_ENV', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    process.env.EXPO_PUBLIC_APP_ENV = 'staging';
+    initSentry();
+    expect(init.mock.calls[0][0]).toMatchObject({ enabled: false });
+    warn.mockRestore();
+  });
+  it('is enabled in production with a DSN outside dev', () => {
+    process.env.EXPO_PUBLIC_APP_ENV = 'production';
+    initSentry();
+    expect(init.mock.calls[0][0]).toMatchObject({ enabled: true, environment: 'production' });
   });
 });

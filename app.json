@@ -62,7 +62,11 @@
       "expo-font",
       "expo-image",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "@sentry/react-native/expo",
+        { "url": "https://sentry.io/", "project": "travelo", "organization": "umk-3i" }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
