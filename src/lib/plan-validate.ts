@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 import { GeneratedLayoverItemSchema, GeneratedPlanSchema, LayoverIdSchema, MAX_LAYOVER_ITEMS } from '../schemas/trip-plan.ts';
 import type {
   GeneratedLayoverItem,
@@ -17,23 +19,23 @@ export function mentionsPersonId(reason: string): boolean {
   return PERSON_ID.test(reason);
 }
 
-const PlanDaysSchema = GeneratedPlanSchema.omit({ layovers: true });
+// Strict about the days, lenient about the optional layovers: malformed blocks and items are dropped one by one, so
+// they never fail an otherwise valid trip plan.
+const LenientPlanSchema = GeneratedPlanSchema.extend({ layovers: z.array(z.unknown()).catch([]) });
+const LenientLayoverSchema = z.object({ layoverId: LayoverIdSchema, items: z.array(z.unknown()) });
 
-// Strict about the days, lenient about the optional layovers: malformed blocks and items are dropped, so they never
-// fail an otherwise valid trip plan. Null when the days do not match the schema.
+// Null when the days do not match the schema.
 export function parseGeneratedPlan(raw: unknown): GeneratedPlan | null {
-  const plan = PlanDaysSchema.safeParse(raw);
+  const plan = LenientPlanSchema.safeParse(raw);
   if (!plan.success) return null;
-  const blocks = (raw as { layovers?: unknown }).layovers;
-  const layovers = (Array.isArray(blocks) ? (blocks as unknown[]) : []).flatMap((block) => {
-    const { layoverId, items } = (block ?? {}) as { layoverId?: unknown; items?: unknown };
-    const id = LayoverIdSchema.safeParse(layoverId);
-    if (!id.success || !Array.isArray(items)) return [];
-    const valid = (items as unknown[]).flatMap((item) => {
-      const parsed = GeneratedLayoverItemSchema.safeParse(item);
-      return parsed.success ? [parsed.data] : [];
+  const layovers = plan.data.layovers.flatMap((block) => {
+    const parsed = LenientLayoverSchema.safeParse(block);
+    if (!parsed.success) return [];
+    const items = parsed.data.items.flatMap((item) => {
+      const valid = GeneratedLayoverItemSchema.safeParse(item);
+      return valid.success ? [valid.data] : [];
     });
-    return valid.length > 0 ? [{ layoverId: id.data, items: valid }] : [];
+    return items.length > 0 ? [{ layoverId: parsed.data.layoverId, items }] : [];
   });
   return { days: plan.data.days, layovers };
 }
