@@ -38,6 +38,9 @@
   /* AI gradient */
   --ai-gradient: linear-gradient(135deg, #39866a 0%, #36b6a1 48%, #8585d9 100%);
 
+  /* Easing */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   /* Fonts */
   --font-display: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

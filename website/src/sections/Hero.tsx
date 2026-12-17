@@ -1,6 +1,7 @@
 import { PhoneFrame } from '../components/PhoneFrame';
 import { StoreBadge } from '../components/StoreBadge';
 import { STORES } from '../config';
+import { SHOTS } from '../screenshots';
 import type { Dict } from '../i18n/pl';
 
 export function Hero({ dict }: { dict: Dict }) {
@@ -19,7 +20,7 @@ export function Hero({ dict }: { dict: Dict }) {
           <p className="hero__note">{h.badgesNote}</p>
         </div>
         <div className="hero__media">
-          <PhoneFrame src="/screenshots/home-details.png" alt={h.screenshotAlt} width={1080} height={2400} />
+          <PhoneFrame {...SHOTS.home} alt={h.screenshotAlt} />
         </div>
       </div>
     </section>
