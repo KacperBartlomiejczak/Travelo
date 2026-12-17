@@ -1,0 +1,108 @@
+# Zadanie: landing page Travelo (gettravelo.app)
+
+Status: w trakcie
+
+Gałąź: `feature/landing-page` (ze świeżego `origin/main`, dc506dd).
+
+## Zrozumienie i założenia
+
+Statyczna strona marketingowa aplikacji Travelo w zwykłym React (nie Expo), hostowana przez Kacpra na Cloudflare Pages pod domeną `gettravelo.app`. Styl Alpine Origin, ale **biały i profesjonalny**: tło i powierzchnie `#FFFFFF`, zielony `primary` `#174B38` tylko jako akcent (przycisk primary, linki, drobne ikony). Strona nie jest „zielonkawa” jak aplikacja.
+
+Decyzje Kacpra (2026-12-17):
+
+| # | Pytanie | Decyzja |
+|---|---|---|
+| D1 | Gdzie strona | Folder `website/` w tym repo, osobny `package.json`, wykluczony z Jest/tsc/lint aplikacji |
+| D2 | Narzędzia | Vite + React + TypeScript, czysty CSS (tokeny jako CSS variables), bez Tailwinda i bibliotek UI; testy logiki przez Vitest |
+| D3 | Sklepy | Aplikacji nie ma jeszcze w sklepach: odznaki „Wkrótce w Google Play / App Store”, nieklikalne. Linki w jednym pliku konfiguracyjnym do podmiany |
+| D4 | Języki | pl + en, domyślnie język przeglądarki, przełącznik PL/EN w nagłówku, słowniki bez biblioteki i18n |
+| D5 | Sekcje | Pełny zestaw: hero, „Jak to działa” (3 kroki), funkcje ze zrzutami, PRO, FAQ, stopka |
+| D6 | Domena | `gettravelo.app` (canonical, og:url, sitemap) |
+| D7 | Kontakt | `kacperbartlomiejczak@proton.me` (ten sam co w `docs/legal`) |
+| D8 | Ceny PRO | Miesięczny **19,99 zł / 4,99 €**, roczny **99,99 zł / 24,99 €**. Wersja pl pokazuje PLN, en pokazuje EUR. Trip Pass pominięty (aplikacja go nie ma) |
+| D9 | Logo | Ikona z `design/logo/kit/alpine/icon.svg` + słowo „Travelo” w Manrope, kolor `textPrimary` |
+| D10 | Fonty | `@fontsource-variable/manrope` i `@fontsource-variable/inter`, self-hosted woff2 (bez Google Fonts) |
+
+Założenia z repo:
+- PRO odblokowuje dziś tylko „przebudowę jednego dnia planu AI” (README). Strona nie obiecuje nic więcej.
+- Strony prawne są na GitHub Pages: `https://kacperbartlomiejczak.github.io/Travelo/{privacy-policy,terms,delete-account}.{pl,en}.html`. Stopka linkuje do wersji w bieżącym języku.
+- Kod zastrzeżony (all rights reserved, PR #111): żadnych notek open source; w stopce „© 2026 Travelo. Wszelkie prawa zastrzeżone.”
+- Stany loading / empty / error / offline z `CLAUDE.md` dotyczą ekranów aplikacji z danymi; strona jest w pełni statyczna (brak pobierania danych), więc ich nie ma. Jedyny stan: brak JS → `<noscript>` z krótką informacją.
+- Ton tekstów wg design-context §11: konkretnie, bez „magicznych”/„idealnych podróży”.
+
+## Podejście
+
+- `website/` jako **osobny projekt pnpm**: własny `package.json`, `pnpm-lock.yaml` i pusty `pnpm-workspace.yaml` (żeby pnpm nie traktował go jako części workspace aplikacji z `nodeLinker: hoisted`). Instalacja i build nie dotykają `node_modules` aplikacji.
+- Root: tylko wykluczenia — `tsconfig.json` `exclude` + `website`, `eslint.config.js` ignores + `website/*`, Jest `testPathIgnorePatterns` + `<rootDir>/website/`. Nic w `src/`.
+- Jedna strona (SPA bez routera), sekcje jako komponenty w `website/src/sections/`. Teksty w `website/src/i18n/{pl,en}.ts`, typ słownika z `pl.ts` (en musi mieć te same klucze — sprawdza tsc i test).
+- Wybór języka: `?lang=` → `localStorage` → `navigator.languages` → `en`. Zmiana ustawia `<html lang>` i tytuł.
+- Tokeny: `website/src/styles/tokens.css` — kopia wartości z design-context (neutrals, primary, border, typografia, radii, cienie z kolorem `#10251B`). Paleta strony: tło `#FFFFFF`, sekcje naprzemiennie `#FFFFFF` / `#F8FAF7` (neutral50, prawie biały), tekst `#18231D` / `#53635A`, obramowania `#DCE4DD`, primary `#174B38` tylko na CTA, linkach i ikonach kroków. Bez gradientu AI poza jednym małym znacznikiem przy funkcji „Plan od AI” (zgodnie z §2.6).
+- Zrzuty ekranu z `docs/screenshots/` kopiowane do `website/public/screenshots/` w ramce telefonu z CSS (bez obrazka ramki).
+- Cloudflare: `website/public/_headers` (CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, cache dla `/assets/*`), `robots.txt`, `sitemap.xml`, favicon/manifest z `design/logo/kit/alpine`. Wynik buildu: `website/dist/`.
+- Wdrożenie robi Kacper; na końcu instrukcja w `website/README.md` i w PR.
+
+## Struktury danych (Zod)
+
+Nie dotyczy: strona nie ma danych z zewnątrz, formularzy ani granic zaufania (jedyne wejście to `?lang=` i `localStorage`, walidowane do `'pl' | 'en'` funkcją `pickLang`). Zod w `src/schemas/` dotyczy aplikacji; nie dodajemy go do strony.
+
+## Testy
+
+Vitest w `website/` (`pnpm --dir website test`, `--maxWorkers=2`), najpierw czerwone:
+1. `pickLang`: `?lang=en` wygrywa; nieznana wartość ignorowana; zapisany `localStorage` przed przeglądarką; `pl-PL` → `pl`; `de-DE` → `en`; pusta lista → `en`.
+2. Parytet słowników: `pl` i `en` mają identyczny zbiór kluczy (rekurencyjnie) i żaden tekst nie jest pusty.
+3. `legalUrl(doc, lang)` / linki: zwraca poprawny URL GitHub Pages dla każdego dokumentu i języka.
+4. Ceny: `pl` zawiera „19,99 zł” i „99,99 zł”, `en` zawiera „€4.99” i „€24.99” (formatowanie przez `Intl.NumberFormat` z kwot w groszach/centach: 1999 PLN, 9999 PLN, 499 EUR, 2499 EUR).
+
+Poza testami jednostkowymi: `pnpm --dir website typecheck` (tsc strict) i `pnpm --dir website build` muszą przejść; root `pnpm typecheck`, `pnpm lint` i Jest nadal zielone (sprawdzamy, że wykluczenie działa). Wizualnie: dev server Vite w przeglądarce, szerokości 375 / 768 / 1280, plus ui-critic.
+
+## Pliki
+
+Nowe (wszystko w `website/`):
+- `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `tsconfig.json`, `vite.config.ts`, `index.html`, `README.md`
+- `src/main.tsx`, `src/App.tsx`
+- `src/i18n/{pl,en,index}.ts`, `src/i18n/pickLang.ts`, `src/config.ts` (domena, mail, linki sklepów, URL-e prawne, ceny w jednostkach minor)
+- `src/sections/{Header,Hero,HowItWorks,Features,Pro,Faq,Footer}.tsx`, `src/components/{PhoneFrame,StoreBadge,Logo}.tsx`
+- `src/styles/{tokens,base,sections}.css`
+- `src/**/*.test.ts`
+- `public/_headers`, `public/robots.txt`, `public/sitemap.xml`, `public/favicon.svg`, `public/apple-touch-icon.png`, `public/og-image.png`, `public/screenshots/*.png`
+
+Zmieniane (root, tylko wykluczenia): `tsconfig.json`, `eslint.config.js`, `package.json` (Jest `testPathIgnorePatterns`).
+
+Docs: `docs/architecture/overview.md` (moduł `website/`), `docs/development/commands.md` (komendy strony).
+
+Nowe zależności (tylko `website/`, zatwierdzone D2/D10): `react`, `react-dom`, `vite`, `@vitejs/plugin-react`, `typescript`, `@types/react`, `@types/react-dom`, `vitest`, `@fontsource-variable/manrope`, `@fontsource-variable/inter`. Przed instalacją: cve-auditor dla tej listy.
+
+## Skille
+
+- `test-driven-development` — kroki 2 i 4 (logika).
+- `frontend-design` + `design-taste-frontend` — kierunek wizualny „biało i profesjonalnie” (kroki 3–4).
+- `better-writing` — teksty pl/en (krok 4).
+- `better-accessibility` — kontrast, focus, alt, nawigacja klawiaturą (kroki 3–4).
+- ui-critic na końcu (agent, ze swoimi skillami).
+
+## Kroki
+
+- [x] **1. Szkielet `website/` + wykluczenia w root.** cve-auditor dla listy zależności. Vite + React + TS + Vitest, fonty, `tokens.css`, pusta strona z logo. Root: exclude w tsconfig/eslint/Jest. Akceptacja: `pnpm --dir website build` tworzy `website/dist/`, `typecheck` strony zielony, root `pnpm typecheck` / `pnpm lint` / Jest (`--maxWorkers=2`) zielone.
+- [ ] **2. i18n i konfiguracja (TDD).** `pickLang`, słowniki pl/en (na razie klucze nagłówka i stopki), `config.ts`, `legalUrl`, formatowanie cen. Testy 1–4 najpierw czerwone.
+- [ ] **3. Nagłówek, hero, stopka.** Logo, nawigacja (kotwice do sekcji), przełącznik PL/EN, CTA, hero ze zrzutem w ramce telefonu i odznakami „Wkrótce”, stopka z linkami prawnymi, mailem i ©. Responsywnie 375–1440.
+- [ ] **4. Sekcje treści.** „Jak to działa” (stwórz wyjazd → dodaj znajomych i loty → plan i budżet), funkcje (kreator, loty z biletu PDF/zdjęcia, budżet i wydatki offline, odkrywanie miejsc, plan od AI z prawdziwych miejsc, przebudowa dnia PRO) ze zrzutami, PRO (darmowe vs PRO, ceny D8), FAQ (czy znajomi potrzebują aplikacji; czy działa offline; skąd pochodzą miejsca; co daje PRO i jak anulować; kiedy w sklepach; jak usunąć konto). Teksty pl + en.
+- [ ] **5. SEO i Cloudflare.** Meta (title, description, canonical `https://gettravelo.app/`, Open Graph, `og-image.png`), favicon/manifest, `_headers`, `robots.txt`, `sitemap.xml`, `<noscript>`, `website/README.md` z instrukcją Cloudflare Pages. Docs w `docs/`.
+- [ ] **6. ui-critic + końcowy verifier (CodeRabbit) + PR do `main`.** Poprawki z ui-critic jako dodatkowe commity w tym kroku.
+
+Każdy krok: implementacja przez agenta **frontend** (test najpierw tam, gdzie jest logika) → **verifier** → commit → push gałęzi.
+
+Instrukcja Cloudflare Pages (trafi do README i PR): Framework preset: None/Vite · Root directory: `website` · Build command: `pnpm install --frozen-lockfile && pnpm build` · Build output directory: `dist` · zmienna `NODE_VERSION=22` (i `PNPM_VERSION`, jeśli obraz buildu nie wykryje pnpm z `packageManager`) · Custom domain: `gettravelo.app`.
+
+## Dziennik postępu
+
+- 2026-12-17: pytania do Kacpra zadane, decyzje D1–D10 zapisane, plan czeka na akceptację.
+- 2026-12-17: Kacper zaakceptował plan („Akceptuję”). Start kroku 1.
+- 2026-12-17: krok 1 zrobiony. cve-auditor: 10 paczek CLEAN, piny dokładne; TypeScript 7.0.2 działa. `website/` buduje się do `dist/`, `pnpm audit` czysto; root typecheck/lint/Jest (288 suite, 6077 testów) zielone i nie widzą `website/`. Verifier PASS. Uwaga: ikona logo ma tło `#F8FAF7` (do decyzji w kroku 3).
+
+## Ryzyka i otwarte pytania
+
+- Strony prawne mają otwarte punkty (brak adresu usługodawcy, przegląd prawnika — `docs/legal/README.md`). Strona tylko do nich linkuje; to nie blokuje strony, ale publiczne linkowanie przed przeglądem jest decyzją Kacpra.
+- Ceny D8 muszą zgadzać się z produktami w RevenueCat/sklepach przy premierze; są w jednym miejscu (`config.ts`).
+- Zrzuty z `docs/screenshots/` pokazują aplikację w zielonych odcieniach — to OK jako treść, ale jeśli są nieaktualne, trzeba je odświeżyć (poza zakresem).
+- Cloudflare Pages i pnpm 12: jeśli obraz buildu nie obsłuży `packageManager: pnpm@12`, Kacper ustawi `PNPM_VERSION`. Sprawdzę aktualne wymagania w dokumentacji Cloudflare w kroku 5.
+- Przełączanie języka po stronie klienta = jedna wersja URL dla wyszukiwarek (domyślnie indeksowana treść zależy od JS). Akceptowalne na start; osobne `/en/` można dodać później.

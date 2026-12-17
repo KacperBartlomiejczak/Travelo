@@ -1,0 +1,70 @@
+:root {
+  /* Alpine Origin neutrals */
+  --neutral-0: #ffffff;
+  --neutral-50: #f8faf7;
+  --neutral-100: #eef2ed;
+  --neutral-200: #dce4dd;
+  --neutral-300: #c2cec4;
+  --neutral-400: #aab8ad;
+  --neutral-500: #7d8c81;
+  --neutral-600: #53635a;
+  --neutral-700: #3b4b41;
+  --neutral-800: #24352d;
+  --neutral-900: #18231d;
+  --neutral-950: #101813;
+
+  /* Brand */
+  --brand-forest: #174b38;
+  --brand-pine: #246b4d;
+  --brand-emerald: #39866a;
+  --brand-mint: #ddefe5;
+  --brand-mint-strong: #c6e2d2;
+  --brand-evergreen: #102f24;
+
+  /* Semantic (website: white and professional) */
+  --color-bg: #ffffff;
+  --color-bg-subtle: #f8faf7;
+  --color-surface: #ffffff;
+  --color-text: #18231d;
+  --color-text-secondary: #53635a;
+  --color-text-tertiary: #66766b;
+  --color-border: #dce4dd;
+  --color-divider: #e6ece7;
+  --color-primary: #174b38;
+  --color-primary-pressed: #103a2b;
+  --color-primary-soft: #ddefe5;
+  --color-on-primary: #ffffff;
+
+  /* AI gradient */
+  --ai-gradient: linear-gradient(135deg, #39866a 0%, #36b6a1 48%, #8585d9 100%);
+
+  /* Fonts */
+  --font-display: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-body: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radii */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-2xl: 28px;
+  --radius-pill: 999px;
+
+  /* Shadows */
+  --shadow-1: 0 2px 8px rgba(16, 37, 27, 0.06);
+  --shadow-2: 0 5px 14px rgba(16, 37, 27, 0.1);
+  --shadow-3: 0 10px 22px rgba(16, 37, 27, 0.16);
+}
