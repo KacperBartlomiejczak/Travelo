@@ -46,7 +46,7 @@ Travelo/
 ├── .claude/
 │   ├── agents/                 Subagent definitions (explorer, planner, backend, frontend, verifier, tester, cve-auditor, debugger, ui-critic); mirrored in .codex/agents and .agents/agents
 │   ├── skills/                 Project skills, real copies (list and sources: docs/agents/skills.md)
-│   ├── launch.json             Preview config: Expo web on port 8081 (dev tooling only)
+│   ├── launch.json             Preview configs: Expo web on port 8081, the marketing site (`website`, Vite on 5173) (dev tooling only)
 │   └── settings.json           Enables the official `expo` plugin, disables superpowers / mattpocock-skills for this project, CodeRabbit outside the sandbox
 ├── .vscode/                    Editor settings + recommended Expo extension
 ├── assets/                     App icon, Android adaptive icon, splash (`images/splash-icon.png` + `splash-icon-dark.png`, from `design/logo/kit/expo/`), favicon; `animations/splash.json` = the Lottie logo animation (exported from LottieFiles Creator, splash-animation); `covers/` = the bundled preset covers (`<id>.jpg` ≤ 2048 px + `<id>_thumb.jpg` ≤ 480 px, JPEG q80, made by `scripts/build-covers.ps1`); `template-images/` = Kacper's originals (not bundled)
@@ -188,5 +188,6 @@ The original plan was a monorepo (`apps/mobile/`, `packages/schemas/`, `supabase
 | Supabase (project `hwsqdlxojllclbwlhuwb`) | Trips (Postgres + RLS), trip photos and avatars (private Storage buckets, signed URLs), profiles, auth (Google / Discord OAuth, e-mail code), `delete-account` | `src/data/supabase-trip-repository.ts`, `src/data/budget-sync.ts`, `src/data/supabase-profile-repository.ts`, `src/data/session-source.ts`, `src/data/auth.ts` via `src/data/supabase.ts` | Publishable key in `.env.local` (public by design); the service role key only in Edge Function secrets; no secret key or DB password in the repo |
 | Google and Discord OAuth | Sign-in (through Supabase Auth; the app never talks to them directly) | the system browser, opened by `src/data/app-auth.ts` | Client IDs and secrets only in the Supabase dashboard; Google's consent screen is in testing mode (test users only, R4) |
 | RevenueCat | PRO subscription: entitlement `travelo_pro`, paywall, Customer Center (Test Store in development) | `src/data/purchases.ts`, `src/providers/Purchases.tsx`, `src/features/profile/SettingsScreen.tsx` (`react-native-purchases`, `react-native-purchases-ui`) | Public SDK key `EXPO_PUBLIC_REVENUECAT_API_KEY` in `.env` (public by design); a `test_` key must not ship in a release build |
+| Cloudflare Pages | Hosting of the static marketing site `website/` (gettravelo.app); security headers in `website/public/_headers` | — (static files, no runtime code) | None in the repo; the Pages project and domain live in Kacper's Cloudflare account |
 | OurAirports, mwgg/Airports, datasets/country-codes | Airport list (generated once at dev time, bundled) | `scripts/build-airports.mjs` only | — |
 
