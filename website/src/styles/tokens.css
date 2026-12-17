@@ -102,6 +102,15 @@
   /* Phone frame */
   --phone-width: 300px;
   --phone-width-feature: 260px;
+  --phone-width-hero: 320px;
+  --phone-width-hero-sm: 260px;
+  --stage-height: 600px;
+  --stage-phone-height-sm: 440px;
+  --card-max: 220px;
+  --bento-media-height: 300px;
+  --bento-screen-width: 280px;
+  --hero-title-max: 14ch;
+  --text-hero: clamp(2.5rem, 7vw, 4.5rem);
   --phone-radius: 40px;
   --phone-radius-inner: 32px;
 
