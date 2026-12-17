@@ -1,8 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/i18n';
 import type { FlightSegment } from '@/schemas';
+import { lightTheme } from '@/theme/theme';
 
 import { FlightLegsSheet } from '../FlightLegsSheet';
 
@@ -119,3 +121,78 @@ describe('FlightLegsSheet', () => {
     expect(onClose).toHaveBeenCalled();
   });
 });
+
+describe('FlightLegsSheet ticket import action (ticket-import-gaps #99)', () => {
+  async function setupImport(props: { segments?: FlightSegment[]; onImport?: () => void; offline?: boolean }) {
+    await render(
+      <SafeAreaProvider initialMetrics={metrics}>
+        <FlightLegsSheet visible segments={props.segments ?? [leg1]} onClose={jest.fn()} onImport={props.onImport} offline={props.offline} />
+      </SafeAreaProvider>,
+    );
+  }
+
+  it('shows "Import ticket" at the bottom for the owner and calls onImport', async () => {
+    const onImport = jest.fn();
+    await setupImport({ onImport });
+    fireEvent.press(screen.getByRole('button', { name: 'Import ticket, add flights to this trip' }));
+    expect(onImport).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no action when there is no onImport (a linked friend)', async () => {
+    await setupImport({});
+    expect(screen.queryByRole('button', { name: /Import ticket/ })).toBeNull();
+    expect(screen.getByTestId('flight-leg-outbound-0')).toBeTruthy();
+  });
+
+  it('offline: the action is disabled and says why', async () => {
+    const onImport = jest.fn();
+    await setupImport({ onImport, offline: true });
+    const action = screen.getByRole('button', { name: 'Import ticket, add flights to this trip' });
+    expect(action).toBeDisabled();
+    fireEvent.press(action);
+    expect(onImport).not.toHaveBeenCalled();
+    expect(screen.getByText('Connect to the internet to add flights.')).toBeTruthy();
+  });
+
+  it('online: no offline hint', async () => {
+    await setupImport({ onImport: jest.fn() });
+    expect(screen.queryByText('Connect to the internet to add flights.')).toBeNull();
+  });
+
+  it('empty trip: says there are no flights and offers the action to the owner', async () => {
+    const onImport = jest.fn();
+    await setupImport({ segments: [], onImport });
+    expect(screen.getByText('No flights yet')).toBeTruthy();
+    expect(screen.getByText('Import a ticket to add them.')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Import ticket, add flights to this trip' }));
+    expect(onImport).toHaveBeenCalled();
+  });
+
+  it('empty trip, linked friend: only the empty text', async () => {
+    await setupImport({ segments: [] });
+    expect(screen.getByText('No flights yet')).toBeTruthy();
+    expect(screen.queryByText('Import a ticket to add them.')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Import ticket/ })).toBeNull();
+  });
+
+  it('the empty text is centred and secondary', async () => {
+    await setupImport({ segments: [], onImport: jest.fn() });
+    const style = StyleSheet.flatten(screen.getByText('No flights yet').props.style);
+    expect(style).toMatchObject({ textAlign: 'center', color: lightTheme.textSecondary });
+  });
+
+  it('a trip with flights does not show the empty text', async () => {
+    await setupImport({ onImport: jest.fn() });
+    expect(screen.queryByText('No flights yet')).toBeNull();
+    expect(screen.queryByText('Import a ticket to add them.')).toBeNull();
+  });
+
+  it('is in Polish too', async () => {
+    await i18n.changeLanguage('pl');
+    await setupImport({ segments: [], onImport: jest.fn(), offline: true });
+    expect(screen.getByText('Brak lotów')).toBeTruthy();
+    expect(screen.getByText('Połącz się z internetem, aby dodać loty.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Importuj bilet, dodaj loty do tej podróży' })).toBeDisabled();
+  });
+});
+

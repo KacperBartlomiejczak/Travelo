@@ -2,6 +2,8 @@
 
 Thanks for wanting to help. Travelo is a small project with a clear process, so changes land quickly when they follow it. This page explains how.
 
+**Travelo is proprietary software (all rights reserved, see [`LICENSE`](LICENSE)).** Contributions are accepted only by prior agreement with the author. By submitting a contribution you assign all rights to it, including copyright, to Kacper Bartłomiejczak, and confirm that you have the right to do so.
+
 Set the app up first: see [Installation in the README](README.md#installation). To understand what the app is and does, read [`context/app-context.md`](context/app-context.md).
 
 ## The short version

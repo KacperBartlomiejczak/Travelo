@@ -10,6 +10,7 @@ import { validateParsed, validateTicket } from '../../../src/lib/ticket-parse/va
 import { TICKET_SYSTEM_INSTRUCTION, buildTicketUserContent } from '../../../src/lib/ticket-prompt.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import {
+  ExtractTicketRequestSchema,
   ExtractTicketResponseSchema,
   GeminiTicketSchema,
   TICKET_IMPORTS_PER_DAY,
@@ -74,14 +75,32 @@ export interface HandlerResponse {
 const fail = (status: number, error: ExtractTicketError['error']): HandlerResponse => ({ status, body: { error } });
 
 // Size is judged by sniffTicketFile (413), so this schema must not reject a long string first.
-const RequestSchema = z.object({ mimeType: TicketMimeTypeSchema, dataBase64: z.string().min(1) });
+const RequestSchema = z.object({
+  mimeType: TicketMimeTypeSchema,
+  dataBase64: z.string().min(1),
+  clientToday: ExtractTicketRequestSchema.shape.clientToday,
+});
+
+const DAY_MS = 86_400_000;
+
+/** The phone's local date when it is within ±1 calendar day of the server's UTC date, else the UTC date. */
+export function effectiveToday(utcToday: string, clientToday: string | undefined): string {
+  if (!clientToday) return utcToday;
+  const diff = Math.abs(Date.parse(`${clientToday}T00:00:00Z`) - Date.parse(`${utcToday}T00:00:00Z`));
+  return diff <= DAY_MS ? clientToday : utcToday;
+}
+
+/** The token of a `Bearer <token>` header, else null; index.ts checks it before reading the body. */
+export function bearerToken(authorization: string | null): string | null {
+  return /^Bearer (\S+)$/.exec(authorization ?? '')?.[1] ?? null;
+}
 
 export async function handleExtractTicket(
   { method, authorization, body }: ExtractTicketHttpRequest,
   ports: ExtractTicketPorts,
 ): Promise<HandlerResponse> {
   if (method !== 'POST') return fail(405, 'invalid_input');
-  const jwt = /^Bearer (\S+)$/.exec(authorization ?? '')?.[1];
+  const jwt = bearerToken(authorization);
   if (!jwt) return fail(401, 'unauthorized');
   let auth: AuthResult;
   try {
@@ -99,7 +118,7 @@ export async function handleExtractTicket(
   if (!sniffed.ok) return fail(sniffed.error === 'file_too_large' ? 413 : 415, sniffed.error);
   const { bytes } = sniffed;
 
-  const today = ports.today();
+  const today = effectiveToday(ports.today(), request.clientToday);
   const known = new Map(ports.airports.map((a) => [a.iata, a]));
   const lookup = (iata: string) => known.get(iata);
 

@@ -4,7 +4,7 @@ import type { TripRepository } from '@/data/trip-repository';
 import { useTripRepository } from '@/providers/AppProviders';
 import { useRequestBudgetSync } from '@/providers/BudgetSync';
 
-const TRIPS_KEY = ['trips'] as const;
+export const TRIPS_KEY = ['trips'] as const;
 const CURRENT_KEY = [...TRIPS_KEY, 'current'] as const;
 
 /** Every trip of the organizer, for the side panel (trips-drawer D4). */
