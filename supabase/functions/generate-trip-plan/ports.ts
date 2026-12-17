@@ -2,7 +2,7 @@
 // list are injected, so Jest tests it with fakes. Never log keys, tokens, prompts or request bodies.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { CITY_FIELD_MASK, NEARBY_FIELD_MASK } from '../../../src/lib/place-types.ts';
+import { CITY_FIELD_MASK, NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../../../src/lib/place-types.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import { InterestTagSchema } from '../../../src/schemas/interests.ts';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
@@ -91,9 +91,31 @@ export async function generateJsonWithGemini(
   return text;
 }
 
+// Loose on purpose: Gemini 3 needs the model content sent back unchanged (thoughtSignature, thought, ...).
+const GeminiPartSchema = z.looseObject({
+  text: z.string().optional(),
+  functionCall: z
+    .looseObject({ id: z.string().optional(), name: z.string(), args: z.record(z.string(), z.unknown()).optional() })
+    .optional(),
+});
+const GeminiContentSchema = z.looseObject({ role: z.string().optional(), parts: z.array(GeminiPartSchema) });
+export type GeminiPart = z.infer<typeof GeminiPartSchema>;
+export type GeminiContent = z.infer<typeof GeminiContentSchema>;
+
+export interface GenerateWithToolsInput {
+  systemInstruction: string;
+  contents: unknown[];
+  tools: unknown[];
+  toolConfig?: unknown;
+  timeoutMs: number;
+}
+
 export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch'> & {
   // Optional fieldMask keeps replan-day (1-arg call) compatible alongside generate-trip-plan (explicit mask).
   nearbySearch(body: unknown, fieldMask?: string): Promise<unknown>;
+  // The handler builds the body; the location never comes from the model.
+  textSearch(body: unknown): Promise<unknown>;
+  generateWithTools(input: GenerateWithToolsInput): Promise<GeminiContent>;
 };
 
 export function createPorts({ admin, fetch, env, airports }: PortsConfig): CreatedPlanPorts {
@@ -186,6 +208,50 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Creat
       });
       if (!res.ok) throw new Error(`Nearby Search failed: ${res.status}`);
       return res.json();
+    },
+    async textSearch(body) {
+      const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': env.placesApiKey,
+          'X-Goog-FieldMask': TEXT_SEARCH_FIELD_MASK,
+        },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+      });
+      if (!res.ok) throw new Error(`Text Search failed: ${res.status}`);
+      return res.json();
+    },
+    async generateWithTools({ systemInstruction, contents, tools, toolConfig, timeoutMs }) {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${env.geminiModel}:generateContent`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.geminiApiKey },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents,
+            tools,
+            ...(toolConfig === undefined ? {} : { toolConfig }),
+            generationConfig: {
+              responseMimeType: 'application/json',
+              responseJsonSchema: planJsonSchema,
+              thinkingConfig: { thinkingLevel: 'low' },
+            },
+          }),
+          signal: AbortSignal.timeout(timeoutMs),
+        },
+      );
+      if (!res.ok) {
+        const detail = (await res.json().catch(() => ({}))) as { error?: { status?: string; message?: string } };
+        const parts = ['Gemini failed:', res.status, detail.error?.status, detail.error?.message];
+        throw new Error(parts.filter(Boolean).join(' '));
+      }
+      const json = (await res.json()) as { candidates?: { content?: unknown }[] };
+      const content = json.candidates?.[0]?.content;
+      if (content === undefined) throw new Error('Gemini returned no content');
+      return GeminiContentSchema.parse(content);
     },
     generateWithGemini: (input) =>
       generateJsonWithGemini(

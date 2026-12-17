@@ -1,4 +1,5 @@
 // Shared with the Deno Edge Function: import only zod and schema files with explicit .ts extensions.
+import { z } from 'zod';
 import type { InterestTag } from '../schemas/interests.ts';
 import {
   GoogleCitySearchResponseSchema,
@@ -43,6 +44,9 @@ export const NEARBY_FIELD_MASK =
 export const PLAN_NEARBY_FIELD_MASK =
   'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.googleMapsUri,places.primaryType,places.primaryTypeDisplayName';
 
+// Enterprise SKU by owner decision D5, more context for Gemini (the search_places tool only; the plan's Nearby pool stays Pro).
+export const TEXT_SEARCH_FIELD_MASK = `${PLAN_NEARBY_FIELD_MASK},places.rating,places.priceLevel,places.currentOpeningHours.openNow`;
+
 // Google caps includedTypes at 50.
 export const placeTypesFor = (interests: InterestTag[]): string[] =>
   [...new Set(interests.flatMap((tag) => INTEREST_PLACE_TYPES[tag]))].slice(0, 50);
@@ -78,6 +82,62 @@ export const buildNearbySearchBody = (input: {
     circle: { center: { latitude: input.latitude, longitude: input.longitude }, radius: SEARCH_RADIUS_METERS },
   },
 });
+
+// Text Search takes a single includedType and no strictTypeFiltering.
+export const textSearchTypeFor = (interest: InterestTag): string | undefined => INTEREST_PLACE_TYPES[interest][0];
+
+const METERS_PER_DEGREE = 111_320;
+
+// Text Search locationRestriction accepts only a rectangle: the bounding box of the search circle.
+// shortcut: no antimeridian handling, longitudes may leave [-180, 180]; fix if a destination sits near +-180.
+export const buildTextSearchBody = (input: {
+  latitude: number;
+  longitude: number;
+  query: string;
+  includedType?: string;
+  locale: 'pl' | 'en';
+}) => {
+  const dLat = SEARCH_RADIUS_METERS / METERS_PER_DEGREE;
+  const dLng = SEARCH_RADIUS_METERS / (METERS_PER_DEGREE * Math.cos((input.latitude * Math.PI) / 180));
+  const clamp = (lat: number) => Math.max(-90, Math.min(90, lat));
+  return {
+    textQuery: input.query,
+    ...(input.includedType === undefined ? {} : { includedType: input.includedType }),
+    pageSize: 10,
+    languageCode: input.locale,
+    locationRestriction: {
+      rectangle: {
+        low: { latitude: clamp(input.latitude - dLat), longitude: input.longitude - dLng },
+        high: { latitude: clamp(input.latitude + dLat), longitude: input.longitude + dLng },
+      },
+    },
+  };
+};
+
+// Malformed extras drop only that field (like rating).
+const TextSearchExtrasSchema = z.object({
+  places: z
+    .array(
+      z.object({
+        id: z.string(),
+        priceLevel: z.string().optional().catch(undefined),
+        currentOpeningHours: z
+          .object({ openNow: z.boolean().optional().catch(undefined) })
+          .optional()
+          .catch(undefined),
+      }),
+    )
+    .default([]),
+});
+
+export const parseTextSearch = (raw: unknown): { place: Place; priceLevel?: string; openNow?: boolean }[] => {
+  const places = parseNearbySearch(raw);
+  const extras = new Map(TextSearchExtrasSchema.parse(raw).places.map((p) => [p.id, p]));
+  return places.map((place) => {
+    const extra = extras.get(place.placeId);
+    return { place, priceLevel: extra?.priceLevel, openNow: extra?.currentOpeningHours?.openNow };
+  });
+};
 
 export const parseNearbySearch = (raw: unknown): Place[] => {
   const parsed = GoogleNearbySearchResponseSchema.safeParse(raw);

@@ -10,6 +10,10 @@ import {
   parseCitySearches,
   parseNearbySearch,
   PLAN_NEARBY_FIELD_MASK,
+  buildTextSearchBody,
+  TEXT_SEARCH_FIELD_MASK,
+  textSearchTypeFor,
+  parseTextSearch,
   placeTypesFor,
   planSearchGroups,
   SEARCH_RADIUS_METERS,
@@ -299,5 +303,65 @@ describe('parseCitySearches', () => {
 
   it('throws on a malformed record', () => {
     expect(() => parseCitySearches([cityJakarta, { places: [{ id: 'x' }] }])).toThrow(Error);
+  });
+});
+
+describe('Text Search body', () => {
+  const base = { latitude: 0, longitude: 10, query: 'ramen', locale: 'pl' as const };
+  const width = (b: ReturnType<typeof buildTextSearchBody>) =>
+    b.locationRestriction.rectangle.high.longitude - b.locationRestriction.rectangle.low.longitude;
+
+  it('restricts to a rectangle around the centre, ~2r wide at the equator', () => {
+    const body = buildTextSearchBody({ ...base, includedType: 'restaurant' });
+    const { low, high } = body.locationRestriction.rectangle;
+    expect(low.latitude).toBeLessThan(0);
+    expect(high.latitude).toBeGreaterThan(0);
+    expect(low.longitude).toBeLessThan(10);
+    expect(high.longitude).toBeGreaterThan(10);
+    expect(width(body) * 111_320).toBeCloseTo(2 * SEARCH_RADIUS_METERS, 0);
+    expect(body).toMatchObject({ textQuery: 'ramen', includedType: 'restaurant', pageSize: 10, languageCode: 'pl' });
+  });
+
+  it('is wider in degrees at latitude 60', () => {
+    expect(width(buildTextSearchBody({ ...base, latitude: 60 }))).toBeCloseTo(2 * width(buildTextSearchBody(base)), 5);
+  });
+
+  it('omits includedType when absent', () => {
+    expect(buildTextSearchBody(base)).not.toHaveProperty('includedType');
+  });
+
+  it('uses the plan nearby field mask and the first interest type', () => {
+    expect(TEXT_SEARCH_FIELD_MASK).toBe(
+      `${PLAN_NEARBY_FIELD_MASK},places.rating,places.priceLevel,places.currentOpeningHours.openNow`,
+    );
+    expect(textSearchTypeFor('museums')).toBe(INTEREST_PLACE_TYPES.museums[0]);
+  });
+});
+
+describe('parseTextSearch', () => {
+  const place = (extra: object) => ({
+    id: 'p1',
+    displayName: { text: 'Ramen Bar' },
+    location: { latitude: 1, longitude: 2 },
+    types: ['restaurant'],
+    googleMapsUri: 'https://maps.google.com/?cid=1',
+    ...extra,
+  });
+
+  it('picks up rating, price level and openNow', () => {
+    const [hit] = parseTextSearch({
+      places: [place({ rating: 4.5, priceLevel: 'PRICE_LEVEL_MODERATE', currentOpeningHours: { openNow: true } })],
+    });
+    expect(hit).toMatchObject({ place: { placeId: 'p1', rating: 4.5 }, priceLevel: 'PRICE_LEVEL_MODERATE', openNow: true });
+  });
+
+  it('leaves missing extras undefined and drops a malformed openNow only', () => {
+    expect(parseTextSearch({ places: [place({})] })[0]).toMatchObject({ priceLevel: undefined, openNow: undefined });
+    const [hit] = parseTextSearch({ places: [place({ priceLevel: 'PRICE_LEVEL_CHEAP', currentOpeningHours: { openNow: 'yes' } })] });
+    expect(hit).toMatchObject({ place: { placeId: 'p1' }, priceLevel: 'PRICE_LEVEL_CHEAP', openNow: undefined });
+  });
+
+  it('throws on an invalid response', () => {
+    expect(() => parseTextSearch({ places: [{ id: 'x' }] })).toThrow(Error);
   });
 });
