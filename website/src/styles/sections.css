@@ -1,0 +1,75 @@
+.container { max-width: 1120px; margin: 0 auto; padding: 0 var(--space-5); }
+@media (max-width: 359px) { .container { padding: 0 var(--space-4); } }
+
+a { color: inherit; }
+
+/* Logo */
+.logo { display: inline-flex; align-items: center; gap: var(--space-2); }
+.logo__icon { border-radius: var(--radius-sm); border: 1px solid var(--color-border); }
+.logo__name { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; letter-spacing: -0.4px; color: var(--color-text); }
+
+/* Buttons */
+.btn { white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 var(--space-5); border-radius: var(--radius-pill); font-weight: 600; font-size: 0.9375rem; text-decoration: none; transition: background-color 150ms, border-color 150ms; }
+.btn--primary { background: var(--color-primary); color: var(--color-on-primary); }
+.btn--primary:hover { background: var(--color-primary-pressed); }
+
+/* Header */
+.skip { position: absolute; left: var(--space-4); top: -100px; z-index: 20; padding: var(--space-3) var(--space-4); background: var(--color-text); color: var(--color-bg); border-radius: var(--radius-xs); }
+.skip:focus { top: var(--space-2); }
+.header { position: sticky; top: 0; z-index: 10; background: var(--color-bg); border-bottom: 1px solid var(--color-border); }
+.header__inner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: 64px; }
+.header__logo { text-decoration: none; border-radius: var(--radius-xs); }
+.header__nav { display: none; gap: var(--space-8); }
+.header__link { color: var(--color-text-secondary); font-size: 0.9375rem; font-weight: 500; text-decoration: none; padding: var(--space-3) 0; transition: color 150ms; }
+.header__link:hover { color: var(--color-primary); text-decoration: underline; text-underline-offset: 6px; }
+.header__actions { display: flex; align-items: center; gap: var(--space-3); }
+@media (min-width: 768px) { .header__nav { display: flex; } }
+
+.seg { display: inline-flex; padding: 2px; border: 1px solid var(--color-border); border-radius: var(--radius-pill); }
+.seg__btn { min-width: 44px; min-height: 44px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-text-secondary); font: 600 0.8125rem var(--font-body); cursor: pointer; transition: background-color 150ms, color 150ms; }
+.seg__btn[aria-pressed='true'] { background: var(--color-text); color: var(--color-bg); }
+
+/* Hero */
+.hero { padding: var(--space-12) 0 var(--space-16); }
+.hero__inner { display: grid; gap: var(--space-12); align-items: center; }
+.eyebrow { margin: 0 0 var(--space-4); color: var(--color-primary); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.hero__title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(2.25rem, 5.5vw, 3.75rem); line-height: 1.05; letter-spacing: -0.03em; text-wrap: balance; }
+.hero__lead { margin: var(--space-6) 0 0; max-width: 34em; color: var(--color-text-secondary); font-size: 1.125rem; line-height: 1.6; }
+.hero__badges { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); scroll-margin-top: 96px; }
+.hero__note { margin: var(--space-3) 0 0; color: var(--color-text-secondary); font-size: 0.875rem; }
+.hero__media { display: flex; justify-content: center; }
+@media (min-width: 900px) {
+  .hero { padding: 96px 0; }
+  .hero__inner { grid-template-columns: 1.1fr 0.9fr; gap: var(--space-16); }
+  .hero__media { justify-content: flex-end; }
+}
+
+/* Store badge */
+.badge { display: inline-flex; flex-direction: column; justify-content: center; min-width: 156px; min-height: 52px; padding: var(--space-2) var(--space-5); border-radius: var(--radius-sm); text-decoration: none; }
+.badge__name { font-family: var(--font-display); font-weight: 700; font-size: 1rem; }
+.badge__label { font-size: 0.75rem; }
+.badge--soon { border: 1px solid var(--color-border); background: var(--color-bg-subtle); color: var(--color-text-secondary); }
+.badge--live { background: var(--color-text); color: var(--color-bg); transition: background-color 150ms; }
+.badge--live:hover { background: var(--neutral-800); }
+
+/* Phone frame */
+.phone { width: min(100%, 300px); padding: var(--space-2); border: 1px solid var(--neutral-800); border-radius: 40px; background: var(--color-text); box-shadow: var(--shadow-3); }
+.phone__img { width: 100%; height: auto; border-radius: 32px; }
+
+/* Footer */
+.footer { border-top: 1px solid var(--color-border); padding: var(--space-12) 0 var(--space-8); }
+.footer__inner { display: grid; gap: var(--space-8); }
+.footer__tagline { margin: var(--space-3) 0 0; color: var(--color-text-secondary); font-size: 0.9375rem; }
+.footer__links { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin: 0; padding: 0; list-style: none; }
+.footer__links a { display: inline-block; padding: var(--space-3) 0; color: var(--color-text-secondary); font-size: 0.9375rem; text-decoration: none; transition: color 150ms; }
+.footer__links a:hover { color: var(--color-primary); text-decoration: underline; text-underline-offset: 4px; }
+.footer__legal { margin: 0; padding-top: var(--space-6); border-top: 1px solid var(--color-divider); color: var(--color-text-secondary); font-size: 0.875rem; }
+@media (min-width: 768px) {
+  .footer__inner { grid-template-columns: 1fr auto; align-items: start; }
+  .footer__legal { grid-column: 1 / -1; }
+}
+
+/* Narrow phones: the hero store badges are right below, so drop the header CTA */
+@media (max-width: 399px) {
+  .header__actions .btn { display: none; }
+}

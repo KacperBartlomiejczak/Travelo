@@ -1,11 +1,19 @@
-import { Logo } from './components/Logo';
+import { dicts } from './i18n';
 import { useLang } from './i18n/useLang';
+import { Footer } from './sections/Footer';
+import { Header } from './sections/Header';
+import { Hero } from './sections/Hero';
 
 export function App() {
-  useLang();
+  const [lang, setLang] = useLang();
+  const dict = dicts[lang];
   return (
-    <main style={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-      <Logo />
-    </main>
+    <>
+      <Header lang={lang} setLang={setLang} dict={dict} />
+      <main id="main">
+        <Hero dict={dict} />
+      </main>
+      <Footer lang={lang} dict={dict} />
+    </>
   );
 }

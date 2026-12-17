@@ -22,6 +22,7 @@ Decyzje Kacpra (2026-12-17):
 | D8 | Ceny PRO | Miesięczny **19,99 zł / 4,99 €**, roczny **99,99 zł / 24,99 €**. Wersja pl pokazuje PLN, en pokazuje EUR. Trip Pass pominięty (aplikacja go nie ma) |
 | D9 | Logo | Ikona z `design/logo/kit/alpine/icon.svg` + słowo „Travelo” w Manrope, kolor `textPrimary` |
 | D10 | Fonty | `@fontsource-variable/manrope` i `@fontsource-variable/inter`, self-hosted woff2 (bez Google Fonts) |
+| D11 | Zrzuty ekranu | Nowe zrzuty Alpine robi tester na urządzeniu Kacpra (każdy ekran); zastępują stare w `docs/screenshots/` |
 
 Założenia z repo:
 - PRO odblokowuje dziś tylko „przebudowę jednego dnia planu AI” (README). Strona nie obiecuje nic więcej.
@@ -84,7 +85,7 @@ Nowe zależności (tylko `website/`, zatwierdzone D2/D10): `react`, `react-dom`,
 
 - [x] **1. Szkielet `website/` + wykluczenia w root.** cve-auditor dla listy zależności. Vite + React + TS + Vitest, fonty, `tokens.css`, pusta strona z logo. Root: exclude w tsconfig/eslint/Jest. Akceptacja: `pnpm --dir website build` tworzy `website/dist/`, `typecheck` strony zielony, root `pnpm typecheck` / `pnpm lint` / Jest (`--maxWorkers=2`) zielone.
 - [x] **2. i18n i konfiguracja (TDD).** `pickLang`, słowniki pl/en (na razie klucze nagłówka i stopki), `config.ts`, `legalUrl`, formatowanie cen. Testy 1–4 najpierw czerwone.
-- [ ] **3. Nagłówek, hero, stopka.** Logo, nawigacja (kotwice do sekcji), przełącznik PL/EN, CTA, hero ze zrzutem w ramce telefonu i odznakami „Wkrótce”, stopka z linkami prawnymi, mailem i ©. Responsywnie 375–1440.
+- [x] **3. Nagłówek, hero, stopka.** Logo, nawigacja (kotwice do sekcji), przełącznik PL/EN, CTA, hero ze zrzutem w ramce telefonu i odznakami „Wkrótce”, stopka z linkami prawnymi, mailem i ©. Responsywnie 375–1440.
 - [ ] **4. Sekcje treści.** „Jak to działa” (stwórz wyjazd → dodaj znajomych i loty → plan i budżet), funkcje (kreator, loty z biletu PDF/zdjęcia, budżet i wydatki offline, odkrywanie miejsc, plan od AI z prawdziwych miejsc, przebudowa dnia PRO) ze zrzutami, PRO (darmowe vs PRO, ceny D8), FAQ (czy znajomi potrzebują aplikacji; czy działa offline; skąd pochodzą miejsca; co daje PRO i jak anulować; kiedy w sklepach; jak usunąć konto). Teksty pl + en.
 - [ ] **5. SEO i Cloudflare.** Meta (title, description, canonical `https://gettravelo.app/`, Open Graph, `og-image.png`), favicon/manifest, `_headers`, `robots.txt`, `sitemap.xml`, `<noscript>`, `website/README.md` z instrukcją Cloudflare Pages. Docs w `docs/`.
 - [ ] **6. ui-critic + końcowy verifier (CodeRabbit) + PR do `main`.** Poprawki z ui-critic jako dodatkowe commity w tym kroku.
@@ -99,6 +100,8 @@ Instrukcja Cloudflare Pages (trafi do README i PR): Framework preset: None/Vite 
 - 2026-12-17: Kacper zaakceptował plan („Akceptuję”). Start kroku 1.
 - 2026-12-17: krok 1 zrobiony. cve-auditor: 10 paczek CLEAN, piny dokładne; TypeScript 7.0.2 działa. `website/` buduje się do `dist/`, `pnpm audit` czysto; root typecheck/lint/Jest (288 suite, 6077 testów) zielone i nie widzą `website/`. Verifier PASS. Uwaga: ikona logo ma tło `#F8FAF7` (do decyzji w kroku 3).
 - 2026-12-17: krok 2 zrobiony. Red: 3 pliki testów „Cannot find module”; green: 13 testów (pickLang, parytet słowników, legalUrl, ceny przez Intl). typecheck + build zielone. Klucz localStorage `travelo-lang`, en ceny przez `en-IE`. Verifier PASS.
+- 2026-12-17: krok 3 w trakcie. Zrzuty w `docs/screenshots/` są ze starego ciemnego motywu (koral). Decyzja Kacpra (D11): tester zrobi nowe zrzuty każdego ekranu na urządzeniu, które Kacper uruchomi; przed tym pełny cve-auditor. Nowe zrzuty zastąpią stare w `docs/screenshots/` i trafią na stronę.
+- 2026-12-17: krok 3 zrobiony. Header (skip link, kotwice, PL/EN 44 px, CTA ukryte <400 px, bo odznaki są tuż pod nim), hero ze starym zrzutem jako placeholder (D11), StoreBadge „Wkrótce”, PhoneFrame w CSS, stopka z linkami prawnymi. Sprawdzone w przeglądarce 360/375/1280. Verifier: FAIL (PL/EN 32 px na desktopie) → poprawione → PASS. pełny cve-auditor przed sesją zrzutów: CLEAN (root ma 36 ostrzeżeń w narzędziach dev, nic w aplikacji).
 
 ## Ryzyka i otwarte pytania
 
