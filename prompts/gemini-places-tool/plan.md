@@ -1,0 +1,125 @@
+# Plan: narzędzie Google Places dla Gemini (natywny function calling)
+
+Status: **zaakceptowany** przez Kacpra (2026-12-17). Realizacja w osobnej sesji na gałęzi `feature/gemini-places-tool`.
+
+## Decyzje
+
+- **D1 (2026-12-17):** narzędzie **uzupełnia** pulę startową (kroki 1–3 zostają, pula mniejsza). Plan powstaje zawsze, nawet gdy narzędzie zawiedzie.
+- **D2 (2026-12-17):** teraz tylko `generate-trip-plan`. `replan-day` dostanie narzędzie w osobnym planie.
+- **D3 (2026-12-17):** Places `searchText` z limitem **8 wywołań narzędzia na plan** (najwyżej 3 rundy, 4 wywołania na rundę), wąska maska pól.
+- **D4 (2026-12-17):** cel: większy kontekst dla Gemini i lepsze plany dopasowane do zainteresowań każdej osoby. To najważniejszy priorytet w tej części aplikacji.
+
+## Zrozumienie
+
+Dziś `generate-trip-plan` działa w trzech krokach bez narzędzi:
+1. Places `searchNearby` szuka miast przy celu podróży (`citySearch`).
+2. Krótkie wywołanie Gemini wybiera miasta (`pickCitiesWithGemini`, `CityPickSchema`).
+3. Równoległe Nearby Search po typach z zainteresowań (`INTEREST_PLACE_TYPES`) dają listę kandydatów. Gemini dostaje ją jednym strzałem i zwraca `GeneratedPlanSchema`, a handler sprawdza, czy każde `placeId` jest na liście.
+
+Plan już używa prawdziwych miejsc, ale model widzi tylko to, co pobraliśmy z góry. Nie może dopytać o „nocny klub dla Ani” ani o „tanie śniadanie przy starym mieście”, jeśli nie trafiło to do puli. Celem jest dać modelowi narzędzie `search_places`, żeby sam dobierał zapytania pod zainteresowania konkretnych osób. Zasada „model nie wymyśla miejsc” zostaje: w planie może być tylko `placeId`, które zwróciło nasze narzędzie albo pula startowa.
+
+Dokumentacja Gemini 3 (sprawdzona 2026-12-17): structured output (`responseJsonSchema`) działa razem z `functionDeclarations`. Każde `functionResponse` musi mieć `id` i `name` z odpowiadającego mu `functionCall`. Treść modelu z `thoughtSignature` trzeba odesłać w historii bez zmian.
+
+## Podejście (rekomendacja)
+
+**Narzędzie uzupełnia obecny przepływ, nie zastępuje go.** Kroki 1–3 zostają jako pula startowa (mniejsza, np. połowa obecnego limitu). Ostatnie wywołanie Gemini dostaje narzędzie i pętlę:
+
+```
+contents = [user: dane podróży + pula startowa]
+for round in 1..MAX_TOOL_ROUNDS (3):
+  res = Gemini(contents, tools=[search_places], responseJsonSchema=GeneratedPlan)
+  calls = functionCall parts z res
+  if calls puste -> koniec, tekst = JSON planu
+  contents += res.candidates[0].content            // bez zmian, z thoughtSignature
+  dla każdego call (maks. MAX_CALLS_PER_ROUND = 4, łącznie MAX_TOOL_CALLS = 8):
+    args = SearchPlacesArgsSchema.safeParse(call.args)   // zły args -> functionResponse z błędem, nie wyjątek
+    wynik = Places (searchText z locationRestriction na kole wybranego miasta)
+    rejestr kandydatów += wynik
+  contents += user: functionResponse[] (id, name, wynik), w tej samej kolejności
+po limicie: ostatnie wywołanie z toolConfig.functionCallingConfig.mode = "NONE" -> wymuszony JSON
+walidacja jak dziś: GeneratedPlanSchema + każde placeId w rejestrze (pula + wyniki narzędzia)
+```
+
+Lokalizacji nie podaje model. Dostaje `cityId` z listy miast z kroku 2 (enum), a współrzędne i promień bierze serwer. Dzięki temu model nie może szukać poza celem podróży ani zużywać Places na cudze zapytania.
+
+## Schemat narzędzia (Zod, `src/schemas/trip-plan.ts`)
+
+```ts
+export const SearchPlacesArgsSchema = z.object({
+  cityId: z.string(),                       // runtime: musi być jednym z wybranych miast (enum budowany per żądanie)
+  interest: InterestTagSchema.optional(),   // mapowane na includedType przez INTEREST_PLACE_TYPES
+  query: z.string().trim().min(2).max(80),  // np. "craft beer bar", "vegan breakfast"
+  forPersonIds: z.array(z.string()).max(20).optional(), // dla kogo szuka (tylko do logiki/raportu, nie idzie do Google)
+});
+
+export const SearchPlacesResultSchema = z.object({
+  places: z.array(z.object({
+    placeId: z.string(),
+    name: z.string(),
+    primaryType: z.string().optional(),
+    rating: z.number().optional(),
+    priceLevel: z.string().optional(),
+    openNow: z.boolean().optional(),
+  })).max(10),
+  error: z.enum(['bad_args', 'places_failed', 'limit_reached']).optional(),
+});
+```
+
+`functionDeclarations[0].parametersJsonSchema` = `z.toJSONSchema(SearchPlacesArgsSchema)` bez `$schema` (tak jak dziś `planJsonSchema`), z `cityId` zawężonym do `enum` wybranych miast w danym żądaniu. Opis narzędzia mówi wprost: „Use only places returned by this tool or the starting list; never name a place you did not get here”.
+
+## Pliki
+
+- `src/schemas/trip-plan.ts`: `SearchPlacesArgsSchema`, `SearchPlacesResultSchema`.
+- `src/lib/place-types.ts`: `TEXT_SEARCH_FIELD_MASK` (tylko pola z wyniku powyżej, tańszy SKU).
+- `supabase/functions/generate-trip-plan/ports.ts`: port `textSearch(body)` (Places `places:searchText`, 10 s) i `generateWithTools(contents, tools, toolConfig)` (surowe `generateContent`, zwraca `content` kandydata). `generateJsonWithGemini` zostaje bez zmian dla `replan-day`.
+- `supabase/functions/generate-trip-plan/handler.ts`: pętla narzędzi, rejestr kandydatów, limity, wymuszone zakończenie, zwrot quoty przy błędzie (jak dziś).
+- `supabase/functions/generate-trip-plan/__tests__/`: testy pętli na fałszywych portach.
+- `src/data/fetch-timeout.ts`: tylko jeśli budżet czasu się zmieni (patrz ryzyka).
+- Dokumentacja: `docs/architecture/flows/ai-day-plan.md`, `docs/architecture/backend.md`, `docs/architecture/decisions.md` (nowa decyzja), `README.md` (jedno zdanie w opisie planu AI).
+
+Bez nowych zależności (czysty `fetch`, jak dziś), bez migracji.
+
+## Testy najpierw
+
+1. Model nie woła narzędzia → plan z puli startowej przechodzi jak dziś.
+2. Jedno wywołanie → `functionResponse` ma to samo `id` i `name`, historia zawiera `content` modelu bez zmian (sygnatura), `placeId` z wyniku jest akceptowane w planie.
+3. Wywołania równoległe → odpowiedzi w tej samej kolejności, jedna na każde wywołanie.
+4. `cityId` spoza listy albo złe `query` → `error: 'bad_args'`, bez wywołania Places, pętla trwa dalej.
+5. Places zwraca 5xx albo timeout → `error: 'places_failed'`, plan powstaje z tego, co jest.
+6. Limit 8 wywołań / 3 rund → ostatnie wywołanie z `mode: NONE`, nadmiarowe wywołania dostają `limit_reached`.
+7. Plan z `placeId`, którego nie było ani w puli, ani w wynikach narzędzia → odrzucony (422, quota zwrócona).
+8. Klucze, prompty i treść żądań nie trafiają do logów (jak w obecnych testach portów).
+9. Test portu `textSearch`: nagłówki `X-Goog-Api-Key` i `X-Goog-FieldMask`, `locationRestriction` z serwera, nie z argumentów modelu.
+
+## Kroki
+
+Każdy krok: agent `backend` (Opus 5.5 low) test-first → `verifier` → commit → push gałęzi.
+
+- [ ] 1. Schematy Zod `SearchPlacesArgsSchema`, `SearchPlacesResultSchema` + testy schematów (w tym budowa `parametersJsonSchema` z `enum` miast).
+- [ ] 2. Port `textSearch` i `generateWithTools` w `ports.ts` z testami (test 9 i 8). `generateJsonWithGemini` bez zmian.
+- [ ] 3. Pętla narzędzi w `handler.ts` z testami 1–7: rejestr kandydatów, limity D3, wymuszone zakończenie `mode: NONE`, wspólny termin pętli, mniejsza pula startowa, zwrot quoty przy błędzie.
+- [ ] 4. Dokumentacja: `docs/architecture/flows/ai-day-plan.md`, `backend.md`, `decisions.md`, zdanie w `README.md` (manager).
+- [ ] 5. Verifier końca planu z CodeRabbit, cve-auditor (prompt injection przez nazwy miejsc, koszt Places), PR. Wdrożenie `generate-trip-plan` i test na telefonie robi Kacper po merge (wdrożenie to jego decyzja).
+
+## Dziennik postępu
+
+- 2026-12-17: plan zaakceptowany, gałąź `feature/gemini-places-tool` założona z `origin/main`.
+
+## Weryfikacja
+
+Pełny zestaw Jest (`--maxWorkers=2`), `pnpm typecheck`, `pnpm lint`, verifier po każdym kroku. Na telefonie: plan dla grupy z rozbieżnymi zainteresowaniami, porównanie z planem bez narzędzia, logi Edge Function (liczba wywołań narzędzia, czas).
+
+## Ryzyka
+
+- **Czas.** Dziś budżet to 2 × Places 10 s + wybór miast 15 s + Gemini 80 s < 120 s w aplikacji. Każda runda narzędzi to kolejne wywołanie Gemini. Trzeba skrócić pulę startową i dać pętli wspólny termin (np. 75 s łącznie na Gemini + narzędzia), a po jego upływie wymusić `mode: NONE`.
+- **Koszt.** `searchText` to droższy SKU niż Nearby. Limit 8 wywołań na plan i wąska maska pól. Quota dzienna bez zmian.
+- **Prompt injection.** Nazwy miejsc z Google wracają do modelu. Zostają danymi w `functionResponse`, a walidacja `placeId` po stronie serwera blokuje wymyślone miejsca.
+- **Puste odpowiedzi.** Niedopasowane `id`/`name` w `functionResponse` dają w GenerateContent pustą odpowiedź z `STOP` zamiast błędu. Test 2 i 3 to pilnują.
+
+## Otwarte pytania
+
+Brak. Odpowiedzi zapisane jako D1–D3. Każde nowe pytanie z realizacji trafia tutaj i do Kacpra, zanim krok pójdzie dalej.
+
+## Skille
+
+`supabase` (Edge Functions), `test-driven-development`, `security-and-hardening` (krok 5).
