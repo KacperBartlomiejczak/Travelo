@@ -258,6 +258,7 @@ describe('handleReplanDay', () => {
       start: '2026-12-01T08:00:00Z',
       end: '2026-12-01T16:00:00Z',
       items: [{ placeId: 'ChIJ-lisbon-museum', reason: 'Art.', forPeople: ['owner' as const] }],
+      direction: 'outbound' as const,
     };
     // The castle is free here, so it is still offered while the museum is not.
     const days = [{ ...PLAN.days[0], items: [], layovers: [layover] }, PLAN.days[1]];

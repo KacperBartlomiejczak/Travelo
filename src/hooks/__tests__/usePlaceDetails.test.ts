@@ -37,7 +37,7 @@ describe('planPlaceIds', () => {
           date: '2026-11-20',
           cityIata: 'BCN',
           items: [item('a')],
-          layovers: [{ airportIata: 'PEK', start: '2026-11-19T10:00:00Z', end: '2026-11-19T16:00:00Z', items: [{ placeId: 'l1', reason: '', forPeople: ['owner'] }, { placeId: 'a', reason: '', forPeople: ['owner'] }] }],
+          layovers: [{ airportIata: 'PEK', start: '2026-11-19T10:00:00Z', end: '2026-11-19T16:00:00Z', items: [{ placeId: 'l1', reason: '', forPeople: ['owner'] }, { placeId: 'a', reason: '', forPeople: ['owner'] }], direction: 'outbound' }],
         },
       ],
     };

@@ -46,6 +46,7 @@ describe('mergeReplannedDay', () => {
         start: '2026-05-01T00:00:00Z',
         end: '2026-05-01T08:00:00Z',
         items: [{ placeId: 'lay', reason: '', forPeople: ['owner' as const] }],
+        direction: 'outbound' as const,
       },
     ];
     const out = mergeReplannedDay([{ ...d1, layovers }, d2], '2026-05-01', 'morning', [item('n-m', 'morning')]);

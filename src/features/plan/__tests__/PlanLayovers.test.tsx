@@ -19,8 +19,9 @@ const TRIP_ID = '11111111-1111-4111-8111-111111111111';
 const item = (placeId: string, reason = 'Warto zobaczyć') => ({ placeId, slot: 'morning' as const, reason, forPeople: ['owner' as const] });
 const stop = (placeId: string, reason = 'Blisko lotniska') => ({ placeId, reason, forPeople: ['owner' as const] });
 // 14:30Z-20:10Z is 22:30 on 20 Nov to 04:10 on 21 Nov in Beijing (UTC+8).
-const pek: StoredLayover = { airportIata: 'PEK', start: '2026-11-20T14:30:00Z', end: '2026-11-20T20:10:00Z', items: [stop('forbidden'), stop('gone')] };
-const sameDay: StoredLayover = { airportIata: 'PEK', start: '2026-11-20T01:00:00Z', end: '2026-11-20T07:00:00Z', items: [stop('forbidden')] };
+const pek: StoredLayover = { airportIata: 'PEK', start: '2026-11-20T14:30:00Z', end: '2026-11-20T20:10:00Z', items: [stop('forbidden'), stop('gone')], direction: 'outbound' };
+const retPek: StoredLayover = { ...pek, direction: 'return' };
+const sameDay: StoredLayover = { airportIata: 'PEK', start: '2026-11-20T01:00:00Z', end: '2026-11-20T07:00:00Z', items: [stop('forbidden')], direction: 'outbound' };
 const places: Record<string, PlaceDetails> = {
   a: { placeId: 'a', name: 'Park Guell', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null },
   b: { placeId: 'b', name: 'Casa Mila', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
@@ -53,7 +54,7 @@ describe('layover block in the plan', () => {
   });
 
   it('renders a return layover on the last day after its timeline', async () => {
-    await setup(plan([day('2026-11-19', [item('b')]), day('2026-11-20', [item('a')], [pek])]), '2026-11-20');
+    await setup(plan([day('2026-11-19', [item('b')]), day('2026-11-20', [item('a')], [retPek])]), '2026-11-20');
     expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Park Guell', 'Zakazane Miasto']);
   });
 
@@ -64,7 +65,7 @@ describe('layover block in the plan', () => {
   });
 
   it('decides a one-day plan with a later window as a return layover', async () => {
-    const after: StoredLayover = { ...pek, start: '2026-11-22T10:00:00Z', end: '2026-11-22T15:00:00Z' };
+    const after: StoredLayover = { ...retPek, start: '2026-11-22T10:00:00Z', end: '2026-11-22T15:00:00Z' };
     await setup(plan([day('2026-11-20', [item('a')], [after])]));
     expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Park Guell', 'Zakazane Miasto']);
   });
@@ -151,7 +152,7 @@ describe('layover block in the plan', () => {
 
   it.each([
     ['before', [day('2026-11-20', [item('a')], [pek]), day('2026-11-21', [item('b')])], '2026-11-20'],
-    ['after', [day('2026-11-19', [item('b')]), day('2026-11-20', [item('a')], [pek])], '2026-11-20'],
+    ['after', [day('2026-11-19', [item('b')]), day('2026-11-20', [item('a')], [retPek])], '2026-11-20'],
   ] as const)('separates a %s layover from the timeline by the section gap token', async (_pos, days, today) => {
     await setup(plan([...days]), today);
     const list = StyleSheet.flatten(screen.getByTestId('plan-result-day-list').props.style);
@@ -182,7 +183,7 @@ describe('layover direction', () => {
   });
 
   it('keeps the position rule for a block without direction (older plans)', async () => {
-    await setup(plan([day('2026-11-19', [item('b')]), day('2026-11-20', [item('a')], [pek])]), '2026-11-20');
+    await setup(plan([day('2026-11-19', [item('b')]), day('2026-11-20', [item('a')], [retPek])]), '2026-11-20');
     expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Park Guell', 'Zakazane Miasto']);
   });
 });

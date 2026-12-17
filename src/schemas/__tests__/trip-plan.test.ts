@@ -131,9 +131,9 @@ describe('stored plan', () => {
     expect(TripPlanSchema.safeParse({ ...plan, model: '' }).success).toBe(false);
     expect(TripPlanSchema.safeParse({ ...plan, createdAt: '2026-11-02T10:15:00' }).success).toBe(false);
   });
-  it('a layover block takes an optional outbound or return direction', () => {
+  it('a layover block requires an outbound or return direction', () => {
     const block = { airportIata: 'PEK', start: '2026-11-30T23:00:00.000Z', end: '2026-12-01T07:00:00.000Z', items: [{ placeId: 'abc', reason: 'Nice', forPeople: ['owner'] }] };
-    expect(StoredLayoverSchema.safeParse(block).success).toBe(true);
+    expect(StoredLayoverSchema.safeParse(block).success).toBe(false);
     expect(StoredLayoverSchema.parse({ ...block, direction: 'outbound' }).direction).toBe('outbound');
     expect(StoredLayoverSchema.parse({ ...block, direction: 'return' }).direction).toBe('return');
     expect(StoredLayoverSchema.safeParse({ ...block, direction: 'inbound' }).success).toBe(false);
@@ -338,7 +338,7 @@ describe('layover blocks', () => {
   });
 
   const stored = { placeId: 'x', reason: 'r', forPeople: ['owner'] };
-  const block = { airportIata: 'PEK', start: '2026-12-01T00:00:00Z', end: '2026-12-01T08:00:00Z', items: [stored] };
+  const block = { airportIata: 'PEK', start: '2026-12-01T00:00:00Z', end: '2026-12-01T08:00:00Z', items: [stored], direction: 'outbound' as const };
 
   it.each([{ cityIata: 'CGK' }, { cityPlaceId: 'ChIJ-city' }])('stored day %j: old rows parse unchanged, blocks are kept', (city) => {
     const day = { date: '2026-12-01', items: [], ...city };
