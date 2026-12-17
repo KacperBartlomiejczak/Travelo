@@ -1,7 +1,7 @@
 // AI trip plan (ai-trip-plan plan, step 5). No Deno globals: everything outside goes through `GeneratePlanPorts`, so
 // Jest tests it with fakes. index.ts wires the real ones. Logs carry event names only: never prompts, names or ids.
 import { placeCategory } from '../../../src/lib/plan-categories.ts';
-import { cityPickList, pickNearbyCities, planCandidateCities } from '../../../src/lib/plan-cities.ts';
+import { cityPickList, distanceKm, pickNearbyCities, planCandidateCities } from '../../../src/lib/plan-cities.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
 import {
   buildCityPickData,
@@ -11,7 +11,7 @@ import {
   localTime,
   type PlanDataInput,
 } from '../../../src/lib/plan-prompt.ts';
-import { validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
+import { mentionsPersonId, validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
 import {
   buildCitySearchBodies,
   buildNearbySearchBody,
@@ -21,9 +21,11 @@ import {
   parseTextSearch,
   PLAN_NEARBY_FIELD_MASK,
   planSearchGroups,
+  SEARCH_RADIUS_METERS,
   textSearchTypeFor,
 } from '../../../src/lib/place-types.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
+import type { GeminiContent, GeminiPart } from '../../../src/schemas/gemini.ts';
 import type { GoogleCity, Place } from '../../../src/schemas/place.ts';
 import {
   CityPickSchema,
@@ -50,7 +52,7 @@ import type {
   TripPlan,
   TripPlanError,
 } from '../../../src/schemas/trip-plan.ts';
-import type { GeminiContent, GeminiPart, GenerateWithToolsInput } from './ports.ts';
+import type { GenerateWithToolsInput } from './ports.ts';
 
 export type AuthResult = { kind: 'user'; id: string } | { kind: 'invalid' };
 
@@ -327,7 +329,10 @@ export async function handleGenerateTripPlan(
               locale: request.locale,
             }),
           ),
-        ).slice(0, MAX_TOOL_RESULTS);
+        )
+          // The search box is larger than the city circle: its corners are dropped before the model sees them.
+          .filter(({ place }) => distanceKm(city, place.location) * 1000 <= SEARCH_RADIUS_METERS)
+          .slice(0, MAX_TOOL_RESULTS);
         const result = SearchPlacesResultSchema.parse({
           places: found.map(({ place, priceLevel, openNow }) => ({
             placeId: place.placeId,
@@ -339,9 +344,8 @@ export async function handleGenerateTripPlan(
           })),
         });
         for (const { place } of found) {
-          if (placesById.has(place.placeId)) continue;
-          placesById.set(place.placeId, place);
-          placesByCity[city.cityId]!.add(place.placeId);
+          if (!placesById.has(place.placeId)) placesById.set(place.placeId, place);
+          placesByCity[city.cityId]!.add(place.placeId); // every city whose search returned it may use it
         }
         return result;
       } catch {
@@ -389,7 +393,10 @@ export async function handleGenerateTripPlan(
     let text = '';
     try {
       for (let round = 1; ; round++) {
-        const forced = round > MAX_TOOL_ROUNDS || deadline - now() < FINAL_CALL_RESERVE_MS;
+        const remaining = deadline - now();
+        if (remaining <= 0) throw new Error('tool loop budget used up');
+        // The first call may use the whole budget; the reserve matters only once a tool round has happened.
+        const forced = round > MAX_TOOL_ROUNDS || (round > 1 && remaining <= FINAL_CALL_RESERVE_MS);
         let content: GeminiContent;
         try {
           content = await ports.generateWithTools({
@@ -397,8 +404,8 @@ export async function handleGenerateTripPlan(
             contents,
             tools,
             ...(forced ? { toolConfig: NO_TOOLS } : {}),
-            // A tool round leaves the reserve for the forced final call.
-            timeoutMs: deadline - now() - (forced ? 0 : FINAL_CALL_RESERVE_MS),
+            // A later tool round leaves the reserve for the forced final call.
+            timeoutMs: remaining - (forced || round === 1 ? 0 : FINAL_CALL_RESERVE_MS),
           });
         } catch (error) {
           if (forced) throw error;
@@ -423,7 +430,7 @@ export async function handleGenerateTripPlan(
             }
             const args = call.name === SEARCH_PLACES ? SearchPlacesArgsSchema.safeParse(call.args) : undefined;
             const city = args?.success ? cities.find((c) => c.cityId === args.data.cityId) : undefined;
-            return args?.success && city ? searchPlaces(city, args.data) : { places: [], error: 'bad_args' };
+            return args?.success && city && !mentionsPersonId(args.data.query) ? searchPlaces(city, args.data) : { places: [], error: 'bad_args' };
           }),
         );
         contents.push({
@@ -436,7 +443,7 @@ export async function handleGenerateTripPlan(
     } catch {
       return failRefunded(502, 'upstream_failed', 'gemini_failed');
     } finally {
-      console.log('tool_loop', stats); // counts only
+      console.info('tool_loop', stats); // counts only
     }
 
     let generated;

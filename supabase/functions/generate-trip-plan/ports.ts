@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { CITY_FIELD_MASK, NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../../../src/lib/place-types.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
+import { GeminiContentSchema } from '../../../src/schemas/gemini.ts';
 import { InterestTagSchema } from '../../../src/schemas/interests.ts';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
 import { PLACES_TIMEOUT_MS, type GeneratePlanPorts, type PlanTrip } from './handler.ts';
@@ -92,17 +93,6 @@ export async function generateJsonWithGemini(
   if (typeof text !== 'string') throw new Error('Gemini returned no text');
   return text;
 }
-
-// Loose on purpose: Gemini 3 needs the model content sent back unchanged (thoughtSignature, thought, ...).
-const GeminiPartSchema = z.looseObject({
-  text: z.string().optional(),
-  functionCall: z
-    .looseObject({ id: z.string().optional(), name: z.string(), args: z.record(z.string(), z.unknown()).optional() })
-    .optional(),
-});
-const GeminiContentSchema = z.looseObject({ role: z.string().optional(), parts: z.array(GeminiPartSchema) });
-export type GeminiPart = z.infer<typeof GeminiPartSchema>;
-export type GeminiContent = z.infer<typeof GeminiContentSchema>;
 
 export interface GenerateWithToolsInput {
   systemInstruction: string;

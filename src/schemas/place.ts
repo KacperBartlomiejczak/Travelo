@@ -97,6 +97,23 @@ export type GooglePlaceDetails = z.infer<typeof GooglePlaceDetailsSchema>;
 export const GoogleNearbySearchResponseSchema = z.object({ places: z.array(GooglePlaceSchema).default([]) });
 export type GoogleNearbySearchResponse = z.infer<typeof GoogleNearbySearchResponseSchema>;
 
+// Text Search (New) fields on top of GooglePlaceSchema. Malformed extras drop only that field (like rating).
+export const TextSearchExtrasSchema = z.object({
+  places: z
+    .array(
+      z.object({
+        id: z.string(),
+        priceLevel: z.string().optional().catch(undefined),
+        currentOpeningHours: z
+          .object({ openNow: z.boolean().optional().catch(undefined) })
+          .optional()
+          .catch(undefined),
+      }),
+    )
+    .default([]),
+});
+export type TextSearchExtras = z.infer<typeof TextSearchExtrasSchema>;
+
 const PlacePhotoRefSchema = z.object({
   name: z.string().min(1),
   width: z.int().positive(),

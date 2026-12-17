@@ -115,7 +115,7 @@ Bez migracji: `trip_plans.days` to JSONB, a nowe pole `layover` jest opcjonalne.
 
 ## Kroki
 
-Każdy krok: agent `backend` (Opus 5.5 low) albo `frontend` (Sonnet 5.5 medium), test najpierw → `verifier` → commit → push.
+Każdy krok: agent `backend` (Opus 5.5 low) albo `frontend` (Sonnet 5.5 medium), test najpierw → pełny zestaw, typecheck i lint zielone → commit → push. Verifier raz, na końcu planu (Kacper, 2026-12-17).
 
 - [ ] 1. Schematy Zod (backend).
 - [ ] 2. `websiteUri` w `place-details` (backend). Równolegle z 3, inne pliki.
@@ -127,7 +127,7 @@ Każdy krok: agent `backend` (Opus 5.5 low) albo `frontend` (Sonnet 5.5 medium),
 
 ## Weryfikacja
 
-Pełny zestaw Jest (`--maxWorkers=2`), `pnpm typecheck`, `pnpm lint`, verifier po każdym kroku. Na telefonie: podróż WAW → PEK → CGK z przesiadką ≥ 8 h, wpis „przepis na naleśniki” i jedno prawdziwe miasto, miejsce z oficjalną stroną i bez niej.
+Pełny zestaw Jest (`--maxWorkers=2`), `pnpm typecheck`, `pnpm lint`, verifier na końcu planu. Na telefonie: podróż WAW → PEK → CGK z przesiadką ≥ 8 h, wpis „przepis na naleśniki” i jedno prawdziwe miasto, miejsce z oficjalną stroną i bez niej.
 
 ## Ryzyka
 

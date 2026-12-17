@@ -8,6 +8,7 @@ export * from './day-replan';
 export * from './expense';
 export * from './create-trip-form';
 export * from './flight';
+export * from './gemini';
 export * from './interests';
 export * from './place';
 export * from './legal';

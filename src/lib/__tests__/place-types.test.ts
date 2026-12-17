@@ -326,6 +326,27 @@ describe('Text Search body', () => {
     expect(width(buildTextSearchBody({ ...base, latitude: 60 }))).toBeCloseTo(2 * width(buildTextSearchBody(base)), 5);
   });
 
+  it('leaves the box of a city away from the antimeridian unwrapped', () => {
+    const dLng = SEARCH_RADIUS_METERS / 111_320;
+    const { low, high } = buildTextSearchBody(base).locationRestriction.rectangle;
+    expect([low.longitude, high.longitude]).toEqual([10 - dLng, 10 + dLng]);
+  });
+
+  it.each([179.9, -179.9])('wraps the box across the antimeridian for a city at longitude %p', (longitude) => {
+    const { low, high } = buildTextSearchBody({ ...base, longitude }).locationRestriction.rectangle;
+    const dLng = SEARCH_RADIUS_METERS / 111_320;
+    // The crossing form: low (east) > high (west).
+    expect(low.longitude).toBeCloseTo(longitude > 0 ? longitude - dLng : longitude - dLng + 360, 6);
+    expect(high.longitude).toBeCloseTo(longitude > 0 ? longitude + dLng - 360 : longitude + dLng, 6);
+    expect(low.longitude).toBeGreaterThan(high.longitude);
+    for (const lng of [low.longitude, high.longitude]) expect(Math.abs(lng)).toBeLessThanOrEqual(180);
+  });
+
+  it.each([89.95, 90, -90])('covers every longitude when the box spans the globe at latitude %p', (latitude) => {
+    const { low, high } = buildTextSearchBody({ ...base, latitude }).locationRestriction.rectangle;
+    expect([low.longitude, high.longitude]).toEqual([-180, 180]);
+  });
+
   it('omits includedType when absent', () => {
     expect(buildTextSearchBody(base)).not.toHaveProperty('includedType');
   });

@@ -1,14 +1,16 @@
+import { z } from 'zod';
 import cityJakarta from '../../../../src/lib/__tests__/fixtures/city-search-jakarta.json';
 import nearby from '../../../../src/lib/__tests__/fixtures/nearby-search.json';
 import { AIRPORTS } from '../../../../src/data/airports';
 import { buildTextSearchBody, placeTypesFor, PLAN_NEARBY_FIELD_MASK } from '../../../../src/lib/place-types';
+import { GeminiContentSchema, type GeminiContent } from '../../../../src/schemas/gemini';
 import {
   GenerateTripPlanResponseSchema,
   MAX_PLACES_CALLS_PER_PLAN,
   TripPlanErrorSchema,
 } from '../../../../src/schemas/trip-plan';
 import { handleGenerateTripPlan, type GeneratePlanPorts, type PlanTrip } from '../handler';
-import type { GeminiContent, GenerateWithToolsInput } from '../ports';
+import type { GenerateWithToolsInput } from '../ports';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const TRIP_ID = '22222222-2222-4222-8222-222222222222';
@@ -61,8 +63,7 @@ const GOOD = plan([
   { date: '2026-12-03', cityId: 'LIS', items: [] },
 ]);
 
-const dataOf = (input: GenerateWithToolsInput) =>
-  ((input.contents[0] as { parts: { text: string }[] }).parts[0]!.text);
+const dataOf = (input: GenerateWithToolsInput) => z.string().parse(GeminiContentSchema.parse(input.contents[0]).parts[0]?.text);
 // A model that answers with plain text from the first request's instruction and data (no tool calls).
 const fromText =
   (answer: (input: { systemInstruction: string; data: string }) => Promise<string>) =>
@@ -153,6 +154,7 @@ describe('handleGenerateTripPlan', () => {
   beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'info').mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -418,6 +420,7 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
   beforeEach(() => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'info').mockImplementation(() => {});
     jest.spyOn(console, 'log').mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
@@ -561,7 +564,7 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
     await setupNearby('2026-12-21', NEARBY_SCOPE, { citySearch: async () => throws() }).run();
     await setupNearby('2026-12-21', NEARBY_SCOPE, { savePlan: async () => throws() }).run();
     const logged = JSON.stringify(
-      [console.error, console.warn, console.log].flatMap((f) => (f as jest.Mock).mock.calls),
+      [console.error, console.warn, console.log, console.info].flatMap((f) => (f as jest.Mock).mock.calls),
     );
     expect(logged).not.toMatch(/Bandung|Karawang|Jakarta|ChIJ|DATA|textQuery/);
   });
@@ -691,10 +694,24 @@ describe('search_places tool loop', () => {
     },
     { date: '2026-12-03', cityId: 'LIS', items: [] },
   ]);
-  type Responses = { functionResponse: { id: string; name: string; response: { places: { placeId: string }[]; error?: string } } }[];
+  // Loose: an unexpected key sent to the model stays visible to the assertions.
+  const ToolTurnSchema = z.looseObject({
+    parts: z.array(
+      z.looseObject({
+        functionResponse: z.looseObject({
+          id: z.string().optional(),
+          name: z.string(),
+          response: z.looseObject({
+            places: z.array(z.looseObject({ placeId: z.string() })),
+            error: z.string().optional(),
+          }),
+        }),
+      }),
+    ),
+  });
 
   // The model answers with the scripted contents in order; every request is recorded (cloned: contents grow).
-  const setup = (script: unknown[], over: Partial<GeneratePlanPorts> = {}) => {
+  const setup = (script: GeminiContent[], over: Partial<GeneratePlanPorts> = {}) => {
     const textBodies: unknown[] = [];
     let turn = 0;
     const made = makePorts({
@@ -705,19 +722,19 @@ describe('search_places tool loop', () => {
       },
       generateWithTools: async (input) => {
         made.seen.toolInputs.push(structuredClone(input));
-        return script[Math.min(turn++, script.length - 1)] as GeminiContent;
+        return script[Math.min(turn++, script.length - 1)]!;
       },
       ...over,
     });
-    const responsesOf = (request: number) =>
-      (made.seen.toolInputs[request]!.contents.at(-1) as { parts: Responses }).parts;
+    const responsesOf = (request: number) => ToolTurnSchema.parse(made.seen.toolInputs[request]!.contents.at(-1)).parts;
     return { ...made, textBodies, responsesOf };
   };
 
+  const spyConsole = () =>
+    (['error', 'warn', 'info', 'log'] as const).map((method) => jest.spyOn(console, method).mockImplementation(() => {}));
+  let consoleSpies: ReturnType<typeof spyConsole>;
   beforeEach(() => {
-    jest.spyOn(console, 'error').mockImplementation(() => {});
-    jest.spyOn(console, 'warn').mockImplementation(() => {});
-    jest.spyOn(console, 'log').mockImplementation(() => {});
+    consoleSpies = spyConsole();
   });
   afterEach(() => jest.restoreAllMocks());
 
@@ -768,6 +785,7 @@ describe('search_places tool loop', () => {
   it.each([
     ['a city outside the list', search('x', { cityId: 'OPO' })],
     ['a bad query', search('x', { query: 'a' })],
+    ['a query with a person id', search('x', { query: 'fado bar for P2' })],
     ['an unknown function', fc('x', { cityId: 'LIS', query: QUERY }, 'book_hotel')],
   ])('bad_args for %s, no Places call, the loop continues', async (_name, call) => {
     const t = setup([ask(call), answer(GOOD)]);
@@ -820,11 +838,48 @@ describe('search_places tool loop', () => {
     expect(t.seen.toolInputs[1]!.timeoutMs).toBe(20_000);
   });
 
-  it('non-final calls keep the final reserve out of their timeout', async () => {
+  it('the first call gets the whole budget, calls after a tool round keep the final reserve out of their timeout', async () => {
     const t = setup([ask(search('x')), answer(GOOD)], { now: () => 0 });
     await handleGenerateTripPlan(req(), t.ports);
-    expect(t.seen.toolInputs[0]!.timeoutMs).toBe(55_000);
+    expect(t.seen.toolInputs[0]!.timeoutMs).toBe(80_000);
     expect(t.seen.toolInputs[1]!.timeoutMs).toBe(55_000);
+  });
+
+  // A model whose first answer takes `ms`; like the real port it aborts when the timeout passes first.
+  const slowFirst = (ms: number, first: GeminiContent) => {
+    let clock = 0;
+    const t = setup([], {
+      now: () => clock,
+      generateWithTools: async (input) => {
+        t.seen.toolInputs.push(structuredClone(input));
+        if (t.seen.toolInputs.length > 1) return answer(GOOD);
+        clock += Math.min(ms, input.timeoutMs);
+        if (ms > input.timeoutMs) throw new DOMException('timed out', 'TimeoutError');
+        return first;
+      },
+    });
+    return t;
+  };
+
+  it('a first answer at 60 s without tool calls is used, with a single Gemini call', async () => {
+    const t = slowFirst(60_000, answer(GOOD));
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.seen.toolInputs).toHaveLength(1);
+  });
+
+  it('a first call that uses up the whole budget: 502 + refund, no second Gemini call', async () => {
+    const t = slowFirst(200_000, answer(GOOD));
+    expect(await handleGenerateTripPlan(req(), t.ports)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(console.error).toHaveBeenCalledWith('gemini_failed');
+    expect(t.calls).toContain('refundQuota');
+    expect(t.seen.toolInputs).toHaveLength(1);
+  });
+
+  it('exactly the reserve left after a tool round: a forced call with the reserve, never a zero timeout', async () => {
+    const t = slowFirst(55_000, ask(search('x')));
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.seen.toolInputs[1]!.toolConfig).toEqual({ functionCallingConfig: { mode: 'NONE' } });
+    expect(t.seen.toolInputs[1]!.timeoutMs).toBe(25_000);
   });
 
   it('a non-final call that fails falls through to a forced NONE call and the plan is saved', async () => {
@@ -882,6 +937,51 @@ describe('search_places tool loop', () => {
     expect(t.calls).not.toContain('savePlan');
   });
 
+  it('a place two cities return counts for both, with the first details kept', async () => {
+    // SFO and OAK are about 18 km apart; the place is between them.
+    const shared = { ...TOOL_PLACE, location: { latitude: 37.67, longitude: -122.3 } };
+    let searches = 0;
+    const day = (date: string, cityId: string, ...ids: string[]) => ({
+      date,
+      cityId,
+      items: ids.map((placeId) => ({ placeId, slot: 'evening', reason: 'Nice.', forPeople: ['P1'] })),
+    });
+    const t = setup(
+      [
+        ask(search('a', { cityId: 'SFO' })),
+        ask(search('b', { cityId: 'OAK' })),
+        answer(plan([day('2026-12-01', 'SFO', 'ChIJ-lisbon-castle'), day('2026-12-02', 'OAK', shared.id), day('2026-12-03', 'SFO')])),
+      ],
+      {
+        loadTrip: async () => ({ ...TRIP, destination: 'SFO', segments: [] }),
+        textSearch: async () => ({ places: [searches++ === 0 ? shared : { ...shared, displayName: { text: 'Later name' } }] }),
+      },
+    );
+    const res = await handleGenerateTripPlan(req({ body: { ...BODY, extraCities: ['OAK'] } }), t.ports);
+    const body = GenerateTripPlanResponseSchema.parse(res.body);
+    expect(body.plan.days[1]).toMatchObject({ cityIata: 'OAK', items: [{ placeId: shared.id }] });
+    expect(body.places.filter((p) => p.placeId === shared.id).map((p) => p.name)).toEqual(['Secret Fado Bar']);
+  });
+
+  it('drops places outside the city radius before the result cap: not returned, not accepted', async () => {
+    const lis = AIRPORTS.find((a) => a.iata === 'LIS')!;
+    // About 25 km north-east: inside the corner of the search box, outside the 20 km circle.
+    const far = Array.from({ length: 10 }, (_, i) => ({
+      ...TOOL_PLACE,
+      id: `ChIJ-far-${i}`,
+      location: { latitude: lis.latitude + 0.16, longitude: lis.longitude + 0.2 },
+    }));
+    const { high } = buildTextSearchBody({ ...lis, query: QUERY, locale: 'en' }).locationRestriction.rectangle;
+    expect(far[0]!.location.latitude).toBeLessThan(high.latitude);
+    expect(far[0]!.location.longitude).toBeLessThan(high.longitude);
+    const t = setup([ask(search('x')), answer(WITH_TOOL_PLACE.replace('ChIJ-tool-fado', 'ChIJ-far-0'))], {
+      textSearch: async () => ({ places: [...far, TOOL_PLACE] }),
+    });
+    const body = GenerateTripPlanResponseSchema.parse((await handleGenerateTripPlan(req(), t.ports)).body);
+    expect(t.responsesOf(1)[0]!.functionResponse.response.places.map((p) => p.placeId)).toEqual(['ChIJ-tool-fado']);
+    expect(JSON.stringify(body)).not.toContain('ChIJ-far');
+  });
+
   it('502 + refund when a tool round throws', async () => {
     let turn = 0;
     const t = setup([], {
@@ -895,8 +995,10 @@ describe('search_places tool loop', () => {
     const t = setup([ask(search('x'), search('y', { cityId: 'OPO' })), answer(WITH_TOOL_PLACE)]);
     await handleGenerateTripPlan(req(), t.ports);
     await handleGenerateTripPlan(req(), setup([ask(search('x')), answer('nope')]).ports);
-    const logged = JSON.stringify([console.error, console.warn, console.log].flatMap((f) => (f as jest.Mock).mock.calls));
+    const logged = JSON.stringify(consoleSpies.flatMap((spy) => spy.mock.calls));
     expect(logged).toContain('tool_loop');
+    expect(console.info).toHaveBeenCalledWith('tool_loop', { rounds: 2, calls: 2, placesFailed: 0, forced: false });
+    expect(console.log).not.toHaveBeenCalledWith('tool_loop', expect.anything());
     expect(logged).not.toMatch(/hidden fado|Secret Fado|ChIJ|DATA|textQuery|places-key|gemini-key|search_places/);
   });
 

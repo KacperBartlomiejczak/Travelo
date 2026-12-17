@@ -1,10 +1,10 @@
 // Shared with the Deno Edge Function: import only zod and schema files with explicit .ts extensions.
-import { z } from 'zod';
 import type { InterestTag } from '../schemas/interests.ts';
 import {
   GoogleCitySearchResponseSchema,
   GoogleNearbySearchResponseSchema,
   MAX_PLACE_PHOTOS,
+  TextSearchExtrasSchema,
   type GoogleCity,
   type Place,
 } from '../schemas/place.ts';
@@ -89,7 +89,7 @@ export const textSearchTypeFor = (interest: InterestTag): string | undefined => 
 const METERS_PER_DEGREE = 111_320;
 
 // Text Search locationRestriction accepts only a rectangle: the bounding box of the search circle.
-// shortcut: no antimeridian handling, longitudes may leave [-180, 180]; fix if a destination sits near +-180.
+// Across the antimeridian low.longitude > high.longitude, the crossing form Google accepts.
 export const buildTextSearchBody = (input: {
   latitude: number;
   longitude: number;
@@ -100,6 +100,9 @@ export const buildTextSearchBody = (input: {
   const dLat = SEARCH_RADIUS_METERS / METERS_PER_DEGREE;
   const dLng = SEARCH_RADIUS_METERS / (METERS_PER_DEGREE * Math.cos((input.latitude * Math.PI) / 180));
   const clamp = (lat: number) => Math.max(-90, Math.min(90, lat));
+  const wrap = (lng: number) => (lng > 180 ? lng - 360 : lng < -180 ? lng + 360 : lng);
+  // Near a pole the box spans the whole globe.
+  const [west, east] = dLng >= 180 ? [-180, 180] : [wrap(input.longitude - dLng), wrap(input.longitude + dLng)];
   return {
     textQuery: input.query,
     ...(input.includedType === undefined ? {} : { includedType: input.includedType }),
@@ -107,28 +110,12 @@ export const buildTextSearchBody = (input: {
     languageCode: input.locale,
     locationRestriction: {
       rectangle: {
-        low: { latitude: clamp(input.latitude - dLat), longitude: input.longitude - dLng },
-        high: { latitude: clamp(input.latitude + dLat), longitude: input.longitude + dLng },
+        low: { latitude: clamp(input.latitude - dLat), longitude: west },
+        high: { latitude: clamp(input.latitude + dLat), longitude: east },
       },
     },
   };
 };
-
-// Malformed extras drop only that field (like rating).
-const TextSearchExtrasSchema = z.object({
-  places: z
-    .array(
-      z.object({
-        id: z.string(),
-        priceLevel: z.string().optional().catch(undefined),
-        currentOpeningHours: z
-          .object({ openNow: z.boolean().optional().catch(undefined) })
-          .optional()
-          .catch(undefined),
-      }),
-    )
-    .default([]),
-});
 
 export const parseTextSearch = (raw: unknown): { place: Place; priceLevel?: string; openNow?: boolean }[] => {
   const places = parseNearbySearch(raw);
