@@ -21,7 +21,7 @@ Project skills live in `.claude/skills/` (mirrored in `.agents/skills/` for Anti
 | `security-and-hardening` | Untrusted input, auth, RLS, storage, external APIs, new dependencies, personal data | backend, verifier, cve-auditor |
 | `doubt-driven-development` | High-stakes / irreversible work: RLS, auth, migrations, offline sync, deleting data | orchestrator, verifier |
 | `code-review-and-quality` | Reviewing a finished step or PR | verifier, orchestrator |
-| `code-review` (CodeRabbit) | Verifier end-of-plan mode or Kacper asks; needs the CLI signed in. Not the built-in `/code-review` | verifier, orchestrator |
+| `code-review` (CodeRabbit) | Verifier run at the end of a plan, or Kacper asks; needs the CLI signed in. Not the built-in `/code-review` | verifier, orchestrator |
 | `autofix` (CodeRabbit) | Working through CodeRabbit PR threads; each fix still follows approval + TDD + project commit rules, posts / pushes only after Kacper says so | orchestrator |
 | `git-workflow-and-versioning` | Committing, branching, PRs | orchestrator |
 | `documentation-and-adrs` | Recording a decision → `plan.md` + `docs/architecture/decisions.md` (separate ADR only on request) | orchestrator |

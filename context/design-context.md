@@ -20,7 +20,7 @@ handoff (2026-11-29); the handoff itself (screens, PNGs, `alpine.css`, `tokens.j
   the same components as the other steps. The counter reads "X of 4", or "X of 3" when the organizer travels alone
   (D3, D10).
 - **Context files (D1):** this file replaces the Sunline design context; `context/app-context.md` is unchanged.
-- **Review per wave (D4):** every redesign step is its own commit with its own verifier; after each wave of parallel
+- **Review per wave (D4):** every redesign step is its own commit (the verifier runs once, at the end of the plan; Kacper, 2026-12-17); after each wave of parallel
   steps the orchestrator shows Light/Dark screenshots and waits for Kacper's OK.
 - **Paywall (D7):** the PRO paywall becomes an in-app screen built from the 5D mockup (a separate feature task); until
   then the RevenueCat paywall stays.

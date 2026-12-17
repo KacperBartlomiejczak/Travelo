@@ -14,7 +14,7 @@ Custom subagents for Antigravity live in `.agents/agents/<name>.md` (mirroring `
 | `planner` | Gemini 4 Neon | `pro` | Read-only; drafts plans in Polish matching `docs/agents/workflow.md`. |
 | `backend` | Gemini 4 Neon (effort: `high`) | `pro` | Executes one approved backend step test-first (`src/schemas/`, `src/data/`, `src/lib/`, `src/providers/`, `src/test/`, `supabase/`). |
 | `frontend` | Gemini 4 Neon (effort: `medium`) | `pro` | Executes one approved frontend step test-first (`src/` outside schemas/data layer). |
-| `verifier` | Hydrogen 4 | `flash` | Fresh-context PASS/FAIL review; never edits files. |
+| `verifier` | Hydrogen 4 | `flash` | Fresh-context PASS/FAIL review, once at the end of a plan; edits only that plan's `plan.md`, on PASS, to mark it finished. |
 | `tester` | Hydrogen 4 | `flash` | Walks manual test steps on device/emulator via `mobile-mcp` (`.agents/mcp_config.json`) or `adb` fallback on Windows. |
 | `cve-auditor` | Gemini 4 Neon (effort: `low`) | `pro` | Read-only offensive audit (attacker mindset): own-code attack paths + dependency CVEs / supply chain; static and local only. Before phone testing or dependency changes. |
 | `debugger` | Gemini 4 Neon (effort: `low`) | `pro` | Read-only root-cause investigation; never fixes. |

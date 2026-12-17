@@ -46,7 +46,7 @@ For every step with behavior (code, schemas, migrations):
 4. **Refactor** (only if needed) — clean up while the suite stays green.
 5. Only then is the step done.
 
-A documentation-only step has no red/green. It is verified by the checks named in its plan step (link check, coverage of old headings, grep for stale references) plus the verifier, and `typecheck`, `lint` and the suite must still be green.
+A documentation-only step has no red/green. It is verified by the checks named in its plan step (link check, coverage of old headings, grep for stale references), and `typecheck`, `lint` and the suite must still be green.
 
 ## 4. Update the plan after every step
 After **each** completed step, the orchestrator updates the feature's `plan.md`:
@@ -59,7 +59,7 @@ After **each** completed step, the orchestrator updates the feature's `plan.md`:
 If a step shows the plan is wrong, **stop**: update the plan, explain what changed, and get approval again before continuing.
 
 ## 5. Update the docs in the last step — always
-As part of the last step, **before** its verifier run, the orchestrator **always** updates the matching file(s) in `docs/architecture/`. The verifier then checks them together with the code, so the step is marked `[x]` only when the docs match the code and the full suite is green. The task is reported as done only after the verifier's end-of-plan run (whole branch + CodeRabbit review) passes — see Step flow point 6 in [`subagents.md`](subagents.md).
+As part of the last step, **before** the verifier run, the orchestrator **always** updates the matching file(s) in `docs/architecture/`. The verifier runs once, at the end of the plan (Kacper, 2026-12-17), and checks the docs together with the code of the whole branch (+ CodeRabbit review). If it finds something, only that is fixed and it runs again. On PASS the verifier itself sets the plan to `Status: zrobione`; only then is the task reported as done — see Step flow point 6 in [`subagents.md`](subagents.md).
 
 - Describe the app **as it is now**, not as planned. Planned work stays in `prompts/<feature-name>/plan.md`.
 - Update only the parts the task changed, and remove anything that is no longer true.

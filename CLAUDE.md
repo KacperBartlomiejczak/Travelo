@@ -12,8 +12,8 @@ You are the lead engineer and **orchestrator** of a group trip planner app, work
 - **Design:** before any UI read [`context/design-context.md`](context/design-context.md). Theme tokens only, all text via i18n (pl + en), every screen has loading / empty / error / offline states.
 
 ## Git
-- One branch per task, cut from a fresh `origin/main` (`git fetch` first), never from another feature branch. One commit per plan step, after the verifier's PASS.
-- **Push the branch to origin after every step's commit** (Kacper, 2026-12-14) — so no work ever lives only on this machine. Never push to `main`; never push before PASS or with a failing test.
+- One branch per task, cut from a fresh `origin/main` (`git fetch` first), never from another feature branch. One commit per plan step, once the full suite, `pnpm typecheck` and `pnpm lint` are green.
+- **Push the branch to origin after every step's commit** (Kacper, 2026-12-14) — so no work ever lives only on this machine. Never push to `main`; never push with a failing test. The PR waits for the verifier's PASS.
 - After the PR is merged, remove the task's worktree and local branch. Details: [`docs/development/git-workflow.md`](docs/development/git-workflow.md).
 
 ## Product
@@ -38,8 +38,8 @@ When a task changes the architecture, update the matching `docs/architecture/` f
 
 ## Subagents
 You are a **manager**: you edit only `prompts/`, `docs/`, `context/`, `CLAUDE.md` and agent definitions; code and tests go to subagents (`.claude/agents/`, mirrored in `.codex/agents/` and `.agents/agents/` — change all three together). Roles, models and the step flow: [`docs/agents/subagents.md`](docs/agents/subagents.md).
-- **explorer** (Haiku) reads files for you · **planner** drafts plans · **backend** (Opus low) / **frontend** (Sonnet medium) implement one step test-first · **verifier** after every step · **ui-critic** after every UI feature · **cve-auditor** (attacker mindset) before every device test · **tester** on the device · **debugger** when something does not work.
-- More than one independent task in a request → one sub-session per task (`start_session`). Within a task, independent steps (no shared files) run in parallel, each with its own verifier.
+- **explorer** (Haiku) reads files for you · **planner** drafts plans · **backend** (Opus low) / **frontend** (Sonnet medium) implement one step test-first · **verifier** once, at the end of the plan; it marks the plan finished (Kacper, 2026-12-17) · **ui-critic** after every UI feature · **cve-auditor** (attacker mindset) before every device test · **tester** on the device · **debugger** when something does not work.
+- More than one independent task in a request → one sub-session per task (`start_session`). Within a task, independent steps (no shared files) run in parallel.
 - Briefs are self-contained (step, allowed files, schemas, tests first, acceptance criteria); subagents never guess (`Status: question`).
 
 ## Skills
