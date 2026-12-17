@@ -1,10 +1,45 @@
 import * as Sentry from '@sentry/react-native';
 
-import { buildSentryOptions, initSentry } from '@/lib/sentry';
+import { buildSentryOptions, initSentry, scrubBreadcrumb } from '@/lib/sentry';
 
 jest.mock('@sentry/react-native', () => ({ init: jest.fn(), wrap: (c: unknown) => c }));
 
 const DSN = 'https://k@o1.ingest.de.sentry.io/2';
+
+describe('scrubBreadcrumb', () => {
+  const signed = 'https://x.supabase.co/storage/v1/object/sign/a.jpg';
+
+  it('strips query and fragment from data.url', () => {
+    const b = scrubBreadcrumb({ category: 'fetch', data: { url: `${signed}?token=abc#f`, method: 'GET' } });
+    expect(b.data).toEqual({ url: signed, method: 'GET' });
+  });
+  it('leaves a URL without query unchanged', () => {
+    expect(scrubBreadcrumb({ data: { url: signed } }).data?.url).toBe(signed);
+  });
+  it('leaves a breadcrumb without data unchanged', () => {
+    const b = { category: 'ui.click', message: 'x' };
+    expect(scrubBreadcrumb(b)).toEqual({ category: 'ui.click', message: 'x' });
+  });
+  it('scrubs relative and invalid URLs without throwing', () => {
+    expect(scrubBreadcrumb({ data: { url: '/trips/1?token=abc' } }).data?.url).toBe('/trips/1');
+    expect(scrubBreadcrumb({ data: { url: 'not a url?token=abc#f' } }).data?.url).toBe('not a url');
+  });
+  it('scrubs navigation from/to', () => {
+    const b = scrubBreadcrumb({ category: 'navigation', data: { from: '/a?x=1', to: 'travelo://b?t=2#h' } });
+    expect(b.data).toEqual({ from: '/a', to: 'travelo://b' });
+  });
+  it('does not scrub from/to for other categories', () => {
+    expect(scrubBreadcrumb({ category: 'console', data: { from: '/a?x=1' } }).data?.from).toBe('/a?x=1');
+  });
+});
+
+describe('beforeBreadcrumb option', () => {
+  it('applies scrubBreadcrumb', () => {
+    const o = buildSentryOptions({ dsn: DSN, environment: 'production', isDev: false });
+    const out = 'beforeBreadcrumb' in o ? o.beforeBreadcrumb?.({ data: { url: 'https://a.b/c?t=1' } }) : undefined;
+    expect(out?.data?.url).toBe('https://a.b/c');
+  });
+});
 
 describe('buildSentryOptions', () => {
   it('is enabled with a DSN outside dev, with no PII', () => {
