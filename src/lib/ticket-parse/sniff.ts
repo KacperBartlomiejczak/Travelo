@@ -1,4 +1,6 @@
-import { TICKET_MAX_BYTES, type ExtractTicketError, type ExtractTicketRequest } from '../../schemas/ticket.ts';
+import { TICKET_MAX_BYTES, TICKET_SERVER_MAX_IMAGE_PIXELS, type ExtractTicketError, type ExtractTicketRequest } from '../../schemas/ticket.ts';
+
+import { parseImageSize } from './image-size.ts';
 
 type SniffError = Extract<ExtractTicketError['error'], 'unsupported_file' | 'file_too_large'>;
 
@@ -23,5 +25,11 @@ export function sniffTicketFile({
   if (bytes.length === 0) return { ok: false, error: 'unsupported_file' };
   if (bytes.length > TICKET_MAX_BYTES) return { ok: false, error: 'file_too_large' };
   if (!MAGIC[mimeType].every((b, i) => bytes[i] === b)) return { ok: false, error: 'unsupported_file' };
+  if (mimeType === 'image/jpeg') {
+    // Declared size from the SOF header, so a small file claiming a huge frame is never decoded.
+    const size = parseImageSize(bytes);
+    if (!size || size.width === 0 || size.height === 0) return { ok: false, error: 'unsupported_file' };
+    if (size.width * size.height > TICKET_SERVER_MAX_IMAGE_PIXELS) return { ok: false, error: 'file_too_large' };
+  }
   return { ok: true, bytes };
 }

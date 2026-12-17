@@ -26,6 +26,11 @@ jest.mock('@/data/app-expense', () => ({
 }));
 // Sign-in (auth-onboarding step 5): the app is signed in with a profile unless a test says otherwise, so route tests land on / as before.
 // A test picks another state with useFakeAppSession() / setAppProfileRepository() before it renders (src/test/fake-session-source.ts, fake-profile-repository.ts).
+// Ticket import builds the Supabase client, which needs env variables CI does not have. Tests that care mock `extractTicket` in
+// `@/data/ticket-import`; the wrapper below reaches whatever the registry holds for it.
+jest.mock('@/data/app-ticket-import', () => ({
+  extractAppTicket: (request: unknown) => jest.requireMock('@/data/ticket-import').extractTicket(request, { supabase: {} }),
+}));
 jest.mock('@/data/app-session-source', () => ({
   appSessionSource: jest.requireActual('@/test/fake-session-source').delegatingSessionSource,
 }));

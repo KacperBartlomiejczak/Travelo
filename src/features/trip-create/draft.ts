@@ -2,6 +2,7 @@ import type { z } from 'zod';
 
 import { defaultCurrency } from '@/lib/airport-search';
 import { parseAmountToMinor } from '@/lib/money';
+import { ticketLegFields, type TimezoneOf } from '@/features/ticket-import/segments';
 import { defaultTripName } from '@/lib/trip-name';
 
 import {
@@ -125,21 +126,13 @@ export function withOutbound(draft: TripDraft, outbound: SegmentDraft[]): TripDr
   return { ...draft, outbound, return: [{ ...back, ...suggestedReturnAirports(outbound) }] };
 }
 
-type TimezoneOf = (iata: string) => string | undefined;
-
 function ticketSegment(
   leg: { fromIata: string; toIata: string; flightNumber: string | null; flightDate: string | null; departAt?: string | null; arriveAt?: string | null },
   timezoneOf: TimezoneOf,
 ): SegmentDraft {
   return {
     ...emptySegment(),
-    fromIata: leg.fromIata,
-    toIata: leg.toIata,
-    departTz: timezoneOf(leg.fromIata) ?? '',
-    arriveTz: timezoneOf(leg.toIata) ?? '',
-    departAt: leg.departAt ?? '',
-    arriveAt: leg.arriveAt ?? '',
-    flightNumber: leg.flightNumber ?? undefined,
+    ...ticketLegFields(leg, timezoneOf),
     ...(leg.flightDate && !(leg.departAt && leg.arriveAt) ? { suggestedDate: leg.flightDate } : {}),
   };
 }

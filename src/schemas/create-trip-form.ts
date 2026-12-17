@@ -8,6 +8,7 @@ import { FLIGHT_NUMBER_MAX_LENGTH } from './flight';
 import { InterestTagSchema } from './interests';
 import { DISPLAY_NAME_MAX_LENGTH } from './member';
 import { FriendCodeSchema } from './profile';
+import { MAX_TICKET_SEGMENTS } from './ticket';
 import { TRIP_NAME_MAX_LENGTH } from './trip';
 
 // Create-trip wizard input. Error messages are i18n keys, translated by the screens.
@@ -56,6 +57,20 @@ export const SegmentInputSchema = z
     }
   }, onlyWhenFieldsValid);
 export type SegmentInput = z.infer<typeof SegmentInputSchema>;
+
+/** One flight added to an existing trip, as entered: a `SegmentInput` with its direction (no internal flights here). */
+export const AddFlightSegmentInputSchema = z.object({ direction: z.enum(['outbound', 'return']) }).and(SegmentInputSchema);
+export type AddFlightSegmentInput = z.infer<typeof AddFlightSegmentInputSchema>;
+
+/**
+ * Flights appended to an existing trip (ticket-import-gaps #99): at most one ticket's worth. Duplicates and date
+ * warnings are the caller's business (D4–D6); this only checks each segment on its own.
+ */
+export const AddFlightsInputSchema = z.object({
+  tripId: z.uuid(),
+  segments: z.array(AddFlightSegmentInputSchema).min(1).max(MAX_TICKET_SEGMENTS),
+});
+export type AddFlightsInput = z.infer<typeof AddFlightsInputSchema>;
 
 function checkChain(segments: SegmentInput[], direction: 'outbound' | 'return', ctx: z.RefinementCtx) {
   for (let i = 1; i < segments.length; i++) {

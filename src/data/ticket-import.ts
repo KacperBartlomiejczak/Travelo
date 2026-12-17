@@ -8,6 +8,7 @@ import {
   type ExtractTicketRequest,
   type ExtractTicketResponse,
 } from '@/schemas';
+import { deviceToday } from '@/lib/trip-sections';
 
 import type { Database } from './database.types';
 import { ServerUnreachableError } from './errors';
@@ -48,9 +49,12 @@ async function serverCode(response: Response): Promise<ExtractTicketError['error
   }
 }
 
-/** Asks the `extract-ticket` Edge Function (waits up to 45 s). The base64 body is never logged. */
-export async function extractTicket(request: ExtractTicketRequest, { supabase }: { supabase: SupabaseClient<Database> }): Promise<ExtractTicketResponse> {
-  const body = ExtractTicketRequestSchema.safeParse(request);
+/** Asks the `extract-ticket` Edge Function (waits up to 45 s). Sends the phone's local date so the server infers ticket dates from the traveller's day. The base64 body is never logged. */
+export async function extractTicket(
+  request: ExtractTicketRequest,
+  { supabase, now = () => new Date() }: { supabase: SupabaseClient<Database>; now?: () => Date },
+): Promise<ExtractTicketResponse> {
+  const body = ExtractTicketRequestSchema.safeParse({ ...request, clientToday: deviceToday(now()) });
   if (!body.success) throw new TicketImportError('failed', 'invalid ticket request');
   const { data, error } = await supabase.functions.invoke('extract-ticket', { body: body.data });
   if (error) {

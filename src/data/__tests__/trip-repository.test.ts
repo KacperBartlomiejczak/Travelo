@@ -680,3 +680,66 @@ describe('in-memory trip repository', () => {
     await expect(repo.current()).resolves.toBeNull();
   });
 });
+
+describe('in-memory addSegments (ticket-import-gaps #99)', () => {
+  const SIN_BKK = {
+    direction: 'outbound' as const,
+    fromIata: 'SIN',
+    departTz: 'Asia/Singapore',
+    toIata: 'BKK',
+    arriveTz: 'Asia/Bangkok',
+    departAt: '2026-11-04T08:00',
+    arriveAt: '2026-11-04T09:30',
+    flightNumber: 'TG404',
+  };
+  const BKK_HKT = { ...SIN_BKK, direction: 'return' as const, fromIata: 'BKK', departTz: 'Asia/Bangkok', toIata: 'HKT', arriveTz: 'Asia/Bangkok', flightNumber: '' };
+
+  async function withTrip() {
+    const repo = createInMemoryTripRepository({ now: () => NOW, newId: sequentialIds() });
+    const trip = await repo.create(createTripInputFixture());
+    return { repo, trip };
+  }
+
+  it('appends after the existing legs of each direction, and current() shows old + new in order', async () => {
+    const { repo, trip } = await withTrip();
+    const added = await repo.addSegments({ tripId: trip.id, segments: [SIN_BKK, BKK_HKT, { ...SIN_BKK, flightNumber: undefined }] });
+
+    expect(added.map((s) => [s.direction, s.order])).toEqual([
+      ['outbound', 2],
+      ['return', 1],
+      ['outbound', 3],
+    ]);
+    added.forEach((segment) => expect(FlightSegmentSchema.safeParse(segment).success).toBe(true));
+    expect(added[0]).toEqual(
+      expect.objectContaining({ tripId: trip.id, flightNumber: 'TG404', departAt: '2026-11-04T08:00:00+08:00', arriveAt: '2026-11-04T09:30:00+07:00' }),
+    );
+    expect(added[1]).not.toHaveProperty('flightNumber');
+    const segments = (await repo.current())?.overview.segments ?? [];
+    expect(segments.map((s) => `${s.direction}${s.order}:${s.fromIata}-${s.toIata}`)).toEqual([
+      'outbound0:WAW-DXB',
+      'outbound1:DXB-BKK',
+      'outbound2:SIN-BKK',
+      'outbound3:SIN-BKK',
+      'return0:BKK-WAW',
+      'return1:BKK-HKT',
+    ]);
+  });
+
+  it('rejects invalid input and changes nothing', async () => {
+    const { repo, trip } = await withTrip();
+    await expect(repo.addSegments({ tripId: trip.id, segments: [] })).rejects.toMatchObject({ name: 'ZodError' });
+    expect((await repo.current())?.overview.segments).toHaveLength(3);
+  });
+
+  it('rejects a leg whose arrival is not after its departure, and changes nothing', async () => {
+    const { repo, trip } = await withTrip();
+    const backwards = { ...SIN_BKK, arriveAt: '2026-11-04T06:00' };
+    await expect(repo.addSegments({ tripId: trip.id, segments: [backwards] })).rejects.toMatchObject({ name: 'ZodError' });
+    expect((await repo.current())?.overview.segments).toHaveLength(3);
+  });
+
+  it('rejects an unknown trip', async () => {
+    const { repo } = await withTrip();
+    await expect(repo.addSegments({ tripId: '00000000-0000-4000-8000-0000000000ff', segments: [SIN_BKK] })).rejects.toThrow('trip-not-found');
+  });
+});

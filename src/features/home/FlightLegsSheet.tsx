@@ -1,9 +1,12 @@
+import { TicketPlus } from 'lucide-react-native';
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import { LayoverLabel } from '@/components/LayoverLabel';
+import { OfflineBanner } from '@/components/OfflineBanner';
+import { TextButton } from '@/components/TextButton';
 import { savedLayoverMinutes } from '@/lib/layovers';
 import { isoToLocal } from '@/lib/time';
 import type { FlightSegment } from '@/schemas';
@@ -14,10 +17,19 @@ import { directionRoute, formatFlightDuration, formatShortDay } from './trip-ove
 
 const { components, spacing, typography } = tokens;
 
-type Props = { visible: boolean; segments: FlightSegment[]; onClose: () => void; onDismissed?: () => void };
+type Props = {
+  visible: boolean;
+  segments: FlightSegment[];
+  onClose: () => void;
+  onDismissed?: () => void;
+  /** Opens the ticket import (ticket-import-gaps #99). Only the organizer passes it; a linked friend gets no action. */
+  onImport?: () => void;
+  /** Adding flights needs the server, so the action is disabled with an explanation while offline. */
+  offline?: boolean;
+};
 
-// Every leg of the trip's flights, one section per direction, with the layovers between legs.
-export function FlightLegsSheet({ visible, segments, onClose, onDismissed }: Props) {
+// Every leg of the trip's flights, one section per direction, with the layovers between legs; the organizer can add more from a ticket.
+export function FlightLegsSheet({ visible, segments, onClose, onDismissed, onImport, offline = false }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const sections = (['outbound', 'return'] as const)
@@ -36,7 +48,28 @@ export function FlightLegsSheet({ visible, segments, onClose, onDismissed }: Pro
             <Section direction={direction} legs={legs} />
           </Fragment>
         ))}
+        {sections.length === 0 && (
+          <View style={{ alignItems: 'center', gap: spacing[1], paddingVertical: spacing[2] }}>
+            <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('home.flightImport.empty')}</Text>
+            {onImport && (
+              <Text style={[typography.scale.body, { color: theme.textSecondary, textAlign: 'center' }]}>{t('home.flightImport.emptyHint')}</Text>
+            )}
+          </View>
+        )}
       </ScrollView>
+      {onImport && (
+        <View style={{ gap: spacing[3] }}>
+          {offline && <OfflineBanner text={t('home.flightImport.offline')} />}
+          <TextButton
+            variant="secondary"
+            icon={TicketPlus}
+            label={t('home.flightImport.action')}
+            accessibilityLabel={t('home.flightImport.actionLabel')}
+            disabled={offline}
+            onPress={onImport}
+          />
+        </View>
+      )}
     </BottomSheet>
   );
 }

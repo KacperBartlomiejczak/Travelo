@@ -1,11 +1,14 @@
 import { AIRPORTS } from '../../../../src/data/airports';
 import { TICKET_SYSTEM_INSTRUCTION } from '../../../../src/lib/ticket-prompt';
 import { ExtractTicketResponseSchema, type GeminiTicket } from '../../../../src/schemas/ticket';
-import { handleExtractTicket, type ExtractTicketPorts } from '../handler';
+import { bearerToken, effectiveToday, handleExtractTicket, type ExtractTicketPorts } from '../handler';
 
 const USER = '11111111-1111-4111-8111-111111111111';
 const PDF = btoa('%PDF-1.4 fake');
-const JPEG = btoa('\xff\xd8\xff\xe0 fake');
+// SOI, APP0, then a header-only SOF: height, width.
+const jpegOf = (w: number, h: number) =>
+  btoa(String.fromCharCode(0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 11, 8, h >> 8, h & 255, w >> 8, w & 255, 3, 1, 0x22, 0));
+const JPEG = jpegOf(2000, 2000);
 const PNG = btoa('\x89PNG fake');
 
 const pad = (s: string, n: number) => s.padEnd(n, ' ').slice(0, n);
@@ -130,6 +133,20 @@ describe('handleExtractTicket request checks', () => {
         body: { error: 'unsupported_file' },
       });
     }
+    expect(calls).toEqual([]);
+  });
+
+  it('413 for a tiny JPEG declaring 20000x20000, without decoding it or using quota', async () => {
+    const { ports, calls } = makePorts();
+    const body = { mimeType: 'image/jpeg', dataBase64: jpegOf(20000, 20000) };
+    expect(await handleExtractTicket(req({ body }), ports)).toEqual({ status: 413, body: { error: 'file_too_large' } });
+    expect(calls).toEqual([]);
+  });
+
+  it('415 for a JPEG without a frame header, without decoding it', async () => {
+    const { ports, calls } = makePorts();
+    const body = { mimeType: 'image/jpeg', dataBase64: btoa('ÿØÿà fake') };
+    expect(await handleExtractTicket(req({ body }), ports)).toEqual({ status: 415, body: { error: 'unsupported_file' } });
     expect(calls).toEqual([]);
   });
 
@@ -460,5 +477,49 @@ describe('logs', () => {
     expect(spyErr).not.toHaveBeenCalled();
     spy.mockRestore();
     spyErr.mockRestore();
+  });
+});
+
+describe('effectiveToday', () => {
+  it('takes the client date within one day of the UTC date, else the UTC date', () => {
+    expect(effectiveToday('2026-12-16', '2026-12-16')).toBe('2026-12-16');
+    expect(effectiveToday('2026-12-16', '2026-12-17')).toBe('2026-12-17');
+    expect(effectiveToday('2026-12-16', '2026-12-15')).toBe('2026-12-15');
+    expect(effectiveToday('2026-12-16', '2026-12-18')).toBe('2026-12-16');
+    expect(effectiveToday('2026-12-16', '2026-12-14')).toBe('2026-12-16');
+    expect(effectiveToday('2026-12-16', undefined)).toBe('2026-12-16');
+    expect(effectiveToday('2026-12-31', '2027-01-01')).toBe('2027-01-01');
+  });
+});
+
+describe('bearerToken', () => {
+  it('gives the token only for "Bearer <non-empty>"', () => {
+    expect(bearerToken('Bearer jwt')).toBe('jwt');
+    for (const h of [null, '', 'Bearer ', 'Bearer', 'Basic jwt', 'bearer jwt', 'Bearer a b']) expect(bearerToken(h)).toBeNull();
+  });
+});
+
+describe("the client's local date", () => {
+  // BCBP day 340 = Dec 6: the nearest such date on or after "today" decides the year.
+  const run = async (clientToday: string) => {
+    const { ports, seen } = makePorts({ today: () => '2026-12-06', decodeBarcodes: async () => [BCBP] });
+    await handleExtractTicket(req({ body: { mimeType: 'image/jpeg', dataBase64: JPEG, clientToday } }), ports);
+    return seen.input;
+  };
+
+  it('is used for the BCBP year when within one day of the UTC date', async () => {
+    expect(JSON.stringify(await run('2026-12-07'))).toContain('2027-12-06');
+  });
+
+  it('is ignored when further off', async () => {
+    const input = JSON.stringify(await run('2026-12-08'));
+    expect(input).toContain('2026-12-06');
+    expect(input).not.toContain('2027-12-06');
+  });
+
+  it('a malformed client date is invalid input', async () => {
+    const { ports } = makePorts();
+    const res = await handleExtractTicket(req({ body: { mimeType: 'application/pdf', dataBase64: PDF, clientToday: '2026-12-16T00:00' } }), ports);
+    expect(res.status).toBe(400);
   });
 });

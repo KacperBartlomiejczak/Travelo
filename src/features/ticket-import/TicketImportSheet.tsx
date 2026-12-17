@@ -18,13 +18,13 @@ import type { ExtractTicketResponse } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { pickTicketPdf, pickTicketPhoto } from './ticket-pick';
+import { pickTicketFile, pickTicketPhoto } from './ticket-pick';
 
 type Props = {
   visible: boolean;
   onClose: () => void;
-  /** The camera scan (works offline, Z6); the caller opens the scanner. */
-  onScan: () => void;
+  /** The camera scan (works offline, Z6); the caller opens the scanner. Without it the scan option is not offered. */
+  onScan?: () => void;
   /** A ticket was read; nothing is saved, the caller fills the draft (D3). */
   onImported: (response: ExtractTicketResponse) => void;
   /** The sheet finished closing (after its exit animation). */
@@ -95,7 +95,7 @@ function Body({ onClose, onScan, onImported, busy, setBusy }: Omit<Props, 'visib
     sending.current = true;
     let started = false;
     try {
-      const file = await (kind === 'pdf' ? pickTicketPdf() : pickTicketPhoto());
+      const file = await (kind === 'pdf' ? pickTicketFile() : pickTicketPhoto());
       if (!file || !mounted.current || !acceptedRef.current) return;
       started = true;
       setBusy(true); // loading only once a file is chosen, not while the system picker is open
@@ -180,7 +180,7 @@ function Body({ onClose, onScan, onImported, busy, setBusy }: Omit<Props, 'visib
           disabled={offline}
           onPress={() => setStep('consent')}
         />
-        <TextButton variant="secondary" icon={Camera} label={t('newTrip.flights.import.scan')} onPress={onScan} />
+        {onScan && <TextButton variant="secondary" icon={Camera} label={t('newTrip.flights.import.scan')} onPress={onScan} />}
       </View>
     );
   }
