@@ -1112,7 +1112,7 @@ describe('layover sightseeing', () => {
     expect(t.seen.systemInstruction).toMatch(/layover/i);
 
     expect(body.plan.days[0]!.layovers).toEqual([
-      { airportIata: 'PEK', start: '2026-11-30T23:00:00.000Z', end: '2026-12-01T07:00:00.000Z', items: [{ placeId: 'lay-0', reason: 'Nice.', forPeople: ['owner'] }] },
+      { airportIata: 'PEK', direction: 'outbound', start: '2026-11-30T23:00:00.000Z', end: '2026-12-01T07:00:00.000Z', items: [{ placeId: 'lay-0', reason: 'Nice.', forPeople: ['owner'] }] },
     ]);
     expect(t.seen.saved).toEqual(body.plan);
     expect(body.places.map((p) => p.placeId).sort()).toEqual(['lay-0', 'trip-0']);
@@ -1121,6 +1121,7 @@ describe('layover sightseeing', () => {
   it('saves a return layover on the last day', async () => {
     const body = await ok(setup([say(answerWith([{ layoverId: 'L2', items: [stop('lay-1')] }]))], {}, [...OUT, ...BACK]));
     expect(body.plan.days.map((d) => d.layovers?.[0]?.airportIata)).toEqual([undefined, undefined, 'DOH']);
+    expect(body.plan.days[2]!.layovers![0]!.direction).toBe('return');
   });
 
   it('search_places takes L1: airport coordinates, 40 km box and distance filter', async () => {
