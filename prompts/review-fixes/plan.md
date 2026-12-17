@@ -16,8 +16,8 @@ Gałąź: `feature/gemini-places-tool` (PR #114). Status: w trakcie (zaakceptowa
 - [x] 3. [frontend] `layoverGoesBefore` skrócone do `direction === 'outbound'`; usunięty test „older plans” (zastępuje go test schematu z kroku 2).
 - [x] 4. [backend] Schemat odpowiedzi budowany na każde zapytanie: `days[].cityId` jako `enum` miast planu (bez `L1`/`L2`), tak jak `searchPlacesParametersJsonSchema`.
   - Testy najpierw: schemat zawiera tylko miasta planu, osobny obiekt na każde zapytanie, port wysyła go w `responseJsonSchema`.
-- [ ] 5. [backend] `parseGeneratedPlan` przez Zod (`layovers: z.array(z.unknown()).catch([])` plus filtr pozycji), bez rzutowań; istniejące testy bez zmian.
-- [ ] 6. [docs] `ai-trip-plan.md` (bez zapasowej reguły), `backend.md` (schemat na zapytanie).
+- [x] 5. [backend] `parseGeneratedPlan` przez Zod (`layovers: z.array(z.unknown()).catch([])` plus filtr pozycji), bez rzutowań; istniejące testy bez zmian.
+- [x] 6. [docs] `ai-trip-plan.md` (bez zapasowej reguły), `backend.md` (schemat na zapytanie).
 - [ ] 7. Verifier raz na końcu, z CodeRabbitem, oznacza plan; potem sprzątanie planu.
 
 ## Kolejność i równoległość
@@ -42,3 +42,6 @@ Gałąź: `feature/gemini-places-tool` (PR #114). Status: w trakcie (zaakceptowa
 - Krok 4: `planResponseJsonSchema(cityIds)` w `src/schemas/trip-plan.ts` (z Zod, `days[].cityId` jako enum wybranych miast, bez `L1`/`L2`), `GenerateWithToolsInput.responseJsonSchema`, handler buduje schemat raz na zapytanie (red ✓: brak funkcji, statyczny schemat w porcie, brak pola) · green ✓. Pusta lista miast daje `enum: []`; to samo założenie ma już `searchPlacesParametersJsonSchema`.
 - Fala 2: pełny zestaw 298/298, 6380 testów, typecheck ✓, lint ✓.
 - Do kroku 6 (`backend.md`): schemat odpowiedzi na zapytanie; enum narzędzia ma `L1`/`L2`, enum odpowiedzi nie (przesiadki przez `layovers[].layoverId`); walidacja Zod bez zmian.
+- Krok 5: `parseGeneratedPlan` (`src/lib/plan-validate.ts`) przez Zod (`layovers: z.array(z.unknown()).catch([])`, każdy blok i pozycja osobno), bez rzutowań · refaktor: 36/36 istniejących testów zielonych przed i po; limit 3 pozycji nadal w `validateGeneratedPlan`.
+- Krok 6: `ai-trip-plan.md` (bez reguły dla bloków bez `direction`), `backend.md` (schemat odpowiedzi na zapytanie), `shared.md` (wymagane `direction`, `planResponseJsonSchema`).
+- Fala 3: pełny zestaw 298/298, 6380 testów, typecheck ✓, lint ✓.
