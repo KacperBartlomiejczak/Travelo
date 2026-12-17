@@ -22,6 +22,7 @@ Decyzje Kacpra (2026-12-17):
 | D8 | Ceny PRO | Miesięczny **19,99 zł / 4,99 €**, roczny **99,99 zł / 24,99 €**. Wersja pl pokazuje PLN, en pokazuje EUR. Trip Pass pominięty (aplikacja go nie ma) |
 | D9 | Logo | Ikona z `design/logo/kit/alpine/icon.svg` + słowo „Travelo” w Manrope, kolor `textPrimary` |
 | D10 | Fonty | `@fontsource-variable/manrope` i `@fontsource-variable/inter`, self-hosted woff2 (bez Google Fonts) |
+| D12 | Wygląd (zmiana 2026-12-17) | Kacper: obecny układ „płaski”, ma być „mniej więcej” jak jego referencja (hero z telefonem i pływającymi kartami, funkcje w bento). Kolory: biało + akcenty + jedna ciemna karta forest |
 | D11 | Zrzuty ekranu | Nowe zrzuty Alpine robi tester na urządzeniu Kacpra (każdy ekran); zastępują stare w `docs/screenshots/` |
 
 Założenia z repo:
@@ -89,7 +90,9 @@ Nowe zależności (tylko `website/`, zatwierdzone D2/D10): `react`, `react-dom`,
 - [x] **3. Nagłówek, hero, stopka.** Logo, nawigacja (kotwice do sekcji), przełącznik PL/EN, CTA, hero ze zrzutem w ramce telefonu i odznakami „Wkrótce”, stopka z linkami prawnymi, mailem i ©. Responsywnie 375–1440.
 - [x] **4. Sekcje treści.** „Jak to działa” (stwórz wyjazd → dodaj znajomych i loty → plan i budżet), funkcje (kreator, loty z biletu PDF/zdjęcia, budżet i wydatki offline, odkrywanie miejsc, plan od AI z prawdziwych miejsc, przebudowa dnia PRO) ze zrzutami, PRO (darmowe vs PRO, ceny D8), FAQ (czy znajomi potrzebują aplikacji; czy działa offline; skąd pochodzą miejsca; co daje PRO i jak anulować; kiedy w sklepach; jak usunąć konto). Teksty pl + en.
 - [x] **5. SEO i Cloudflare.** Meta (title, description, canonical `https://gettravelo.app/`, Open Graph, `og-image.png`), favicon/manifest, `_headers`, `robots.txt`, `sitemap.xml`, `<noscript>`, `website/README.md` z instrukcją Cloudflare Pages. Docs w `docs/`.
-- [ ] **6. ui-critic + końcowy verifier (CodeRabbit) + PR do `main`.** Poprawki z ui-critic jako dodatkowe commity w tym kroku.
+- [ ] **6. Nowe zrzuty Alpine (D11).** Tester na telefonie Kacpra zapisuje zrzuty każdego ekranu do `docs/screenshots/` (nadpisuje stare); bez danych osobowych. Strona przechodzi na nowe pliki (`screenshots.ts` + `public/screenshots/`).
+- [ ] **7. Redesign hero i funkcji wg referencji Kacpra (D12).** Hero wyśrodkowany: eyebrow, duży nagłówek, lead, odznaki; pod spodem telefon z nowym zrzutem i 3–4 „pływające” karty w HTML/CSS (np. lot z przesiadką, budżet „zostało”, znajomi z zainteresowaniami, plan dnia od AI) z cieniami, na delikatnym szarym gradiencie przechodzącym w biel. Funkcje jako siatka kart (bento) zamiast płaskich rzędów: karty białe z cieniem L1/L2, wycięte fragmenty zrzutów i małe fragmenty UI w HTML, miętowe chipy; jedna karta w ciemnej zieleni forest (`#174B38`) z białym tekstem. Zasady emil-design-eng (wejście hero ze staggerem, bez animacji przy scrollu). Responsywnie 360–1440. ui-critic po kroku.
+- [ ] **8. ui-critic + końcowy verifier (CodeRabbit) + PR do `main`.** Poprawki jako dodatkowe commity.
 
 Każdy krok: implementacja przez agenta **frontend** (test najpierw tam, gdzie jest logika) → **verifier** → commit → push gałęzi.
 
@@ -105,7 +108,7 @@ Instrukcja Cloudflare Pages (trafi do README i PR): Framework preset: None/Vite 
 - 2026-12-17: krok 3 zrobiony. Header (skip link, kotwice, PL/EN 44 px, CTA ukryte <400 px, bo odznaki są tuż pod nim), hero ze starym zrzutem jako placeholder (D11), StoreBadge „Wkrótce”, PhoneFrame w CSS, stopka z linkami prawnymi. Sprawdzone w przeglądarce 360/375/1280. Verifier: FAIL (PL/EN 32 px na desktopie) → poprawione → PASS. pełny cve-auditor przed sesją zrzutów: CLEAN (root ma 36 ostrzeżeń w narzędziach dev, nic w aplikacji).
 - 2026-12-17: krok 4 zrobiony. Sekcje HowItWorks, Features (4 funkcje, zrzuty w `screenshots.ts`), Pro (karty miesięczny/roczny, porównanie Za darmo/PRO), Faq (natywne details). Zasady emil-design-eng zastosowane też do kroku 3. Verifier FAIL (obietnica „najpierw Google Play”, „rozliczaj”, „dojazdy” — bez pokrycia) → poprawione → PASS. Odrzucone: zakaz przejść kolorów przy hover (skill każe `ease`).
 - 2026-12-17: krok 5 zrobiony. Meta/OG/canonical dla gettravelo.app, favicony i og-image z kit/alpine, `_headers` (CSP bez inline; `assetsInlineLimit: 0`, bo Vite wklejał font jako `data:`), robots, sitemap, `website/README.md`. Dokumentacja Cloudflare (v3): domyślnie Node 22 i pnpm 10.11.1 → `PNPM_VERSION=12.11.2`; brak `404.html` = fallback na index.html. Docs: overview.md, commands.md. Verifier PASS. Na prośbę Kacpra ui-critic od razu po kroku 5.
-- 2026-12-17: krok 6 — ui-critic: FAIL (rzędy funkcji niewyważone; zielonkawe tło sekcji; czarny aktywny PL/EN jako drugi akcent; brak tabular-nums w cenach; reduced motion 300 ms) → poprawki w sections.css → PASS. Pominięte sugestie: dodatkowy wiersz w kolumnie PRO, CTA w kartach planów.
+- 2026-12-17: ui-critic (pierwotny krok 6): FAIL (rzędy funkcji niewyważone; zielonkawe tło sekcji; czarny aktywny PL/EN jako drugi akcent; brak tabular-nums w cenach; reduced motion 300 ms) → poprawki w sections.css → PASS. Pominięte sugestie: dodatkowy wiersz w kolumnie PRO, CTA w kartach planów.
 
 ## Ryzyka i otwarte pytania
 
@@ -114,3 +117,4 @@ Instrukcja Cloudflare Pages (trafi do README i PR): Framework preset: None/Vite 
 - Zrzuty z `docs/screenshots/` pokazują aplikację w zielonych odcieniach — to OK jako treść, ale jeśli są nieaktualne, trzeba je odświeżyć (poza zakresem).
 - Cloudflare Pages i pnpm 12: jeśli obraz buildu nie obsłuży `packageManager: pnpm@12`, Kacper ustawi `PNPM_VERSION`. Sprawdzę aktualne wymagania w dokumentacji Cloudflare w kroku 5.
 - Przełączanie języka po stronie klienta = jedna wersja URL dla wyszukiwarek (domyślnie indeksowana treść zależy od JS). Akceptowalne na start; osobne `/en/` można dodać później.
+- 2026-12-17: końcowy verifier: FAIL (root Jest łapał testy `website/` na Windowsie, literały px/rem zamiast tokenów, engines, Metro) → poprawione, w trakcie ponownej weryfikacji. Kacper odrzucił wygląd (stare zrzuty, „płasko”) → nowe kroki 6–8 (D12). Telefon podłączony: tester robi zrzuty.

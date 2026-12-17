@@ -114,7 +114,8 @@ Travelo/
 ├── jest.setup.ts               Jest: app trip / profile repositories → in-memory, app session source → a signed-in fake, `app-auth` mocked, a strict wait for the gate in `renderRouter`, expo-network → test mock (online), gesture-handler / worklets / Reanimated test mocks, `expo-image-manipulator` / `expo-file-system` mocks, `lottie-react-native` mock (host View `splash-lottie`, props passed through), `expo-haptics` mock (`selectionAsync`, `notificationAsync`, `NotificationFeedbackType`); `expo-clipboard` is mocked per test file
 ├── package.json                Dependencies, scripts, Jest config
 ├── pnpm-lock.yaml              pnpm lockfile
-└── tsconfig.json               TypeScript strict, `@/*` → `src/*`, `types: ["jest", "node"]`, `allowImportingTsExtensions` (the Edge Function imports `src/schemas/account.ts` by path); `supabase/functions/**/index.ts` (Deno entry points) excluded
+├── tsconfig.json               TypeScript strict, `@/*` → `src/*`, `types: ["jest", "node"]`, `allowImportingTsExtensions` (the Edge Function imports `src/schemas/account.ts` by path); `supabase/functions/**/index.ts` (Deno entry points) excluded; `website` excluded
+└── website/                    Marketing site for gettravelo.app: a standalone Vite + React + TS project (own package.json, pnpm-lock.yaml and pnpm-workspace.yaml), built to `website/dist/` and deployed by Kacper to Cloudflare Pages (root directory `website`). Excluded from the app's tsc, ESLint, Jest and Metro; see `website/README.md`
 ```
 
 ## Planned monorepo layout (not adopted yet)
