@@ -27,9 +27,6 @@ export interface PortsConfig {
   airports: readonly Airport[];
 }
 
-// Gemini's responseJsonSchema takes the plain schema without the `$schema` marker.
-const { $schema: _marker, ...planJsonSchema } = z.toJSONSchema(GeneratedPlanSchema);
-
 const { $schema: _pickMarker, ...cityPickJsonSchema } = z.toJSONSchema(CityPickSchema);
 
 const interests = z.array(InterestTagSchema);
@@ -99,6 +96,8 @@ export interface GenerateWithToolsInput {
   contents: unknown[];
   tools: unknown[];
   toolConfig?: unknown;
+  /** Per-request plan schema (planResponseJsonSchema): days[].cityId limited to the plan's cities. */
+  responseJsonSchema: object;
   timeoutMs: number;
 }
 
@@ -212,7 +211,7 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Creat
       if (!res.ok) throw new Error(`Text Search failed: ${res.status}`);
       return res.json();
     },
-    async generateWithTools({ systemInstruction, contents, tools, toolConfig, timeoutMs }) {
+    async generateWithTools({ systemInstruction, contents, tools, toolConfig, responseJsonSchema, timeoutMs }) {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${env.geminiModel}:generateContent`,
         {
@@ -225,7 +224,7 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Creat
             ...(toolConfig === undefined ? {} : { toolConfig }),
             generationConfig: {
               responseMimeType: 'application/json',
-              responseJsonSchema: planJsonSchema,
+              responseJsonSchema,
               thinkingConfig: { thinkingLevel: 'low' },
             },
           }),

@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   CityPickSchema,
   GenerateTripPlanRequestSchema,
@@ -27,6 +28,7 @@ import {
   SearchPlacesArgsSchema,
   SearchPlacesResultSchema,
   searchPlacesParametersJsonSchema,
+  planResponseJsonSchema,
 } from '../trip-plan';
 
 const tripId = '11111111-1111-4111-8111-111111111111';
@@ -319,6 +321,29 @@ describe('searchPlacesParametersJsonSchema', () => {
     const b = searchPlacesParametersJsonSchema(['b']) as Js;
     expect(a.properties.cityId.enum).toEqual(['a']);
     expect(b.properties.cityId.enum).toEqual(['b']);
+  });
+});
+
+describe('planResponseJsonSchema', () => {
+  type Js = {
+    $schema?: string;
+    properties: { days: { minItems: number; items: { required: string[]; properties: { cityId: unknown; items: unknown } } } };
+  };
+  it('narrows days[].cityId to the given cities and keeps the rest of the Zod-derived schema', () => {
+    const s = planResponseJsonSchema(['CGK', 'place-1']) as Js;
+    const { $schema: _m, ...base } = z.toJSONSchema(GeneratedPlanSchema) as unknown as Js; // test-only view of the JSON
+    expect(s.$schema).toBeUndefined();
+    expect(s.properties.days.items.properties.cityId).toEqual({ type: 'string', enum: ['CGK', 'place-1'] });
+    expect(s.properties.days.items.properties.items).toEqual(base.properties.days.items.properties.items);
+    expect(s.properties.days.items.required).toEqual(expect.arrayContaining(['date', 'cityId', 'items']));
+    expect(s.properties.days.minItems).toBe(1);
+  });
+  it('returns a separate object per call', () => {
+    const a = planResponseJsonSchema(['a']) as Js;
+    const b = planResponseJsonSchema(['b']) as Js;
+    expect(a).not.toBe(b);
+    expect(a.properties.days.items.properties.cityId).toEqual({ type: 'string', enum: ['a'] });
+    expect(b.properties.days.items.properties.cityId).toEqual({ type: 'string', enum: ['b'] });
   });
 });
 

@@ -267,12 +267,19 @@ describe('generate-trip-plan ports', () => {
     it('sends tools, toolConfig, schema and returns the content unchanged', async () => {
       const { ports, fetchMock } = setup(ok({ candidates: [{ content }] }));
       const toolConfig = { functionCallingConfig: { mode: 'AUTO' } };
-      const out = await ports.generateWithTools({ systemInstruction: 'RULES', contents, tools, toolConfig, timeoutMs: 5 });
+      const schema = { type: 'object', marker: 'per-request' };
+      const out = await ports.generateWithTools({
+        systemInstruction: 'RULES',
+        contents,
+        tools,
+        toolConfig,
+        responseJsonSchema: schema,
+        timeoutMs: 5,
+      });
       expect(out).toEqual(content);
       const [url, init] = fetchMock.mock.calls[0]!;
       expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-env-model:generateContent');
       expect(init?.headers).toEqual(expect.objectContaining({ 'x-goog-api-key': 'gemini-key' }));
-      const { $schema: _m, ...schema } = z.toJSONSchema(GeneratedPlanSchema);
       expect(JSON.parse(init?.body as string)).toEqual({
         systemInstruction: { parts: [{ text: 'RULES' }] },
         contents,
@@ -289,12 +296,12 @@ describe('generate-trip-plan ports', () => {
 
     it('omits toolConfig when not given', async () => {
       const { ports, fetchMock } = setup(ok({ candidates: [{ content }] }));
-      await ports.generateWithTools({ systemInstruction: 's', contents, tools, timeoutMs: 5 });
+      await ports.generateWithTools({ systemInstruction: 's', contents, tools, responseJsonSchema: {}, timeoutMs: 5 });
       expect(JSON.parse(fetchMock.mock.calls[0]![1]?.body as string)).not.toHaveProperty('toolConfig');
     });
 
     it('throws with the Google status on failure and when there is no content', async () => {
-      const input = { systemInstruction: 's', contents, tools, timeoutMs: 5 };
+      const input = { systemInstruction: 's', contents, tools, responseJsonSchema: {}, timeoutMs: 5 };
       await expect(
         setup(bad(429, { error: { status: 'RESOURCE_EXHAUSTED', message: 'quota' } })).ports.generateWithTools(input),
       ).rejects.toThrow('Gemini failed: 429 RESOURCE_EXHAUSTED quota');

@@ -41,6 +41,7 @@ import {
   MAX_TOOL_ROUNDS,
   PLANS_PER_DAY,
   SearchPlacesArgsSchema,
+  planResponseJsonSchema,
   searchPlacesParametersJsonSchema,
   SearchPlacesResultSchema,
 } from '../../../src/schemas/trip-plan.ts';
@@ -409,6 +410,7 @@ export async function handleGenerateTripPlan(
         ],
       },
     ];
+    const responseJsonSchema = planResponseJsonSchema(cities.map((c) => c.cityId));
     const systemInstruction = buildSystemInstruction(request.locale, { hasLayovers: layovers.length > 0 });
     const contents: unknown[] = [
       {
@@ -458,6 +460,7 @@ export async function handleGenerateTripPlan(
             systemInstruction,
             contents,
             tools,
+            responseJsonSchema,
             ...(forced ? { toolConfig: NO_TOOLS } : {}),
             // A later tool round leaves the reserve for the forced final call.
             timeoutMs: remaining - (forced || round === 1 ? 0 : FINAL_CALL_RESERVE_MS),

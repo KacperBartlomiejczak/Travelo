@@ -256,3 +256,10 @@ export function searchPlacesParametersJsonSchema(cityIds: readonly string[]): ob
   const { $schema: _marker, ...schema } = z.toJSONSchema(SearchPlacesArgsSchema);
   return { ...schema, properties: { ...schema.properties, cityId: { type: 'string', enum: [...cityIds] } } };
 }
+
+// Gemini response schema per request: days[].cityId only from the plan's cities (layover ids stay out).
+export function planResponseJsonSchema(cityIds: readonly string[]): object {
+  const day = GeneratedPlanDaySchema.extend({ cityId: z.enum(cityIds) });
+  const { $schema: _marker, ...schema } = z.toJSONSchema(GeneratedPlanSchema.extend({ days: z.array(day).min(1) }));
+  return schema;
+}

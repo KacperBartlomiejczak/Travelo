@@ -13,8 +13,8 @@ Gałąź: `feature/gemini-places-tool` (PR #114). Status: w trakcie (zaakceptowa
   - Test najpierw: częściowa odpowiedź `place-details` po wygenerowaniu planu, a nazwa pominiętego miejsca zostaje.
 - [x] 2. [backend] `StoredLayoverSchema.direction` wymagane (przesiadki nie były wdrożone, więc nie ma starych bloków).
   - Test najpierw: blok bez `direction` jest odrzucany.
-- [ ] 3. [frontend] `layoverGoesBefore` skrócone do `direction === 'outbound'`; usunięty test „older plans” (zastępuje go test schematu z kroku 2).
-- [ ] 4. [backend] Schemat odpowiedzi budowany na każde zapytanie: `days[].cityId` jako `enum` miast planu (bez `L1`/`L2`), tak jak `searchPlacesParametersJsonSchema`.
+- [x] 3. [frontend] `layoverGoesBefore` skrócone do `direction === 'outbound'`; usunięty test „older plans” (zastępuje go test schematu z kroku 2).
+- [x] 4. [backend] Schemat odpowiedzi budowany na każde zapytanie: `days[].cityId` jako `enum` miast planu (bez `L1`/`L2`), tak jak `searchPlacesParametersJsonSchema`.
   - Testy najpierw: schemat zawiera tylko miasta planu, osobny obiekt na każde zapytanie, port wysyła go w `responseJsonSchema`.
 - [ ] 5. [backend] `parseGeneratedPlan` przez Zod (`layovers: z.array(z.unknown()).catch([])` plus filtr pozycji), bez rzutowań; istniejące testy bez zmian.
 - [ ] 6. [docs] `ai-trip-plan.md` (bez zapasowej reguły), `backend.md` (schemat na zapytanie).
@@ -38,3 +38,7 @@ Gałąź: `feature/gemini-places-tool` (PR #114). Status: w trakcie (zaakceptowa
 - Krok 2: test schematu (red ✓: blok bez `direction` przyjmowany) · `direction` wymagane, fixtury uzupełnione (`trip-plan.test.ts`, `PlanLayovers.test.tsx`, `replan-merge.test.ts`, `replan-day` handler, `usePlaceDetails.test.ts`) · green ✓.
 - Fala 1: pełny zestaw 298/298, 6381 testów, typecheck ✓, lint ✓.
 - Do kroku 3: w `layoverGoesBefore` martwy kod po `if (layover.direction)`; trzy testy w `PlanLayovers.test.tsx` pisane pod regułę zapasową („decides a one-day plan by the window date…”, „…later window as a return layover”, „keeps the position rule for a block without direction”) do usunięcia razem z nią.
+- Krok 3: `layoverGoesBefore` usunięte, filtr `direction === 'outbound'`; usunięte 3 testy reguły zapasowej (pokryte testami kierunku) · refaktor, testy zielone przed i po; mutacja (odwrócony warunek) → 5/21 testów pada.
+- Krok 4: `planResponseJsonSchema(cityIds)` w `src/schemas/trip-plan.ts` (z Zod, `days[].cityId` jako enum wybranych miast, bez `L1`/`L2`), `GenerateWithToolsInput.responseJsonSchema`, handler buduje schemat raz na zapytanie (red ✓: brak funkcji, statyczny schemat w porcie, brak pola) · green ✓. Pusta lista miast daje `enum: []`; to samo założenie ma już `searchPlacesParametersJsonSchema`.
+- Fala 2: pełny zestaw 298/298, 6380 testów, typecheck ✓, lint ✓.
+- Do kroku 6 (`backend.md`): schemat odpowiedzi na zapytanie; enum narzędzia ma `L1`/`L2`, enum odpowiedzi nie (przesiadki przez `layovers[].layoverId`); walidacja Zod bez zmian.

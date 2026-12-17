@@ -1128,6 +1128,7 @@ describe('layover sightseeing', () => {
     const t = setup([askL1(), say(answerWith([{ layoverId: 'L1', items: [stop('tool-far'), stop('tool-near')] }]))]);
     const body = await ok(t);
     expect(JSON.stringify(t.seen.toolInputs[0]!.tools)).toContain('"enum":["CGK","L1"]');
+    expect(JSON.stringify(t.seen.toolInputs[0]!.responseJsonSchema)).toContain('"cityId":{"type":"string","enum":["CGK"]}');
     expect(t.textBodies).toEqual([
       buildTextSearchBody({ latitude: PEK.latitude, longitude: PEK.longitude, query: 'imperial palace', locale: 'en', radiusMeters: 40_000 }),
     ]);
