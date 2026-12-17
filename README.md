@@ -10,7 +10,7 @@ Only the organizer needs the app. Friends are added to a trip by name and intere
 ![SQLite](https://img.shields.io/badge/Offline--first-SQLite-003B57?logo=sqlite&logoColor=white)
 ![Tests](https://img.shields.io/badge/Tests-4%2C000%2B-2ea44f)
 
-> **Status:** early development. Sign-in, profile, the trip wizard, flights with time-zone-safe layovers, the multi-trip side panel, the private photo gallery, the offline budget, offline expenses, place discovery and the AI trip plan work today. Cost ranges, group splits and the end-of-trip summary are next (see the [roadmap](#roadmap)).
+> **Status:** early development. Sign-in, profile, the trip wizard, flights with time-zone-safe layovers, importing flights from a ticket (PDF, photo or boarding-pass scan), the multi-trip side panel, the private photo gallery, the offline budget, offline expenses, place discovery, the AI trip plan and rebuilding a single day (PRO) work today. Cost ranges, group splits and the end-of-trip summary are next (see the [roadmap](#roadmap)).
 
 ## Screenshots
 
@@ -61,6 +61,7 @@ Planning a group trip means juggling flights, who likes what, a shared budget an
 - **Sign-in and profile.** Sign in with Google, Discord or an e-mail code, then pick a nickname, a photo and your interests. Everyone gets a friend code to share.
 - **Trip setup wizard.** Flights → friends and interests → daily budget per person → summary with the trip name and cover. Leaving with entered data asks for confirmation in an in-app dialog, so nothing is lost by accident.
 - **Time-zone-accurate flights and layovers.** Search a bundled list of about 3,150 airports, which works offline. Enter departure and arrival in each airport's local time. Layovers are never typed in; they are derived from consecutive segments across time zones. A local time that does not exist because the clocks jump forward is rejected on the spot.
+- **Import flights from a ticket.** In the create-trip wizard, pick a PDF or a photo of an e-ticket or boarding pass, or scan a boarding-pass barcode with the camera. Barcodes and text are read first; Gemini (through the `extract-ticket` Edge Function) fills in only what is still missing, and the flights land in the form for you to check.
 - **Friends without accounts.** Add up to 19 companions with a name and interests, chosen from 17 tags in 6 groups. Friends do not install the app or sign up. A friend with an account can be added by friend code and sees the trip read-only.
 - **Budget.** A daily amount per person, without flights, in the destination's currency, PLN, EUR or USD: one amount for everyone ("Together") or one per person ("Separately"). Totals for the trip are derived. It can be changed offline at any time.
 - **Expenses.** Budget left, who spent what, a timeline by day, and adding or editing an expense. Works offline and syncs later.
@@ -69,8 +70,9 @@ Planning a group trip means juggling flights, who likes what, a shared budget an
 - **Private trip photos.** Add up to 20 photos at a time. Each one is shrunk on the phone (longer side ≤ 2048 px, plus a 480 px thumbnail), re-encoded as JPEG **without EXIF or GPS data**, and uploaded to a private Supabase Storage bucket. It is shown through signed URLs that last one hour.
 - **Discover places.** Real places near the destination from Google Places, picked by Gemini to match your interests, each with a reason, photos and a Google Maps link.
 - **AI trip plan.** One short question form, then a day-by-day plan (morning, afternoon, evening) built only from real Google Places candidates. The model never invents places.
+- **Rebuild a day (PRO).** Ask for a new version of one day of the plan (rain, a closed place, a tired group), then keep the old one or replace it.
 - **Trip menu.** Rename a trip, change its cover or budget, or delete it.
-- **PRO.** A RevenueCat paywall and Customer Center, and a PRO badge on the profile. PRO unlocks nothing yet.
+- **PRO.** A RevenueCat paywall and Customer Center, and a PRO badge on the profile. PRO unlocks rebuilding a single day of the plan.
 
 ## Engineering highlights
 
@@ -79,7 +81,7 @@ The project follows production-grade rules rather than prototype shortcuts. The 
 1. **Zod is the single source of truth.** Every boundary is parsed with Zod: wizard forms, Supabase responses, Edge Function requests and AI output, rows read from the on-device SQLite cache (a corrupt row reads as "no copy"), gallery picker results and the startup environment variables. The Supabase key must start with `sb_publishable_`, so a secret key cannot ship in the app.
 2. **Wall-clock time and clock-change gaps.** Flight times are stored as the airport's local wall clock plus its IANA time zone. They are never converted through the phone's time zone. A round-trip check catches local times that do not exist during a daylight-saving jump (`src/lib/time.ts`). The suite can be run under a shifted device time zone to prove it.
 3. **No floats for money.** Amounts are integer minor units (`bigint` in Postgres, integers in SQLite and TypeScript) plus an ISO 4217 code, with the decimal digits taken from a static table instead of `Intl`.
-4. **Offline writes with an outbox and bad-network protection.** A budget change or an expense is written to SQLite first and synced in the background. Last write wins by timestamp. A failed send retries with exponential backoff (1 s × 2ⁿ, at most 5 minutes) and stays visible as `pending` or `failed`. Most Supabase requests give up after 20 seconds (the two AI Edge Functions wait longer: 45 s for place recommendations, 60 s for the trip plan), so a silent network such as an airport captive portal ends as an unreachable server instead of hanging.
+4. **Offline writes with an outbox and bad-network protection.** A budget change or an expense is written to SQLite first and synced in the background. Last write wins by timestamp. A failed send retries with exponential backoff (1 s × 2ⁿ, at most 5 minutes) and stays visible as `pending` or `failed`. Most Supabase requests give up after 20 seconds (the AI Edge Functions wait longer: 45 s for place recommendations and ticket import, 60 s for rebuilding a day, 120 s for the trip plan), so a silent network such as an airport captive portal ends as an unreachable server instead of hanging.
 5. **Row Level Security and private Storage.** The app needs an account; there are no anonymous sessions. Every table and the `trip-photos` and avatar Storage buckets are protected by RLS, with `security definer` helpers in a non-exposed `private` schema. A trip is created in one idempotent database call (`create_trip`).
 6. **AI only from Edge Functions.** Gemini and Google Places are called only from Supabase Edge Functions, with a daily quota per user. The response schema comes from Zod, and ids the model returns are checked against the candidates it was given.
 7. **Tests at every layer.** More than 4,000 Jest tests, a data layer tested against a real SQLite engine, Edge Function tests, and plain-SQL tests for RLS and Storage policies.
@@ -103,11 +105,12 @@ The project follows production-grade rules rather than prototype shortcuts. The 
 | **Expenses**: budget left, who spent what, timeline by day, add / edit, works offline | Done |
 | **Discover places** from Google Places, picked by Gemini | Done |
 | **AI trip plan** built from real Google Places | Done |
-| PRO subscription (RevenueCat paywall, Customer Center, badge) | Done (unlocks nothing yet) |
+| **Ticket import**: flights from a PDF, a photo or a boarding-pass scan | Done |
+| **Rebuild one day** of the AI plan, keeping or replacing the old one | Done (PRO) |
+| PRO subscription (RevenueCat paywall, Customer Center, badge) | Done (unlocks rebuilding a day) |
 | **Expenses, later parts**: other currencies with FX rates, split a bill, receipt photo | Planned |
 | **AI day plans, later parts**: cost ranges and group splits | Planned |
 | **Plan vs reality**: a live daily budget and an end-of-trip summary, shareable as an image | Planned |
-| "Rebuild the rest of today" (rain, closed place, tired group), keeping locked activities | Later |
 | Receipt photo or one-sentence expense entry parsed by AI | Later |
 
 **Not planned:** flight or hotel booking, a social feed, user reviews, and settlements ("who owes whom").
@@ -136,7 +139,7 @@ Root Stack
 
 The pill is hidden in the wizard and in the photo viewer. The Trip tab and the rest of the app follow the phone's light or dark theme, unless Settings overrides it (system, light or dark). Only the welcome screen, the photo viewer and the full-screen profile photo are always dark.
 
-The look is the **Sunline** design system ([`context/design-context.md`](context/design-context.md)). Every color, spacing and type value is a theme token, and all text goes through i18n, so the whole app is available in **Polish and English** and follows the device language (Settings has a language switch).
+The look is the **Alpine Origin** design system ([`context/design-context.md`](context/design-context.md)). Every color, spacing and type value is a theme token, and all text goes through i18n, so the whole app is available in **Polish and English** and follows the device language (Settings has a language switch).
 
 ## Offline behavior
 
@@ -152,7 +155,8 @@ Travelo is built for roaming and airport Wi-Fi. What works offline is decided on
 | Profile travel stats, legal pages | **Yes** | Counted on the phone from the trip list; the legal text is bundled. |
 | Create, rename or delete a trip; add or delete photos | **No** | Server-first. The controls are disabled offline. |
 | Sign in or out, edit the profile, delete the account | **No** | Server-first. |
-| Discover places, build an AI trip plan | **No** | They call Google Places and Gemini through Edge Functions. |
+| Discover places, build an AI trip plan, rebuild a day | **No** | They call Google Places and Gemini through Edge Functions. |
+| Import flights from a PDF or photo | **No** | Reading the file needs the `extract-ticket` Edge Function. |
 
 A trip that was never opened on the phone has no copy, so it cannot be opened offline.
 
@@ -166,11 +170,11 @@ A trip that was never opened on the phone has no copy, so it cannot be opened of
 | Validation and types | Zod 4: forms, database rows, cache, environment, Edge Function payloads, AI output |
 | On-device storage | `expo-sqlite` with versioned migrations (also the auth session storage) |
 | Backend | Supabase: Postgres, Auth (Google, Discord, e-mail code), Row Level Security, private Storage, PL/pgSQL RPCs |
-| Edge Functions | `delete-account`, `recommend-places`, `place-details`, `generate-trip-plan` (Deno) |
+| Edge Functions | `delete-account`, `recommend-places`, `place-details`, `generate-trip-plan`, `replan-day`, `extract-ticket` (Deno) |
 | AI and places | Google Gemini and Google Places, called only from Edge Functions |
 | Payments | RevenueCat (`react-native-purchases`, `react-native-purchases-ui`) |
-| Media and device | `expo-image`, `expo-image-picker`, `expo-image-manipulator`, `expo-network` |
-| UI | The Sunline token system, `lucide-react-native`, DM Sans and Fraunces fonts |
+| Media and device | `expo-image`, `expo-image-picker`, `expo-image-manipulator`, `expo-document-picker`, `expo-camera`, `expo-network` |
+| UI | The Alpine Origin token system, `lucide-react-native`, Manrope and Inter fonts |
 | i18n | i18next (`pl`, `en`) |
 | Testing | Jest (`jest-expo`), React Native Testing Library, Node's built-in `node:sqlite`, plain-SQL tests |
 | Planned | An FX rates API |
@@ -207,7 +211,7 @@ Pick one of the two options.
 2. In **Authentication → Sign In / Providers**, keep **Email** on (sign-in by e-mail code). Google and Discord are optional and need their own OAuth apps. Anonymous sign-ins stay off: the app needs an account.
 3. Apply the migrations from `supabase/migrations/`, for example with `pnpm supabase link` and `pnpm supabase db push`.
 4. Copy the project URL and the **publishable** key (`sb_publishable_…`) from **Project Settings → API**.
-5. Deploy the Edge Functions in `supabase/functions/`. `delete-account` is required (the app calls it to delete an account). `recommend-places`, `place-details` and `generate-trip-plan` are optional, for place discovery and AI trip plans, and need secrets: `GOOGLE_PLACES_API_KEY` (all three), `GEMINI_API_KEY` (`recommend-places`, `generate-trip-plan`), `GEMINI_MODEL` (`recommend-places`) and `GEMINI_PLAN_MODEL` (`generate-trip-plan`). `supabase/functions/.env.example` lists the first three.
+5. Deploy the Edge Functions in `supabase/functions/`. `delete-account` is required (the app calls it to delete an account). It also reads `REVENUECAT_SECRET_KEY` when set. The others are optional and need secrets: `recommend-places` and `place-details` (place discovery), `generate-trip-plan` and `replan-day` (AI trip plan, rebuilding a day) and `extract-ticket` (ticket import). `GOOGLE_PLACES_API_KEY` is read by all of them except `extract-ticket`; `GEMINI_API_KEY` by all except `place-details`; `GEMINI_MODEL` by `recommend-places` and `extract-ticket`; `GEMINI_PLAN_MODEL` by `generate-trip-plan` and `replan-day`; `REVENUECAT_SECRET_KEY` by `replan-day` (PRO check). `supabase/functions/.env.example` lists only the first three. Deploy `extract-ticket` with Docker running and without `--use-api`, or its barcode reader (`zxing_reader.wasm`) is left out of the bundle.
 
 **Option B: a local project** (needs Docker)
 
@@ -331,7 +335,7 @@ The rules for this process are in [`CLAUDE.md`](CLAUDE.md).
 | [`context/app-context.md`](context/app-context.md) | What the app is and does: features, screens, domain model, offline behavior, backend |
 | [`docs/architecture/`](docs/architecture/) | How the code is built right now: modules, data flow, decisions, known limitations |
 | [`docs/architecture/flows/`](docs/architecture/flows/README.md) | One flow doc per feature: entry points, data flow, offline rules, UI states |
-| [`context/design-context.md`](context/design-context.md) | The Sunline design system |
+| [`context/design-context.md`](context/design-context.md) | The Alpine Origin design system |
 | [`GLOSSARY.md`](GLOSSARY.md) | Domain terms |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | How to contribute |
 | [`CLAUDE.md`](CLAUDE.md) | Project rules and the working process (also read by AI coding agents) |
