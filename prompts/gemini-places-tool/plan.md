@@ -1,6 +1,6 @@
 # Plan: narzędzie Google Places dla Gemini (natywny function calling)
 
-Status: **zaakceptowany** przez Kacpra (2026-12-17). Realizacja w osobnej sesji na gałęzi `feature/gemini-places-tool`.
+Status: zrobione (zaakceptowany przez Kacpra 2026-12-17). Realizacja w osobnej sesji na gałęzi `feature/gemini-places-tool`.
 
 ## Decyzje
 
@@ -123,6 +123,7 @@ Każdy krok: agent `backend` (Opus 5.5 low) test-first → `verifier` → commit
 - Krok 4 (dokumentacja, bez red/green): `docs/architecture/flows/ai-day-plan.md` (reguła o narzędziu), `docs/architecture/backend.md` (pętla, limity, termin, maska, „jeszcze nie wdrożone”), `docs/architecture/decisions.md` (decyzja 2026-12-17), `docs/architecture/flows/features/ai-trip-plan.md` (linia serwera), jedno zdanie w `README.md` · testy 6118 ✓, typecheck ✓, lint ✓ · verifier PASS (dwie drobne uwagi do sformułowań poprawione).
 - Krok 5: verifier końca planu (Sonnet, CodeRabbit CLI zalogowany) PASS, 6118 testów ✓, typecheck ✓, lint ✓. CodeRabbit: 3 uwagi, 1 odrzucona (replan-day ma własne porty), 2 drobne do decyzji Kacpra: (1) pierwsze wywołanie planu ma teraz 55 s zamiast 80 s, nawet bez narzędzia (długa podróż może przejść do wymuszonego wywołania z 25 s); (2) wyniki Text Search nie są sprawdzane pod kątem współrzędnych miasta (najgorzej: prawdziwe miejsce pod złym miastem). Obie do sprawdzenia przy teście na telefonie. cve-auditor (Opus low): jedno znalezisko EXISTS, czyli zwrot quoty przy celowej porażce, rozstrzygnięte w D6; reszta NOT AFFECTED. PR otwarty; wdrożenie i test na telefonie robi Kacper.
 - Krok 6: testy napisane (red ✓: 8 testów handlera, prostokąt przy południku, schematy, reguła w prompcie) · wszystkie uwagi CodeRabbit zasadne i poprawione, poza `GenerateWithToolsInput` (zostaje interfejsem) · green ✓ (295 zestawów, 6281 testów), typecheck ✓, lint ✓ · odstępstwa: oczekiwanie 55 s dla pierwszego wywołania zmienione celowo na 80 s; przy równo 25 s rezerwy po rundzie wywołanie jest już wymuszone · dwa wcześniejsze pełne przebiegi padły na testach UI bez zmian w kodzie (uśpienie Maca oraz niestabilny `TripsDrawer.test.tsx:138`, który pada też bez tych zmian) · bez osobnego verifiera (nowa zasada Kacpra z 2026-12-17: verifier raz, na końcu planu).
+- 2026-12-18: verifier końca planu (Sonnet 5.5) PASS, 6380 testów (jedyny błąd to znany niestabilny `TripsDrawer`, osobno 28/28), typecheck ✓, lint ✓; CodeRabbit (21 uwag w całej gałęzi): brak krytycznych, uwagi drobne do wglądu Kacpra.
 
 ## Weryfikacja
 

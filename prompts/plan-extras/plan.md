@@ -1,6 +1,6 @@
 # Plan: rozszerzenia planu podróży (linki, przesiadki, własne miejsca)
 
-Status: **zaakceptowany** przez Kacpra (2026-12-17). Nic nie jest zaimplementowane.
+Status: częściowo zrobione (bez własnych miejsc, D6). Zaakceptowany przez Kacpra 2026-12-17.
 
 ## Decyzje
 
@@ -126,7 +126,7 @@ Każdy krok: agent `backend` (Opus 5.5 low) albo `frontend` (Sonnet 5.5 medium),
 - [x] 4. Przesiadki w `generate-trip-plan`: wyliczenie okien, blok w prompcie i walidacja (backend, po 3, ten sam handler).
 - [ ] 5. UI: pole „Dodaj miejsce”, komunikat o pominiętych, przycisk „Strona miejsca”, blok przesiadki (frontend), potem ui-critic.
 - [x] 6. Dokumentacja (manager).
-- [ ] 7. Verifier końca planu z CodeRabbit, cve-auditor, PR. Wdrożenie Edge Functions i test na telefonie robi Kacper.
+- [x] 7. Verifier końca planu z CodeRabbit, cve-auditor, PR. Wdrożenie Edge Functions i test na telefonie robi Kacper.
 
 ## Weryfikacja
 
@@ -152,3 +152,4 @@ Brak. Odpowiedzi zapisane jako D1–D5.
 - Krok 6: dokumentacja (`backend.md`, `shared.md`, `decisions.md`, `ai-day-plan.md`, `ai-trip-plan.md`, README).
 - Krok 5b (D7, D8): `direction` w zapisanym bloku przesiadki (backend, red ✓ → green ✓) · ekran: kierunek z danych, odstęp 24 dp, zawijanie przycisków, uwaga o wizie pod oknem, wspólny `PlanResultItem` z animacją dla kart przesiadki · green ✓ (297 zestawów, 6380 testów; jedyny błąd to znany niestabilny `TripsDrawer`, osobno 28/28), typecheck ✓, lint ✓.
 - Krok 4b: `replan-day` nie wybiera miejsc użytych już w bloku przesiadki (uwaga agenta z kroku 4).
+- 2026-12-18: verifier końca planu (Sonnet 5.5, zakres: linki i przesiadki, D6) PASS, 6380 testów (znany niestabilny `TripsDrawer`, osobno 28/28), typecheck ✓, lint ✓; CodeRabbit: 21 uwag w gałęzi, brak krytycznych. Własne miejsca (krok 3 i ich części kroków 1 i 5) nadal do zrobienia.
