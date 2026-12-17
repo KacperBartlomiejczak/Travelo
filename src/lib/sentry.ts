@@ -10,7 +10,7 @@ export function buildSentryOptions(input: { dsn?: string; environment?: string; 
     return { enabled: false, sendDefaultPii: false } as const;
   }
   const { dsn, environment } = parsed.data;
-  return { dsn, environment, sendDefaultPii: false, enabled: dsn !== undefined && !input.isDev };
+  return { dsn, environment, sendDefaultPii: false, enabled: dsn !== undefined && environment !== 'development' && !input.isDev };
 }
 
 export function initSentry() {
