@@ -282,6 +282,8 @@ describe('handleGenerateTripPlan', () => {
     expect(body.plan.days.map((d) => d.cityIata)).toEqual(['LIS', 'LIS', 'LIS']);
     expect(body.places.map((p) => p.placeId).sort()).toEqual(['ChIJ-lisbon-cafe', 'ChIJ-lisbon-castle']);
     expect(body.places[0]).toEqual(expect.objectContaining({ googleMapsUri: expect.any(String) }));
+    // Raw body: links are loaded later through place-details.
+    for (const p of (res.body as { places: unknown[] }).places) expect(p).toHaveProperty('websiteUri', null);
     expect(seen.saved).toEqual(body.plan);
     expect(calls).not.toContain('refundQuota');
     expect(calls.indexOf('consumeQuota')).toBeLessThan(calls.indexOf('nearbySearch'));
@@ -531,6 +533,7 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
       name: expect.any(String),
       address: expect.any(String),
       googleMapsUri: expect.stringMatching(/^https:/),
+      websiteUri: null,
     });
   });
 

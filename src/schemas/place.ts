@@ -84,12 +84,17 @@ export const GooglePlaceSchema = z.object({
 });
 export type GooglePlace = z.infer<typeof GooglePlaceSchema>;
 
+// Official website of a place, opened by the app: http(s) only (no javascript: etc.).
+export const WebsiteUriSchema = z.url({ protocol: /^https?$/ });
+
 // Raw Place Details (New) response; unknown keys are stripped.
 export const GooglePlaceDetailsSchema = z.object({
   id: z.string().min(1),
   displayName: z.object({ text: z.string().min(1) }),
   formattedAddress: z.string().optional(),
   googleMapsUri: z.url(),
+  // A malformed value from Google drops only that field, never the place.
+  websiteUri: WebsiteUriSchema.optional().catch(undefined),
 });
 export type GooglePlaceDetails = z.infer<typeof GooglePlaceDetailsSchema>;
 

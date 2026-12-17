@@ -44,8 +44,8 @@ const plan: TripPlan = {
   ],
 };
 const places: Record<string, PlaceDetails> = {
-  a: { placeId: 'a', name: 'Park Guell', address: 'Carrer d’Olot', googleMapsUri: 'https://maps.google.com/?cid=1' },
-  b: { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2' },
+  a: { placeId: 'a', name: 'Park Guell', address: 'Carrer d’Olot', googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null },
+  b: { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
 };
 const manyItems: TripPlan = {
   ...plan,
@@ -198,7 +198,7 @@ describe('PlanResult', () => {
     });
     const withCity: Record<string, PlaceDetails> = {
       ...places,
-      c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9' },
+      c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9', websiteUri: null },
     };
 
     it('uses the name from the place details', async () => {
@@ -351,7 +351,7 @@ describe('PlanResult scroll under the Plan tab fade (D55)', () => {
 describe('replan entry (day-replan step 8a)', () => {
   const nearbyCityPlaces: Record<string, PlaceDetails> = {
     ...places,
-    c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9' },
+    c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9', websiteUri: null },
   };
   const nearbyCityPlan: TripPlan = {
     ...plan,

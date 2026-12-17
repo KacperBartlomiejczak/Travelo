@@ -118,7 +118,7 @@ Bez migracji: `trip_plans.days` to JSONB, a nowe pole `layover` jest opcjonalne.
 Każdy krok: agent `backend` (Opus 5.5 low) albo `frontend` (Sonnet 5.5 medium), test najpierw → pełny zestaw, typecheck i lint zielone → commit → push. Verifier raz, na końcu planu (Kacper, 2026-12-17).
 
 - [ ] 1. Schematy Zod (backend).
-- [ ] 2. `websiteUri` w `place-details` (backend). Równolegle z 3, inne pliki.
+- [x] 2. `websiteUri` w `place-details` (backend). Równolegle z 3, inne pliki.
 - [ ] 3. Własne miejsca w `generate-trip-plan`: weryfikacja w Places, `skippedPlaces` (backend).
 - [ ] 4. Przesiadki w `generate-trip-plan`: wyliczenie okien, blok w prompcie i walidacja (backend, po 3, ten sam handler).
 - [ ] 5. UI: pole „Dodaj miejsce”, komunikat o pominiętych, przycisk „Strona miejsca”, blok przesiadki (frontend), potem ui-critic.
@@ -142,4 +142,5 @@ Brak. Odpowiedzi zapisane jako D1–D5.
 
 ## Dziennik postępu
 
-- 2026-12-17: plan zaakceptowany. Realizacja startuje po merge `feature/gemini-places-tool`.
+- 2026-12-17: plan zaakceptowany. Realizacja startuje po merge `feature/gemini-places-tool` (zmienione przez D6).
+- Krok 2 (z częścią kroku 1 dla `websiteUri`): testy napisane (red ✓: 19) · `WebsiteUriSchema` (tylko http/https) w `src/schemas/place.ts`, `PlaceDetailsSchema.websiteUri` (null domyślnie), maska i mapowanie w `place-details`, `generate-trip-plan` i `replan-day` zwracają `null` · green ✓ (295 zestawów, 6302 testy), typecheck ✓, lint ✓ · do kroku 5: odświeżenie `place-details` w tle także po zmianie dnia (`useReplanDay`).

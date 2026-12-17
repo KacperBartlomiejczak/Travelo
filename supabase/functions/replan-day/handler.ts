@@ -235,10 +235,11 @@ async function propose(
     if (!validated.ok) return failRefunded(502, 'upstream_failed', 'replan_invalid');
     const items = validated.items;
 
+    // websiteUri is not requested here (Pro SKU); the app loads links through place-details.
     const details: PlaceDetails[] = items.flatMap((item) => {
       const place = places.find((p) => p.placeId === item.placeId);
       return place
-        ? [{ placeId: place.placeId, name: place.name, address: place.address ?? null, googleMapsUri: place.googleMapsUri }]
+        ? [{ placeId: place.placeId, name: place.name, address: place.address ?? null, googleMapsUri: place.googleMapsUri, websiteUri: null }]
         : [];
     });
 

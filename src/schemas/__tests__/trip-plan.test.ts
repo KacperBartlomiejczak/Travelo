@@ -11,6 +11,7 @@ import {
   StoredPlanDaySchema,
   PlaceDetailsRequestSchema,
   PlaceDetailsResponseSchema,
+  PlaceDetailsSchema,
   PlanCitySchema,
   PlanPersonIdSchema,
   PlanPersonSchema,
@@ -195,6 +196,16 @@ describe('place details', () => {
     expect(PlaceDetailsResponseSchema.safeParse({ places: [{ ...place, googleMapsUri: 'nope' }] }).success).toBe(false);
     expect(GenerateTripPlanResponseSchema.safeParse({ plan, places: [place], remainingToday: 2 }).success).toBe(true);
     expect(GenerateTripPlanResponseSchema.safeParse({ plan, places: [place], remainingToday: -1 }).success).toBe(false);
+  });
+  it.each(['https://www.example.com/tickets', 'http://example.com/', null])('keeps websiteUri %p', (websiteUri) => {
+    expect(PlaceDetailsSchema.parse({ ...place, websiteUri }).websiteUri).toBe(websiteUri);
+  });
+  it('parses a missing websiteUri to null (older deployed function)', () => {
+    expect(place).not.toHaveProperty('websiteUri');
+    expect(PlaceDetailsSchema.parse(place)).toEqual({ ...place, websiteUri: null });
+  });
+  it.each(['javascript:alert(1)', 'ftp://example.com', 'https:example.com', 'nope', '', 1])('rejects websiteUri %p', (websiteUri) => {
+    expect(PlaceDetailsSchema.safeParse({ ...place, websiteUri }).success).toBe(false);
   });
 });
 

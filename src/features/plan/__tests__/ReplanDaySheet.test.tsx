@@ -37,8 +37,8 @@ const items: StoredPlanItem[] = [
   { placeId: 'b', slot: 'evening', reason: 'Cozy bar', forPeople: ['owner'] },
 ];
 const places: PlaceDetails[] = [
-  { placeId: 'a', name: 'Museu Picasso', address: null, googleMapsUri: 'https://maps.google.com/?cid=1' },
-  { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2' },
+  { placeId: 'a', name: 'Museu Picasso', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null },
+  { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
 ];
 const resolvePeople = (_: readonly PlanPersonRef[]) => [{ key: 'owner', name: 'Kasia' }];
 

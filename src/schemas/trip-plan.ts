@@ -3,6 +3,7 @@ import { z } from 'zod';
 // Deno resolves relative imports only with an explicit extension (allowImportingTsExtensions is on).
 import { IataCodeSchema, IsoDateSchema, IsoDateTimeSchema } from './common.ts';
 import { InterestTagSchema } from './interests.ts';
+import { WebsiteUriSchema } from './place.ts';
 
 // AI trip plan (ai-trip-plan plan, step 1). Imported by the Deno Edge Functions too.
 
@@ -117,6 +118,8 @@ export const PlaceDetailsSchema = z.object({
   name: z.string().min(1),
   address: z.string().nullable(),
   googleMapsUri: z.url(),
+  // Null when Google has none, or when an older deployed function does not send the key.
+  websiteUri: WebsiteUriSchema.nullable().default(null),
 });
 export type PlaceDetails = z.infer<typeof PlaceDetailsSchema>;
 

@@ -304,6 +304,17 @@ describe('GooglePlaceDetailsSchema', () => {
     'rejects %p',
     (value) => expect(GooglePlaceDetailsSchema.safeParse(value).success).toBe(false),
   );
+  it.each(['https://www.example.com/tickets', 'http://example.com/'])('keeps websiteUri %p', (websiteUri) => {
+    expect(GooglePlaceDetailsSchema.parse({ ...raw, websiteUri }).websiteUri).toBe(websiteUri);
+  });
+  it.each(['javascript:alert(1)', 'ftp://example.com', 'nope', '', 1, null])(
+    'drops only a malformed websiteUri %p, never the place',
+    (websiteUri) => {
+      const parsed = GooglePlaceDetailsSchema.parse({ ...raw, websiteUri });
+      expect(parsed).toEqual(raw);
+      expect(parsed.websiteUri).toBeUndefined();
+    },
+  );
 });
 
 describe('GoogleCitySchema', () => {

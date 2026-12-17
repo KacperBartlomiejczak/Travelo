@@ -242,6 +242,8 @@ describe('handleReplanDay', () => {
     const items = [{ placeId: 'ChIJ-lisbon-museum', slot: 'afternoon', reason: 'Indoors.', forPeople: ['owner', MEMBER] }];
     expect(body).toMatchObject({ draftId: DRAFT_ID, items, remainingToday: 4 });
     expect(body.places.map((p) => p.placeId)).toEqual(['ChIJ-lisbon-museum']);
+    // Raw body: links are loaded later through place-details.
+    expect((res.body as { places: unknown[] }).places[0]).toHaveProperty('websiteUri', null);
     expect(seen.draft).toEqual({ tripId: TRIP_ID, userId: USER, date: '2026-12-02', fromSlot: 'afternoon', items });
     // Places already in the plan are not offered to the model; only slots from fromSlot onward are.
     const data = JSON.parse(seen.data!.slice(seen.data!.indexOf('{')));
