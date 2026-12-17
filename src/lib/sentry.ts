@@ -2,6 +2,28 @@ import * as Sentry from '@sentry/react-native';
 
 import { SentryEnvSchema } from '@/schemas/monitoring';
 
+function stripQuery(url: string): string {
+  try {
+    const u = new URL(url);
+    u.search = '';
+    u.hash = '';
+    return u.toString();
+  } catch {
+    // Relative or invalid URL: cut at the first ? or #.
+    return url.split(/[?#]/)[0];
+  }
+}
+
+// Signed URLs and deep links carry tokens in the query string; keep only the path.
+export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
+  const { data } = breadcrumb;
+  if (!data) return breadcrumb;
+  const keys = breadcrumb.category === 'navigation' ? ['url', 'from', 'to'] : ['url'];
+  const scrubbed = { ...data };
+  for (const k of keys) if (typeof scrubbed[k] === 'string') scrubbed[k] = stripQuery(scrubbed[k]);
+  return { ...breadcrumb, data: scrubbed };
+}
+
 // Privacy-safe defaults: no PII, no tracing/profiling/replay/logs. Only preview and production builds report (D1, D2, D4).
 export function buildSentryOptions(input: { dsn?: string; environment?: string; isDev: boolean }) {
   const parsed = SentryEnvSchema.safeParse({ dsn: input.dsn || undefined, environment: input.environment });
@@ -10,7 +32,7 @@ export function buildSentryOptions(input: { dsn?: string; environment?: string; 
     return { enabled: false, sendDefaultPii: false } as const;
   }
   const { dsn, environment } = parsed.data;
-  return { dsn, environment, sendDefaultPii: false, enabled: dsn !== undefined && environment !== 'development' && !input.isDev };
+  return { dsn, environment, sendDefaultPii: false, beforeBreadcrumb: scrubBreadcrumb, enabled: dsn !== undefined && environment !== 'development' && !input.isDev };
 }
 
 export function initSentry() {
