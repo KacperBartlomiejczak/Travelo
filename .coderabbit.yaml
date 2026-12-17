@@ -1,0 +1,104 @@
+# CodeRabbit review settings for Travelo (Kacper, 2026-12-16).
+# Used by GitHub PR reviews and by the local CLI in the verifier's end-of-plan run.
+# Stack: Expo / React Native + TypeScript strict, TanStack Query, expo-sqlite,
+# Supabase (Postgres + RLS, Deno Edge Functions), Zod, Jest, ESLint (eslint-config-expo).
+language: "en-US"
+early_access: true
+
+reviews:
+  profile: "assertive" # catches real bugs and edge cases; "chill" is too lenient
+  request_changes_workflow: false
+  high_level_summary: true
+  high_level_summary_instructions: |
+    Write the summary in Polish as 3 to 5 short technical bullet points.
+    One sentence each; no marketing language, no file-by-file list.
+  poem: false
+  review_status: true
+  collapse_walkthrough: false
+
+  # Generated files, build output, lockfiles and dependencies
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/dist/**"
+    - "!**/build/**"
+    - "!**/web-build/**"
+    - "!**/.expo/**"
+    - "!android/**"
+    - "!ios/**"
+    - "!**/pnpm-lock.yaml"
+    - "!**/*.min.js"
+    - "!expo-env.d.ts"
+    - "!src/data/database.types.ts" # pnpm db:types (supabase gen types)
+    - "!src/data/airports.json" # scripts/build-airports.mjs
+
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        Hard pre-commit checks (flag every hit):
+        - No leftover `console.log`, `console.debug`, `debugger` or commented-out code.
+        - Every new or changed API entry point (Edge Function, RPC / Postgres function, repository method that sends data) validates its input with a Zod schema or SQL checks.
+        - Every new environment variable read in code (`process.env.*`, `Deno.env.get`) is listed in `.env.example` (app) or `supabase/functions/.env.example` (Edge Functions), with no real values.
+        - Every changed behavior has a test; tests are never deleted, skipped or weakened.
+    - path: "**/*.{ts,tsx}"
+      instructions: |
+        - Enforce strict typing: no `any`; prefer `unknown` narrowed by a Zod schema. `@ts-ignore` and casts need a written reason.
+        - Zod schemas in `src/schemas/` are the single source of truth: types only via `z.infer`; validate data at every boundary (network, Edge Function I/O, AI output, SQLite, forms).
+        - Check useEffect for leaks (missing cleanup, unsubscribes, timers), missing dependencies and needless re-renders.
+        - Pure business logic belongs in `src/lib/` or the data layer (`src/data/`), wired to screens through hooks (`src/hooks/`); components stay presentational.
+        - Check error handling around network requests, Supabase queries and data parsing, including offline behavior; never swallow errors silently without a stated reason.
+        - Money is integer minor units plus an ISO 4217 code; timestamps are ISO 8601 with an offset.
+    - path: "src/**/*.tsx"
+      instructions: |
+        - All user-facing text goes through i18n with both `pl` and `en` keys; no hard-coded strings.
+        - Theme tokens only: no raw colors, spacing or font sizes.
+        - Every screen handles loading, empty, error and offline states.
+    - path: "src/data/**"
+      instructions: |
+        - Supabase calls check `error` before using `data`, and results are parsed with Zod before leaving the data layer.
+        - SQLite statements use bound parameters, never string concatenation.
+    - path: "supabase/functions/**"
+      instructions: |
+        - Validate request and response bodies with the shared Zod schemas; never trust client input or client-sent user ids.
+        - Gemini is called only from Edge Functions; the model must not invent places. No secrets or personal data in logs or responses.
+    - path: "**/*.sql"
+      instructions: |
+        - Check for SQL injection, missing indexes on foreign keys and blocking operations on large tables.
+        - Every table has RLS enabled with policies; flag `security definer` functions without a fixed `search_path`.
+        - Applied migrations in `supabase/migrations/` must never be edited; changes go in a new migration.
+    - path: "**/__tests__/**"
+      instructions: |
+        - Tests assert behavior, not implementation details; no `.only`, `.skip` or weakened assertions.
+
+  tools:
+    eslint:
+      enabled: true # eslint.config.js (eslint-config-expo)
+    gitleaks:
+      enabled: true
+    semgrep:
+      enabled: true
+    actionlint:
+      enabled: true # .github/workflows
+    shellcheck:
+      enabled: true # scripts/*.sh
+    yamllint:
+      enabled: true
+
+knowledge_base:
+  learnings:
+    scope: auto
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "CLAUDE.md"
+      - "AGENTS.md"
+      - files: "docs/development/rules.md"
+        applyTo: "**"
+      - files: "docs/development/testing.md"
+        applyTo: "**/*.{ts,tsx}"
+      - files: "context/design-context.md"
+        applyTo: "src/**/*.tsx"
+      - files: "docs/architecture/backend.md"
+        applyTo: "supabase/**"
+
+chat:
+  auto_reply: true

@@ -102,6 +102,7 @@ Travelo/
 │   ├── test/                   Test helpers: fixtures (wizard → trip), node-sqlite (real SQLite for tests), reordering-db (random statement delays), fake-supabase, fake-session-source, fake-profile-repository, settle-gate, user-epoch, auth-email-flow, mock-network, drawer-status
 │   ├── theme/                  Design tokens, light/dark themes, `useTheme` (+ `__tests__/`)
 │   └── __tests__/app/          Route tests, mirroring `src/app/` (kept outside `app/`)
+├── .coderabbit.yaml            CodeRabbit review settings (assertive, en-US with a Polish summary; path rules, pre-commit checks, tools eslint/gitleaks/semgrep/actionlint/shellcheck/yamllint, project rule files as code guidelines; used on PRs and by the CLI)
 ├── .mcp.json                   MCP server `mobile-mcp` (drives a phone / emulator for the `tester` agent)
 ├── .npmrc                      pnpm: `node-linker=hoisted`
 ├── AGENTS.md                   Thin pointer to CLAUDE.md (Codex entry)
