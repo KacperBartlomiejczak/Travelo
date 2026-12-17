@@ -20,7 +20,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { PlanDayPicker } from './PlanDayPicker';
 import { PlanResultItem } from './PlanResultItem';
-import { layoverLocal, PlanLayoverBlock } from './PlanLayoverBlock';
+import { PlanLayoverBlock } from './PlanLayoverBlock';
 
 type Props = {
   plan: TripPlan;
@@ -48,14 +48,6 @@ const localToday = () => {
   return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
-// Outbound layovers come before the day's own plan, return ones after it. The stored direction decides; for blocks saved without it, by position: the first plan day takes outbound,
-// the last takes return; a one-day plan is told apart by the window's airport-local date against the day.
-function layoverGoesBefore(layover: StoredLayover, dayIndex: number, dayCount: number, date: string): boolean {
-  if (layover.direction) return layover.direction === 'outbound';
-  if (dayCount > 1) return dayIndex < dayCount - 1;
-  return layoverLocal(layover.start, layover.airportIata).slice(0, 10) <= date;
-}
-
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
 // rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add/Adjust yet (Part B). Cards stagger in once
 // on initial reveal with easeOutStrong; switching days runs a fast 160 ms opacity crossfade instead of re-staggering.
@@ -78,7 +70,8 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   const secondary = { color: theme.textSecondary };
   const layovers = day.layovers ?? [];
   const layoverCount = layovers.reduce((sum, l) => sum + l.items.length, 0);
-  const before = layovers.filter((l) => layoverGoesBefore(l, index, plan.days.length, day.date));
+  // Outbound layovers come before the day's own plan, return ones after it.
+  const before = layovers.filter((l) => l.direction === 'outbound');
   const after = layovers.filter((l) => !before.includes(l));
   // Stagger indices run in visual order: before blocks, then the day's items, then after blocks.
   const beforeCount = before.reduce((sum, l) => sum + l.items.length, 0);

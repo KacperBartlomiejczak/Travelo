@@ -58,18 +58,6 @@ describe('layover block in the plan', () => {
     expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Park Guell', 'Zakazane Miasto']);
   });
 
-  it('decides a one-day plan by the window date against the day', async () => {
-    const before: StoredLayover = { ...pek, start: '2026-11-18T10:00:00Z', end: '2026-11-18T15:00:00Z' };
-    await setup(plan([day('2026-11-20', [item('a')], [before])]));
-    expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Zakazane Miasto', 'Park Guell']);
-  });
-
-  it('decides a one-day plan with a later window as a return layover', async () => {
-    const after: StoredLayover = { ...retPek, start: '2026-11-22T10:00:00Z', end: '2026-11-22T15:00:00Z' };
-    await setup(plan([day('2026-11-20', [item('a')], [after])]));
-    expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Park Guell', 'Zakazane Miasto']);
-  });
-
   it('shows the window in airport local time with both dates when they differ, whatever the device zone', async () => {
     const previous = process.env.TZ;
     process.env.TZ = 'America/Los_Angeles';
@@ -180,11 +168,6 @@ describe('layover direction', () => {
     const late: StoredLayover = { ...outbound, start: '2026-11-25T10:00:00Z', end: '2026-11-25T15:00:00Z' };
     await setup(plan([day('2026-11-20', [item('a')], [late])]));
     expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Zakazane Miasto', 'Park Guell']);
-  });
-
-  it('keeps the position rule for a block without direction (older plans)', async () => {
-    await setup(plan([day('2026-11-19', [item('b')]), day('2026-11-20', [item('a')], [retPek])]), '2026-11-20');
-    expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Park Guell', 'Zakazane Miasto']);
   });
 });
 
