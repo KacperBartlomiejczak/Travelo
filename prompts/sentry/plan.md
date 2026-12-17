@@ -12,6 +12,7 @@ Gałąź: `feature/sentry` (z świeżego `origin/main`, osobny worktree)
 - D5: polityka prywatności i ekran prawny dostają wpis o Sentry w tym planie (K4b).
 - D6: bez raportowania postępu onboardingu do Sentry.
 - D7: skill `sentry-cli` zostaje globalnie, ale nie jest deklarowany w planie ani dawany subagentom.
+- D8 (2026-12-17): środowisko z `EXPO_PUBLIC_APP_ENV` ustawionego w `eas.json`, jako `env` w profilach `preview` i `production`. Brak lub błędna wartość oznacza `development`, czyli Sentry wyłączone. `eas.json` dochodzi do plików kroku 1.
 
 ## Zrozumienie i założenia
 - Travelo nie ma dziś żadnego raportowania błędów: brak pakietu, globalnego error boundary, `ErrorUtils` i wspólnego loggera. Są tylko `console.*` w aplikacji i w Edge Functions.
@@ -66,7 +67,7 @@ Gałąź: `feature/sentry` (z świeżego `origin/main`, osobny worktree)
 
 ## Pliki
 - K0 (orkiestrator, za zgodą): projekt w Sentry, `.env` / `.env.local` lokalnie, `eas env:set` (DSN i token), `.env.example` (`EXPO_PUBLIC_SENTRY_DSN=`).
-- K1 [frontend]: `package.json`, `pnpm-lock.yaml`, `src/schemas/monitoring.ts`, `src/lib/sentry.ts`, testy z K1, `src/app/_layout.tsx` (wywołanie `initSentry()` + `export default Sentry.wrap(RootLayout)`).
+- K1 [frontend]: `package.json`, `pnpm-lock.yaml`, `eas.json` (D8), `src/schemas/monitoring.ts`, `src/lib/sentry.ts`, testy z K1, `src/app/_layout.tsx` (wywołanie `initSentry()` + `export default Sentry.wrap(RootLayout)`).
 - K2 [frontend]: `app.json` (plugin), `metro.config.js`.
 - K3: tymczasowy wyzwalacz błędu, poza commitem albo cofnięty w tym samym kroku; cve-auditor → tester.
 - K4 (orkiestrator): `docs/architecture/overview.md` (Sentry jako usługa zewnętrzna), `docs/architecture/decisions.md` (zakres i PII), `docs/development/commands.md` (komendy `sentry`, EAS env). Jeśli P5 = tak: `docs/legal/privacy-policy*` i `src/schemas/legal.ts` (K4b [frontend], z testem).
@@ -78,13 +79,14 @@ Gałąź: `feature/sentry` (z świeżego `origin/main`, osobny worktree)
 
 ## Kroki
 - [x] 0. [orkiestrator] Projekt Sentry `umk-3i/travelo` (react-native) + DSN + EAS env (DSN, `SENTRY_AUTH_TOKEN` sensitive dla preview i production) + `.env.example` — skill: security-and-hardening — weryfikacja: `sentry project list umk-3i/`, `eas env:list` (bez wypisywania wartości tokenu)
-- [ ] 1. [frontend] Instalacja `@sentry/react-native`, schemat `SentryEnvSchema`, `buildSentryOptions` / `initSentry`, `Sentry.wrap(RootLayout)` — skill: test-driven-development, source-driven-development — najpierw testy: K1 — weryfikacja: verifier; test / typecheck / lint zielone
+- [x] 1. [frontend] Instalacja `@sentry/react-native`, schemat `SentryEnvSchema`, `buildSentryOptions` / `initSentry`, `Sentry.wrap(RootLayout)` — skill: test-driven-development, source-driven-development — najpierw testy: K1 — weryfikacja: verifier; test / typecheck / lint zielone
 - [ ] 2. [frontend] Plugin Expo w `app.json` + `getSentryExpoConfig` w `metro.config.js` z zachowanym `blockList` i `maxWorkers` — skill: source-driven-development — weryfikacja: verifier; `expo config` pokazuje plugin; Metro startuje
 - [ ] 3. [tester] cve-auditor (pełny audyt) → build preview → prawdziwy błąd testowy w aplikacji → zdarzenie widoczne w `sentry issue list` z czytelnym stack trace i bez PII → usunięcie wyzwalacza — skill: security-and-hardening — weryfikacja: link do issue + zrzut stack trace
 - [ ] 4. [orkiestrator] Dokumentacja architektury (+ ewentualnie polityka prywatności, P5) → verifier końcowy z CodeRabbit → PR — skill: brak — weryfikacja: verifier PASS
 
 ## Dziennik postępu
 - Krok 0: projekt `umk-3i/travelo` (react-native, team `umk`) utworzony przez CLI. Region **EU**: DSN na `o4512616759492608.ingest.de.sentry.io` (w kroku 2 sprawdzić, czy plugin Expo potrzebuje `url: "https://de.sentry.io/"` zamiast `https://sentry.io/`). `EXPO_PUBLIC_SENTRY_DSN` jest w `.env` (lokalnie, gitignored), w `.env.example` (pusty) i w EAS env (`preview`, `production`, plaintext). **Otwarte:** `SENTRY_AUTH_TOKEN`. Agent nie wpisuje tokenów, więc Kacper sam tworzy Organization Auth Token w Sentry i ustawia go w `.env.local` oraz w `eas env:create --visibility sensitive` (preview + production). Potrzebny dopiero w kroku 3, więc token jest świadomie odłożony do tego kroku. Weryfikacja: `sentry project list umk-3i/` pokazuje projekt, a `eas-cli env:create` potwierdził zmienną. Verifier: PASS. Użyty skill: brak (security-and-hardening niepotrzebny, bo nie było kodu; zasady dla tokenu zapisane wyżej).
+- Krok 1: testy napisane (red ✓: 8 testów, brak modułów) · `@sentry/react-native ~8.28.1`, `SentryEnvSchema`, `buildSentryOptions`/`initSentry`, `export default Sentry.wrap(RootLayout) as typeof RootLayout` (rzutowanie, bo `wrap` poszerza typ propsów i psuł typecheck testów routera), `EXPO_PUBLIC_APP_ENV` w `eas.json` · green ✓ (290 plików testów, 6088 testów; typecheck i lint czyste) · verifier PASS · użyty skill: test-driven-development · odstępstwa: (1) `transformIgnorePatterns` `@sentry/react-native` → `@sentry`, bo `@sentry/core` (ESM) psuł 27 plików testów renderujących layout; (2) Context7 był niedostępny dla subagenta, więc API sprawdzone w typach pakietu, a dokumentację sprawdzi krok 2; (3) uwaga verifiera: brak testu, że brak lub błędna wartość `EXPO_PUBLIC_APP_ENV` oznacza `enabled: false` w `initSentry`. Ten test dochodzi w kroku 2.
 
 ## Ryzyka i otwarte pytania
 - **P0 — utworzenie projektu w Sentry i wpisy w EAS env.** To zmiany na kontach zewnętrznych. Rekomendacja: tak, w kroku 0, nazwa projektu `travelo`.
