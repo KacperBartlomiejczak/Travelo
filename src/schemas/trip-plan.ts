@@ -179,3 +179,40 @@ export const PlanTripSchema = z.object({
   ),
 });
 export type PlanTrip = z.infer<typeof PlanTripSchema>;
+
+// Gemini function-calling tool `search_places` (Places Text Search), limits per plan D3.
+export const MAX_TOOL_ROUNDS = 3;
+export const MAX_TOOL_CALLS_PER_ROUND = 4;
+export const MAX_TOOL_CALLS = 8;
+export const MAX_TOOL_RESULTS = 10;
+
+export const SearchPlacesArgsSchema = z.object({
+  cityId: z.string(), // checked against the request's picked cities in the handler
+  interest: InterestTagSchema.optional(),
+  query: z.string().trim().min(2).max(80),
+  forPersonIds: z.array(PlanPersonIdSchema).max(20).optional(),
+});
+export type SearchPlacesArgs = z.infer<typeof SearchPlacesArgsSchema>;
+
+export const SearchPlacesResultSchema = z.object({
+  places: z
+    .array(
+      z.object({
+        placeId: z.string(),
+        name: z.string(),
+        primaryType: z.string().optional(),
+        rating: z.number().optional(),
+        priceLevel: z.string().optional(),
+        openNow: z.boolean().optional(),
+      }),
+    )
+    .max(MAX_TOOL_RESULTS),
+  error: z.enum(['bad_args', 'places_failed', 'limit_reached']).optional(),
+});
+export type SearchPlacesResult = z.infer<typeof SearchPlacesResultSchema>;
+
+// Fresh object per call (toJSONSchema builds a new one), so cityId enums never leak between requests.
+export function searchPlacesParametersJsonSchema(cityIds: readonly string[]): object {
+  const { $schema: _marker, ...schema } = z.toJSONSchema(SearchPlacesArgsSchema);
+  return { ...schema, properties: { ...schema.properties, cityId: { type: 'string', enum: [...cityIds] } } };
+}

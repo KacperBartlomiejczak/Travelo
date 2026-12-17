@@ -7,6 +7,8 @@ Status: **zaakceptowany** przez Kacpra (2026-12-17). Realizacja w osobnej sesji 
 - **D1 (2026-12-17):** narzędzie **uzupełnia** pulę startową (kroki 1–3 zostają, pula mniejsza). Plan powstaje zawsze, nawet gdy narzędzie zawiedzie.
 - **D2 (2026-12-17):** teraz tylko `generate-trip-plan`. `replan-day` dostanie narzędzie w osobnym planie.
 - **D3 (2026-12-17):** Places `searchText` z limitem **8 wywołań narzędzia na plan** (najwyżej 3 rundy, 4 wywołania na rundę), wąska maska pól.
+- **D5 (2026-12-17):** maska pól `search_places` = pola Pro z `PLAN_NEARBY_FIELD_MASK` plus `rating`, `priceLevel`, `currentOpeningHours.openNow` (SKU Enterprise). Wyjątek od P2 tylko dla narzędzia (zgodne z D4, koszt przy 8 wywołaniach to grosze). Nearby dla puli startowej zostaje na Pro.
+- **Uwaga techniczna (2026-12-17, dokumentacja Places):** `places:searchText` przyjmuje w `locationRestriction` tylko prostokąt, więc serwer liczy prostokąt opisany na kole `SEARCH_RADIUS_METERS` wokół miasta. `includedType` przyjmuje jeden typ: pierwszy z `INTEREST_PLACE_TYPES[interest]`, bez `strictTypeFiltering`.
 - **D4 (2026-12-17):** cel: większy kontekst dla Gemini i lepsze plany dopasowane do zainteresowań każdej osoby. To najważniejszy priorytet w tej części aplikacji.
 
 ## Zrozumienie
@@ -95,7 +97,7 @@ Bez nowych zależności (czysty `fetch`, jak dziś), bez migracji.
 
 Każdy krok: agent `backend` (Opus 5.5 low) test-first → `verifier` → commit → push gałęzi.
 
-- [ ] 1. Schematy Zod `SearchPlacesArgsSchema`, `SearchPlacesResultSchema` + testy schematów (w tym budowa `parametersJsonSchema` z `enum` miast).
+- [x] 1. Schematy Zod `SearchPlacesArgsSchema`, `SearchPlacesResultSchema` + testy schematów (w tym budowa `parametersJsonSchema` z `enum` miast).
 - [ ] 2. Port `textSearch` i `generateWithTools` w `ports.ts` z testami (test 9 i 8). `generateJsonWithGemini` bez zmian.
 - [ ] 3. Pętla narzędzi w `handler.ts` z testami 1–7: rejestr kandydatów, limity D3, wymuszone zakończenie `mode: NONE`, wspólny termin pętli, mniejsza pula startowa, zwrot quoty przy błędzie.
 - [ ] 4. Dokumentacja: `docs/architecture/flows/ai-day-plan.md`, `backend.md`, `decisions.md`, zdanie w `README.md` (manager).
@@ -104,6 +106,7 @@ Każdy krok: agent `backend` (Opus 5.5 low) test-first → `verifier` → commit
 ## Dziennik postępu
 
 - 2026-12-17: plan zaakceptowany, gałąź `feature/gemini-places-tool` założona z `origin/main`.
+- Krok 1: testy napisane (red ✓: brak eksportów) · `src/schemas/trip-plan.ts`: `MAX_TOOL_ROUNDS`/`MAX_TOOL_CALLS_PER_ROUND`/`MAX_TOOL_CALLS`/`MAX_TOOL_RESULTS`, `SearchPlacesArgsSchema`, `SearchPlacesResultSchema`, `searchPlacesParametersJsonSchema(cityIds)` (bez `$schema`, `cityId` jako `enum`) · green ✓ (288 zestawów, 6099 testów), typecheck ✓, lint ✓ · verifier PASS · skill: test-driven-development · odstępstwo: `forPersonIds` używa istniejącego `PlanPersonIdSchema` (P1..P99) zamiast `z.string()`, bo model zna tylko te id.
 
 ## Weryfikacja
 

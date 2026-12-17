@@ -21,6 +21,10 @@ import {
   StoredPlanItemSchema,
   TripPlanErrorSchema,
   TripPlanSchema,
+  MAX_TOOL_RESULTS,
+  SearchPlacesArgsSchema,
+  SearchPlacesResultSchema,
+  searchPlacesParametersJsonSchema,
 } from '../trip-plan';
 
 const tripId = '11111111-1111-4111-8111-111111111111';
@@ -247,4 +251,54 @@ describe('PlanTripSchema', () => {
     { ...trip, segments: [{ ...segment, direction: 'sideways' }] },
     { ...trip, members: undefined },
   ])('rejects %p', (value) => expect(PlanTripSchema.safeParse(value).success).toBe(false));
+});
+
+describe('SearchPlacesArgsSchema', () => {
+  const valid = { cityId: 'c1', interest: 'museums', query: '  art museum  ', forPersonIds: ['P1', 'P2'] };
+  it('parses a valid object and trims query', () => {
+    const r = SearchPlacesArgsSchema.parse(valid);
+    expect(r.query).toBe('art museum');
+  });
+  it('rejects query shorter than 2 or longer than 80', () => {
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, query: ' a ' }).success).toBe(false);
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, query: 'a'.repeat(81) }).success).toBe(false);
+  });
+  it('rejects unknown interest', () => {
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, interest: 'nope' }).success).toBe(false);
+  });
+  it('rejects non-P person ids and more than 20 ids', () => {
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, forPersonIds: ['X1'] }).success).toBe(false);
+    const many = Array.from({ length: 21 }, (_, i) => `P${i + 1}`);
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, forPersonIds: many }).success).toBe(false);
+  });
+});
+
+describe('SearchPlacesResultSchema', () => {
+  const place = { placeId: 'p', name: 'n' };
+  it('rejects more than MAX_TOOL_RESULTS places', () => {
+    const places = Array.from({ length: MAX_TOOL_RESULTS + 1 }, () => place);
+    expect(SearchPlacesResultSchema.safeParse({ places }).success).toBe(false);
+  });
+  it.each(['bad_args', 'places_failed', 'limit_reached'])('accepts error %s', (error) => {
+    expect(SearchPlacesResultSchema.safeParse({ places: [], error }).success).toBe(true);
+  });
+  it('rejects unknown error', () => {
+    expect(SearchPlacesResultSchema.safeParse({ places: [], error: 'boom' }).success).toBe(false);
+  });
+});
+
+describe('searchPlacesParametersJsonSchema', () => {
+  type Js = { $schema?: string; required: string[]; properties: { cityId: { type: string; enum: string[] } } };
+  it('narrows cityId to an enum, drops $schema, requires cityId and query', () => {
+    const s = searchPlacesParametersJsonSchema(['a', 'b']) as Js;
+    expect(s.properties.cityId).toEqual({ type: 'string', enum: ['a', 'b'] });
+    expect(s.$schema).toBeUndefined();
+    expect(s.required).toEqual(expect.arrayContaining(['cityId', 'query']));
+  });
+  it('does not leak ids between calls', () => {
+    const a = searchPlacesParametersJsonSchema(['a']) as Js;
+    const b = searchPlacesParametersJsonSchema(['b']) as Js;
+    expect(a.properties.cityId.enum).toEqual(['a']);
+    expect(b.properties.cityId.enum).toEqual(['b']);
+  });
 });
