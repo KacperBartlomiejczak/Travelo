@@ -52,6 +52,7 @@ Taken on an Android emulator with test data. The app is shown in English. Names,
 - [Project structure](#project-structure)
 - [AI-assisted engineering workflow](#ai-assisted-engineering-workflow)
 - [Documentation](#documentation)
+- [License](#license)
 - [Contributing](#contributing)
 
 ## What the app does
@@ -341,8 +342,10 @@ The rules for this process are in [`CLAUDE.md`](CLAUDE.md).
 | [`CLAUDE.md`](CLAUDE.md) | Project rules and the working process (also read by AI coding agents) |
 | `prompts/<feature>/plan.md` | The plan, decisions and progress log of each feature |
 
+## License
+
+Copyright (c) 2026 Kacper Bartłomiejczak. **All rights reserved.** Travelo is proprietary software, not open source. You may not use, copy, modify or distribute any part of it without written permission. See [`LICENSE`](LICENSE).
+
 ## Contributing
 
-Contributions are welcome. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** first. It explains how to propose a change, the branch and commit conventions, the test-first rule, and what a pull request must contain.
-
-In short: open an issue before you start, write tests before code, and keep every change small.
+Outside contributions are accepted only by prior agreement with the author. Please read **[CONTRIBUTING.md](CONTRIBUTING.md)** first. It explains how to propose a change, the branch and commit conventions, the test-first rule, and what a pull request must contain.
