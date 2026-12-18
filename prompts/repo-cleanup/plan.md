@@ -57,7 +57,7 @@ Szacowany efekt: −242 pliki, ~6.0 MB z drzewa roboczego. Rozmiar `.git` się n
 - Koniec: verifier (cały branch + CodeRabbit).
 
 ## Ryzyka i otwarte pytania
-- Symlinki na Windows wymagają `core.symlinks=true` (i Developer Mode); bez tego `.claude/skills` będzie plikiem tekstowym. Jeśli pracujesz też na Windows, daj znać.
+- Symlinki na Windows: Kacper pracuje też na Windows i włączy symlinki (decyzja 2026-12-18); wymaganie i krok naprawczy opisane w `docs/agents/skills.md` i `decisions.md`.
 - `grill-me` traci `disable-model-invocation`: Claude może go sam proponować.
 - Lokalnie nieśledzony `.claude/worktrees/` (1.1 GB) nie jest w gicie i zostaje nietknięty.
 
@@ -65,3 +65,4 @@ Szacowany efekt: −242 pliki, ~6.0 MB z drzewa roboczego. Rozmiar `.git` się n
 - Krok 1: symlink `.claude/skills -> ../.agents/skills` (25 skilli), `.codex/` usunięty; poprawione `CLAUDE.md`, `GEMINI.md`, `docs/agents/subagents.md`, `docs/agents/skills.md` (nie było w planie: też mówił o kopiach), `docs/architecture/overview.md`. typecheck 0, lint 0, testy 294/294 suites, 6221/6221.
 - Krok 2: usunięte 109 plików z `design/logo/` (zostaje 20 plików `kit/alpine/`), `overview.md:52` -> `kit/alpine/`. typecheck 0, lint 0, testy 294/294, 6221/6221.
 - Krok 3: usunięte 14 plików boilerplate z `assets/images/`, `assets/template-images/` (9), `scripts/build-covers.ps1`; `overview.md` (l. 52 i 72), `known-limitations.md:119`. typecheck 0, lint 0, testy 294/294, 6221/6221.
+- Verifier #1: FAIL (symlink na Windows bez udokumentowanej decyzji). Poprawka: decyzja Kacpra zapisana, `docs/agents/skills.md` (wymaganie Windows, zdanie „no symlinks” przeredagowane), wpis w `decisions.md`.
