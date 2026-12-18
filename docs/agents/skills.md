@@ -1,6 +1,6 @@
 # Skills
 
-Project skills live in `.claude/skills/` (mirrored in `.agents/skills/` for Antigravity; keep both identical and update `skills-lock.json`). Before work a skill covers, load it, follow it, and say which one you use. Pruned to the skills actually used (Kacper, 2026-12-14).
+Project skills live in `.agents/skills/` (`.claude/skills` is a symlink to it; update `skills-lock.json` when skills change). Before work a skill covers, load it, follow it, and say which one you use. Pruned to the skills actually used (Kacper, 2026-12-14).
 
 ## Precedence
 **Kacper's current message → `CLAUDE.md` → `context/design-context.md` → skills.** A skill never overrides the TDD loop, the approval gate, Zod as the single source of truth or the design tokens; on conflict follow the project rules and tell Kacper.

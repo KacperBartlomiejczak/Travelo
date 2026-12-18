@@ -42,10 +42,10 @@ The trip list and every trip opened on the phone are kept as copies in SQLite, s
 ## Folder tree
 ```
 Travelo/
-├── .agents/                    Antigravity mirror: agents/ (subagents) and skills/ (same skills as .claude/skills)
+├── .agents/                    Antigravity mirror: agents/ (subagents) and skills/ (single source of truth for project skills)
 ├── .claude/
-│   ├── agents/                 Subagent definitions (explorer, planner, backend, frontend, verifier, tester, cve-auditor, debugger, ui-critic); mirrored in .codex/agents and .agents/agents
-│   ├── skills/                 Project skills, real copies (list and sources: docs/agents/skills.md)
+│   ├── agents/                 Subagent definitions (explorer, planner, backend, frontend, verifier, tester, cve-auditor, debugger, ui-critic); mirrored in .agents/agents
+│   ├── skills/                 Symlink to ../.agents/skills (list and sources: docs/agents/skills.md)
 │   ├── launch.json             Preview config: Expo web on port 8081 (dev tooling only)
 │   └── settings.json           Enables the official `expo` plugin, disables superpowers / mattpocock-skills for this project, CodeRabbit outside the sandbox
 ├── .vscode/                    Editor settings + recommended Expo extension
