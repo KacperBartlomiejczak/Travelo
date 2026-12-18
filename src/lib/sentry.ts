@@ -16,8 +16,9 @@ function stripQuery(url: string): string {
 
 // Signed URLs and deep links carry tokens in the query string; keep only the path.
 export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
-  const { data } = breadcrumb;
-  if (!data) return breadcrumb;
+  if (!breadcrumb.data) return breadcrumb;
+  // Native HTTP breadcrumbs carry the query string and fragment in separate keys.
+  const { 'http.query': _query, 'http.fragment': _fragment, ...data } = breadcrumb.data;
   if (breadcrumb.category === 'console') {
     // Console arguments (errors, objects) may quote user-entered text; keep only a leading string label.
     const { arguments: args, ...rest } = data;
