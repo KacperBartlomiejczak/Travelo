@@ -1,5 +1,5 @@
 import { AIRPORTS } from '../../data/airports';
-import type { PlanTrip } from '../../schemas/trip-plan';
+import { PlanLayoverSchema, type PlanTrip } from '../../schemas/trip-plan';
 import { planLayovers } from '../plan-layovers';
 
 type Segment = PlanTrip['segments'][number];
@@ -73,5 +73,19 @@ describe('planLayovers', () => {
       ['L1', 'outbound', 'DOH'],
       ['L2', 'outbound', 'PEK'],
     ]);
+  });
+});
+
+describe('PlanLayoverSchema', () => {
+  const [layover] = run(viaBeijing('2026-12-01T01:00:00Z', '2026-12-01T12:00:00Z'));
+
+  it('parses a planLayovers() output', () => {
+    expect(PlanLayoverSchema.parse(layover)).toEqual(layover);
+  });
+
+  it('rejects a missing direction and a non-ISO start', () => {
+    const { direction: _direction, ...noDirection } = layover;
+    expect(PlanLayoverSchema.safeParse(noDirection).success).toBe(false);
+    expect(PlanLayoverSchema.safeParse({ ...layover, start: '1 Dec 2026' }).success).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 // Deno resolves relative imports only with an explicit extension (allowImportingTsExtensions is on).
+import { AirportSchema } from './airport.ts';
 import { IataCodeSchema, IsoDateSchema, IsoDateTimeSchema } from './common.ts';
 import { InterestTagSchema } from './interests.ts';
 import { WebsiteUriSchema } from './place.ts';
@@ -83,6 +84,16 @@ export type CityPick = z.infer<typeof CityPickSchema>;
 // Short layover ids; also extra `cityId` values of the search_places tool.
 export const LayoverIdSchema = z.enum(['L1', 'L2']);
 export type LayoverId = z.infer<typeof LayoverIdSchema>;
+
+// A layover long enough for sightseeing, as computed by planLayovers(); start/end bound the sightseeing window.
+export const PlanLayoverSchema = z.object({
+  layoverId: LayoverIdSchema,
+  direction: z.enum(['outbound', 'return']),
+  airport: AirportSchema,
+  start: IsoDateTimeSchema,
+  end: IsoDateTimeSchema,
+});
+export type PlanLayover = z.infer<typeof PlanLayoverSchema>;
 
 export const GeneratedLayoverItemSchema = GeneratedPlanItemSchema.omit({ slot: true });
 export type GeneratedLayoverItem = z.infer<typeof GeneratedLayoverItemSchema>;

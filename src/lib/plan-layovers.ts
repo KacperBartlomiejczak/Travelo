@@ -1,6 +1,6 @@
 // Shared with the Deno Edge Function: no '@/' aliases; the airport list is passed in.
 import type { Airport } from '../schemas/airport.ts';
-import { LAYOVER_MIN_HOURS, LayoverIdSchema, MAX_PLAN_LAYOVERS, type LayoverId, type PlanTrip } from '../schemas/trip-plan.ts';
+import { LAYOVER_MIN_HOURS, LayoverIdSchema, MAX_PLAN_LAYOVERS, type PlanLayover, type PlanTrip } from '../schemas/trip-plan.ts';
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
@@ -8,14 +8,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 const AFTER_LANDING_MS = HOUR_MS;
 const BEFORE_DEPARTURE_MS = 2 * HOUR_MS;
 
-export interface PlanLayover {
-  layoverId: LayoverId;
-  direction: 'outbound' | 'return';
-  airport: Airport;
-  /** Sightseeing window, ISO instants. */
-  start: string;
-  end: string;
-}
+export type { PlanLayover };
 
 /** Minutes on the ground between two saved segments, from their stored instants; null when they overlap. */
 export function savedLayoverMinutes(previous: { arriveAt: string }, next: { departAt: string }): number | null {
