@@ -13,6 +13,24 @@ describe('scrubBreadcrumb', () => {
     const b = scrubBreadcrumb({ category: 'fetch', data: { url: `${signed}?token=abc#f`, method: 'GET' } });
     expect(b.data).toEqual({ url: signed, method: 'GET' });
   });
+  it('drops http.query and http.fragment and keeps the other data keys', () => {
+    const b = scrubBreadcrumb({
+      category: 'http',
+      data: { url: `${signed}?a=1`, method: 'GET', status_code: 200, 'http.query': 'select=*&id=eq.1', 'http.fragment': 'f', reason: 'no error' },
+    });
+    expect(b.data).toEqual({ url: signed, method: 'GET', status_code: 200, reason: 'no error' });
+  });
+  it('leaves data without http.query or http.fragment unchanged', () => {
+    expect(scrubBreadcrumb({ category: 'http', data: { method: 'GET', status_code: 200 } }).data).toEqual({ method: 'GET', status_code: 200 });
+  });
+  it('does not mutate the input when dropping http.query', () => {
+    const input = { category: 'http', data: { url: `${signed}?a=1`, 'http.query': 'a=1' } };
+    scrubBreadcrumb(input);
+    expect(input.data).toEqual({ url: `${signed}?a=1`, 'http.query': 'a=1' });
+  });
+  it('drops http.query from console breadcrumbs too', () => {
+    expect(scrubBreadcrumb({ category: 'console', data: { 'http.query': 'a=1', logger: 'console' } }).data).toEqual({ logger: 'console' });
+  });
   it('leaves a URL without query unchanged', () => {
     expect(scrubBreadcrumb({ data: { url: signed } }).data?.url).toBe(signed);
   });
