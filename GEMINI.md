@@ -6,7 +6,7 @@ This file maps the project's multi-agent harness (`CLAUDE.md`, `docs/agents/suba
 
 ## Subagents (`.agents/agents/`)
 
-Custom subagents for Antigravity live in `.agents/agents/<name>.md` (mirroring `.claude/agents/*.md` and `.codex/agents/*.toml`). Invoke them via `invoke_subagent` (never start a `swarm` unless Kacper explicitly invokes `/swarm`).
+Custom subagents for Antigravity live in `.agents/agents/<name>.md` (mirroring `.claude/agents/*.md`). Invoke them via `invoke_subagent` (never start a `swarm` unless Kacper explicitly invokes `/swarm`).
 
 | Subagent | Target model & effort | Antigravity `Model` (`invoke_subagent` / frontmatter) | Notes |
 |---|---|---|---|

@@ -117,7 +117,6 @@
   - **Airport script:** `scripts/build-airports.mjs` reads `/usr/share/zoneinfo/zone.tab`, which Windows does not have; it needs WSL / Linux.
   - **Device evidence:** the 180 ms photo fade and the app-loading chrome colours are checked by unit tests only (D28).
 - `README.md` is the unmodified Expo template (mentions npm).
-- Template images in `assets/images/` (React/Expo logos, `tabIcons/`, `tutorial-web.png`) are not referenced by any code.
 - **Pill clearance in dark mode (places-legal-navbar, updated in alpine-redesign):** the pill height is `PILL_HEIGHT` in `src/features/nav/usePillClearance.ts` (64, from `components.tabBar`). In dark mode the pill is 66 dp (1 dp border each side) while the clearance reserves 64; the screens' extra spacing covers it.
 - **Discover places (places-legal-navbar, 2026-11-07):**
   - The daily quota is spent before Google is called and is not refunded when Google or the response check fails; the day is UTC, so in Poland it resets at 1:00 / 2:00.
