@@ -31,6 +31,31 @@ describe('scrubBreadcrumb', () => {
   it('does not scrub from/to for other categories', () => {
     expect(scrubBreadcrumb({ category: 'console', data: { from: '/a?x=1' } }).data?.from).toBe('/a?x=1');
   });
+  it('drops console arguments and keeps only the first string argument as message', () => {
+    const b = scrubBreadcrumb({
+      category: 'console',
+      message: 'Skipped damaged expense 7 [object]',
+      data: { arguments: ['Skipped damaged expense 7', new Error('title: Pizza')], logger: 'console' },
+    });
+    expect(b.data).toEqual({ logger: 'console' });
+    expect(b.message).toBe('Skipped damaged expense 7');
+  });
+  it('removes the console message when the first argument is not a string', () => {
+    const b = scrubBreadcrumb({ category: 'console', message: '[object]', data: { arguments: [{ title: 'Pizza' }], logger: 'console' } });
+    expect(b).not.toHaveProperty('message');
+    expect(b.data).toEqual({ logger: 'console' });
+  });
+  it('leaves a console breadcrumb without data unchanged', () => {
+    expect(scrubBreadcrumb({ category: 'console', message: 'x' })).toEqual({ category: 'console', message: 'x' });
+  });
+  it('keeps data.arguments for other categories', () => {
+    expect(scrubBreadcrumb({ category: 'fetch', data: { arguments: [1] } }).data).toEqual({ arguments: [1] });
+  });
+  it('does not mutate the input', () => {
+    const input = { category: 'console', message: 'a b', data: { arguments: ['a', 'b'], logger: 'console' } };
+    scrubBreadcrumb(input);
+    expect(input).toEqual({ category: 'console', message: 'a b', data: { arguments: ['a', 'b'], logger: 'console' } });
+  });
 });
 
 describe('beforeBreadcrumb option', () => {

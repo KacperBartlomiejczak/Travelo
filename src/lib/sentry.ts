@@ -18,6 +18,13 @@ function stripQuery(url: string): string {
 export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
   const { data } = breadcrumb;
   if (!data) return breadcrumb;
+  if (breadcrumb.category === 'console') {
+    // Console arguments (errors, objects) may quote user-entered text; keep only a leading string label.
+    const { arguments: args, ...rest } = data;
+    const { message: _dropped, ...crumb } = breadcrumb;
+    const first: unknown = Array.isArray(args) ? args[0] : undefined;
+    return { ...crumb, ...(typeof first === 'string' && { message: first }), data: rest };
+  }
   const keys = breadcrumb.category === 'navigation' ? ['url', 'from', 'to'] : ['url'];
   const scrubbed = { ...data };
   for (const k of keys) if (typeof scrubbed[k] === 'string') scrubbed[k] = stripQuery(scrubbed[k]);
