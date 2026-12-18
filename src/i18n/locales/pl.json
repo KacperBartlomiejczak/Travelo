@@ -259,6 +259,7 @@
       "almost": "Już prawie gotowe…"
     },
     "result": {
+      "openFailed": "Nie udało się otworzyć linku. Spróbuj ponownie.",
       "ai": "Wygenerowane przez AI",
       "dayHeader": "Dzień {{n}} · {{weekday}} {{date}}",
       "aiHint": "Sprawdź godziny otwarcia i ceny przed wyjściem.",

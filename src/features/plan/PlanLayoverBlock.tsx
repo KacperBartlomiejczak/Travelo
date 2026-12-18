@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Linking, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { AISuggestionCard } from '@/components/AISuggestionCard';
 import { AvatarGroup } from '@/components/AvatarGroup';
@@ -24,6 +24,7 @@ type Props = {
   startIndex: number;
   animateInitial: boolean;
   reduceMotion: boolean;
+  onOpenUrl: (url: string) => void;
 };
 
 const { spacing, typography } = tokens;
@@ -33,7 +34,7 @@ export const layoverLocal = (iso: string, iata: string) => isoToLocal(iso, findA
 
 // Sightseeing during a layover (plan-extras): header, window in the airport's local time, the same AI cards as trip days,
 // and a constant visa/transit note. Cards enter with the same stagger as the day cards (PlanResultItem).
-export function PlanLayoverBlock({ layover, places, cityName, resolvePeople, startIndex, animateInitial, reduceMotion }: Props) {
+export function PlanLayoverBlock({ layover, places, cityName, resolvePeople, startIndex, animateInitial, reduceMotion, onOpenUrl }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const start = layoverLocal(layover.start, layover.airportIata);
@@ -67,8 +68,8 @@ export function PlanLayoverBlock({ layover, places, cityName, resolvePeople, sta
                   title={place?.name ?? t('plan.result.unavailable')}
                   reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                   address={place?.address ?? undefined}
-                  onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
-                  onOpenWebsite={website ? () => void Linking.openURL(website).catch(() => {}) : undefined}
+                  onOpenMaps={place ? () => onOpenUrl(place.googleMapsUri) : undefined}
+                  onOpenWebsite={website ? () => onOpenUrl(website) : undefined}
                 />
                 <View style={{ alignSelf: 'flex-end' }}>
                   <AvatarGroup people={people} />

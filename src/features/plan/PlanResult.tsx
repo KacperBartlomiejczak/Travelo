@@ -1,14 +1,16 @@
 import { RotateCcw } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AIBadge } from '@/components/AIBadge';
 import { AISuggestionCard } from '@/components/AISuggestionCard';
 import { AvatarGroup } from '@/components/AvatarGroup';
+import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
 import { TimelineRow } from '@/components/TimelineRow';
+import { useOpenUrl } from '@/hooks/useOpenUrl';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { initialOf } from '@/lib/initial-of';
 import type { PlanPersonView } from '@/lib/plan-people-view';
@@ -55,6 +57,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const reduceMotion = useReduceMotion() !== false;
+  const { open: openUrl, failed: openFailed, clear: clearOpenFailed } = useOpenUrl();
   const [picked, setPicked] = useState<number | null>(null);
   const [hasSwitchedDay, setHasSwitchedDay] = useState(false);
 
@@ -85,6 +88,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
       startIndex={startIndex}
       animateInitial={!hasSwitchedDay}
       reduceMotion={reduceMotion}
+      onOpenUrl={openUrl}
     />
   );
   const startOf = (list: StoredLayover[], i: number, base: number) => list.slice(0, i).reduce((sum, l) => sum + l.items.length, base);
@@ -115,8 +119,9 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
     setPicked(next);
   };
 
-  return (
     // D55: the scroll reaches up into PlanScreen's top padding so the header fade covers it; content padding keeps the first item in place.
+  return (
+    <>
     <ScrollView
       testID="plan-result-scroll"
       style={{ marginTop: -spacing[4] }}
@@ -187,8 +192,8 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                         title={place?.name ?? t('plan.result.unavailable')}
                         reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                         address={place?.address ?? undefined}
-                        onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
-                        onOpenWebsite={website ? () => void Linking.openURL(website).catch(() => {}) : undefined}
+                        onOpenMaps={place ? () => openUrl(place.googleMapsUri) : undefined}
+                        onOpenWebsite={website ? () => openUrl(website) : undefined}
                       />
                       <View style={{ alignSelf: 'flex-end' }}>
                         <AvatarGroup people={people} />
@@ -203,5 +208,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
         {after.map((l, i) => layoverBlock(l, startOf(after, i, beforeCount + items.length), `layover-after-${i}`))}
       </Animated.View>
     </ScrollView>
+    <Snackbar message={openFailed ? t('plan.result.openFailed') : null} onHide={clearOpenFailed} />
+    </>
   );
 }

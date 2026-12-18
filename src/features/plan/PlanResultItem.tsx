@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 
 import { tokens } from '@/theme/tokens';
@@ -18,17 +18,15 @@ type ItemProps = {
 export function PlanResultItem({ index, animateInitial, reduceMotion, children }: ItemProps) {
   const shouldAnimate = animateInitial && !reduceMotion;
   const progress = useSharedValue(shouldAnimate ? 0 : 1);
-  const played = useRef(!shouldAnimate);
 
   useEffect(() => {
     if (reduceMotion || !animateInitial) {
       cancelAnimation(progress);
       progress.set(1);
-      played.current = true;
       return;
     }
-    if (played.current) return;
-    played.current = true;
+    // A finished reveal never replays; one cut short by the cleanup (index changed mid-flight) starts again.
+    if (progress.value >= 1) return;
     progress.set(0);
     const timing = withTiming(1, {
       duration: cardEnterDuration,

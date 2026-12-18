@@ -54,7 +54,7 @@ describe('AISuggestionCard', () => {
       await render(<AISuggestionCard title="Wat Pho" reason="r" onOpenMaps={jest.fn()} onOpenWebsite={onOpenWebsite} />);
       expect(screen.getByText('Strona miejsca')).toBeTruthy();
       const button = screen.getByRole('button', { name: 'Strona miejsca, Wat Pho' });
-      expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(44);
+      expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(48);
       expect(screen.getByRole('button', { name: 'Otwórz w Mapach Google, Wat Pho' })).toBeTruthy();
       fireEvent.press(button);
       expect(onOpenWebsite).toHaveBeenCalledTimes(1);
@@ -74,12 +74,12 @@ describe('AISuggestionCard', () => {
     });
   });
 
-  it('wraps the actions row on large text instead of overflowing, keeping 44 targets', async () => {
+  it('wraps the actions row on large text instead of overflowing, keeping 48 targets', async () => {
     await i18n.changeLanguage('pl');
     await render(<AISuggestionCard title="Wat Pho" reason="r" onOpenMaps={jest.fn()} onOpenWebsite={jest.fn()} />);
     const row = StyleSheet.flatten(screen.getByTestId('ai-card-actions').props.style);
     expect(row).toMatchObject({ flexWrap: 'wrap', justifyContent: 'flex-end' });
     expect(StyleSheet.flatten(screen.getByTestId('ai-card-website').props.style).flexShrink).toBe(1);
-    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Strona miejsca, Wat Pho' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Strona miejsca, Wat Pho' }).props.style).minHeight).toBeGreaterThanOrEqual(48);
   });
 });

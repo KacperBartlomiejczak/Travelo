@@ -18,7 +18,7 @@ Poprawki punktowe, test-first, w worktree gałęzi PR. Kroki 2–4 mają rozłą
 - [x] 1. [docs] Docs procesu (`CLAUDE.md`, `GEMINI.md`, `docs/agents/{workflow,subagents,skills}.md`, `context/design-context.md`, definicje Verifiera w `.claude`/`.agents`/`.codex`) przywrócone z `origin/main` (cofa 79ca202, 831316f, cf1a9e5 — decyzja Kacpra 2026-12-18); `backend.md`: `direction` wymagane — PASS verifiera (2026-12-18)
 - [x] 2. [backend] `generate-trip-plan`: licznik wyszukiwań tylko przy starcie Places (test 5+4 → 8), walidacja koperty Gemini z zachowaniem `res.status`, `console.log` → `console.info`, casty w `handler.test.ts:286` i `ports.test.ts:254,283,300`
 - [x] 3. [backend] `PlanLayover` z Zod — PASS verifiera (2026-12-18)
-- [ ] 4. [frontend] odrzucony `Linking.openURL` → zlokalizowany komunikat (PlanResult, PlanLayoverBlock, ReplanDaySheet); dokończenie przerwanej animacji w `PlanResultItem`; progi 48dp w `AISuggestionCard.test.tsx`
+- [x] 4. [frontend] odrzucony `Linking.openURL` → zlokalizowany komunikat (PlanResult, PlanLayoverBlock, ReplanDaySheet); dokończenie przerwanej animacji w `PlanResultItem`; progi 48dp w `AISuggestionCard.test.tsx`
 - [ ] 5. Odpowiedzi w wątkach CodeRabbita + resolve; verifier całej gałęzi + CodeRabbit
 
 ## Skille
@@ -32,6 +32,8 @@ Poprawki punktowe, test-first, w worktree gałęzi PR. Kroki 2–4 mają rozłą
 - Krok 1: PASS verifiera po drugim podejściu (pierwsze: `CLAUDE.md` nieprzywrócony + notatka `calls` w `backend.md` należąca do kroku 2 — zostaje niezacommitowana do kroku 2).
 - Krok 2: PASS verifiera (2026-12-18) — jest 113/113 w `generate-trip-plan`, typecheck ✓, lint ✓; licznik liczy tylko rozpoczęte wyszukiwania (5+4 → 8), koperta Gemini parsowana Zod z zachowaniem statusu. Uwaga verifiera: `GeminiEnvelopeSchema` lokalnie w `ports.ts` (wzorzec jak `SegmentRowsSchema`).
 - Krok 3: PASS verifiera (2026-12-18) — typecheck ✓, lint ✓, jest `src/lib` + `src/schemas` + importerzy schematów planu ✓.
+- Krok 4: PASS verifiera (2026-12-18) — jest `src/features/plan` + `AISuggestionCard` + `src/hooks` + `src/i18n` ✓ (parzystość pl/en), typecheck ✓, lint ✓. Wspólny hook `useOpenUrl`, komunikat `plan.result.openFailed` (Snackbar / tekst inline).
 
 ## Ryzyka i otwarte pytania
 - Drobne (verifier, krok 3, nieblokujące): `z.enum(['outbound','return'])` powtórzone w `PlanLayoverSchema` i `StoredLayoverSchema` — kandydat na wspólny `PlanDirectionSchema`; komentarz o Deno w `src/schemas/trip-plan.ts:3-4` stoi nad nowym importem.
+- Drobne (verifier, krok 4, nieblokujące): brak testu odrzuconego linku strony na karcie dnia w `PlanResult` (fixture'y mają `websiteUri: null`); nazwa testu „finishes the reveal” w `PlanResultItem.test.tsx` obiecuje więcej, niż sprawdza (restart `withTiming`); animacja i Reduce Motion niesprawdzone na urządzeniu.

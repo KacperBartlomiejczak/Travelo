@@ -14,6 +14,7 @@ const mockWithTiming = jest.fn((toValue: number, _config?: { duration?: number; 
 const mockWithDelay = jest.fn((_delayMs: number, animation: number) => animation);
 const mockCancelAnimation = jest.fn();
 
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual('react-native-reanimated/mock'),
   withTiming: (toValue: number, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
@@ -256,6 +257,7 @@ describe('PlanResult', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: /Otwórz w Mapach Google/ })[0]);
     await Promise.resolve();
     expect(open).toHaveBeenCalled(); // an unhandled rejection would fail the run
+    expect(await screen.findByText('Nie udało się otworzyć linku. Spróbuj ponownie.')).toBeOnTheScreen();
   });
 
   describe('entry animation (Step 3b, DESIGN §7.3)', () => {

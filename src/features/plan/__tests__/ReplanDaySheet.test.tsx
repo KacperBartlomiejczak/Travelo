@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ReplanDaySheet } from '@/features/plan/ReplanDaySheet';
@@ -73,6 +74,14 @@ beforeEach(async () => {
 });
 
 describe('ReplanDaySheet', () => {
+  it('tells the user when opening a previewed place fails and keeps the preview', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no maps'));
+    await setup({ status: 'preview', items, places });
+    await fireEvent.press(screen.getAllByRole('button', { name: /Otwórz w Mapach Google/ })[0]);
+    expect(await screen.findByText('Nie udało się otworzyć linku. Spróbuj ponownie.')).toBeOnTheScreen();
+    expect(screen.getByText('Museu Picasso')).toBeOnTheScreen();
+  });
+
   it('shows the title and the slots that will change', async () => {
     await setup();
     expect(screen.getByRole('header', { name: 'Przebuduj resztę dnia' })).toBeOnTheScreen();

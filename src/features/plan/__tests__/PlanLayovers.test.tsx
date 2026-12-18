@@ -9,6 +9,7 @@ import type { PlanPersonView } from '@/lib/plan-people-view';
 import type { PlaceDetails, PlanPersonRef, StoredLayover, TripPlan } from '@/schemas';
 
 const mockWithDelay = jest.fn((_delayMs: number, animation: number) => animation);
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual('react-native-reanimated/mock'),
   withDelay: (delayMs: number, animation: number) => mockWithDelay(delayMs, animation),
@@ -106,11 +107,12 @@ describe('layover block in the plan', () => {
     expect(open).toHaveBeenCalledWith('https://maps.google.com/?cid=3');
   });
 
-  it('swallows a failed website open', async () => {
+  it('tells the user when a website open fails and keeps the plan', async () => {
     jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no handler'));
     await setup(plan([day('2026-11-20', [item('a')], [pek]), day('2026-11-21', [])]));
     await fireEvent.press(screen.getByRole('button', { name: 'Strona miejsca, Zakazane Miasto' }));
     expect(screen.getByText('Zakazane Miasto')).toBeOnTheScreen();
+    expect(await screen.findByText('Nie udało się otworzyć linku. Spróbuj ponownie.')).toBeOnTheScreen();
   });
 
   it('shows the IATA code for an unknown airport and does not crash', async () => {
