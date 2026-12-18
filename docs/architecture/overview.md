@@ -49,7 +49,7 @@ Travelo/
 │   ├── launch.json             Preview config: Expo web on port 8081 (dev tooling only)
 │   └── settings.json           Enables the official `expo` plugin, disables superpowers / mattpocock-skills for this project, CodeRabbit outside the sandbox
 ├── .vscode/                    Editor settings + recommended Expo extension
-├── assets/                     App icon, Android adaptive icon, splash (`images/splash-icon.png` + `splash-icon-dark.png`, from `design/logo/kit/expo/`), favicon; `animations/splash.json` = the Lottie logo animation (exported from LottieFiles Creator, splash-animation); `covers/` = the bundled preset covers (`<id>.jpg` ≤ 2048 px + `<id>_thumb.jpg` ≤ 480 px, JPEG q80, made by `scripts/build-covers.ps1`); `template-images/` = Kacper's originals (not bundled)
+├── assets/                     App icon, Android adaptive icon, splash (`images/splash-icon.png` + `splash-icon-dark.png`, from `design/logo/kit/alpine/`), favicon; `animations/splash.json` = the Lottie logo animation (exported from LottieFiles Creator, splash-animation); `covers/` = the bundled preset covers (`<id>.jpg` ≤ 2048 px + `<id>_thumb.jpg` ≤ 480 px, JPEG q80, made by `scripts/build-covers.ps1`); `template-images/` = Kacper's originals (not bundled)
 ├── context/design-context.md   Design system — single source of truth for visuals
 ├── prompts/
 │   ├── trips-empty-state/plan.md   Plan + progress log of the first feature

@@ -44,7 +44,7 @@ Brak.
   - `doubt-driven-development`: odwołania do `docs/agents/subagents.md` zamiast nieistniejących `references/`; przykład dla Antigravity zamiast Claude Code.
   - `grill-me`: pełna treść 31 linii zamiast 7-liniowego stuba; traci `disable-model-invocation: true` (opis mówi „only when explicitly invoked”).
   - `ui-taste`: opis dopisuje Google Antigravity.
-- [ ] 2. **design/** — `git rm` wszystkiego poza `design/logo/kit/alpine/`; `overview.md:52` -> `kit/alpine/`. Commit `chore(repo-cleanup): drop unreferenced logo sources (step 2)`. (−109 plików, ~2.4 MB)
+- [x] 2. **design/** — `git rm` wszystkiego poza `design/logo/kit/alpine/`; `overview.md:52` -> `kit/alpine/`. Commit `chore(repo-cleanup): drop unreferenced logo sources (step 2)`. (−109 plików, ~2.4 MB)
 - [ ] 3. **assets/** — `git rm` 14 plików boilerplate, `assets/template-images/`, `scripts/build-covers.ps1`; usunąć `overview.md:72` i wpis `known-limitations.md:119`. Commit `chore(repo-cleanup): drop Expo boilerplate and cover sources (step 3)`. (−24 pliki, ~3.1 MB)
 
 Po każdym kroku: `pnpm test`, `pnpm typecheck`, `pnpm lint` zielone -> commit -> push. Na końcu verifier, potem usunięcie tego planu.
@@ -63,3 +63,4 @@ Szacowany efekt: −242 pliki, ~6.0 MB z drzewa roboczego. Rozmiar `.git` się n
 
 ## Dziennik postępu
 - Krok 1: symlink `.claude/skills -> ../.agents/skills` (25 skilli), `.codex/` usunięty; poprawione `CLAUDE.md`, `GEMINI.md`, `docs/agents/subagents.md`, `docs/agents/skills.md` (nie było w planie: też mówił o kopiach), `docs/architecture/overview.md`. typecheck 0, lint 0, testy 294/294 suites, 6221/6221.
+- Krok 2: usunięte 109 plików z `design/logo/` (zostaje 20 plików `kit/alpine/`), `overview.md:52` -> `kit/alpine/`. typecheck 0, lint 0, testy 294/294, 6221/6221.
