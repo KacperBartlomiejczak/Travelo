@@ -16,7 +16,7 @@ Poprawki punktowe, test-first, w worktree gałęzi PR. Kroki 2–4 mają rozłą
 
 ## Kroki
 - [x] 1. [docs] Docs procesu (`CLAUDE.md`, `GEMINI.md`, `docs/agents/{workflow,subagents,skills}.md`, `context/design-context.md`, definicje Verifiera w `.claude`/`.agents`/`.codex`) przywrócone z `origin/main` (cofa 79ca202, 831316f, cf1a9e5 — decyzja Kacpra 2026-12-18); `backend.md`: `direction` wymagane — PASS verifiera (2026-12-18)
-- [ ] 2. [backend] `generate-trip-plan`: licznik wyszukiwań tylko przy starcie Places (test 5+4 → 8), walidacja koperty Gemini z zachowaniem `res.status`, `console.log` → `console.info`, casty w `handler.test.ts:286` i `ports.test.ts:254,283,300`
+- [x] 2. [backend] `generate-trip-plan`: licznik wyszukiwań tylko przy starcie Places (test 5+4 → 8), walidacja koperty Gemini z zachowaniem `res.status`, `console.log` → `console.info`, casty w `handler.test.ts:286` i `ports.test.ts:254,283,300`
 - [ ] 3. [backend] `PlanLayover` z Zod — zaimplementowane (red→green), czeka na verifiera
 - [ ] 4. [frontend] odrzucony `Linking.openURL` → zlokalizowany komunikat (PlanResult, PlanLayoverBlock, ReplanDaySheet); dokończenie przerwanej animacji w `PlanResultItem`; progi 48dp w `AISuggestionCard.test.tsx`
 - [ ] 5. Odpowiedzi w wątkach CodeRabbita + resolve; verifier całej gałęzi + CodeRabbit
@@ -30,5 +30,6 @@ Poprawki punktowe, test-first, w worktree gałęzi PR. Kroki 2–4 mają rozłą
 - Krok 3: `PlanLayoverSchema` w `src/schemas/trip-plan.ts`, typ re-eksportowany z `plan-layovers.ts`; testy w `src/lib/__tests__/plan-layovers.test.ts` (red: brak schematu → green). typecheck ✓.
 
 - Krok 1: PASS verifiera po drugim podejściu (pierwsze: `CLAUDE.md` nieprzywrócony + notatka `calls` w `backend.md` należąca do kroku 2 — zostaje niezacommitowana do kroku 2).
+- Krok 2: PASS verifiera (2026-12-18) — jest 113/113 w `generate-trip-plan`, typecheck ✓, lint ✓; licznik liczy tylko rozpoczęte wyszukiwania (5+4 → 8), koperta Gemini parsowana Zod z zachowaniem statusu. Uwaga verifiera: `GeminiEnvelopeSchema` lokalnie w `ports.ts` (wzorzec jak `SegmentRowsSchema`).
 
 ## Ryzyka i otwarte pytania

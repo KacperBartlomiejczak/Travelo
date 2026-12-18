@@ -283,7 +283,8 @@ describe('handleGenerateTripPlan', () => {
     expect(body.places.map((p) => p.placeId).sort()).toEqual(['ChIJ-lisbon-cafe', 'ChIJ-lisbon-castle']);
     expect(body.places[0]).toEqual(expect.objectContaining({ googleMapsUri: expect.any(String) }));
     // Raw body: links are loaded later through place-details.
-    for (const p of (res.body as { places: unknown[] }).places) expect(p).toHaveProperty('websiteUri', null);
+    // Test-local schema: PlaceDetailsSchema's default would hide an omitted websiteUri.
+    z.object({ places: z.array(z.looseObject({ websiteUri: z.null() })) }).parse(res.body);
     expect(seen.saved).toEqual(body.plan);
     expect(calls).not.toContain('refundQuota');
     expect(calls.indexOf('consumeQuota')).toBeLessThan(calls.indexOf('nearbySearch'));
@@ -545,7 +546,7 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
   });
 
   const RETURNED = 12;
-  const searchResultLogs =() => (console.log as jest.Mock).mock.calls.filter(([e]) => e === 'city_search_result');
+  const searchResultLogs = () => (console.info as jest.Mock).mock.calls.filter(([e]) => e === 'city_search_result');
 
   it('nearby: logs one city_search_result with counts only', async () => {
     await setupNearby('2026-12-21', NEARBY_SCOPE).run();
@@ -797,6 +798,28 @@ describe('search_places tool loop', () => {
     expect(t.calls).not.toContain('textSearch');
   });
 
+  const searches = (prefix: string, n: number) =>
+    Array.from({ length: n }, (_, i) => search(`${prefix}${i}`, { query: `${QUERY} ${prefix}${i}` }));
+
+  it('calls rejected by the per-round cap do not use the plan-wide budget', async () => {
+    const t = setup([ask(...searches('a', 5)), ask(...searches('b', 4)), answer(GOOD)]);
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.responsesOf(1)[4]!.functionResponse.response).toEqual({ places: [], error: 'limit_reached' });
+    expect(t.textBodies).toHaveLength(8);
+  });
+
+  it('bad_args calls do not use the plan-wide budget', async () => {
+    const t = setup([
+      ask(search('x', { cityId: 'OPO' }), ...searches('a', 3)),
+      ask(...searches('b', 4)),
+      ask(...searches('c', 2)),
+      answer(GOOD),
+    ]);
+    expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
+    expect(t.textBodies).toHaveLength(8);
+    expect(t.responsesOf(3)[1]!.functionResponse.response).toEqual({ places: [], error: 'limit_reached' });
+  });
+
   it('places_failed when Text Search throws; the plan is still produced', async () => {
     const t = setup([ask(search('x')), answer(GOOD)], { textSearch: async () => throws() });
     expect((await handleGenerateTripPlan(req(), t.ports)).status).toBe(200);
@@ -1000,7 +1023,7 @@ describe('search_places tool loop', () => {
     await handleGenerateTripPlan(req(), setup([ask(search('x')), answer('nope')]).ports);
     const logged = JSON.stringify(consoleSpies.flatMap((spy) => spy.mock.calls));
     expect(logged).toContain('tool_loop');
-    expect(console.info).toHaveBeenCalledWith('tool_loop', { rounds: 2, calls: 2, placesFailed: 0, forced: false });
+    expect(console.info).toHaveBeenCalledWith('tool_loop', { rounds: 2, calls: 1, placesFailed: 0, forced: false });
     expect(console.log).not.toHaveBeenCalledWith('tool_loop', expect.anything());
     expect(logged).not.toMatch(/hidden fado|Secret Fado|ChIJ|DATA|textQuery|places-key|gemini-key|search_places/);
   });

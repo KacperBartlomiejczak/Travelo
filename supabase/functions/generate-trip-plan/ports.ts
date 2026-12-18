@@ -50,6 +50,11 @@ const SegmentRowsSchema = z.array(
   }),
 );
 const ProfileRowSchema = z.object({ interests });
+// Gemini HTTP envelopes: only the fields read here; content itself is parsed by GeminiContentSchema.
+const GeminiEnvelopeSchema = z.object({ candidates: z.array(z.object({ content: z.unknown() })).optional() });
+const GeminiErrorSchema = z.object({
+  error: z.object({ status: z.string().optional(), message: z.string().optional() }).optional(),
+});
 
 /** One structured-output Gemini call; returns the model's JSON text. Shared with replan-day. */
 export async function generateJsonWithGemini(
@@ -232,12 +237,12 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Creat
         },
       );
       if (!res.ok) {
-        const detail = (await res.json().catch(() => ({}))) as { error?: { status?: string; message?: string } };
-        const parts = ['Gemini failed:', res.status, detail.error?.status, detail.error?.message];
+        const detail = GeminiErrorSchema.safeParse(await res.json().catch(() => null));
+        const error = detail.success ? detail.data.error : undefined;
+        const parts = ['Gemini failed:', res.status, error?.status, error?.message];
         throw new Error(parts.filter(Boolean).join(' '));
       }
-      const json = (await res.json()) as { candidates?: { content?: unknown }[] };
-      const content = json.candidates?.[0]?.content;
+      const content = GeminiEnvelopeSchema.parse(await res.json()).candidates?.[0]?.content;
       if (content === undefined) throw new Error('Gemini returned no content');
       return GeminiContentSchema.parse(content);
     },

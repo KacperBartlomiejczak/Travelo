@@ -482,13 +482,15 @@ export async function handleGenerateTripPlan(
         const placesFit = deadline - now() - PLACES_TIMEOUT_MS >= FINAL_CALL_RESERVE_MS;
         const results = await Promise.all(
           calls.map((call, i): Promise<SearchPlacesResult> | SearchPlacesResult => {
-            stats.calls++;
-            if (i >= MAX_TOOL_CALLS_PER_ROUND || stats.calls > MAX_TOOL_CALLS || !placesFit) {
+            if (i >= MAX_TOOL_CALLS_PER_ROUND || stats.calls >= MAX_TOOL_CALLS || !placesFit) {
               return { places: [], error: 'limit_reached' };
             }
             const args = call.name === SEARCH_PLACES ? SearchPlacesArgsSchema.safeParse(call.args) : undefined;
             const area = args?.success ? searchAreas.find((c) => c.cityId === args.data.cityId) : undefined;
-            return args?.success && area && !mentionsPersonId(args.data.query) ? searchPlaces(area, args.data) : { places: [], error: 'bad_args' };
+            if (!args?.success || !area || mentionsPersonId(args.data.query)) return { places: [], error: 'bad_args' };
+            // Only a started Places search uses the plan-wide budget.
+            stats.calls++;
+            return searchPlaces(area, args.data);
           }),
         );
         contents.push({
@@ -523,7 +525,7 @@ export async function handleGenerateTripPlan(
     if (!validated.ok) return failRefunded(502, 'upstream_failed', 'plan_invalid');
     if (citySearchOk) {
       // Counts only: diagnoses why nearby plans stay in the destination city.
-      console.log('city_search_result', {
+      console.info('city_search_result', {
         returned: googleCityCount,
         picked,
         candidates: cities.filter((c) => c.kind === 'place').length,
