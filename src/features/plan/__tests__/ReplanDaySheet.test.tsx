@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ReplanDaySheet } from '@/features/plan/ReplanDaySheet';
@@ -37,8 +38,8 @@ const items: StoredPlanItem[] = [
   { placeId: 'b', slot: 'evening', reason: 'Cozy bar', forPeople: ['owner'] },
 ];
 const places: PlaceDetails[] = [
-  { placeId: 'a', name: 'Museu Picasso', address: null, googleMapsUri: 'https://maps.google.com/?cid=1' },
-  { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2' },
+  { placeId: 'a', name: 'Museu Picasso', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null },
+  { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
 ];
 const resolvePeople = (_: readonly PlanPersonRef[]) => [{ key: 'owner', name: 'Kasia' }];
 
@@ -73,6 +74,14 @@ beforeEach(async () => {
 });
 
 describe('ReplanDaySheet', () => {
+  it('tells the user when opening a previewed place fails and keeps the preview', async () => {
+    jest.spyOn(Linking, 'openURL').mockRejectedValue(new Error('no maps'));
+    await setup({ status: 'preview', items, places });
+    await fireEvent.press(screen.getAllByRole('button', { name: /Otwórz w Mapach Google/ })[0]);
+    expect(await screen.findByText('Nie udało się otworzyć linku. Spróbuj ponownie.')).toBeOnTheScreen();
+    expect(screen.getByText('Museu Picasso')).toBeOnTheScreen();
+  });
+
   it('shows the title and the slots that will change', async () => {
     await setup();
     expect(screen.getByRole('header', { name: 'Przebuduj resztę dnia' })).toBeOnTheScreen();

@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/useTheme';
 import { AIBadge } from './AIBadge';
 import { AICardFrame } from './AICardFrame';
 import { IconButton } from './IconButton';
+import { TextButton } from './TextButton';
 
 type Props = {
   title: string;
@@ -18,11 +19,13 @@ type Props = {
   matches?: string[];
   /** Omitted = no Maps action (e.g. the place is unavailable). */
   onOpenMaps?: () => void;
+  /** Official website of the place (Google data); omitted = no button. Not a booking link. */
+  onOpenWebsite?: () => void;
 };
 
 // AI suggestion card (DESIGN §8.9, Components "AISuggestionCard"): AI surface, 1 dp signature border, badge and reason
 // always shown. Only the Maps action today (D26; Add/Adjust/Dismiss wait for Part B).
-export function AISuggestionCard({ title, reason, address, matches = [], onOpenMaps }: Props) {
+export function AISuggestionCard({ title, reason, address, matches = [], onOpenMaps, onOpenWebsite }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   return (
@@ -49,14 +52,26 @@ export function AISuggestionCard({ title, reason, address, matches = [], onOpenM
           {line}
         </Text>
       ))}
-      {onOpenMaps ? (
-        <View style={{ alignSelf: 'flex-end' }}>
-          <IconButton
-            icon={ArrowUpRight}
-            iconTestID="ai-card-maps-icon"
-            label={t('plan.result.openMapsLabel', { place: title })}
-            onPress={onOpenMaps}
-          />
+      {onOpenMaps || onOpenWebsite ? (
+        <View testID="ai-card-actions" style={[styles.row, { alignSelf: 'flex-end', flexWrap: 'wrap', justifyContent: 'flex-end', gap: tokens.spacing[1] }]}>
+          {onOpenWebsite ? (
+            <View testID="ai-card-website" style={{ flexShrink: 1 }}>
+              <TextButton
+                variant="ghost"
+                label={t('plan.result.website')}
+                accessibilityLabel={t('plan.result.websiteLabel', { place: title })}
+                onPress={onOpenWebsite}
+              />
+            </View>
+          ) : null}
+          {onOpenMaps ? (
+            <IconButton
+              icon={ArrowUpRight}
+              iconTestID="ai-card-maps-icon"
+              label={t('plan.result.openMapsLabel', { place: title })}
+              onPress={onOpenMaps}
+            />
+          ) : null}
         </View>
       ) : null}
     </AICardFrame>

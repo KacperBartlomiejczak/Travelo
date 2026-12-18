@@ -1,24 +1,28 @@
 import { RotateCcw } from 'lucide-react-native';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, ScrollView, Text, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import { ScrollView, Text, View } from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { AIBadge } from '@/components/AIBadge';
 import { AISuggestionCard } from '@/components/AISuggestionCard';
 import { AvatarGroup } from '@/components/AvatarGroup';
+import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
 import { TimelineRow } from '@/components/TimelineRow';
+import { useOpenUrl } from '@/hooks/useOpenUrl';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { initialOf } from '@/lib/initial-of';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
 import { ProBadge } from '@/features/profile/ProBadge';
-import { PlanSlotSchema, type PlaceDetails, type PlanPersonRef, type TripPlan } from '@/schemas';
+import { PlanSlotSchema, type PlaceDetails, type PlanPersonRef, type StoredLayover, type TripPlan } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { PlanDayPicker } from './PlanDayPicker';
+import { PlanResultItem } from './PlanResultItem';
+import { PlanLayoverBlock } from './PlanLayoverBlock';
 
 type Props = {
   plan: TripPlan;
@@ -38,7 +42,6 @@ type Props = {
 };
 
 const { spacing, typography, motion } = tokens;
-const { cardEnterDuration, cardStagger, maxStaggeredCards } = motion.planGenerated;
 const [x1, y1, x2, y2] = motion.easing.easeOutStrong;
 const SLOTS = PlanSlotSchema.options;
 
@@ -47,49 +50,6 @@ const localToday = () => {
   return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 };
 
-type ItemProps = {
-  index: number;
-  animateInitial: boolean;
-  reduceMotion: boolean;
-  children: ReactNode;
-};
-
-function PlanResultItem({ index, animateInitial, reduceMotion, children }: ItemProps) {
-  const shouldAnimate = animateInitial && !reduceMotion;
-  const progress = useSharedValue(shouldAnimate ? 0 : 1);
-  const played = useRef(!shouldAnimate);
-
-  useEffect(() => {
-    if (reduceMotion || !animateInitial) {
-      cancelAnimation(progress);
-      progress.set(1);
-      played.current = true;
-      return;
-    }
-    if (played.current) return;
-    played.current = true;
-    progress.set(0);
-    const timing = withTiming(1, {
-      duration: cardEnterDuration,
-      easing: Easing.bezier(x1, y1, x2, y2),
-    });
-    const delayMs = Math.min(index, maxStaggeredCards - 1) * cardStagger;
-    progress.set(delayMs > 0 ? withDelay(delayMs, timing) : timing);
-    return () => cancelAnimation(progress);
-  }, [animateInitial, reduceMotion, progress, index]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ translateY: (1 - progress.value) * spacing[2] }],
-  }));
-
-  return (
-    <Animated.View testID={`plan-result-item-${index}`} style={animatedStyle}>
-      {children}
-    </Animated.View>
-  );
-}
-
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
 // rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add/Adjust yet (Part B). Cards stagger in once
 // on initial reveal with easeOutStrong; switching days runs a fast 160 ms opacity crossfade instead of re-staggering.
@@ -97,6 +57,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const reduceMotion = useReduceMotion() !== false;
+  const { open: openUrl, failed: openFailed, clear: clearOpenFailed } = useOpenUrl();
   const [picked, setPicked] = useState<number | null>(null);
   const [hasSwitchedDay, setHasSwitchedDay] = useState(false);
 
@@ -110,6 +71,27 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   // Stable sort: slot order first, the plan's own order inside a slot.
   const items = [...day.items].sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
   const secondary = { color: theme.textSecondary };
+  const layovers = day.layovers ?? [];
+  const layoverCount = layovers.reduce((sum, l) => sum + l.items.length, 0);
+  // Outbound layovers come before the day's own plan, return ones after it.
+  const before = layovers.filter((l) => l.direction === 'outbound');
+  const after = layovers.filter((l) => !before.includes(l));
+  // Stagger indices run in visual order: before blocks, then the day's items, then after blocks.
+  const beforeCount = before.reduce((sum, l) => sum + l.items.length, 0);
+  const layoverBlock = (l: StoredLayover, startIndex: number, key: string) => (
+    <PlanLayoverBlock
+      key={key}
+      layover={l}
+      places={places}
+      cityName={cityName}
+      resolvePeople={resolvePeople}
+      startIndex={startIndex}
+      animateInitial={!hasSwitchedDay}
+      reduceMotion={reduceMotion}
+      onOpenUrl={openUrl}
+    />
+  );
+  const startOf = (list: StoredLayover[], i: number, base: number) => list.slice(0, i).reduce((sum, l) => sum + l.items.length, base);
 
   const dayOpacity = useSharedValue(1);
   const prevIndex = useRef(index);
@@ -137,8 +119,9 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
     setPicked(next);
   };
 
-  return (
     // D55: the scroll reaches up into PlanScreen's top padding so the header fade covers it; content padding keeps the first item in place.
+  return (
+    <>
     <ScrollView
       testID="plan-result-scroll"
       style={{ marginTop: -spacing[4] }}
@@ -161,7 +144,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
         <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
           {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${day.cityPlaceId ? (places[day.cityPlaceId]?.name ?? t('plan.result.cityUnknown')) : cityName(day.cityIata ?? '')}`}
         </Text>
-        <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length })}</Text>
+        <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length + layoverCount })}</Text>
         {onOpenReplan && day.date === todayDate ? (
           Boolean(day.cityIata) ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[2] }}>
@@ -185,13 +168,15 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
           )
         ) : null}
       </View>
-      <Animated.View testID="plan-result-day-list" style={dayListStyle}>
+      <Animated.View testID="plan-result-day-list" style={[{ gap: tokens.layout.sectionGap }, dayListStyle]}>
+        {before.map((l, i) => layoverBlock(l, startOf(before, i, 0), `layover-before-${i}`))}
         {items.length === 0 ? (
           <Text style={[typography.scale.body, secondary]}>{t('plan.result.freeDay')}</Text>
         ) : (
           <View>
             {items.map((item, i) => {
               const place = places[item.placeId];
+              const website = place?.websiteUri;
               const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
               const firstOfSlot = i === 0 || items[i - 1].slot !== item.slot;
               return (
@@ -201,13 +186,14 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                       {t(`plan.result.slot.${item.slot}`)}
                     </Text>
                   ) : null}
-                  <PlanResultItem index={i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
+                  <PlanResultItem index={beforeCount + i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
                     <TimelineRow variant="ai" isLast={i === items.length - 1}>
                       <AISuggestionCard
                         title={place?.name ?? t('plan.result.unavailable')}
                         reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                         address={place?.address ?? undefined}
-                        onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
+                        onOpenMaps={place ? () => openUrl(place.googleMapsUri) : undefined}
+                        onOpenWebsite={website ? () => openUrl(website) : undefined}
                       />
                       <View style={{ alignSelf: 'flex-end' }}>
                         <AvatarGroup people={people} />
@@ -219,7 +205,10 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
             })}
           </View>
         )}
+        {after.map((l, i) => layoverBlock(l, startOf(after, i, beforeCount + items.length), `layover-after-${i}`))}
       </Animated.View>
     </ScrollView>
+    <Snackbar message={openFailed ? t('plan.result.openFailed') : null} onHide={clearOpenFailed} />
+    </>
   );
 }

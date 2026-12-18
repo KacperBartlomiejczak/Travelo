@@ -4,6 +4,8 @@ import { isLocalDateTime, isTimeZone, type SegmentInput } from '@/schemas';
 
 import { isExistingLocalTime, zonedLocalToDate } from './time';
 
+export { savedLayoverMinutes } from './plan-layovers';
+
 type Arrival = Pick<SegmentInput, 'toIata' | 'arriveAt' | 'arriveTz'>;
 type Departure = Pick<SegmentInput, 'departAt' | 'departTz'>;
 
@@ -20,12 +22,6 @@ export function layoverMinutes(previous: Arrival, next: Departure): number | nul
   const leaves = instant(next.departAt, next.departTz);
   if (landed === null || leaves === null || leaves <= landed) return null;
   return Math.round((leaves - landed) / MINUTE_MS);
-}
-
-/** Minutes on the ground between two saved segments, from their stored instants; null when they overlap. */
-export function savedLayoverMinutes(previous: { arriveAt: string }, next: { departAt: string }): number | null {
-  const minutes = Math.round((Date.parse(next.departAt) - Date.parse(previous.arriveAt)) / MINUTE_MS);
-  return minutes > 0 ? minutes : null;
 }
 
 /** Layovers of one direction (outbound or return), derived from consecutive segments. */

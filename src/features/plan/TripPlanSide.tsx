@@ -170,7 +170,8 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   } else if (plan.isError) {
     body = failure(t('plan.side.loadError'), () => void plan.refetch());
   } else if (plan.data) {
-    body = details.isError
+    // Existing details win over an error, so a failed background refresh keeps the plan (without links).
+    body = details.isError && !details.data
       ? details.error instanceof TripPlanCallError && details.error.kind === 'limit_reached'
         ? message(t('plan.side.detailsLimit'), true)
         : failure(t('plan.side.detailsError'), () => void details.refetch())

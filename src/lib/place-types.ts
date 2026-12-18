@@ -4,6 +4,7 @@ import {
   GoogleCitySearchResponseSchema,
   GoogleNearbySearchResponseSchema,
   MAX_PLACE_PHOTOS,
+  TextSearchExtrasSchema,
   type GoogleCity,
   type Place,
 } from '../schemas/place.ts';
@@ -33,6 +34,8 @@ export const INTEREST_PLACE_TYPES: Record<InterestTag, readonly string[]> = {
 
 // City coordinates come from the city's airport, which can be far from the centre.
 export const SEARCH_RADIUS_METERS = 20000;
+// Layover sights can be further from the airport (the Forbidden City is about 25 km from PEK).
+export const LAYOVER_RADIUS_METERS = 40000;
 
 // rating + userRatingCount make this Nearby Search Enterprise SKU (D7, verified 2026-11-07); photos is Pro.
 // No other Enterprise fields (opening hours, reviews, price level).
@@ -42,6 +45,9 @@ export const NEARBY_FIELD_MASK =
 // The plan shows no photos or ratings, so its Nearby Search stays Pro SKU (plan-nearby-cities P2).
 export const PLAN_NEARBY_FIELD_MASK =
   'places.id,places.displayName,places.formattedAddress,places.location,places.types,places.googleMapsUri,places.primaryType,places.primaryTypeDisplayName';
+
+// Enterprise SKU by owner decision D5, more context for Gemini (the search_places tool only; the plan's Nearby pool stays Pro).
+export const TEXT_SEARCH_FIELD_MASK = `${PLAN_NEARBY_FIELD_MASK},places.rating,places.priceLevel,places.currentOpeningHours.openNow`;
 
 // Google caps includedTypes at 50.
 export const placeTypesFor = (interests: InterestTag[]): string[] =>
@@ -70,14 +76,63 @@ export const buildNearbySearchBody = (input: {
   interests: InterestTag[];
   locale: 'pl' | 'en';
   types?: string[];
+  radiusMeters?: number;
 }) => ({
   includedTypes: input.types ?? placeTypesFor(input.interests),
   maxResultCount: 20,
   languageCode: input.locale,
   locationRestriction: {
-    circle: { center: { latitude: input.latitude, longitude: input.longitude }, radius: SEARCH_RADIUS_METERS },
+    circle: {
+      center: { latitude: input.latitude, longitude: input.longitude },
+      radius: input.radiusMeters ?? SEARCH_RADIUS_METERS,
+    },
   },
 });
+
+// Text Search takes a single includedType and no strictTypeFiltering.
+export const textSearchTypeFor = (interest: InterestTag): string | undefined => INTEREST_PLACE_TYPES[interest][0];
+
+const METERS_PER_DEGREE = 111_320;
+
+// Text Search locationRestriction accepts only a rectangle: the bounding box of the search circle.
+// Across the antimeridian low.longitude > high.longitude, the crossing form Google accepts.
+export const buildTextSearchBody = (input: {
+  latitude: number;
+  longitude: number;
+  query: string;
+  includedType?: string;
+  locale: 'pl' | 'en';
+  radiusMeters?: number;
+}) => {
+  const radius = input.radiusMeters ?? SEARCH_RADIUS_METERS;
+  const dLat = radius / METERS_PER_DEGREE;
+  const dLng = radius / (METERS_PER_DEGREE * Math.cos((input.latitude * Math.PI) / 180));
+  const clamp = (lat: number) => Math.max(-90, Math.min(90, lat));
+  const wrap = (lng: number) => (lng > 180 ? lng - 360 : lng < -180 ? lng + 360 : lng);
+  // Near a pole the box spans the whole globe.
+  const [west, east] = dLng >= 180 ? [-180, 180] : [wrap(input.longitude - dLng), wrap(input.longitude + dLng)];
+  return {
+    textQuery: input.query,
+    ...(input.includedType === undefined ? {} : { includedType: input.includedType }),
+    pageSize: 10,
+    languageCode: input.locale,
+    locationRestriction: {
+      rectangle: {
+        low: { latitude: clamp(input.latitude - dLat), longitude: west },
+        high: { latitude: clamp(input.latitude + dLat), longitude: east },
+      },
+    },
+  };
+};
+
+export const parseTextSearch = (raw: unknown): { place: Place; priceLevel?: string; openNow?: boolean }[] => {
+  const places = parseNearbySearch(raw);
+  const extras = new Map(TextSearchExtrasSchema.parse(raw).places.map((p) => [p.id, p]));
+  return places.map((place) => {
+    const extra = extras.get(place.placeId);
+    return { place, priceLevel: extra?.priceLevel, openNow: extra?.currentOpeningHours?.openNow };
+  });
+};
 
 export const parseNearbySearch = (raw: unknown): Place[] => {
   const parsed = GoogleNearbySearchResponseSchema.safeParse(raw);

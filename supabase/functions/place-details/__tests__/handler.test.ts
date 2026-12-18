@@ -10,6 +10,7 @@ const detail = (placeId: string) => ({
   name: `Name ${placeId}`,
   address: null,
   googleMapsUri: `https://maps.google.com/?cid=${placeId}`,
+  websiteUri: null,
 });
 
 function makePorts(overrides: Partial<PlaceDetailsPorts> = {}) {

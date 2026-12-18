@@ -173,7 +173,9 @@ async function propose(
   const generate = async (): Promise<HandlerResponse> => {
     const slots = PlanSlotSchema.options.slice(PlanSlotSchema.options.indexOf(request.fromSlot));
     const keptItems = day.items.filter((i) => !slots.includes(i.slot));
-    const usedPlaceIds = new Set(plan.days.flatMap((d) => d.items.map((i) => i.placeId)));
+    const usedPlaceIds = new Set(
+      plan.days.flatMap((d) => [...d.items, ...(d.layovers ?? []).flatMap((l) => l.items)].map((i) => i.placeId)),
+    );
     const keptIds = new Set(keptItems.map((i) => i.placeId));
     const { people, refs } = planPeople({ interests: trip.ownerInterests }, trip.members);
     const interests = [...new Set(people.flatMap((p) => p.interests))];
@@ -235,10 +237,11 @@ async function propose(
     if (!validated.ok) return failRefunded(502, 'upstream_failed', 'replan_invalid');
     const items = validated.items;
 
+    // websiteUri is not requested here (Pro SKU); the app loads links through place-details.
     const details: PlaceDetails[] = items.flatMap((item) => {
       const place = places.find((p) => p.placeId === item.placeId);
       return place
-        ? [{ placeId: place.placeId, name: place.name, address: place.address ?? null, googleMapsUri: place.googleMapsUri }]
+        ? [{ placeId: place.placeId, name: place.name, address: place.address ?? null, googleMapsUri: place.googleMapsUri, websiteUri: null }]
         : [];
     });
 

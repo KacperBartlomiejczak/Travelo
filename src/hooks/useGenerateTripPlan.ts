@@ -71,10 +71,10 @@ export function useGenerateTripPlan(tripId: string) {
       await queryClient.cancelQueries({ queryKey: tripPlanKey(plan.tripId) });
       queryClient.setQueryData(tripPlanKey(plan.tripId), plan);
       if (!('places' in result)) return;
-      queryClient.setQueryData<Record<string, PlaceDetails>>(
-        placeDetailsKey(planPlaceIds(plan), request.locale),
-        Object.fromEntries(result.places.map((place) => [place.placeId, place])),
-      );
+      const detailsKey = placeDetailsKey(planPlaceIds(plan), request.locale);
+      queryClient.setQueryData<Record<string, PlaceDetails>>(detailsKey, Object.fromEntries(result.places.map((place) => [place.placeId, place])));
+      // The generator's places carry no website links (Pro-tier fields only): refresh them in the background, the plan stays on screen.
+      void queryClient.invalidateQueries({ queryKey: detailsKey, exact: true });
     },
   });
   return { ...mutation, isPending: mutation.isPending || inFlight };
