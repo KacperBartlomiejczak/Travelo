@@ -49,7 +49,7 @@ Travelo/
 │   ├── launch.json             Preview config: Expo web on port 8081 (dev tooling only)
 │   └── settings.json           Enables the official `expo` plugin, disables superpowers / mattpocock-skills for this project, CodeRabbit outside the sandbox
 ├── .vscode/                    Editor settings + recommended Expo extension
-├── assets/                     App icon, Android adaptive icon, splash (`images/splash-icon.png` + `splash-icon-dark.png`, from `design/logo/kit/alpine/`), favicon; `animations/splash.json` = the Lottie logo animation (exported from LottieFiles Creator, splash-animation); `covers/` = the bundled preset covers (`<id>.jpg` ≤ 2048 px + `<id>_thumb.jpg` ≤ 480 px, JPEG q80, made by `scripts/build-covers.ps1`); `template-images/` = Kacper's originals (not bundled)
+├── assets/                     App icon, Android adaptive icon, splash (`images/splash-icon.png` + `splash-icon-dark.png`, from `design/logo/kit/alpine/`), favicon; `animations/splash.json` = the Lottie logo animation (exported from LottieFiles Creator, splash-animation); `covers/` = the bundled preset covers (`<id>.jpg` ≤ 2048 px + `<id>_thumb.jpg` ≤ 480 px, JPEG q80; originals live outside the repo)
 ├── context/design-context.md   Design system — single source of truth for visuals
 ├── prompts/
 │   ├── trips-empty-state/plan.md   Plan + progress log of the first feature
@@ -69,7 +69,6 @@ Travelo/
 │   ├── theme-split-and-profile-prefill/plan.md  Light / dark split, welcome polish, sheet scrim, chips, profile button, Google / Discord pre-fill: D1–D14, P1–P8, progress log, device runs
 │   └── expenses/plan.md            Expenses screen (done 2026-11-02; the pill nav decisions moved to pill-nav-and-dialog)
 ├── scripts/build-airports.mjs  Dev-only generator of src/data/airports.json (downloads 3 public sources)
-├── scripts/build-covers.ps1    One-off Windows tool (System.Drawing): `assets/template-images/` → `assets/covers/` (largest source per id, never upscales, no EXIF)
 ├── scripts/test-db.sh          `pnpm test:db`: runs supabase/tests/*.sql with psql against $DB_URL
 ├── supabase/                   Supabase CLI project: config.toml, migrations/ (SQL), tests/ (plain-SQL RLS tests), templates/ (`magic_link.html`, the e-mail with the 6-digit code)
 ├── src/
