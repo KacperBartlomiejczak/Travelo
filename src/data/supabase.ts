@@ -42,7 +42,8 @@ export const supabase = createClient(config.data.url, config.data.key, {
     // OAuth returns a one-time code, never tokens (auth-onboarding); the PKCE verifier is kept in the same storage.
     flowType: 'pkce',
   },
-  global: { fetch: withTimeout(fetch, REQUEST_TIMEOUT_MS) },
+  // Read fetch per call: Sentry replaces globalThis.fetch after this module loads (sentry D21).
+  global: { fetch: withTimeout((...args) => fetch(...args), REQUEST_TIMEOUT_MS) },
 });
 
 /**
@@ -58,7 +59,7 @@ export const sessionCheckSupabase = createClient(config.data.url, config.data.ke
     // A key of its own, so the two clients never share storage or look like one client to auth-js.
     storageKey: 'travelo-session-check',
   },
-  global: { fetch: withTimeout(fetch, REQUEST_TIMEOUT_MS) },
+  global: { fetch: withTimeout((...args) => fetch(...args), REQUEST_TIMEOUT_MS) },
 });
 
 // Supabase React Native guidance: refresh the token only while the app is in the foreground, with the listener registered once, here

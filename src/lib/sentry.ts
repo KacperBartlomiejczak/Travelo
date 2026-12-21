@@ -71,7 +71,7 @@ export function buildSentryOptions(input: { dsn?: string; environment?: string; 
     return { enabled: false, sendDefaultPii: false } as const;
   }
   const { dsn, environment } = parsed.data;
-  // Native iOS HTTP breadcrumbs bypass the JS beforeBreadcrumb (http.query would leak); JS fetch/XHR breadcrumbs remain and are scrubbed.
+  // Native iOS HTTP breadcrumbs bypass the JS beforeBreadcrumb (http.query would leak); JS fetch breadcrumbs/spans come from Sentry's fetch wrapper (Supabase reads fetch per call) and are scrubbed.
   const enabled = dsn !== undefined && environment !== 'development' && !input.isDev;
   return {
     dsn,
