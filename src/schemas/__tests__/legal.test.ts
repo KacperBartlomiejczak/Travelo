@@ -76,5 +76,28 @@ describe('legal schemas', () => {
       expect(md).toContain(last27);
       for (const p of s29?.paragraphs ?? []) expect(md).toContain(p.replace(/^• /, ''));
     });
+
+    it.each(langs)('$lang: has section 2.10 about RevenueCat and mentions it in sections 3, 4, 5, 6 and 8', ({ dict }) => {
+      const sections = dict.legal.privacy.sections;
+      const s210 = sections.find((s) => s.heading.startsWith('2.10'));
+      expect(s210?.heading).toContain('RevenueCat');
+      expect(s210?.paragraphs).toHaveLength(4);
+      expect(sections.findIndex((s) => s.heading.startsWith('2.10'))).toBe(sections.findIndex((s) => s.heading.startsWith('2.9')) + 1);
+      for (const n of ['3.', '4.', '5.', '6.', '8.']) {
+        const sec = sections.find((s) => s.heading.startsWith(n));
+        expect(sec?.paragraphs.some((p) => p.includes('RevenueCat'))).toBe(true);
+      }
+    });
+
+    it.each(langs)('$lang: 2.10 and the new section 8 paragraph match the markdown source', ({ lang, dict }) => {
+      const md = readFileSync(join(__dirname, `../../../docs/legal/privacy-policy.${lang}.md`), 'utf8').replace(/\*\*/g, '');
+      const sections = dict.legal.privacy.sections;
+      const s210 = sections.find((s) => s.heading.startsWith('2.10'));
+      expect(s210).toBeDefined();
+      for (const p of s210?.paragraphs ?? []) expect(md).toContain(p.replace(/^• /, ''));
+      const added = sections.find((s) => s.heading.startsWith('8.'))?.paragraphs.find((p) => p.includes('RevenueCat')) ?? '';
+      expect(added).not.toBe('');
+      expect(md).toContain(added);
+    });
   });
 });
