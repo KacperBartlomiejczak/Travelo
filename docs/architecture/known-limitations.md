@@ -84,6 +84,8 @@
   - Natively created spans and profiles on iOS/Android are not passed through `beforeSendSpan`; none carried query strings in the device run.
   - A screen opened by a concrete path string (e.g. ``router.push(`/legal/${doc}`)``) could be named after the navigation method instead of the route when `sendDefaultPii` is false; in the device run `/legal/[doc]` kept its template name.
   - Edge Functions do not report to Sentry (D3).
+  - A `console` breadcrumb keeps its first argument as the message when it is a string (D11). No current call puts user text or a signed URL there; a future `console.*` call that does would send it (CodeRabbit, 2026-12-21).
+  - Open code follow-ups from the end-of-plan CodeRabbit review (minor): `SentryEnvSchema` accepts any URL as the DSN (`z.url()`), so a non-Sentry URL leaves Sentry enabled; `buildSentryOptions` takes a hand-written input type instead of `z.infer`; `scrubData` returns `out as T` without a reason comment; `sentry.test.ts:208` casts `Sentry.init as jest.Mock` instead of `jest.mocked`.
 - Retrying "Utwórz podróż" after a lost response can create a second trip (new ids per attempt); `create_trip` itself is idempotent per id.
 - The 20 s request timeout covers the wait for the response, not a body that stalls after the headers. On phones React Native's fetch resolves only after the whole body, so this only matters on web.
 - Members have no stored order; they are shown sorted by name. The organizer is not a `TripMember` row; `travellerCount` = members + 1.
