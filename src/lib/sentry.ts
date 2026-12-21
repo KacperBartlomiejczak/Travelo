@@ -40,7 +40,8 @@ export function buildSentryOptions(input: { dsn?: string; environment?: string; 
     return { enabled: false, sendDefaultPii: false } as const;
   }
   const { dsn, environment } = parsed.data;
-  return { dsn, environment, sendDefaultPii: false, beforeBreadcrumb: scrubBreadcrumb, enabled: dsn !== undefined && environment !== 'development' && !input.isDev };
+  // Native iOS HTTP breadcrumbs bypass the JS beforeBreadcrumb (http.query would leak); JS fetch/XHR breadcrumbs remain and are scrubbed.
+  return { dsn, environment, sendDefaultPii: false, enableNetworkBreadcrumbs: false, beforeBreadcrumb: scrubBreadcrumb, enabled: dsn !== undefined && environment !== 'development' && !input.isDev };
 }
 
 export function initSentry() {

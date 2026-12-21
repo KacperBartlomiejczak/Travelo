@@ -101,6 +101,9 @@ describe('buildSentryOptions', () => {
     expect(buildSentryOptions({ dsn: DSN, environment: 'staging', isDev: false }).enabled).toBe(false);
     warn.mockRestore();
   });
+  it.each(['preview', 'production'])('disables native network breadcrumbs in %s', (environment) => {
+    expect(buildSentryOptions({ dsn: DSN, environment, isDev: false })).toMatchObject({ enableNetworkBreadcrumbs: false });
+  });
   it('sets no tracing, profiling or logs', () => {
     const o = buildSentryOptions({ dsn: DSN, environment: 'production', isDev: false });
     expect(o).not.toHaveProperty('tracesSampleRate');
