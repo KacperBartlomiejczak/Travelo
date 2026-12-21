@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 
 import {
+  AddFlightsInputSchema,
   BudgetStepInputSchema,
   CreateTripInputSchema,
   DEFAULT_COVER,
@@ -8,6 +9,7 @@ import {
   FriendInputSchema,
   FriendsStepInputSchema,
   MAX_COMPANIONS,
+  MAX_TICKET_SEGMENTS,
   SegmentInputSchema,
   TripDetailsInputSchema,
 } from '@/schemas';
@@ -437,5 +439,40 @@ describe('CreateTripInput', () => {
   it('requires the trip details', () => {
     const { details: _omit, ...withoutDetails } = input;
     expect(CreateTripInputSchema.safeParse(withoutDetails).success).toBe(false);
+  });
+});
+
+describe('AddFlightsInputSchema (ticket-import-gaps #99)', () => {
+  const TRIP_ID = '00000000-0000-4000-8000-000000000001';
+  const outbound = { ...WAW_DXB, direction: 'outbound' as const };
+  const back = { ...BKK_WAW, direction: 'return' as const };
+
+  it('accepts a valid outbound + return set', () => {
+    const parsed = AddFlightsInputSchema.parse({ tripId: TRIP_ID, segments: [outbound, back] });
+    expect(parsed.segments.map((s) => s.direction)).toEqual(['outbound', 'return']);
+    expect(parsed.segments[0]).toEqual(expect.objectContaining({ fromIata: 'WAW', toIata: 'DXB' }));
+  });
+
+  it('rejects an empty list', () => {
+    expect(AddFlightsInputSchema.safeParse({ tripId: TRIP_ID, segments: [] }).success).toBe(false);
+  });
+
+  it('rejects more than MAX_TICKET_SEGMENTS segments', () => {
+    const segments = Array.from({ length: MAX_TICKET_SEGMENTS + 1 }, () => outbound);
+    expect(AddFlightsInputSchema.safeParse({ tripId: TRIP_ID, segments }).success).toBe(false);
+    expect(AddFlightsInputSchema.safeParse({ tripId: TRIP_ID, segments: segments.slice(1) }).success).toBe(true);
+  });
+
+  it('rejects the internal direction', () => {
+    expect(AddFlightsInputSchema.safeParse({ tripId: TRIP_ID, segments: [{ ...WAW_DXB, direction: 'internal' }] }).success).toBe(false);
+  });
+
+  it('rejects an arrival not after the departure', () => {
+    const segment = { ...outbound, arriveAt: '2026-11-02T10:00', arriveTz: 'Europe/Warsaw' };
+    expect(AddFlightsInputSchema.safeParse({ tripId: TRIP_ID, segments: [segment] }).success).toBe(false);
+  });
+
+  it('rejects a trip id that is not a UUID', () => {
+    expect(AddFlightsInputSchema.safeParse({ tripId: 'trip-1', segments: [outbound] }).success).toBe(false);
   });
 });

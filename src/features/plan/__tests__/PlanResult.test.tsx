@@ -14,6 +14,7 @@ const mockWithTiming = jest.fn((toValue: number, _config?: { duration?: number; 
 const mockWithDelay = jest.fn((_delayMs: number, animation: number) => animation);
 const mockCancelAnimation = jest.fn();
 
+jest.mock('react-native-safe-area-context', () => jest.requireActual('react-native-safe-area-context/jest/mock').default);
 jest.mock('react-native-reanimated', () => ({
   ...jest.requireActual('react-native-reanimated/mock'),
   withTiming: (toValue: number, config?: { duration?: number; easing?: unknown }) => mockWithTiming(toValue, config),
@@ -44,8 +45,8 @@ const plan: TripPlan = {
   ],
 };
 const places: Record<string, PlaceDetails> = {
-  a: { placeId: 'a', name: 'Park Guell', address: 'Carrer d’Olot', googleMapsUri: 'https://maps.google.com/?cid=1' },
-  b: { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2' },
+  a: { placeId: 'a', name: 'Park Guell', address: 'Carrer d’Olot', googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null },
+  b: { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
 };
 const manyItems: TripPlan = {
   ...plan,
@@ -198,7 +199,7 @@ describe('PlanResult', () => {
     });
     const withCity: Record<string, PlaceDetails> = {
       ...places,
-      c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9' },
+      c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9', websiteUri: null },
     };
 
     it('uses the name from the place details', async () => {
@@ -256,6 +257,7 @@ describe('PlanResult', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: /Otwórz w Mapach Google/ })[0]);
     await Promise.resolve();
     expect(open).toHaveBeenCalled(); // an unhandled rejection would fail the run
+    expect(await screen.findByText('Nie udało się otworzyć linku. Spróbuj ponownie.')).toBeOnTheScreen();
   });
 
   describe('entry animation (Step 3b, DESIGN §7.3)', () => {
@@ -351,7 +353,7 @@ describe('PlanResult scroll under the Plan tab fade (D55)', () => {
 describe('replan entry (day-replan step 8a)', () => {
   const nearbyCityPlaces: Record<string, PlaceDetails> = {
     ...places,
-    c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9' },
+    c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9', websiteUri: null },
   };
   const nearbyCityPlan: TripPlan = {
     ...plan,

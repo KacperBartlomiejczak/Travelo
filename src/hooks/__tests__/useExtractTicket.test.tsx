@@ -6,7 +6,6 @@ import { extractTicket, NotATicketError, TicketImportError, TicketLimitError, Un
 import { useExtractTicket } from '@/hooks/useExtractTicket';
 import type { ExtractTicketRequest, ExtractTicketResponse } from '@/schemas';
 
-jest.mock('@/data/supabase', () => ({ supabase: {} }));
 jest.mock('@/data/ticket-import', () => ({
   ...jest.requireActual('@/data/ticket-import'),
   extractTicket: jest.fn(),
@@ -27,6 +26,15 @@ function setup() {
 beforeEach(() => mocked.mockReset());
 
 describe('useExtractTicket', () => {
+  it('does not load the Supabase client when it is imported (it comes through the app-* wrapper, mocked in jest.setup.ts)', () => {
+    jest.isolateModules(() => {
+      jest.doMock('@/data/supabase', () => {
+        throw new Error('Invalid Supabase env variables');
+      });
+      expect(() => jest.requireActual('@/hooks/useExtractTicket')).not.toThrow();
+    });
+  });
+
   it('calls extractTicket and exposes the result', async () => {
     const response = { segments: [] } as unknown as ExtractTicketResponse;
     mocked.mockResolvedValue(response);

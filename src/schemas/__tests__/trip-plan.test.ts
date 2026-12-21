@@ -1,8 +1,10 @@
+import { z } from 'zod';
 import {
   CityPickSchema,
   GenerateTripPlanRequestSchema,
   GenerateTripPlanResponseSchema,
   GeneratedPlanSchema,
+  StoredLayoverSchema,
   MAX_EXTRA_CITIES,
   MAX_PLACES_CALLS_PER_PLAN,
   MAX_PLAN_CANDIDATES,
@@ -11,6 +13,7 @@ import {
   StoredPlanDaySchema,
   PlaceDetailsRequestSchema,
   PlaceDetailsResponseSchema,
+  PlaceDetailsSchema,
   PlanCitySchema,
   PlanPersonIdSchema,
   PlanPersonSchema,
@@ -21,6 +24,11 @@ import {
   StoredPlanItemSchema,
   TripPlanErrorSchema,
   TripPlanSchema,
+  MAX_TOOL_RESULTS,
+  SearchPlacesArgsSchema,
+  SearchPlacesResultSchema,
+  searchPlacesParametersJsonSchema,
+  planResponseJsonSchema,
 } from '../trip-plan';
 
 const tripId = '11111111-1111-4111-8111-111111111111';
@@ -125,6 +133,13 @@ describe('stored plan', () => {
     expect(TripPlanSchema.safeParse({ ...plan, model: '' }).success).toBe(false);
     expect(TripPlanSchema.safeParse({ ...plan, createdAt: '2026-11-02T10:15:00' }).success).toBe(false);
   });
+  it('a layover block requires an outbound or return direction', () => {
+    const block = { airportIata: 'PEK', start: '2026-11-30T23:00:00.000Z', end: '2026-12-01T07:00:00.000Z', items: [{ placeId: 'abc', reason: 'Nice', forPeople: ['owner'] }] };
+    expect(StoredLayoverSchema.safeParse(block).success).toBe(false);
+    expect(StoredLayoverSchema.parse({ ...block, direction: 'outbound' }).direction).toBe('outbound');
+    expect(StoredLayoverSchema.parse({ ...block, direction: 'return' }).direction).toBe('return');
+    expect(StoredLayoverSchema.safeParse({ ...block, direction: 'inbound' }).success).toBe(false);
+  });
 });
 
 describe('StoredPlanDaySchema', () => {
@@ -192,6 +207,16 @@ describe('place details', () => {
     expect(GenerateTripPlanResponseSchema.safeParse({ plan, places: [place], remainingToday: 2 }).success).toBe(true);
     expect(GenerateTripPlanResponseSchema.safeParse({ plan, places: [place], remainingToday: -1 }).success).toBe(false);
   });
+  it.each(['https://www.example.com/tickets', 'http://example.com/', null])('keeps websiteUri %p', (websiteUri) => {
+    expect(PlaceDetailsSchema.parse({ ...place, websiteUri }).websiteUri).toBe(websiteUri);
+  });
+  it('parses a missing websiteUri to null (older deployed function)', () => {
+    expect(place).not.toHaveProperty('websiteUri');
+    expect(PlaceDetailsSchema.parse(place)).toEqual({ ...place, websiteUri: null });
+  });
+  it.each(['javascript:alert(1)', 'ftp://example.com', 'https:example.com', 'nope', '', 1])('rejects websiteUri %p', (websiteUri) => {
+    expect(PlaceDetailsSchema.safeParse({ ...place, websiteUri }).success).toBe(false);
+  });
 });
 
 describe('TripPlanErrorSchema', () => {
@@ -247,4 +272,108 @@ describe('PlanTripSchema', () => {
     { ...trip, segments: [{ ...segment, direction: 'sideways' }] },
     { ...trip, members: undefined },
   ])('rejects %p', (value) => expect(PlanTripSchema.safeParse(value).success).toBe(false));
+});
+
+describe('SearchPlacesArgsSchema', () => {
+  const valid = { cityId: 'c1', interest: 'museums', query: '  art museum  ', forPersonIds: ['P1', 'P2'] };
+  it('parses a valid object and trims query', () => {
+    const r = SearchPlacesArgsSchema.parse(valid);
+    expect(r.query).toBe('art museum');
+  });
+  it('rejects query shorter than 2 or longer than 80', () => {
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, query: ' a ' }).success).toBe(false);
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, query: 'a'.repeat(81) }).success).toBe(false);
+  });
+  it('rejects unknown interest', () => {
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, interest: 'nope' }).success).toBe(false);
+  });
+  it('rejects non-P person ids and more than 20 ids', () => {
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, forPersonIds: ['X1'] }).success).toBe(false);
+    const many = Array.from({ length: 21 }, (_, i) => `P${i + 1}`);
+    expect(SearchPlacesArgsSchema.safeParse({ ...valid, forPersonIds: many }).success).toBe(false);
+  });
+});
+
+describe('SearchPlacesResultSchema', () => {
+  const place = { placeId: 'p', name: 'n' };
+  it('rejects more than MAX_TOOL_RESULTS places', () => {
+    const places = Array.from({ length: MAX_TOOL_RESULTS + 1 }, () => place);
+    expect(SearchPlacesResultSchema.safeParse({ places }).success).toBe(false);
+  });
+  it.each(['bad_args', 'places_failed', 'limit_reached'])('accepts error %s', (error) => {
+    expect(SearchPlacesResultSchema.safeParse({ places: [], error }).success).toBe(true);
+  });
+  it('rejects unknown error', () => {
+    expect(SearchPlacesResultSchema.safeParse({ places: [], error: 'boom' }).success).toBe(false);
+  });
+});
+
+describe('searchPlacesParametersJsonSchema', () => {
+  type Js = { $schema?: string; required: string[]; properties: { cityId: { type: string; enum: string[] } } };
+  it('narrows cityId to an enum, drops $schema, requires cityId and query', () => {
+    const s = searchPlacesParametersJsonSchema(['a', 'b']) as Js;
+    expect(s.properties.cityId).toEqual({ type: 'string', enum: ['a', 'b'] });
+    expect(s.$schema).toBeUndefined();
+    expect(s.required).toEqual(expect.arrayContaining(['cityId', 'query']));
+  });
+  it('does not leak ids between calls', () => {
+    const a = searchPlacesParametersJsonSchema(['a']) as Js;
+    const b = searchPlacesParametersJsonSchema(['b']) as Js;
+    expect(a.properties.cityId.enum).toEqual(['a']);
+    expect(b.properties.cityId.enum).toEqual(['b']);
+  });
+});
+
+describe('planResponseJsonSchema', () => {
+  type Js = {
+    $schema?: string;
+    properties: { days: { minItems: number; items: { required: string[]; properties: { cityId: unknown; items: unknown } } } };
+  };
+  it('narrows days[].cityId to the given cities and keeps the rest of the Zod-derived schema', () => {
+    const s = planResponseJsonSchema(['CGK', 'place-1']) as Js;
+    const { $schema: _m, ...base } = z.toJSONSchema(GeneratedPlanSchema) as unknown as Js; // test-only view of the JSON
+    expect(s.$schema).toBeUndefined();
+    expect(s.properties.days.items.properties.cityId).toEqual({ type: 'string', enum: ['CGK', 'place-1'] });
+    expect(s.properties.days.items.properties.items).toEqual(base.properties.days.items.properties.items);
+    expect(s.properties.days.items.required).toEqual(expect.arrayContaining(['date', 'cityId', 'items']));
+    expect(s.properties.days.minItems).toBe(1);
+  });
+  it('returns a separate object per call', () => {
+    const a = planResponseJsonSchema(['a']) as Js;
+    const b = planResponseJsonSchema(['b']) as Js;
+    expect(a).not.toBe(b);
+    expect(a.properties.days.items.properties.cityId).toEqual({ type: 'string', enum: ['a'] });
+    expect(b.properties.days.items.properties.cityId).toEqual({ type: 'string', enum: ['b'] });
+  });
+});
+
+describe('layover blocks', () => {
+  const generated = (layovers: unknown) =>
+    GeneratedPlanSchema.safeParse({ days: [{ date: '2026-12-01', cityId: 'CGK', items: [] }], layovers }).success;
+  const item = { placeId: 'x', reason: 'r', forPeople: ['P1'] };
+
+  it('model output: optional, L1 or L2, at most 2 blocks of at most 3 items', () => {
+    expect(generated(undefined)).toBe(true);
+    expect(generated([{ layoverId: 'L1', items: [item, item, item] }, { layoverId: 'L2', items: [] }])).toBe(true);
+    expect(generated([{ layoverId: 'L3', items: [] }])).toBe(false);
+    expect(generated([{ layoverId: 'L1', items: [item, item, item, item] }])).toBe(false);
+    expect(generated(Array(3).fill({ layoverId: 'L1', items: [] }))).toBe(false);
+    expect(generated([{ layoverId: 'L1', items: [{ ...item, reason: 'x'.repeat(201) }] }])).toBe(false);
+    expect(generated([{ layoverId: 'L1', items: [{ ...item, forPeople: [] }] }])).toBe(false);
+  });
+
+  const stored = { placeId: 'x', reason: 'r', forPeople: ['owner'] };
+  const block = { airportIata: 'PEK', start: '2026-12-01T00:00:00Z', end: '2026-12-01T08:00:00Z', items: [stored], direction: 'outbound' as const };
+
+  it.each([{ cityIata: 'CGK' }, { cityPlaceId: 'ChIJ-city' }])('stored day %j: old rows parse unchanged, blocks are kept', (city) => {
+    const day = { date: '2026-12-01', items: [], ...city };
+    const ok = (layovers: unknown) => StoredPlanDaySchema.safeParse({ ...day, layovers }).success;
+    expect(StoredPlanDaySchema.parse(day)).toEqual(day);
+    expect(StoredPlanDaySchema.parse(day)).not.toHaveProperty('layovers');
+    expect(StoredPlanDaySchema.parse({ ...day, layovers: [block, block] })).toEqual({ ...day, layovers: [block, block] });
+    expect(ok([block, block, block])).toBe(false);
+    expect(ok([{ ...block, items: [] }])).toBe(false);
+    expect(ok([{ ...block, items: Array(4).fill(stored) }])).toBe(false);
+    expect(ok([{ ...block, start: '2026-12-01T00:00' }])).toBe(false);
+  });
 });

@@ -18,7 +18,7 @@ const plan = {
   createdAt: '2026-11-14T10:00:00+00:00',
   days: [{ date: '2026-12-01', cityIata: 'LIS', items: [{ placeId: 'p1', slot: 'morning' as const, reason: 'r', forPeople: ['owner'] }] }],
 };
-const place = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1' };
+const place = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null };
 const response: GenerateTripPlanResponse = { plan, places: [place], remainingToday: 2 };
 const request: GenerateTripPlanRequest = { tripId: TRIP_ID, scope: { kind: 'city_only' }, extraCities: [], preferences: [], locale: 'pl' };
 
@@ -47,7 +47,7 @@ describe('trip plan hooks', () => {
     expect(fetchAppPlaceDetails).not.toHaveBeenCalled();
   });
 
-  it('a successful generation fills the plan cache and the details cache (no second call)', async () => {
+  it('a successful generation fills the plan cache and the details cache, then refreshes the details once in the background', async () => {
     jest.mocked(generateAppTripPlan).mockResolvedValue(response);
     jest.mocked(fetchAppTripPlan).mockResolvedValue(null);
     jest.mocked(fetchAppPlaceDetails).mockResolvedValue({});
@@ -56,11 +56,11 @@ describe('trip plan hooks', () => {
       { wrapper: setup() },
     );
     await waitFor(() => expect(result.current.plan.data).toBeNull());
-    jest.mocked(fetchAppPlaceDetails).mockClear();
+    jest.mocked(fetchAppPlaceDetails).mockClear().mockResolvedValue({ p1: { ...place, websiteUri: 'https://example.com/' } });
     await act(async () => void (await result.current.gen.mutateAsync(request)));
     await waitFor(() => expect(result.current.plan.data).toEqual(plan));
-    await waitFor(() => expect(result.current.details.data).toEqual({ p1: place }));
-    expect(fetchAppPlaceDetails).not.toHaveBeenCalled();
+    await waitFor(() => expect(result.current.details.data).toEqual({ p1: { ...place, websiteUri: 'https://example.com/' } }));
+    expect(fetchAppPlaceDetails).toHaveBeenCalledTimes(1);
   });
 
   describe('after a generation timeout', () => {

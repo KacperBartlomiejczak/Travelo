@@ -16,7 +16,7 @@ import NewTripLayout from '@/app/trips/new/_layout';
 import SummaryStep from '@/app/trips/new/summary';
 import i18n from '@/i18n';
 import { extractTicket } from '@/data/ticket-import';
-import { pickTicketPdf } from '@/features/trip-create/ticket-pick';
+import { pickTicketFile } from '@/features/ticket-import/ticket-pick';
 import { toPickerDate } from '@/lib/date-time';
 import { tokens } from '@/theme/tokens';
 
@@ -24,7 +24,7 @@ jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: je
 jest.mocked(useFonts).mockReturnValue([true, null]);
 jest.mock('@/data/supabase', () => ({ supabase: {} }));
 jest.mock('@/data/ticket-import', () => ({ ...jest.requireActual('@/data/ticket-import'), extractTicket: jest.fn() }));
-jest.mock('@/features/trip-create/ticket-pick', () => ({ pickTicketPdf: jest.fn(), pickTicketPhoto: jest.fn() }));
+jest.mock('@/features/ticket-import/ticket-pick', () => ({ pickTicketFile: jest.fn(), pickTicketPhoto: jest.fn() }));
 jest.mock('expo-camera', () => {
   const { View } = jest.requireActual('react-native');
   return { CameraView: jest.fn((props: object) => <View testID="camera" {...props} />), useCameraPermissions: jest.fn() };
@@ -369,7 +369,7 @@ describe('Flights step: ticket import', () => {
   };
 
   async function importFile(response: typeof complete | typeof partial) {
-    jest.mocked(pickTicketPdf).mockResolvedValue({
+    jest.mocked(pickTicketFile).mockResolvedValue({
       mimeType: 'application/pdf',
       dataBase64: 'JVBERi0=',
     });
@@ -419,7 +419,7 @@ describe('Flights step: ticket import', () => {
   it('asks before replacing flights typed while the import was still running', async () => {
     await openFlights();
     let resolve!: (value: typeof complete) => void;
-    jest.mocked(pickTicketPdf).mockResolvedValue({ mimeType: 'application/pdf', dataBase64: 'JVBERi0=' });
+    jest.mocked(pickTicketFile).mockResolvedValue({ mimeType: 'application/pdf', dataBase64: 'JVBERi0=' });
     jest.mocked(extractTicket).mockReturnValue(new Promise((r) => (resolve = r)));
     await fireEvent.press(screen.getByRole('button', { name: 'Wczytaj bilet' }));
     const dismissed = screen.getByTestId('bottom-sheet-modal').props.onDismiss as () => void;

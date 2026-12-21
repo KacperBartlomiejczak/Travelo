@@ -46,4 +46,40 @@ describe('AISuggestionCard', () => {
     expect(screen.getByText('Chetuphon Rd')).toHaveStyle(tokens.typography.scale.caption);
     expect(screen.getByTestId('ai-card-address-icon', { includeHiddenElements: true }).props.width).toBe(tokens.iconography.size.xxs);
   });
+
+  describe('official website', () => {
+    it('shows a "Strona miejsca" text button next to Maps, labelled with the place, only with onOpenWebsite', async () => {
+      await i18n.changeLanguage('pl');
+      const onOpenWebsite = jest.fn();
+      await render(<AISuggestionCard title="Wat Pho" reason="r" onOpenMaps={jest.fn()} onOpenWebsite={onOpenWebsite} />);
+      expect(screen.getByText('Strona miejsca')).toBeTruthy();
+      const button = screen.getByRole('button', { name: 'Strona miejsca, Wat Pho' });
+      expect(StyleSheet.flatten(button.props.style).minHeight).toBeGreaterThanOrEqual(48);
+      expect(screen.getByRole('button', { name: 'Otwórz w Mapach Google, Wat Pho' })).toBeTruthy();
+      fireEvent.press(button);
+      expect(onOpenWebsite).toHaveBeenCalledTimes(1);
+    });
+
+    it('is English and never calls the link a booking', async () => {
+      await i18n.changeLanguage('en');
+      await render(<AISuggestionCard title="Wat Pho" reason="r" onOpenWebsite={jest.fn()} />);
+      expect(screen.getByRole('button', { name: 'Official website, Wat Pho' })).toBeTruthy();
+      expect(screen.queryByText(/book|reserv|rezerw/i)).toBeNull();
+    });
+
+    it('has no website button without onOpenWebsite', async () => {
+      await i18n.changeLanguage('pl');
+      await render(<AISuggestionCard title="Wat Pho" reason="r" onOpenMaps={jest.fn()} />);
+      expect(screen.queryByText('Strona miejsca')).toBeNull();
+    });
+  });
+
+  it('wraps the actions row on large text instead of overflowing, keeping 48 targets', async () => {
+    await i18n.changeLanguage('pl');
+    await render(<AISuggestionCard title="Wat Pho" reason="r" onOpenMaps={jest.fn()} onOpenWebsite={jest.fn()} />);
+    const row = StyleSheet.flatten(screen.getByTestId('ai-card-actions').props.style);
+    expect(row).toMatchObject({ flexWrap: 'wrap', justifyContent: 'flex-end' });
+    expect(StyleSheet.flatten(screen.getByTestId('ai-card-website').props.style).flexShrink).toBe(1);
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Strona miejsca, Wat Pho' }).props.style).minHeight).toBeGreaterThanOrEqual(48);
+  });
 });

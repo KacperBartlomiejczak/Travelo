@@ -45,6 +45,32 @@ describe('directionRoute', () => {
     });
   });
 
+  it('computes the route chronologically when `order` disagrees with departure time (imported legs appended later)', () => {
+    const route = directionRoute([
+      segment(0, ['DOH', '2027-07-15T02:00:00+03:00', 'Asia/Qatar'], ['CGK', '2027-07-15T13:25:00+07:00', 'Asia/Jakarta'], 'QR 956'),
+      segment(1, ['WAW', '2027-07-14T15:25:00+02:00', 'Europe/Warsaw'], ['DOH', '2027-07-14T22:00:00+03:00', 'Asia/Qatar'], 'QR 260'),
+    ]);
+    expect(route).toEqual({
+      from: 'WAW',
+      to: 'CGK',
+      departLocal: '2027-07-14T15:25',
+      arriveLocal: '2027-07-15T13:25',
+      minutes: 17 * 60,
+      via: ['DOH'],
+      flightNumbers: ['QR 260', 'QR 956'],
+      stops: 1,
+      dayOffset: 1,
+    });
+  });
+
+  it('falls back to `order` when departure times are equal', () => {
+    const route = directionRoute([
+      segment(1, ['BBB', '2027-07-14T10:00:00+00:00', 'UTC'], ['CCC', '2027-07-14T12:00:00+00:00', 'UTC'], 'B'),
+      segment(0, ['AAA', '2027-07-14T10:00:00+00:00', 'UTC'], ['BBB', '2027-07-14T11:00:00+00:00', 'UTC'], 'A'),
+    ]);
+    expect(route).toMatchObject({ from: 'AAA', to: 'CCC', via: ['BBB'], flightNumbers: ['A', 'B'] });
+  });
+
   it('has no stops, no via and no flight numbers for a direct flight without numbers', () => {
     const route = directionRoute([segment(0, ['BKK', '2026-11-15T09:00:00+07:00', 'Asia/Bangkok'], ['WAW', '2026-11-15T17:00:00+01:00', 'Europe/Warsaw'])]);
     expect(route).toMatchObject({ via: [], flightNumbers: [], stops: 0, dayOffset: 0, minutes: 14 * 60 });

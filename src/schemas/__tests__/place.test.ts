@@ -17,6 +17,7 @@ import {
   RecommendPlacesErrorSchema,
   RecommendPlacesRequestSchema,
   RecommendPlacesResponseSchema,
+  TextSearchExtrasSchema,
 } from '../place';
 import { InterestTagSchema } from '../interests';
 
@@ -303,6 +304,17 @@ describe('GooglePlaceDetailsSchema', () => {
     'rejects %p',
     (value) => expect(GooglePlaceDetailsSchema.safeParse(value).success).toBe(false),
   );
+  it.each(['https://www.example.com/tickets', 'http://example.com/'])('keeps websiteUri %p', (websiteUri) => {
+    expect(GooglePlaceDetailsSchema.parse({ ...raw, websiteUri }).websiteUri).toBe(websiteUri);
+  });
+  it.each(['javascript:alert(1)', 'ftp://example.com', 'nope', '', 1, null])(
+    'drops only a malformed websiteUri %p, never the place',
+    (websiteUri) => {
+      const parsed = GooglePlaceDetailsSchema.parse({ ...raw, websiteUri });
+      expect(parsed).toEqual(raw);
+      expect(parsed.websiteUri).toBeUndefined();
+    },
+  );
 });
 
 describe('GoogleCitySchema', () => {
@@ -327,5 +339,21 @@ describe('GoogleCitySchema', () => {
   it('defaults places to [] and drops nextPageToken', () => {
     expect(GoogleCitySearchResponseSchema.parse({})).toEqual({ places: [] });
     expect(GoogleCitySearchResponseSchema.parse({ places: [city], nextPageToken: 't' })).not.toHaveProperty('nextPageToken');
+  });
+});
+
+describe('TextSearchExtrasSchema', () => {
+  it('reads the extras, strips the rest and treats an empty response as no places', () => {
+    const extras = { id: 'p1', priceLevel: 'PRICE_LEVEL_MODERATE', currentOpeningHours: { openNow: true } };
+    expect(TextSearchExtrasSchema.parse({ places: [{ ...extras, rating: 4 }] })).toEqual({ places: [extras] });
+    expect(TextSearchExtrasSchema.parse({})).toEqual({ places: [] });
+  });
+
+  it('drops only a malformed field, and rejects a place without an id', () => {
+    const [hit] = TextSearchExtrasSchema.parse({
+      places: [{ id: 'p1', priceLevel: 3, currentOpeningHours: { openNow: 'yes' } }],
+    }).places;
+    expect(hit).toEqual({ id: 'p1', currentOpeningHours: {} });
+    expect(TextSearchExtrasSchema.safeParse({ places: [{}] }).success).toBe(false);
   });
 });

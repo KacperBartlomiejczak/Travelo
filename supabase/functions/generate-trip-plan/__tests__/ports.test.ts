@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../../src/schemas/trip-plan';
-import { CITY_FIELD_MASK, PLAN_NEARBY_FIELD_MASK } from '../../../../src/lib/place-types';
-import { CITY_PICK_TIMEOUT_MS, createPorts, GEMINI_TIMEOUT_MS, PLACES_TIMEOUT_MS } from '../ports';
+import { CITY_FIELD_MASK, PLAN_NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../../../../src/lib/place-types';
+import { CITY_PICK_TIMEOUT_MS, createPorts, GEMINI_TIMEOUT_MS, generateJsonWithGemini, PLACES_TIMEOUT_MS } from '../ports';
 
 const env = { placesApiKey: 'places-key', geminiApiKey: 'gemini-key', geminiModel: 'gemini-env-model' };
 const airports = [] as const;
@@ -97,8 +97,14 @@ describe('generate-trip-plan ports', () => {
   });
 
   it('sends Gemini the instruction apart from the data, with the schema, low thinking and env model', async () => {
-    const { ports, fetchMock } = setup(ok({ candidates: [{ content: { parts: [{ text: '{"days":[]}' }] } }] }));
-    expect(await ports.generateWithGemini({ systemInstruction: 'RULES', data: 'DATA {}' })).toBe('{"days":[]}');
+    const { fetchMock } = setup(ok({ candidates: [{ content: { parts: [{ text: '{"days":[]}' }] } }] }));
+    const { $schema: _m, ...planSchema } = z.toJSONSchema(GeneratedPlanSchema);
+    expect(
+      await generateJsonWithGemini(
+        { fetch: fetchMock as unknown as typeof fetch, apiKey: 'gemini-key', model: 'gemini-env-model', jsonSchema: planSchema },
+        { systemInstruction: 'RULES', data: 'DATA {}' },
+      ),
+    ).toBe('{"days":[]}');
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-env-model:generateContent');
     expect(init?.headers).toEqual({ 'Content-Type': 'application/json', 'x-goog-api-key': 'gemini-key' });
@@ -141,13 +147,12 @@ describe('generate-trip-plan ports', () => {
   });
 
   it('throws on a Gemini error status or an empty answer', async () => {
+    const gemini = (fetchMock: jest.Mock) =>
+      generateJsonWithGemini({ fetch: fetchMock as unknown as typeof fetch, apiKey: 'k', model: 'm', jsonSchema: {} }, { systemInstruction: 's', data: 'd' });
     await expect(
-      setup(bad(429, { error: { status: 'RESOURCE_EXHAUSTED', message: 'quota' } })).ports.generateWithGemini({
-        systemInstruction: 's',
-        data: 'd',
-      }),
+      gemini(setup(bad(429, { error: { status: 'RESOURCE_EXHAUSTED', message: 'quota' } })).fetchMock),
     ).rejects.toThrow('Gemini failed: 429 RESOURCE_EXHAUSTED quota');
-    await expect(setup(ok({})).ports.generateWithGemini({ systemInstruction: 's', data: 'd' })).rejects.toThrow(
+    await expect(gemini(setup(ok({})).fetchMock)).rejects.toThrow(
       'Gemini returned no text',
     );
   });
@@ -235,6 +240,80 @@ describe('generate-trip-plan ports', () => {
 
     it('returns null for a missing trip', async () => {
       expect(await setup(ok({}), adminFor({ ...rows, trips: null })).ports.loadTrip('t')).toBeNull();
+    });
+  });
+
+  it('calls Text Search with the key, the text field mask and the body unchanged', async () => {
+    const { ports, fetchMock } = setup(ok({ places: [] }));
+    expect(await ports.textSearch({ textQuery: 'q' })).toEqual({ places: [] });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('https://places.googleapis.com/v1/places:searchText');
+    expect(init?.headers).toEqual(
+      expect.objectContaining({ 'X-Goog-Api-Key': 'places-key', 'X-Goog-FieldMask': TEXT_SEARCH_FIELD_MASK }),
+    );
+    const body = init?.body;
+    if (typeof body !== 'string') throw new Error('body is not a string');
+    expect(JSON.parse(body)).toEqual({ textQuery: 'q' });
+    expect(init?.signal).toBeInstanceOf(AbortSignal);
+    await expect(setup(bad(500)).ports.textSearch({})).rejects.toThrow('Text Search failed: 500');
+  });
+
+  describe('generateWithTools', () => {
+    const tools = [{ functionDeclarations: [{ name: 'search_places' }] }];
+    const contents = [{ role: 'user', parts: [{ text: 'DATA' }] }];
+    const content = {
+      role: 'model',
+      parts: [{ functionCall: { id: 'c1', name: 'search_places', args: { query: 'x' } }, thoughtSignature: 'SIG==' }],
+    };
+
+    it('sends tools, toolConfig, schema and returns the content unchanged', async () => {
+      const { ports, fetchMock } = setup(ok({ candidates: [{ content }] }));
+      const toolConfig = { functionCallingConfig: { mode: 'AUTO' } };
+      const schema = { type: 'object', marker: 'per-request' };
+      const out = await ports.generateWithTools({
+        systemInstruction: 'RULES',
+        contents,
+        tools,
+        toolConfig,
+        responseJsonSchema: schema,
+        timeoutMs: 5,
+      });
+      expect(out).toEqual(content);
+      const [url, init] = fetchMock.mock.calls[0]!;
+      expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/gemini-env-model:generateContent');
+      expect(init?.headers).toEqual(expect.objectContaining({ 'x-goog-api-key': 'gemini-key' }));
+      const body = init?.body;
+      if (typeof body !== 'string') throw new Error('body is not a string');
+      expect(JSON.parse(body)).toEqual({
+        systemInstruction: { parts: [{ text: 'RULES' }] },
+        contents,
+        tools,
+        toolConfig,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseJsonSchema: schema,
+          thinkingConfig: { thinkingLevel: 'low' },
+        },
+      });
+      expect(init?.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it('omits toolConfig when not given', async () => {
+      const { ports, fetchMock } = setup(ok({ candidates: [{ content }] }));
+      await ports.generateWithTools({ systemInstruction: 's', contents, tools, responseJsonSchema: {}, timeoutMs: 5 });
+      const body = fetchMock.mock.calls[0]![1]?.body;
+      if (typeof body !== 'string') throw new Error('body is not a string');
+      expect(JSON.parse(body)).not.toHaveProperty('toolConfig');
+    });
+
+    it('throws with the Google status on failure and when there is no content', async () => {
+      const input = { systemInstruction: 's', contents, tools, responseJsonSchema: {}, timeoutMs: 5 };
+      await expect(
+        setup(bad(429, { error: { status: 'RESOURCE_EXHAUSTED', message: 'quota' } })).ports.generateWithTools(input),
+      ).rejects.toThrow('Gemini failed: 429 RESOURCE_EXHAUSTED quota');
+      await expect(setup(ok({})).ports.generateWithTools(input)).rejects.toThrow('Gemini returned no content');
+      await expect(setup(bad(503, null)).ports.generateWithTools(input)).rejects.toThrow('Gemini failed: 503');
+      await expect(setup(ok(null)).ports.generateWithTools(input)).rejects.toThrow();
     });
   });
 });

@@ -83,8 +83,26 @@ describe('supabase client', () => {
   });
 
   it('gives every request (database, RPC, auth) the 20 s timeout (trips-supabase D14)', () => {
+    jest.mocked(withTimeout).mockClear();
     loadClient({ url: URL, key: KEY });
-    expect(withTimeout).toHaveBeenCalledWith(globalThis.fetch, 20_000);
+    expect(withTimeout).toHaveBeenCalledTimes(2);
+    for (const [, ms] of jest.mocked(withTimeout).mock.calls) expect(ms).toBe(20_000);
+  });
+
+  // Sentry instruments by replacing globalThis.fetch after this module loads (sentry D21), so both clients must read fetch per call.
+  it('both clients reach the globalThis.fetch installed after the module loaded', async () => {
+    jest.mocked(withTimeout).mockClear();
+    loadClient({ url: URL, key: KEY });
+    const original = globalThis.fetch;
+    const replaced = jest.fn(async () => new Response('ok'));
+    globalThis.fetch = replaced;
+    try {
+      for (const [inner] of jest.mocked(withTimeout).mock.calls) await inner('https://example.test/x');
+      expect(replaced).toHaveBeenCalledTimes(2);
+      expect(replaced).toHaveBeenCalledWith('https://example.test/x');
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 
   it('loads the URL polyfill before creating the client (Supabase Expo quickstart)', () => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, Keyframe, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
 import { AIButton } from '@/components/AIButton';
@@ -12,6 +12,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextButton } from '@/components/TextButton';
 import { TextField } from '@/components/TextField';
 import { TimelineRow } from '@/components/TimelineRow';
+import { useOpenUrl } from '@/hooks/useOpenUrl';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { initialOf } from '@/lib/initial-of';
 import type { PlanPersonView } from '@/lib/plan-people-view';
@@ -49,6 +50,7 @@ const rise = { 0: { opacity: 0, transform: [{ translateY: spacing[2] }] }, 100: 
 export function ReplanDaySheet({ visible, onClose, slots, status, items = [], places = [], resolvePeople, isOffline, errorCode, applyError = false, onPropose, onApply, onUpgrade }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
+  const { open: openUrl, failed: openFailed } = useOpenUrl();
   const reduceMotion = useReduceMotion() === true;
   const [reasons, setReasons] = useState<DayReplanReason[]>([]);
   const [otherText, setOtherText] = useState('');
@@ -112,7 +114,7 @@ export function ReplanDaySheet({ visible, onClose, slots, status, items = [], pl
                           title={place?.name ?? t('plan.result.unavailable')}
                           reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                           address={place?.address ?? undefined}
-                          onOpenMaps={place ? () => void Linking.openURL(place.googleMapsUri).catch(() => {}) : undefined}
+                          onOpenMaps={place ? () => openUrl(place.googleMapsUri) : undefined}
                         />
                         <View style={{ alignSelf: 'flex-end' }}>
                           <AvatarGroup people={people} />
@@ -123,6 +125,7 @@ export function ReplanDaySheet({ visible, onClose, slots, status, items = [], pl
                 );
               })}
             </View>
+            {openFailed ? <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('plan.result.openFailed')}</Text> : null}
             {applyError ? <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('plan.replan.error.apply')}</Text> : null}
             {isOffline ? <Text style={[typography.scale.caption, secondary]}>{t('plan.replan.error.offline')}</Text> : null}
             <View style={{ gap: spacing[2] }}>

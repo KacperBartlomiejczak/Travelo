@@ -23,7 +23,7 @@ export type DirectionRoute = {
 /** One direction's segments merged into one route (1A, O9): first origin → last destination. Null without segments. */
 export function directionRoute(segments: FlightSegment[]): DirectionRoute | null {
   if (segments.length === 0) return null;
-  const sorted = [...segments].sort((a, b) => a.order - b.order);
+  const sorted = [...segments].sort((a, b) => Date.parse(a.departAt) - Date.parse(b.departAt) || a.order - b.order);
   const first = sorted[0];
   const last = sorted[sorted.length - 1];
   const departLocal = isoToLocal(first.departAt, first.departTz);

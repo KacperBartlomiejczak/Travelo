@@ -1,6 +1,6 @@
 # Subagents
 
-Definitions live in `.claude/agents/<Agent>.md`, mirrored in `.codex/agents/<Agent>.toml` and `.agents/agents/<name>.md` (Antigravity). Change all three together; the model column below mirrors the `model:` field.
+Definitions live in `.claude/agents/<Agent>.md`, mirrored in `.agents/agents/<name>.md` (Antigravity). Change both together; the model column below mirrors the `model:` field.
 
 ## Orchestrator (main session)
 - **Manager only (Kacper, 2026-10-25).** The only one who edits `prompts/`, `docs/`, `context/`, `CLAUDE.md` and `.claude/agents/`. Never writes code, tests, schemas, migrations, config or i18n — not even one line; that goes to **backend** / **frontend** as a step brief. May run read-only commands, the checks (`pnpm test`, `typecheck`, `lint`) and git.

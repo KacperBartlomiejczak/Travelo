@@ -9,6 +9,8 @@ import DrawerLayout from '@/app/(drawer)/_layout';
 import TabsLayout from '@/app/(drawer)/(tabs)/_layout';
 import HomeScreen from '@/app/(drawer)/(tabs)/index';
 import RootLayout from '@/app/_layout';
+import { extractTicket } from '@/data/ticket-import';
+import { pickTicketFile } from '@/features/ticket-import/ticket-pick';
 import i18n from '@/i18n';
 import type { LocalExpense, SyncStatus, TripOverview, TripPhotoList } from '@/schemas';
 import { drawerStatus } from '@/test/drawer-status';
@@ -30,6 +32,9 @@ const contrast = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+jest.mock('@/data/supabase', () => ({ supabase: {} }));
+jest.mock('@/data/ticket-import', () => ({ ...jest.requireActual('@/data/ticket-import'), extractTicket: jest.fn() }));
+jest.mock('@/features/ticket-import/ticket-pick', () => ({ pickTicketFile: jest.fn(), pickTicketPhoto: jest.fn() }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
 
@@ -55,6 +60,7 @@ const mockSetBudget = jest.fn(async (_trip: { id: string; baseCurrency: string }
 const mockSyncBudgets = jest.fn(async () => ({ nextAttemptAt: null }));
 const mockUpdateDetails = jest.fn(async (_tripId: string, _input: { name: string; coverImageUri?: string }) => {});
 const mockDelete = jest.fn(async (_tripId: string) => {});
+const mockAddSegments = jest.fn(async (_input: { tripId: string; segments: unknown[] }) => []);
 // The trip's photos (trip-photos): none unless a test says otherwise.
 let mockPhotos: (tripId: string) => Promise<TripPhotoList> = () => Promise.resolve([]);
 jest.mock('@/data/app-trip-repository', () => ({
@@ -72,6 +78,7 @@ jest.mock('@/data/app-trip-repository', () => ({
     photos: (tripId: string) => mockPhotos(tripId),
     addPhoto: () => Promise.reject(new Error('unused')),
     deletePhoto: () => Promise.reject(new Error('unused')),
+    addSegments: (input: { tripId: string; segments: unknown[] }) => mockAddSegments(input),
   }),
 }));
 
@@ -154,6 +161,7 @@ beforeEach(async () => {
   mockSyncBudgets.mockClear();
   mockUpdateDetails.mockReset();
   mockDelete.mockReset();
+  mockAddSegments.mockClear();
   mockStatusBarStyle = undefined;
   mockScheme = 'light';
   await i18n.changeLanguage('pl');
@@ -1922,3 +1930,81 @@ describe('Home screen — no trips (trips-drawer D5)', () => {
     expect(screen.getByRole('button', { name: MENU })).toBeTruthy();
   });
 });
+
+// ticket-import-gaps #99: the organizer adds flights from a ticket to a trip that already exists.
+describe('Home screen — import a ticket into this trip (ticket-import-gaps #99)', () => {
+  const ACTION = 'Importuj bilet, dodaj loty do tej podróży';
+  const OTHER_OWNER = '5b1f0f6a-2c7d-4a8e-9b3c-1d2e3f4a5b6c';
+  const ticket = {
+    segments: [
+      {
+        direction: 'return' as const,
+        fromIata: 'DXB',
+        toIata: 'WAW',
+        flightNumber: 'LO10',
+        flightDate: '2026-11-10',
+        departAt: '2026-11-10T10:00',
+        arriveAt: '2026-11-10T14:00',
+      },
+    ],
+    source: 'parser' as const,
+    complete: true,
+    remainingToday: 4,
+  };
+
+  async function openFlights() {
+    await renderHome();
+    await fireEvent.press(await screen.findByTestId('home-flights'));
+  }
+
+  it('offers the action to the organizer in the flights sheet', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    await openFlights();
+    expect(await screen.findByRole('button', { name: ACTION })).toBeEnabled();
+  });
+
+  it('offers a linked friend no action', async () => {
+    mockCurrent = () => Promise.resolve(overview({ ownerId: OTHER_OWNER }));
+    await openFlights();
+    await screen.findByTestId('flight-leg-outbound-0');
+    expect(screen.queryByRole('button', { name: ACTION })).toBeNull();
+  });
+
+  it('offline: the action is disabled with the reason', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    mockCurrent = () => Promise.resolve(overview());
+    await openFlights();
+    expect(await screen.findByRole('button', { name: ACTION })).toBeDisabled();
+    expect(screen.getByText('Połącz się z internetem, aby dodać loty.')).toBeTruthy();
+  });
+
+  it('a trip without flights says so and still offers the action', async () => {
+    mockCurrent = () => Promise.resolve({ ...overview(), segments: [] });
+    await openFlights();
+    expect(await screen.findByText('Brak lotów', { includeHiddenElements: false })).toBeTruthy();
+    expect(screen.getByRole('button', { name: ACTION })).toBeEnabled();
+  });
+
+  it('opens the import sheet, previews the ticket, saves the new leg and confirms it in a snackbar', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    jest.mocked(pickTicketFile).mockResolvedValue({ mimeType: 'application/pdf', dataBase64: 'JVBERi0=' });
+    jest.mocked(extractTicket).mockResolvedValue(ticket);
+    await openFlights();
+    await fireEvent.press(await screen.findByRole('button', { name: ACTION }));
+    const dismissed = screen.getAllByTestId('bottom-sheet-modal').at(-1)!.props.onDismiss as () => void;
+    await fireEvent.press(await screen.findByRole('button', { name: 'Wczytaj z pliku' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: /Rozumiem i akceptuję/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Wyślij' }));
+    await waitFor(() => expect(extractTicket).toHaveBeenCalled());
+    await act(async () => dismissed());
+    expect(await screen.findByRole('header', { name: 'Loty z biletu' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Dodaj loty (1)' }));
+    await waitFor(() => expect(mockAddSegments).toHaveBeenCalledTimes(1));
+    expect(mockAddSegments.mock.calls[0][0]).toMatchObject({
+      tripId: TRIP_ID,
+      segments: [expect.objectContaining({ direction: 'return', fromIata: 'DXB', toIata: 'WAW', flightNumber: 'LO10' })],
+    });
+    expect(await screen.findByText('Dodano loty: 1')).toBeTruthy();
+  });
+});
+

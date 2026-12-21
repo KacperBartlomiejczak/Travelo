@@ -110,6 +110,7 @@ export function createStage1Ports({
             if (!image?.data) continue;
             const pixels = isMask || image.kind === ImageKind.GRAYSCALE_1BPP ? unpackBits(image) : image.data;
             const imageData = { data: toRgba({ data: pixels, width: image.width, height: image.height }), width: image.width, height: image.height, colorSpace: 'srgb' };
+            // Cast: readBarcodes is typed with the DOM ImageData class, which Deno lacks; zxing reads only data/width/height.
             found.push(...texts(await readBarcodes(imageData as unknown as ImageData, READ_OPTIONS)));
           }
         }

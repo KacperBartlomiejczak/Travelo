@@ -1,3 +1,4 @@
+import { execFileSync } from 'child_process';
 import { existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
@@ -85,6 +86,24 @@ describe('camera permission config', () => {
   it('uses one iOS camera text for expo-camera and expo-image-picker', () => {
     expect(typeof optionsOf('expo-camera').cameraPermission).toBe('string');
     expect(optionsOf('expo-image-picker').cameraPermission).toBe(optionsOf('expo-camera').cameraPermission);
+  });
+});
+
+describe('Android CAMERA permission after plugin expansion (#99)', () => {
+  // `expo config --type introspect` runs every plugin, as EAS prebuild does, so this checks what the build would request.
+  const introspected = () =>
+    JSON.parse(
+      execFileSync(process.execPath, [require.resolve('expo/bin/cli'), 'config', '--type', 'introspect', '--json'], {
+        cwd: root,
+        encoding: 'utf8',
+        env: { ...process.env, CI: '1', EXPO_NO_TELEMETRY: '1' },
+      }),
+    ) as { android?: { permissions?: string[]; blockedPermissions?: string[] } };
+
+  it('requests android.permission.CAMERA and does not block it', () => {
+    const { android } = introspected();
+    expect(android?.permissions).toContain('android.permission.CAMERA');
+    expect(android?.blockedPermissions ?? []).not.toContain('android.permission.CAMERA');
   });
 });
 

@@ -2,8 +2,11 @@
   "mcpServers": {
     "mobile-mcp": {
       "type": "stdio",
-      "command": "cmd",
-      "args": ["/c", "npx", "-y", "@mobilenext/mobile-mcp@latest"],
+      "command": "npx",
+      "args": [
+        "-y",
+        "@mobilenext/mobile-mcp@latest"
+      ],
       "env": {}
     }
   }

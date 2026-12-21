@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { LegalDocSchema, LegalDocumentSchema } from '../legal';
 import en from '@/i18n/locales/en.json';
 import pl from '@/i18n/locales/pl.json';
@@ -31,20 +33,71 @@ describe('legal schemas', () => {
     expect(keyPaths(pl.legal)).toEqual(keyPaths(en.legal));
   });
 
-  it('carries the 20 Nov 2026 version and the ticket-import wording in both languages', () => {
-    expect(pl.legal.privacy.updated).toBe('Wersja z 20 listopada 2026 r.');
+  it('carries the privacy 21 Dec / terms 20 Nov 2026 versions and the ticket-import wording in both languages', () => {
+    expect(pl.legal.privacy.updated).toBe('Wersja z 21 grudnia 2026 r.');
     expect(pl.legal.terms.updated).toBe('Wersja z 20 listopada 2026 r.');
-    expect(en.legal.privacy.updated).toBe('Version of 20 November 2026');
+    expect(en.legal.privacy.updated).toBe('Version of 21 December 2026');
     expect(en.legal.terms.updated).toBe('Version of 20 November 2026');
     expect(pl.legal.privacy.sections.some((s) => s.heading === '2.8 Import biletu lotniczego')).toBe(true);
     expect(en.legal.privacy.sections.some((s) => s.heading === '2.8 Flight ticket import')).toBe(true);
     const sec = (l: typeof pl, h: string) => l.legal.privacy.sections.find((s) => s.heading.startsWith(h))?.paragraphs ?? [];
-    expect(sec(pl, '2.7').at(-1)).toMatch(/^Aplikacja nie używa/);
-    expect(sec(en, '2.7').at(-1)).toMatch(/^The App does not use/);
+    expect(sec(pl, '2.7').at(-1)).toMatch(/^Aplikacja nie używa.*Sentry/);
+    expect(sec(en, '2.7').at(-1)).toMatch(/^The App does not use.*Sentry/);
     expect(sec(pl, '2.8').some((p) => p.startsWith('Aplikacja nie używa'))).toBe(false);
     expect(sec(en, '2.8').some((p) => p.startsWith('The App does not use'))).toBe(false);
     const terms6 = (l: typeof pl) => l.legal.terms.sections.find((s) => s.heading.startsWith('6.'))?.paragraphs ?? [];
     expect(terms6(pl).some((p) => p.startsWith('6. Import biletu'))).toBe(true);
     expect(terms6(en).some((p) => p.startsWith('6. Ticket import'))).toBe(true);
+  });
+
+  describe('Sentry disclosure in the privacy policy', () => {
+    const langs = [
+      { lang: 'pl', dict: pl },
+      { lang: 'en', dict: en },
+    ] as const;
+
+    it.each(langs)('$lang: has section 2.9 about Sentry and mentions Sentry in sections 3, 4, 5, 6', ({ dict }) => {
+      const sections = dict.legal.privacy.sections;
+      const s29 = sections.find((s) => s.heading.startsWith('2.9'));
+      expect(s29?.heading).toContain('Sentry');
+      expect(s29?.paragraphs).toHaveLength(5);
+      expect(sections.findIndex((s) => s.heading.startsWith('2.9'))).toBe(sections.findIndex((s) => s.heading.startsWith('2.8')) + 1);
+      for (const n of ['3.', '4.', '5.', '6.']) {
+        const sec = sections.find((s) => s.heading.startsWith(n));
+        expect(sec?.paragraphs.some((p) => p.includes('Sentry'))).toBe(true);
+      }
+    });
+
+    it.each(langs)('$lang: 2.7 last paragraph and 2.9 paragraphs match the markdown source', ({ lang, dict }) => {
+      const md = readFileSync(join(__dirname, `../../../docs/legal/privacy-policy.${lang}.md`), 'utf8').replace(/\*\*/g, '');
+      const s29 = dict.legal.privacy.sections.find((s) => s.heading.startsWith('2.9'));
+      expect(s29).toBeDefined();
+      const last27 = dict.legal.privacy.sections.find((s) => s.heading.startsWith('2.7'))?.paragraphs.at(-1) ?? '';
+      expect(md).toContain(last27);
+      for (const p of s29?.paragraphs ?? []) expect(md).toContain(p.replace(/^• /, ''));
+    });
+
+    it.each(langs)('$lang: has section 2.10 about RevenueCat and mentions it in sections 3, 4, 5, 6 and 8', ({ dict }) => {
+      const sections = dict.legal.privacy.sections;
+      const s210 = sections.find((s) => s.heading.startsWith('2.10'));
+      expect(s210?.heading).toContain('RevenueCat');
+      expect(s210?.paragraphs).toHaveLength(4);
+      expect(sections.findIndex((s) => s.heading.startsWith('2.10'))).toBe(sections.findIndex((s) => s.heading.startsWith('2.9')) + 1);
+      for (const n of ['3.', '4.', '5.', '6.', '8.']) {
+        const sec = sections.find((s) => s.heading.startsWith(n));
+        expect(sec?.paragraphs.some((p) => p.includes('RevenueCat'))).toBe(true);
+      }
+    });
+
+    it.each(langs)('$lang: 2.10 and the new section 8 paragraph match the markdown source', ({ lang, dict }) => {
+      const md = readFileSync(join(__dirname, `../../../docs/legal/privacy-policy.${lang}.md`), 'utf8').replace(/\*\*/g, '');
+      const sections = dict.legal.privacy.sections;
+      const s210 = sections.find((s) => s.heading.startsWith('2.10'));
+      expect(s210).toBeDefined();
+      for (const p of s210?.paragraphs ?? []) expect(md).toContain(p.replace(/^• /, ''));
+      const added = sections.find((s) => s.heading.startsWith('8.'))?.paragraphs.find((p) => p.includes('RevenueCat')) ?? '';
+      expect(added).not.toBe('');
+      expect(md).toContain(added);
+    });
   });
 });

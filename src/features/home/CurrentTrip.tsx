@@ -34,11 +34,13 @@ import { Card } from '@/components/Card';
 import { LayoverLabel } from '@/components/LayoverLabel';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
+import { Snackbar } from '@/components/Snackbar';
 import { SyncIndicator } from '@/components/SyncIndicator';
 import { TextButton } from '@/components/TextButton';
 import { TripHero } from '@/components/TripHero';
 import { readChartStylePreference } from '@/data/preferences';
 import { usePillClearance } from '@/features/nav/usePillClearance';
+import { TicketImportFlow } from '@/features/ticket-import/TicketImportFlow';
 import { PhotoStrip } from '@/features/trip-photos/PhotoStrip';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useIsTripOwner, useMyProfile, useMyProfileId } from '@/hooks/useProfile';
@@ -96,12 +98,13 @@ const GROUP_ICON: Record<InterestGroup, LucideIcon> = {
 };
 
 type Props = { overview: TripOverview; budgetSyncStatus: SyncStatus; onOpenMenu: () => void; onDeleted: () => void };
-type Sheet = 'menu' | 'details' | 'budget' | 'delete' | 'flights';
+type Sheet = 'menu' | 'details' | 'budget' | 'delete' | 'flights' | 'import';
 
 // 1A Trip overview (Main.dc.html, D29, O9, R3): full-bleed hero, overlapping content sheet with metric cards,
 // photo strip, merged flight routes, travellers with interests & shared bar, and budget with spend chart.
 // A friend linked by code sees the same trip read-only: no trip menu, no budget "Change", no add-photo tile.
 export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted }: Props) {
+  const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const clearance = usePillClearance();
@@ -139,6 +142,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
   const offline = useIsOffline();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const sheetOpenRef = useRef(false);
   // Cached while the delete sheet is shown or sliding out; a fresh mount (key) per delete gives each one a fresh mutation.
   const [deleteTarget, setDeleteTarget] = useState<TripOverview['trip'] | null>(null);
@@ -258,7 +262,25 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
           }}
         />
       )}
-      <FlightLegsSheet visible={sheetOpen && sheet === 'flights'} segments={segments} onClose={closeSheet} onDismissed={handleDismissed} />
+      <FlightLegsSheet
+        visible={sheetOpen && sheet === 'flights'}
+        segments={segments}
+        onClose={closeSheet}
+        onDismissed={handleDismissed}
+        onImport={owner ? () => openSheet('import') : undefined}
+        offline={offline}
+      />
+      {owner && (
+        <TicketImportFlow
+          visible={sheetOpen && sheet === 'import'}
+          trip={trip}
+          existing={segments}
+          onClose={closeSheet}
+          onDismissed={handleDismissed}
+          onAdded={(count) => setNotice(t('home.flightImport.added', { count }))}
+        />
+      )}
+      <Snackbar message={notice} onHide={() => setNotice(null)} bottomOffset={clearance + spacing[4]} />
       {offline && (
         <View
           testID="home-action"

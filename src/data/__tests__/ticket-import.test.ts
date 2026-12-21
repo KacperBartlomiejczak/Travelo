@@ -11,7 +11,10 @@ const RESPONSE = { segments: [SEGMENT], source: 'parser', complete: false, remai
 
 function setup() {
   const supabase = fakeSupabase();
-  return { supabase, run: (request: ExtractTicketRequest = REQUEST) => extractTicket(request, { supabase: supabase.client }) };
+  return {
+    supabase,
+    run: (request: ExtractTicketRequest = REQUEST, now?: () => Date) => extractTicket(request, { supabase: supabase.client, now }),
+  };
 }
 
 const httpError = (status: number, body: unknown) => new FunctionsHttpError({ status, json: async () => body });
@@ -22,7 +25,28 @@ describe('extractTicket (ticket-import step 5)', () => {
     const { supabase, run } = setup();
     supabase.invoke.mockResolvedValueOnce({ data: RESPONSE, error: null });
     await expect(run()).resolves.toEqual(RESPONSE);
-    expect(supabase.invoke.mock.calls).toEqual([['extract-ticket', { body: REQUEST }]]);
+    expect(supabase.invoke.mock.calls).toEqual([['extract-ticket', { body: { ...REQUEST, clientToday: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) } }]]);
+  });
+
+  // A moment whose phone-local calendar date and UTC date differ. `process.env.TZ` cannot be switched
+  // inside a Jest run, so the two clocks are faked: the local getters give the phone's day, toISOString the UTC one.
+  function moment(local: [number, number, number], utc: string) {
+    return Object.assign(new Date(0), {
+      getFullYear: () => local[0],
+      getMonth: () => local[1],
+      getDate: () => local[2],
+      toISOString: () => `${utc}T12:00:00.000Z`,
+    });
+  }
+
+  it.each([
+    ['ahead of UTC (Auckland 00:30 on 1 Dec)', moment([2026, 11, 1], '2026-11-30'), '2026-12-01'],
+    ['behind UTC (Los Angeles 23:30 on 1 Dec)', moment([2026, 11, 1], '2026-12-02'), '2026-12-01'],
+  ])("sends the phone's local date as clientToday, not the UTC one, %s", async (_zone, now, local) => {
+    const { supabase, run } = setup();
+    supabase.invoke.mockResolvedValueOnce({ data: RESPONSE, error: null });
+    await run(REQUEST, () => now);
+    expect(supabase.invoke.mock.calls[0][1]).toEqual({ body: { ...REQUEST, clientToday: local } });
   });
 
   it('an invalid request fails before any call', async () => {

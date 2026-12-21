@@ -242,12 +242,38 @@ describe('handleReplanDay', () => {
     const items = [{ placeId: 'ChIJ-lisbon-museum', slot: 'afternoon', reason: 'Indoors.', forPeople: ['owner', MEMBER] }];
     expect(body).toMatchObject({ draftId: DRAFT_ID, items, remainingToday: 4 });
     expect(body.places.map((p) => p.placeId)).toEqual(['ChIJ-lisbon-museum']);
+    // Raw body: links are loaded later through place-details.
+    expect((res.body as { places: unknown[] }).places[0]).toHaveProperty('websiteUri', null);
     expect(seen.draft).toEqual({ tripId: TRIP_ID, userId: USER, date: '2026-12-02', fromSlot: 'afternoon', items });
     // Places already in the plan are not offered to the model; only slots from fromSlot onward are.
     const data = JSON.parse(seen.data!.slice(seen.data!.indexOf('{')));
     expect(data.slots).toEqual(['afternoon', 'evening']);
     expect(data.candidates.map((c: { placeId: string }) => c.placeId)).not.toContain('ChIJ-lisbon-castle');
     expect(calls).not.toContain('refundQuota');
+  });
+
+  it('never offers or accepts a place already used in a layover block', async () => {
+    const layover = {
+      airportIata: 'LIS',
+      start: '2026-12-01T08:00:00Z',
+      end: '2026-12-01T16:00:00Z',
+      items: [{ placeId: 'ChIJ-lisbon-museum', reason: 'Art.', forPeople: ['owner' as const] }],
+      direction: 'outbound' as const,
+    };
+    // The castle is free here, so it is still offered while the museum is not.
+    const days = [{ ...PLAN.days[0], items: [], layovers: [layover] }, PLAN.days[1]];
+    const { ports, calls, seen } = makePorts({
+      loadPlan: async () => ({ plan: TripPlanSchema.parse({ ...PLAN, days }), version: PLAN_VERSION }),
+    });
+    // GOOD picks the museum.
+    const res = await handleReplanDay(req(), ports);
+    const data = JSON.parse(seen.data!.slice(seen.data!.indexOf('{')));
+    const offered = data.candidates.map((c: { placeId: string }) => c.placeId);
+    expect(offered).toContain('ChIJ-lisbon-castle');
+    expect(offered).not.toContain('ChIJ-lisbon-museum');
+    expect(res).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(calls).not.toContain('saveDraft');
+    expect(calls).toContain('refundQuota');
   });
 
   it('apply merges the day, saves it with version guard, deletes the draft and returns the plan with updated createdAt, without Pro or quota', async () => {
