@@ -31,12 +31,13 @@ Bez zmian (szablon HTML, nie dane aplikacji).
 
 ## Kroki
 - [x] 1. [ja] Podgląd: 1–2 warianty projektu jako statyczny HTML w scratchpadzie, zrzuty jasny/ciemny (szerokość telefonu i desktop) do Twojej akceptacji. — skill: frontend-design — weryfikacja: ui-critic + Twoje OK.
-- [ ] 2. [backend] Wybrany wariant do `magic_link.html`, testy najpierw. — skill: test-driven-development — weryfikacja: verifier, `pnpm test`, `pnpm typecheck`, `pnpm lint`.
+- [x] 2. [backend] Wybrany wariant do `magic_link.html`, testy najpierw. — skill: test-driven-development — weryfikacja: verifier, `pnpm test`, `pnpm typecheck`, `pnpm lint`.
 - [ ] 3. [ja, docs] Instrukcja wdrożenia dla Ciebie: Resend (domena gettravelo.app, rekordy SPF/DKIM/DMARC w Cloudflare), Supabase → Authentication → SMTP (host `smtp.resend.com`, nadawca no-reply@gettravelo.app, nazwa „Travelo”), wklejenie szablonu do „Magic Link” i „Confirm signup”; aktualizacja `backend.md`. — weryfikacja: verifier.
 - [ ] 4. [tester] Po Twoim wdrożeniu: logowanie e-mailem na urządzeniu, mail dochodzi z no-reply@gettravelo.app, kod działa; podgląd w Gmailu (jasny/ciemny). Przed testem cve-auditor.
 
 ## Dziennik postępu
 - Krok 1: wariant „karta pokładowa” vs obecny szablon, podgląd jasny/ciemny (qlmanage) · ui-critic FAIL (Outlook: wycięcia i szerokość karty, kod poza środkiem, auto-link domeny, preheader) → poprawione (bloki `[if mso]`, `padding-left` przy kodzie, `gettravelo<span>.</span>app`, `x-apple-data-detectors`, wypełnienie preheadera, etykieta „One-time code”) · Kacper OK (D3, D4) · źródło: scratchpad `email/a.html` · użyty skill: frontend-design.
+- Krok 2: testy (red ✓: 5 — temat ×2, stopka z domeną bez linku, `tabular-nums` inline, tabele Outlooka) · szablon = `email/a.html` (cmp identyczny), temat „Your Travelo sign-in code” w obu sekcjach `config.toml` · green ✓ (301 zestawów, 6447 testów; typecheck, lint) · zmiany starych asercji: temat (D3), skan kolorów pomija encje `&#…;` (`(?<!&)`), bo wypełniacz preheadera `&#847;` był brany za kolor · verifier PASS · użyty skill: test-driven-development.
 
 ## Ryzyka i otwarte pytania
 - Fonty Google w mailu ładują się tylko w części klientów (Apple Mail tak, Gmail nie) — reszta dostaje systemowy krój; obrazki/logo celowo pomijamy (blokowane domyślnie, wymagają hostingu).

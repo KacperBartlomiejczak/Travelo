@@ -49,7 +49,7 @@ describe('code e-mail template', () => {
         .filter((value) => /^#[0-9a-f]{3,8}$/i.test(value))
         .map((value) => value.toLowerCase()),
     );
-    const used = [...template.matchAll(/#[0-9a-f]{3,8}\b/gi)].map((match) => match[0].toLowerCase());
+    const used = [...template.matchAll(/(?<!&)#[0-9a-f]{3,8}\b/gi)].map((match) => match[0].toLowerCase());
 
     expect(used.length).toBeGreaterThan(0);
     expect(used.filter((colour) => !tokenColours.has(colour))).toEqual([]);
@@ -59,10 +59,23 @@ describe('code e-mail template', () => {
     expect(template).not.toContain('no one can sign in');
   });
 
+  it('names the domain in the footer without a link', () => {
+    expect(template).toContain('gettravelo<span>.</span>app');
+    expect(template).toContain('x-apple-data-detectors');
+  });
+
+  it('keeps tabular digits inline on the code', () => {
+    expect(template).toMatch(/<span[^>]*class="code[^"]*"[^>]*style="[^"]*font-variant-numeric:tabular-nums[^"]*"/);
+  });
+
+  it('has Outlook ghost tables', () => {
+    expect(template).toMatch(/<!--\[if mso\]>[\s\S]*?width="440"/);
+  });
+
   it.each(['magic_link', 'confirmation'])('config sets the English subject and shared file for %s', (name) => {
     const section = configSection(`auth.email.template.${name}`);
 
-    expect(section).toMatch(/^subject = "Your Travelo code"$/m);
+    expect(section).toMatch(/^subject = "Your Travelo sign-in code"$/m);
     expect(section).toMatch(/^content_path = "\.\/supabase\/templates\/magic_link\.html"$/m);
   });
 });
