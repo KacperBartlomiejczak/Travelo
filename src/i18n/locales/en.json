@@ -792,7 +792,7 @@
         {
           "heading": "1. Data controller",
           "paragraphs": [
-            "The controller of your personal data is Kacper Bartłomiejczak, a natural person, Poland (\"we\", the \"Controller\").",
+            "The controller of your personal data is Kacper Bartłomiejczak, a natural person running an unregistered business activity (działalność nierejestrowana), correspondence address: [CORRESPONDENCE ADDRESS], Poland (\"we\", the \"Controller\").",
             "For anything about personal data, write to: kacperbartlomiejczak@proton.me.",
             "We have not appointed a data protection officer, as we are not required to."
           ]
@@ -841,10 +841,13 @@
           ]
         },
         {
-          "heading": "2.6 Discovering places (AI)",
+          "heading": "2.6 Discovering places and the trip plan (AI)",
           "paragraphs": [
             "• When you use \"Discover places\", we send Google only the city name and a list of interests. We do not send your nickname, e-mail, photos, friends' names or your device location.",
-            "• We keep a count of your requests per day (limit: 5 per day per account) to protect the service from abuse."
+            "• When you create a trip plan (\"Plan\"), our server sends Google Places the location of the trip's cities (the destination, chosen nearby cities and layover airports) and the travellers' interests, and sends Google Gemini: the trip dates, arrival and departure times, layover times, the cities, the preferences you chose (e.g. pace), the list of places found, and the interests of each person marked only by a symbol (P1, P2…). Gemini may ask our server for extra Google Places searches. We do not send names, nicknames, e-mails, the trip name, photos or expenses.",
+            "• A saved plan holds: the dates, the cities (an airport code or a Google city identifier), layovers (airport and times), Google place identifiers, the time of day, a short reason from the AI, who among the travellers each place is for (the organizer or a friend's identifier, without names), and the name of the AI model used. We do not store the names, addresses or links of places — the App fetches them from Google when it shows the plan. Everyone with access to the trip can see the plan.",
+            "• \"Rebuild the rest of today\" (a PRO feature) uses Google Places and sends Google Gemini the identifiers of the places in that day's plan, new suggestions from Google (with names), the interests of people marked by symbols (P1, P2…), the reasons you chose (e.g. bad weather, heat, a closed place, tiredness) and — if you choose \"Other\" — the text you type. Do not type personal data there. The proposed change is saved until you confirm it or ask for a new one; we do not save the text you typed. Before starting, our server checks with RevenueCat whether you have an active PRO subscription.",
+            "• We keep a count of your uses of AI features per day (daily limits per account) to protect the service from abuse."
           ]
         },
         {
@@ -861,7 +864,7 @@
             "• We do not store the file — it is processed in the server's memory and, when our own reading is not enough, sent to Google Gemini; it never goes to our file storage or logs. The app tries to delete the working copy on your phone right after sending.",
             "• The App receives only these details from the file: airports, flight numbers, dates and times. We do not read the passenger's name or the booking reference.",
             "• Scanning a boarding pass code with the camera happens only on your phone — the camera image is not sent to the server.",
-            "• We keep a count of AI analyses per day (limit: 5 per day per account) and a count of rejected files to protect the service from abuse."
+            "• We keep a count of AI analyses per day (a daily limit per account) and a count of rejected files to protect the service from abuse."
           ]
         },
         {
@@ -877,9 +880,9 @@
         {
           "heading": "2.10 Travelo PRO subscription (RevenueCat)",
           "paragraphs": [
-            "• You buy the PRO subscription in Google Play. Google handles the payment as a separate controller — we do not receive your card or payment account details.",
+            "• You buy the PRO subscription in Google Play (Android) or the App Store (iPhone). Google or Apple, respectively, handles the payment as a separate controller — we do not receive your card or payment account details.",
             "• We use RevenueCat to manage the subscription. The App passes RevenueCat your App account identifier (a random string, without your e-mail or nickname) and a random identifier assigned before you sign in.",
-            "• RevenueCat receives purchase data from Google Play: the product, price and currency, the purchase, renewal and expiry dates and the transaction identifiers. It also records the App version, the platform and system version and the approximate country worked out from the connection.",
+            "• RevenueCat receives purchase data from Google Play or the App Store: the product, price and currency, the purchase, renewal and expiry dates and the transaction identifiers. It also records the App version, the platform and system version and the approximate country worked out from the connection.",
             "• The App and our server use this to check whether you have an active PRO subscription."
           ]
         },
@@ -889,22 +892,22 @@
             "Creating and running your account, sign-in, profile — Art. 6(1)(b) — performance of a contract (the Terms)",
             "Trip planning, photos, expenses, syncing between phone and server — Art. 6(1)(b) — performance of a contract",
             "Processing the details of friends without an account that you enter — Art. 6(1)(f) — legitimate interest: letting you plan a shared trip",
-            "Discovering places (city + interests) — Art. 6(1)(b) — performance of a contract",
+            "Discovering places, the trip plan and \"Rebuild the rest of today\" (AI) — Art. 6(1)(b) — performance of a contract",
             "Flight ticket import (reading flight details from a file) — Art. 6(1)(b) — performance of a contract",
             "Security, logs, the AI request limit, preventing abuse — Art. 6(1)(f) — legitimate interest: security of the service",
             "Managing the PRO subscription: purchase, renewals, access checks (RevenueCat) — Art. 6(1)(b) — performance of the contract",
             "Detecting and fixing errors, measuring performance (Sentry) — Art. 6(1)(f) — legitimate interest: a stable and smooth App",
             "Replying to messages, complaints, defending against claims — Art. 6(1)(f) and Art. 6(1)(c) (consumer-law obligations)",
             "Providing data is voluntary, but an account cannot be created without an e-mail address (or a Google/Discord account) and a nickname.",
-            "We do not make decisions about you based solely on automated processing that produce legal effects or similarly significantly affect you. AI place recommendations are only suggestions, and you check and confirm the details read from a ticket yourself before saving the trip."
+            "We do not make decisions about you based solely on automated processing that produce legal effects or similarly significantly affect you. AI place recommendations and plans are only suggestions, and you check and confirm the details read from a ticket yourself before saving the trip."
           ]
         },
         {
           "heading": "4. Who receives your data",
           "paragraphs": [
             "• Supabase Inc. — hosting of the database, sign-in, files and server functions (a processor under a data processing agreement). Data is stored in Ireland (AWS eu-west-1).",
-            "• Google — (a) if you sign in with Google: Google, as a separate controller, authenticates you and passes us your e-mail; (b) the Google Places API and the Gemini API receive only the city and interests from a \"Discover places\" request, and the Gemini API also receives the ticket file when automatic reading is not enough (see 2.8). The request is sent by our server, not by your phone. We use the paid tier of the Gemini API, where Google does not use requests to train its models.",
-            "• Google Play — if you buy PRO, Google handles the payment as a separate controller (see 2.10).",
+            "• Google — (a) if you sign in with Google: Google, as a separate controller, authenticates you and passes us your e-mail; (b) the Google Places API and the Gemini API receive only the data described in section 2.6 (cities, interests, trip dates and times, places, people marked by symbols, the text typed with the \"Other\" reason), and the Gemini API also receives the ticket file when automatic reading is not enough (see 2.8). The request is sent by our server, not by your phone. We use the paid tier of the Gemini API, where Google does not use requests to train its models.",
+            "• Google Play and Apple (App Store) — if you buy PRO, the store handles the payment as a separate controller (see 2.10).",
             "• Discord Inc. — if you sign in with Discord, as a separate controller.",
             "• RevenueCat, Inc. — managing the PRO subscription (processor, see 2.10).",
             "• Functional Software, Inc. (Sentry) — error reports and App performance data (processor, see 2.9). The data is stored in the European Union (Germany) region.",
@@ -916,7 +919,7 @@
         {
           "heading": "5. Transfers outside the European Economic Area",
           "paragraphs": [
-            "Supabase, Google, Discord, Sentry and RevenueCat are US companies. Where data leaves the EEA, this is based on a European Commission adequacy decision (the EU-US Data Privacy Framework) or standard contractual clauses (Art. 46 GDPR). You can get a copy of the safeguards by writing to the address in section 1."
+            "Supabase, Google, Apple, Discord, Sentry and RevenueCat are US companies (or their subsidiaries). Where data leaves the EEA, this is based on a European Commission adequacy decision (the EU-US Data Privacy Framework) or standard contractual clauses (Art. 46 GDPR). You can get a copy of the safeguards by writing to the address in section 1."
           ]
         },
         {
@@ -925,10 +928,11 @@
             "• Account, profile, trip, photo and expense data — until you delete your account (or earlier, if you delete a given trip, photo or expense).",
             "• When you delete your account, the data is erased from the database and file storage at once. The provider's backups may still contain it for a limited time set by the backup cycle, after which they are overwritten.",
             "• Exception: in other people's trips you belong to, your nickname and your expenses stay as a \"friend without an account\", because they are part of another person's trip.",
-            "• AI request count — for the day it relates to and briefly after.",
+            "• Trip plan — until it is replaced by a new plan, the trip is deleted or you delete your account; a \"Rebuild the rest of today\" proposal — until you confirm it or it is replaced by a new one.",
+            "• AI feature use counts — for the day they relate to and briefly after.",
             "• Technical logs — for the period set by the hosting provider, usually a few days.",
             "• Error reports and performance data (Sentry) — no longer than 90 days.",
-            "• Subscription data (RevenueCat) — until you delete your account; we then ask RevenueCat to delete your record. Google keeps its Google Play purchase records under its own rules.",
+            "• Subscription data (RevenueCat) — until you delete your account; we then ask RevenueCat to delete your record. Google and Apple keep their Google Play and App Store purchase records under their own rules.",
             "• Correspondence with us — until the matter is closed; for complaints or claims, until the limitation period ends."
           ]
         },
@@ -950,8 +954,8 @@
         {
           "heading": "8. Deleting your account",
           "paragraphs": [
-            "You can delete your account yourself in the App: Profile → Settings → Delete account (needs internet). This erases your account, profile, profile photo and every trip you organize, with its expenses and photos — also for the friends added to it. You can also ask us by e-mail to delete your account.",
-            "When you delete your account, we also ask RevenueCat to delete your subscription record. Deleting your account does not cancel a PRO subscription in Google Play — cancel it there first, or Google will keep charging you."
+            "You can delete your account yourself in the App: Profile → Settings → Delete account (needs internet). This erases your account, profile, profile photo and every trip you organize, with its expenses and photos — also for the friends added to it. You can also ask us by e-mail to delete your account (see Delete your account (https://kacperbartlomiejczak.github.io/Travelo/delete-account.en.html)).",
+            "When you delete your account, we also ask RevenueCat to delete your subscription record. Deleting your account does not cancel a PRO subscription in Google Play or the App Store — cancel it there first, or the store will keep charging you."
           ]
         },
         {
@@ -976,22 +980,23 @@
     },
     "terms": {
       "title": "Travelo Terms of Use",
-      "updated": "Version of 20 November 2026",
+      "updated": "Version of 21 December 2026",
       "sections": [
         {
           "heading": "1. General",
           "paragraphs": [
             "1. These Terms set the rules for using the Travelo mobile app (the \"App\") and are the terms of providing services by electronic means.",
-            "2. The service provider is Kacper Bartłomiejczak, a natural person, Poland, e-mail: kacperbartlomiejczak@proton.me (the \"Provider\", \"we\").",
-            "3. The App helps an organizer plan a shared trip with friends: save flights, friends and a budget, add photos and expenses, and discover places with the help of artificial intelligence (AI).",
-            "4. Using the App is free of charge.",
+            "2. The service provider is Kacper Bartłomiejczak, a natural person running an unregistered business activity (działalność nierejestrowana), correspondence address: [CORRESPONDENCE ADDRESS], Poland, e-mail: kacperbartlomiejczak@proton.me (the \"Provider\", \"we\").",
+            "3. The App helps an organizer plan a shared trip with friends: save flights, friends and a budget, add photos and expenses, discover places and build a trip plan with the help of artificial intelligence (AI).",
+            "4. The basic version of the App is free of charge. Extra features are available with the paid Travelo PRO subscription (section 7).",
             "5. How personal data is processed is described in the Privacy Policy."
           ]
         },
         {
           "heading": "2. Technical requirements",
           "paragraphs": [
-            "You need a smartphone with a current iOS or Android version, internet access (some features also work offline), and a Google account, a Discord account or an e-mail address."
+            "1. You need a smartphone with a current iOS or Android version, internet access (some features also work offline), and a Google account, a Discord account or an e-mail address.",
+            "2. To buy Travelo PRO you need an account in the store you got the App from: Google Play or the App Store."
           ]
         },
         {
@@ -999,7 +1004,7 @@
           "paragraphs": [
             "1. You need an account to use the App. You create it by signing in with Google, Discord or e-mail and setting up a profile (nickname and interests).",
             "2. The service agreement is concluded when the account is created, for an indefinite period.",
-            "3. You can delete your account at any time in the App (Profile → Settings → Delete account) or by asking us by e-mail. This terminates the agreement.",
+            "3. You can delete your account at any time in the App (Profile → Settings → Delete account) or by asking us by e-mail. This terminates the agreement. Deleting your account does not cancel a Travelo PRO subscription in the store — cancel it in the store first (section 7.4).",
             "4. Keep the Google account, Discord account or mailbox you sign in with secure.",
             "5. The App is intended for people aged 16 and over."
           ]
@@ -1011,7 +1016,7 @@
             "2. You must not:",
             "• add content that is unlawful, offensive or infringes other people's rights (including other people's photos without consent),",
             "• enter other people's details without their knowledge,",
-            "• try to bypass security measures or limits (e.g. the AI request limit) or disrupt the service,",
+            "• try to bypass security measures or limits (e.g. the daily limits of AI features) or disrupt the service,",
             "• choose a nickname that impersonates someone else or is offensive.",
             "3. If you break these rules, we may block or delete your account after first asking you to stop (unless the breach is serious). We will tell you by e-mail, with the reason."
           ]
@@ -1025,68 +1030,98 @@
           ]
         },
         {
-          "heading": "6. AI recommendations and place data",
+          "heading": "6. AI features and place data",
           "paragraphs": [
-            "1. \"Discover places\" suggests places based on Google Places data and the answers of an AI model (Google Gemini).",
-            "2. Recommendations are for information only. They may be out of date, incomplete or off the mark. Before visiting, check the opening hours, prices, availability and safety of a place yourself, e.g. on its website or in Google Maps.",
-            "3. Recommendations are not professional advice (e.g. medical, legal, financial or safety advice). You decide yourself where to go and what to do.",
-            "4. Place data comes from Google Maps Platform (\"Google Maps\") and is subject to the Google Maps Terms of Service (https://maps.google.com/help/terms_maps/) and the Google Privacy Policy (https://policies.google.com/privacy). Google is not a party to these Terms.",
-            "5. The number of AI requests is limited (currently 5 per day per account).",
-            "6. Ticket import reads flight details from a file automatically and, if needed, with the help of AI (Google Gemini). The reading may be wrong — check the details before saving the trip. Only upload your own ticket or one you have permission to share. The number of AI ticket analyses is limited (currently 5 per day per account)."
+            "1. The App uses Google Places data and the Google Gemini AI model in these features:",
+            "• \"Discover places\" — place suggestions in a chosen city,",
+            "• \"Plan\" — a day-by-day trip plan of real places matched to the travellers' interests, and \"Rebuild the rest of today\",",
+            "• ticket import (section 6.6).",
+            "2. Recommendations and plans are for information only. They may be out of date, incomplete or off the mark, and times and distances are approximate. Before visiting, check the opening hours, prices, availability, how to get there and safety of a place yourself, e.g. on its website or in Google Maps.",
+            "3. Recommendations and plans are not professional advice (e.g. medical, legal, financial or safety advice). You decide yourself where to go and what to do.",
+            "4. Place data (names, addresses, ratings, photos with the author's credit, website links) comes from Google Maps Platform (\"Google Maps\") and is subject to the Google Maps Terms of Service (https://maps.google.com/help/terms_maps/) and the Google Privacy Policy (https://policies.google.com/privacy). Google is not a party to these Terms.",
+            "5. AI features have daily limits per account to protect the service from abuse. When you reach a daily limit, the App tells you.",
+            "6. Ticket import reads flight details from a file automatically and, if needed, with the help of AI (Google Gemini). The reading may be wrong — check the details before saving the trip. Only upload your own ticket or one you have permission to share."
           ]
         },
         {
-          "heading": "7. Expenses and budget",
+          "heading": "7. Travelo PRO subscription",
+          "paragraphs": [
+            "1. Travelo PRO is a paid subscription that gives access to extra features of the App. You see the current scope of PRO, the price and the billing period (a month or a year) in the App and in the store before you buy.",
+            "2. You buy the subscription in Google Play or the App Store. The store handles the payment under its own rules — we do not receive your card or payment account details.",
+            "3. The subscription renews automatically for another period of the same length, and the store charges you until you cancel it. If we change the price, the store tells you before the renewal, under its own rules.",
+            "4. You cancel the subscription in the store's subscription settings (Google Play or the App Store), before the current period ends (in the App Store at least 24 hours before it ends). After cancelling, PRO works until the end of the paid period.",
+            "5. Refunds are handled by the store you bought the subscription in, under its own rules.",
+            "6. If you are a consumer, you have the rights given by mandatory law, including the right of withdrawal and the rights for a digital service that does not conform with the contract. The store's rules do not limit them. You can also send us complaints about how PRO works (section 11).",
+            "7. The subscription is linked to your App account."
+          ]
+        },
+        {
+          "heading": "8. Expenses and budget",
           "paragraphs": [
             "The budget and expense features are for private record-keeping. Amounts, totals and balances are calculated from the data you enter and are not financial advice or a settlement document."
           ]
         },
         {
-          "heading": "8. Availability",
+          "heading": "9. Availability",
           "paragraphs": [
             "1. We do our best to keep the App working correctly and without interruption, but we do not guarantee uninterrupted availability. There may be maintenance breaks, outages at providers (e.g. hosting, Google) and bugs.",
-            "2. We may develop, change or withdraw features of the App. We will give at least 30 days' notice before withdrawing a significant feature or shutting the App down, so you can keep the information you need.",
+            "2. We may develop, change or withdraw features of the App. We will give at least 30 days' notice before withdrawing a significant feature or shutting the App down, so you can keep the information you need. If a change significantly and negatively affects PRO features during a paid period, you may withdraw from the subscription contract under consumer-rights law.",
             "3. Keep your own copies of important information (e.g. flight confirmations) — the App does not replace travel documents."
           ]
         },
         {
-          "heading": "9. Liability",
+          "heading": "10. Liability",
           "paragraphs": [
-            "1. The App is provided free of charge, as it is. To the extent permitted by law, we give no guarantee that it will meet all your expectations.",
+            "1. To the extent permitted by law, we give no guarantee that the App will meet all your expectations.",
             "2. We are not liable for:",
-            "• the consequences of decisions made on the basis of AI recommendations or place data (section 6),",
+            "• the consequences of decisions made on the basis of AI recommendations, plans or place data (section 6),",
             "• content added by users,",
             "• interruptions and errors at external providers outside our control.",
             "3. This section does not exclude or limit any liability towards a consumer that cannot be excluded or limited under applicable law, in particular for damage caused intentionally and for the conformity of a digital service with the contract under the Polish Consumer Rights Act."
           ]
         },
         {
-          "heading": "10. Complaints",
+          "heading": "11. Complaints",
           "paragraphs": [
-            "1. Send a complaint (e.g. about the service not conforming with the contract) to kacperbartlomiejczak@proton.me. Describe the problem and give your account e-mail or nickname.",
+            "1. Send a complaint (e.g. about the service not conforming with the contract) to kacperbartlomiejczak@proton.me or to the correspondence address in section 1.2. Describe the problem and give your account e-mail or nickname.",
             "2. We will reply within 14 days of receiving it.",
             "3. As a consumer you may also use out-of-court dispute resolution, e.g. help from a municipal or district consumer ombudsman, or the regional Trade Inspection office (in Poland), or the equivalent bodies in your country."
           ]
         },
         {
-          "heading": "11. Changes to the Terms",
+          "heading": "12. App downloaded from the App Store",
           "paragraphs": [
-            "1. We may change these Terms for important reasons: changes in the law, changes to the App's features, changes of service providers or security reasons.",
-            "2. We will tell you about a change in the App at least 14 days before it takes effect.",
-            "3. If you do not accept the changes, you can delete your account before they take effect. Using the App after that date means you accept the new version."
+            "If you downloaded the App from Apple's App Store, also:",
+            "1. These Terms are an agreement between you and the Provider, not Apple. The Provider, not Apple, is responsible for the App and its content.",
+            "2. You get a non-exclusive, non-transferable licence to use the App on Apple devices you own or control, as permitted by the Usage Rules in the App Store terms.",
+            "3. The Provider alone is responsible for maintaining and supporting the App. Apple has no obligation to provide any support for the App.",
+            "4. If the App fails to conform to any applicable warranty, you may notify Apple, and Apple will refund the purchase price of the App (if you paid for it). To the extent permitted by law, Apple has no other warranty obligation with respect to the App.",
+            "5. The Provider, not Apple, is responsible for handling any claims relating to the App (e.g. product liability, failure to meet legal or regulatory requirements, consumer protection, privacy).",
+            "6. If a third party claims that the App infringes their intellectual property rights, the Provider, not Apple, is responsible for dealing with that claim.",
+            "7. You confirm that you are not located in a country subject to a US Government embargo or designated by the US Government as a \"terrorist supporting\" country, and that you are not on any US Government list of prohibited or restricted parties.",
+            "8. When using the App, comply with applicable third-party terms (e.g. your mobile carrier's).",
+            "9. Apple and its subsidiaries are third-party beneficiaries of these Terms and, once you accept them, may enforce them against you."
           ]
         },
         {
-          "heading": "12. Governing law",
+          "heading": "13. Changes to the Terms",
+          "paragraphs": [
+            "1. We may change these Terms for important reasons: changes in the law, changes to the App's features (including the scope or rules of PRO), changes of service providers or security reasons.",
+            "2. We will tell you about a change in the App at least 14 days before it takes effect.",
+            "3. If you do not accept the changes, you can delete your account and cancel your subscription before they take effect. Using the App after that date means you accept the new version."
+          ]
+        },
+        {
+          "heading": "14. Governing law",
           "paragraphs": [
             "1. These Terms are governed by Polish law. If you are a consumer living in another country, the choice of Polish law does not deprive you of the protection given by the mandatory provisions of the law of your country.",
             "2. Disputes are settled by the courts competent under general rules."
           ]
         },
         {
-          "heading": "13. Contact",
+          "heading": "15. Contact",
           "paragraphs": [
-            "Questions about the App and these Terms: kacperbartlomiejczak@proton.me."
+            "Questions about the App and these Terms: kacperbartlomiejczak@proton.me, correspondence address: [CORRESPONDENCE ADDRESS]."
           ]
         }
       ]

@@ -14,6 +14,7 @@ import SettingsRoute from '@/app/settings';
 import i18n from '@/i18n';
 import en from '@/i18n/locales/en.json';
 import pl from '@/i18n/locales/pl.json';
+import { LegalDocumentSchema } from '@/schemas/legal';
 import { useFakeAppSession } from '@/test/fake-session-source';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
@@ -69,6 +70,36 @@ describe('Legal screen', () => {
     await renderRouter(ROUTES, { initialUrl: '/legal/terms' });
     expect(await screen.findByTestId('legal-screen')).toBeTruthy();
     expect(screen.queryByText('Witaj w Travelo')).toBeNull();
+  });
+});
+
+describe('Legal documents launch content', () => {
+  const dictionaries = { pl, en };
+  const free = { pl: 'Korzystanie z Aplikacji jest bezpłatne', en: 'Using the App is free of charge' };
+  const updated = { pl: 'Wersja z 21 grudnia 2026 r.', en: 'Version of 21 December 2026' };
+  const rebuild = { pl: 'Przebuduj resztę dnia', en: 'Rebuild the rest of today' };
+  const appStore = 'App Store';
+  const text = (section: { heading: string; paragraphs: string[] }) => [section.heading, ...section.paragraphs].join('\n');
+
+  it.each(['pl', 'en'] as const)('%s terms have a Travelo PRO section, no "app is free" claim and the launch version', (lang) => {
+    const terms = dictionaries[lang].legal.terms;
+    const pro = terms.sections.find((s) => s.heading.startsWith('7.'));
+    expect(pro?.heading).toContain('Travelo PRO');
+    expect(terms.sections.map(text).join('\n')).not.toContain(free[lang]);
+    expect(terms.updated).toBe(updated[lang]);
+  });
+
+  it.each(['pl', 'en'] as const)('%s privacy 2.6 covers rebuilding the day and the App Store is named', (lang) => {
+    const privacy = dictionaries[lang].legal.privacy;
+    const section = privacy.sections.find((s) => s.heading.startsWith('2.6'));
+    expect(text(section!)).toContain(rebuild[lang]);
+    expect(privacy.sections.map(text).join('\n')).toContain(appStore);
+  });
+
+  it.each(['terms', 'privacy'] as const)('pl and en %s have the same number of sections and match the schema', (doc) => {
+    expect(pl.legal[doc].sections).toHaveLength(en.legal[doc].sections.length);
+    expect(LegalDocumentSchema.safeParse(pl.legal[doc]).success).toBe(true);
+    expect(LegalDocumentSchema.safeParse(en.legal[doc]).success).toBe(true);
   });
 });
 
