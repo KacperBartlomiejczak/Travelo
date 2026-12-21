@@ -32,7 +32,35 @@ export function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrum
   return { ...breadcrumb, data: scrubbed };
 }
 
-// Privacy-safe defaults: no PII, no tracing/profiling/replay/logs. Only preview and production builds report (D1, D2, D4).
+type SpanJSON = NonNullable<Sentry.ReactNativeOptions['beforeSendSpan']> extends (span: infer S) => unknown ? S : never;
+
+function scrubData<T extends Record<string, unknown>>(data: T): T {
+  const { 'http.query': _q, 'http.fragment': _f, 'url.query': _uq, 'url.fragment': _uf, ...rest } = data;
+  const out: Record<string, unknown> = rest;
+  for (const k of ['url', 'http.url', 'url.full']) if (typeof out[k] === 'string') out[k] = stripQuery(out[k]);
+  return out as T;
+}
+
+// Span data and descriptions carry request URLs (Supabase filters, signed links); keep only the path.
+export function scrubSpan(span: SpanJSON): SpanJSON {
+  const { description, data, ...rest } = span;
+  return {
+    ...rest,
+    ...(description !== undefined && { description: description.replace(/https?:\/\/\S+/g, stripQuery) }),
+    ...(data && { data: scrubData(data) }),
+  };
+}
+
+function scrubTransaction(event: Sentry.TransactionEvent): Sentry.TransactionEvent {
+  const trace = event.contexts?.trace;
+  return {
+    ...event,
+    ...(event.spans && { spans: event.spans.map(scrubSpan) }),
+    ...(trace?.data && { contexts: { ...event.contexts, trace: { ...trace, data: scrubData(trace.data) } } }),
+  };
+}
+
+// Privacy-safe defaults: no PII, replay or logs. Tracing and profiling report in preview and production only (D1, D2, D4, D17).
 export function buildSentryOptions(input: { dsn?: string; environment?: string; isDev: boolean }) {
   const parsed = SentryEnvSchema.safeParse({ dsn: input.dsn || undefined, environment: input.environment });
   if (!parsed.success) {
@@ -41,7 +69,23 @@ export function buildSentryOptions(input: { dsn?: string; environment?: string; 
   }
   const { dsn, environment } = parsed.data;
   // Native iOS HTTP breadcrumbs bypass the JS beforeBreadcrumb (http.query would leak); JS fetch/XHR breadcrumbs remain and are scrubbed.
-  return { dsn, environment, sendDefaultPii: false, enableNetworkBreadcrumbs: false, beforeBreadcrumb: scrubBreadcrumb, enabled: dsn !== undefined && environment !== 'development' && !input.isDev };
+  const enabled = dsn !== undefined && environment !== 'development' && !input.isDev;
+  return {
+    dsn,
+    environment,
+    sendDefaultPii: false,
+    enableNetworkBreadcrumbs: false,
+    beforeBreadcrumb: scrubBreadcrumb,
+    enabled,
+    // Disabled Sentry carries no tracing options. No Sentry backend behind Supabase/Google, so no sentry-trace/baggage headers (D17).
+    ...(enabled && {
+      tracePropagationTargets: [],
+      tracesSampleRate: environment === 'production' ? 0.2 : 1.0,
+      profilesSampleRate: 1.0,
+      beforeSendSpan: scrubSpan,
+      beforeSendTransaction: scrubTransaction,
+    }),
+  };
 }
 
 export function initSentry() {

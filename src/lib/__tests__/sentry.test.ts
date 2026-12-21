@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/react-native';
 
-import { buildSentryOptions, initSentry, scrubBreadcrumb } from '@/lib/sentry';
+import { buildSentryOptions, initSentry, scrubBreadcrumb, scrubSpan } from '@/lib/sentry';
+
+type SpanJSON = Parameters<typeof scrubSpan>[0];
 
 jest.mock('@sentry/react-native', () => ({ init: jest.fn(), wrap: (c: unknown) => c }));
 
@@ -104,12 +106,95 @@ describe('buildSentryOptions', () => {
   it.each(['preview', 'production'])('disables native network breadcrumbs in %s', (environment) => {
     expect(buildSentryOptions({ dsn: DSN, environment, isDev: false })).toMatchObject({ enableNetworkBreadcrumbs: false });
   });
-  it('sets no tracing, profiling or logs', () => {
+  it('sets no logs, replay, feedback or custom integrations', () => {
     const o = buildSentryOptions({ dsn: DSN, environment: 'production', isDev: false });
+    expect(o).not.toHaveProperty('enableLogs');
+    expect(o).not.toHaveProperty('replaysSessionSampleRate');
+    expect(o).not.toHaveProperty('replaysOnErrorSampleRate');
+    expect(o).not.toHaveProperty('integrations');
+  });
+  it.each([['preview', 1.0], ['production', 0.2]])('traces %s at %s, profiles at 1.0 and propagates to no targets', (environment, rate) => {
+    expect(buildSentryOptions({ dsn: DSN, environment, isDev: false })).toMatchObject({ tracesSampleRate: rate, profilesSampleRate: 1.0, tracePropagationTargets: [] });
+  });
+  it.each([
+    ['no DSN', { environment: 'preview', isDev: false }],
+    ['dev build', { dsn: DSN, environment: 'preview', isDev: true }],
+    ['development environment', { dsn: DSN, environment: 'development', isDev: false }],
+  ])('sets no tracing options when disabled (%s)', (_name, input) => {
+    const o = buildSentryOptions(input);
+    expect(o.enabled).toBe(false);
+    for (const k of ['tracesSampleRate', 'profilesSampleRate', 'tracePropagationTargets', 'beforeSendSpan', 'beforeSendTransaction']) expect(o).not.toHaveProperty(k);
+  });
+  it('sets no sample rates for an invalid configuration', () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const o = buildSentryOptions({ dsn: 'nope', environment: 'preview', isDev: false });
     expect(o).not.toHaveProperty('tracesSampleRate');
     expect(o).not.toHaveProperty('profilesSampleRate');
-    expect(o).not.toHaveProperty('enableLogs');
-    expect(o).not.toHaveProperty('integrations');
+    warn.mockRestore();
+  });
+});
+
+const span = (over: Partial<SpanJSON> = {}): SpanJSON => ({ span_id: 's', trace_id: 't', start_timestamp: 1, data: {}, ...over });
+
+describe('scrubSpan', () => {
+  const base = 'https://x.supabase.co/rest/v1/trips';
+
+  it('cleans an http.client span and keeps the other data keys', () => {
+    const out = scrubSpan(
+      span({
+        op: 'http.client',
+        description: `GET ${base}?token=abc`,
+        data: { url: `${base}?token=abc#x`, 'http.url': `${base}?token=abc`, 'http.query': 'token=abc', 'http.fragment': 'x', 'url.query': 'token=abc', 'url.fragment': 'x', 'url.full': `${base}?token=abc#x`, 'http.method': 'GET', 'http.response.status_code': 200 },
+      }),
+    );
+    expect(out.data).toEqual({ url: base, 'http.url': base, 'url.full': base, 'http.method': 'GET', 'http.response.status_code': 200 });
+    expect(out.description).toBe(`GET ${base}`);
+    expect(out.op).toBe('http.client');
+  });
+  it('does not mutate the input', () => {
+    const input = span({ description: `GET ${base}?id=eq.1`, data: { url: `${base}?a=1`, 'http.query': 'a=1' } });
+    scrubSpan(input);
+    expect(input).toEqual(span({ description: `GET ${base}?id=eq.1`, data: { url: `${base}?a=1`, 'http.query': 'a=1' } }));
+  });
+  it('scrubs only the description when the span has no data', () => {
+    const input = { span_id: 's', trace_id: 't', start_timestamp: 1, description: `GET ${base}?id=eq.1` } as unknown as SpanJSON;
+    const out = scrubSpan(input);
+    expect(out).toEqual({ span_id: 's', trace_id: 't', start_timestamp: 1, description: `GET ${base}` });
+    expect(out).not.toHaveProperty('data');
+  });
+  it('leaves a description without a URL unchanged', () => {
+    expect(scrubSpan(span({ description: 'app start cold' })).description).toBe('app start cold');
+  });
+});
+
+describe('beforeSendSpan option', () => {
+  it('is scrubSpan', () => {
+    expect(buildSentryOptions({ dsn: DSN, environment: 'production', isDev: false })).toMatchObject({ beforeSendSpan: scrubSpan });
+  });
+});
+
+describe('beforeSendTransaction option', () => {
+  const run = (event: Sentry.TransactionEvent) => {
+    const o = buildSentryOptions({ dsn: DSN, environment: 'production', isDev: false });
+    return 'beforeSendTransaction' in o ? o.beforeSendTransaction?.(event) : undefined;
+  };
+  const tx = (over: Partial<Sentry.TransactionEvent> = {}): Sentry.TransactionEvent => ({ type: 'transaction', ...over });
+
+  it('scrubs every span and the trace context data without mutating the input', () => {
+    const url = 'https://x.supabase.co/rest/v1/trips';
+    const input = tx({
+      contexts: { trace: { span_id: 's', trace_id: 't', data: { url: `${url}?a=1`, 'http.query': 'a=1' } } },
+      spans: [span({ description: `GET ${url}?a=1`, data: { url: `${url}?a=1` } }), span({ data: { 'http.query': 'b=2' } })],
+    });
+    const copy = structuredClone(input);
+    const out = run(input) as Sentry.TransactionEvent;
+    expect(out.spans?.map((s) => [s.description, s.data])).toEqual([[`GET ${url}`, { url }], [undefined, {}]]);
+    expect(out.contexts?.trace?.data).toEqual({ url });
+    expect(input).toEqual(copy);
+  });
+  it('returns an event without spans unchanged', () => {
+    const input = tx({ transaction: 'home' });
+    expect(run(input)).toEqual({ type: 'transaction', transaction: 'home' });
   });
 });
 
