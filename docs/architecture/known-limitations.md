@@ -77,7 +77,7 @@
   - **Account deletion → RevenueCat** (play-release-blockers): the subscriber DELETE is best effort with no retry; if it fails (or `REVENUECAT_SECRET_KEY` is missing in production) the RevenueCat record stays and must be removed by hand on request. Deleting the account never cancels a Google Play subscription; the public deletion page tells users to cancel it in Play first.
   - **Device checks:** what is still pending is listed in the plan's step 9 (keyboard, TalkBack focus, Discord, the e-mail code, a taken nick, the save and the offline reopen, a revoked session).
 - Sentry (`prompts/sentry/plan.md`):
-  - **Release blocker:** the privacy policy and the in-app legal screen do not mention Sentry yet (error and performance data, processor in the EU region); deferred to the Play-release work (D27).
+  - The privacy policy (section 2.9, version of 21 Dec 2026) describes what `src/lib/sentry.ts` sends and promises at most 90 days of retention; that number must match the Sentry plan in use, and the policy must change together with the Sentry options (D28).
   - Crash reporting with source maps was confirmed by test events on iOS only; Android (EAS builds) has tracing and profiles confirmed but no error event yet (D26).
   - Requests sent while no navigation transaction is open (background refetches after a screen's idle transaction ended) are dropped by the SDK as `no_parent_span` (about 1 in 5 spans in the device run).
   - Span descriptions keep Storage paths with user, trip and photo UUIDs (`avatars/<uid>/<id>.jpg`), no query strings (D14).

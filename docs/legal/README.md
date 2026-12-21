@@ -30,4 +30,6 @@ These texts were drafted by an AI assistant from what the app does (plan `prompt
 - **Gemini paid tier:** the policy says the paid tier is used (D17: paid before release). Do not publish while the app runs on the free tier.
 - **Age 16+**, the 14-day complaint deadline, the 14-day notice for changes and the 30-day notice for withdrawing features are drafting choices to confirm.
 - Friends without an account: the policy relies on legitimate interest and on the organizer telling friends; a lawyer should confirm the art. 14 GDPR information duty is covered.
-- Data processing agreement (DPA) with Supabase, and the transfer mechanism (DPF / SCC) for Supabase, Google and Discord.
+- Data processing agreement (DPA) with Supabase and Sentry, and the transfer mechanism (DPF / SCC) for Supabase, Google, Discord and Sentry.
+- **Sentry (section 2.9, 21 Dec 2026):** the 90-day retention must match the data retention of the Sentry plan in use (Sentry → Settings → Subscription); the EU region is from the DSN host (`ingest.de.sentry.io`). The policy describes what `src/lib/sentry.ts` sends; change both together.
+- **RevenueCat** (PRO subscription) is not described in the policy yet.

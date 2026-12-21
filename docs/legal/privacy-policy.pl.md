@@ -1,6 +1,6 @@
 # Polityka prywatności aplikacji Travelo
 
-Wersja z 20 listopada 2026 r.
+Wersja z 21 grudnia 2026 r.
 
 Ta polityka wyjaśnia, jakie dane osobowe przetwarza aplikacja mobilna Travelo („Aplikacja”), po co, jak długo i jakie masz prawa.
 
@@ -46,7 +46,7 @@ Nie znamy i nie przechowujemy Twojego hasła do Google ani Discorda.
 ### 2.7 Dane tylko na telefonie
 Aplikacja trzyma na telefonie kopię Twoich podróży, profilu i wydatków, żeby działała bez internetu, a także wybór motywu i języka. Przy wylogowaniu i usunięciu konta kopia danych jest kasowana z telefonu (motyw i język zostają).
 
-Aplikacja **nie używa** narzędzi reklamowych ani analitycznych i **nie śledzi** Twojej lokalizacji.
+Aplikacja **nie używa** narzędzi reklamowych ani analityki marketingowej i **nie śledzi** Twojej lokalizacji. Do wykrywania błędów i mierzenia wydajności Aplikacji używamy Sentry (patrz 2.9).
 
 ### 2.8 Import biletu lotniczego
 - Gdy wczytujesz bilet (PDF albo zdjęcie biletu lub karty pokładowej), plik trafia na nasz serwer, gdzie jest najpierw odczytywany automatycznie, bez AI. Tylko gdy to nie wystarczy, plik trafia do Google Gemini API wyłącznie w celu odczytania danych lotu.
@@ -54,6 +54,13 @@ Aplikacja **nie używa** narzędzi reklamowych ani analitycznych i **nie śledzi
 - Aplikacja dostaje z pliku tylko: lotniska, numery lotów, daty i godziny. Nie odczytujemy imienia i nazwiska pasażera ani numeru rezerwacji.
 - Skan kodu z karty pokładowej aparatem odbywa się **wyłącznie na telefonie** — obraz z aparatu nie trafia na serwer.
 - Zapisujemy licznik analiz AI w danym dniu (limit 5 dziennie na konto) i licznik odrzuconych plików, żeby chronić usługę przed nadużyciem.
+
+### 2.9 Raporty błędów i wydajności (Sentry)
+- Gdy w Aplikacji wystąpi błąd albo awaria, Aplikacja wysyła do Sentry raport: rodzaj i treść błędu (zwykle techniczną; rzadko może ona zawierać fragment danych, których dotyczył błąd), miejsce w kodzie, wersję Aplikacji i losowy identyfikator instalacji (niepowiązany z Twoim kontem).
+- Raport zawiera dane techniczne urządzenia: model, wersję systemu, język i region ustawione w systemie, rozdzielczość i orientację ekranu, ilość pamięci oraz poziom baterii. Sentry ustala też przybliżony kraj na podstawie połączenia.
+- Raport zawiera też ostatnie kroki przed błędem: nazwy otwartych ekranów, adresy zapytań do naszego serwera **bez parametrów** (ścieżka może zawierać losowe identyfikatory konta, podróży i zdjęć) oraz krótkie komunikaty techniczne Aplikacji.
+- Aplikacja mierzy też wydajność: czas otwierania ekranów i zapytań do serwera oraz to, które części kodu zajmują czas procesora.
+- **Nie dołączamy** do raportów Twojego e-maila, nicku, imion znajomych, treści podróży, wydatków ani zdjęć, zrzutów ekranu ani nagrań ekranu. Sentry nie zapisuje przy raporcie Twojego adresu IP.
 
 ## 3. Cele i podstawy prawne
 
@@ -65,6 +72,7 @@ Aplikacja **nie używa** narzędzi reklamowych ani analitycznych i **nie śledzi
 | Odkrywanie miejsc (miasto + zainteresowania) | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Import biletu lotniczego (odczyt danych lotu z pliku) | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Bezpieczeństwo, logi, limit zapytań AI, zapobieganie nadużyciom | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: bezpieczeństwo usługi |
+| Wykrywanie i naprawianie błędów, pomiar wydajności (Sentry) | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: stabilne i sprawne działanie Aplikacji |
 | Odpowiedzi na wiadomości, reklamacje, obrona przed roszczeniami | art. 6 ust. 1 lit. f oraz art. 6 ust. 1 lit. c (obowiązki z prawa konsumenckiego) |
 
 Podanie danych jest dobrowolne, ale bez adresu e-mail (lub konta Google/Discord) i nicku nie da się założyć konta.
@@ -76,6 +84,7 @@ Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym pr
 - **Supabase Inc.** — hosting bazy danych, logowania, plików i funkcji serwerowych (podmiot przetwarzający na podstawie umowy powierzenia). Dane są przechowywane w regionie **Irlandia (AWS eu-west-1)**.
 - **Google** — (a) jeśli logujesz się przez Google: Google jako osobny administrator uwierzytelnia Cię i przekazuje nam e-mail; (b) Google Places API i Gemini API dostają **tylko miasto i zainteresowania** z zapytania „Odkryj miejsca”, a Gemini API — także plik biletu, gdy automatyczny odczyt nie wystarczy (patrz 2.8). Zapytanie wysyła nasz serwer, nie Twój telefon. Używamy płatnej wersji Gemini API, w której Google nie wykorzystuje zapytań do trenowania modeli.
 - **Discord Inc.** — jeśli logujesz się przez Discord, jako osobny administrator.
+- **Functional Software, Inc. (Sentry)** — raporty błędów i dane o wydajności Aplikacji (podmiot przetwarzający, patrz 2.9). Dane są przechowywane w regionie **Unii Europejskiej (Niemcy)**.
 - **Znajomi z kontem**, których dodasz do podróży lub którzy dodali Ciebie — widzą dane tej podróży (patrz 2.3).
 - Organy publiczne — tylko gdy wymaga tego prawo.
 
@@ -83,7 +92,7 @@ Nie sprzedajemy danych i nie udostępniamy ich do celów marketingowych.
 
 ## 5. Przekazywanie poza Europejski Obszar Gospodarczy
 
-Supabase, Google i Discord to firmy z USA. Jeśli dane trafiają poza EOG, odbywa się to na podstawie decyzji Komisji Europejskiej o odpowiednim stopniu ochrony (EU-US Data Privacy Framework) albo standardowych klauzul umownych (art. 46 RODO). Kopię zabezpieczeń możesz otrzymać, pisząc na adres z punktu 1.
+Supabase, Google, Discord i Sentry to firmy z USA. Jeśli dane trafiają poza EOG, odbywa się to na podstawie decyzji Komisji Europejskiej o odpowiednim stopniu ochrony (EU-US Data Privacy Framework) albo standardowych klauzul umownych (art. 46 RODO). Kopię zabezpieczeń możesz otrzymać, pisząc na adres z punktu 1.
 
 ## 6. Jak długo przechowujemy dane
 
@@ -92,6 +101,7 @@ Supabase, Google i Discord to firmy z USA. Jeśli dane trafiają poza EOG, odbyw
 - Wyjątek: w **cudzych podróżach**, do których należysz, Twój nick i Twoje wydatki zostają jako „znajomy bez konta”, bo są częścią podróży innej osoby.
 - Licznik zapytań AI — przez dobę, której dotyczy, i krótko potem.
 - Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.
+- Raporty błędów i dane o wydajności (Sentry) — nie dłużej niż 90 dni.
 - Korespondencja z nami — do czasu załatwienia sprawy, a jeśli dotyczy reklamacji lub roszczeń — do upływu terminu przedawnienia.
 
 ## 7. Twoje prawa
