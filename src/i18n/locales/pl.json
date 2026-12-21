@@ -781,7 +781,7 @@
   "legal": {
     "privacy": {
       "title": "Polityka prywatności aplikacji Travelo",
-      "updated": "Wersja z 20 listopada 2026 r.",
+      "updated": "Wersja z 21 grudnia 2026 r.",
       "sections": [
         {
           "heading": "",
@@ -851,7 +851,7 @@
           "heading": "2.7 Dane tylko na telefonie",
           "paragraphs": [
             "Aplikacja trzyma na telefonie kopię Twoich podróży, profilu i wydatków, żeby działała bez internetu, a także wybór motywu i języka. Przy wylogowaniu i usunięciu konta kopia danych jest kasowana z telefonu (motyw i język zostają).",
-            "Aplikacja nie używa narzędzi reklamowych ani analitycznych i nie śledzi Twojej lokalizacji."
+            "Aplikacja nie używa narzędzi reklamowych ani analityki marketingowej i nie śledzi Twojej lokalizacji. Do wykrywania błędów i mierzenia wydajności Aplikacji używamy Sentry (patrz 2.9)."
           ]
         },
         {
@@ -865,6 +865,25 @@
           ]
         },
         {
+          "heading": "2.9 Raporty błędów i wydajności (Sentry)",
+          "paragraphs": [
+            "• Gdy w Aplikacji wystąpi błąd albo awaria, Aplikacja wysyła do Sentry raport: rodzaj i treść błędu (zwykle techniczną; rzadko może ona zawierać fragment danych, których dotyczył błąd), miejsce w kodzie, wersję Aplikacji i losowy identyfikator instalacji (niepowiązany z Twoim kontem).",
+            "• Raport zawiera dane techniczne urządzenia: model, wersję systemu, język i region ustawione w systemie, rozdzielczość i orientację ekranu, ilość pamięci oraz poziom baterii. Sentry ustala też przybliżony kraj na podstawie połączenia.",
+            "• Raport zawiera też ostatnie kroki przed błędem: nazwy otwartych ekranów, adresy zapytań do naszego serwera bez parametrów (ścieżka może zawierać losowe identyfikatory konta, podróży i zdjęć) oraz krótkie komunikaty techniczne Aplikacji.",
+            "• Aplikacja mierzy też wydajność: czas otwierania ekranów i zapytań do serwera oraz to, które części kodu zajmują czas procesora.",
+            "• Nie dołączamy do raportów Twojego e-maila, nicku, imion znajomych, treści podróży, wydatków ani zdjęć, zrzutów ekranu ani nagrań ekranu. Sentry nie zapisuje przy raporcie Twojego adresu IP."
+          ]
+        },
+        {
+          "heading": "2.10 Subskrypcja Travelo PRO (RevenueCat)",
+          "paragraphs": [
+            "• Subskrypcję PRO kupujesz w Google Play. Płatność obsługuje Google jako osobny administrator — nie dostajemy danych Twojej karty ani konta płatniczego.",
+            "• Do obsługi subskrypcji używamy RevenueCat. Aplikacja przekazuje RevenueCat identyfikator Twojego konta w Aplikacji (losowy ciąg znaków, bez e-maila i nicku) oraz losowy identyfikator nadawany przed zalogowaniem.",
+            "• RevenueCat dostaje od Google Play dane zakupów: produkt, cenę i walutę, daty zakupu, odnowienia i wygaśnięcia oraz identyfikatory transakcji. Zapisuje też wersję Aplikacji, platformę i wersję systemu oraz przybliżony kraj ustalony na podstawie połączenia.",
+            "• Na tej podstawie Aplikacja i nasz serwer sprawdzają, czy masz aktywne PRO."
+          ]
+        },
+        {
           "heading": "3. Cele i podstawy prawne",
           "paragraphs": [
             "Założenie i prowadzenie konta, logowanie, profil — art. 6 ust. 1 lit. b — wykonanie umowy (regulaminu)",
@@ -873,6 +892,8 @@
             "Odkrywanie miejsc (miasto + zainteresowania) — art. 6 ust. 1 lit. b — wykonanie umowy",
             "Import biletu lotniczego (odczyt danych lotu z pliku) — art. 6 ust. 1 lit. b — wykonanie umowy",
             "Bezpieczeństwo, logi, limit zapytań AI, zapobieganie nadużyciom — art. 6 ust. 1 lit. f — prawnie uzasadniony interes: bezpieczeństwo usługi",
+            "Obsługa subskrypcji PRO: zakup, odnowienia, sprawdzanie dostępu (RevenueCat) — art. 6 ust. 1 lit. b — wykonanie umowy",
+            "Wykrywanie i naprawianie błędów, pomiar wydajności (Sentry) — art. 6 ust. 1 lit. f — prawnie uzasadniony interes: stabilne i sprawne działanie Aplikacji",
             "Odpowiedzi na wiadomości, reklamacje, obrona przed roszczeniami — art. 6 ust. 1 lit. f oraz art. 6 ust. 1 lit. c (obowiązki z prawa konsumenckiego)",
             "Podanie danych jest dobrowolne, ale bez adresu e-mail (lub konta Google/Discord) i nicku nie da się założyć konta.",
             "Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym przetwarzaniu, które wywołują skutki prawne lub podobnie istotnie na Ciebie wpływają. Rekomendacje miejsc od AI to tylko propozycje, a dane odczytane z biletu sprawdzasz i zatwierdzasz sam przed zapisaniem podróży."
@@ -883,7 +904,10 @@
           "paragraphs": [
             "• Supabase Inc. — hosting bazy danych, logowania, plików i funkcji serwerowych (podmiot przetwarzający na podstawie umowy powierzenia). Dane są przechowywane w regionie Irlandia (AWS eu-west-1).",
             "• Google — (a) jeśli logujesz się przez Google: Google jako osobny administrator uwierzytelnia Cię i przekazuje nam e-mail; (b) Google Places API i Gemini API dostają tylko miasto i zainteresowania z zapytania „Odkryj miejsca”, a Gemini API — także plik biletu, gdy automatyczny odczyt nie wystarczy (patrz 2.8). Zapytanie wysyła nasz serwer, nie Twój telefon. Używamy płatnej wersji Gemini API, w której Google nie wykorzystuje zapytań do trenowania modeli.",
+            "• Google Play — jeśli kupujesz PRO, Google jako osobny administrator obsługuje płatność (patrz 2.10).",
             "• Discord Inc. — jeśli logujesz się przez Discord, jako osobny administrator.",
+            "• RevenueCat, Inc. — obsługa subskrypcji PRO (podmiot przetwarzający, patrz 2.10).",
+            "• Functional Software, Inc. (Sentry) — raporty błędów i dane o wydajności Aplikacji (podmiot przetwarzający, patrz 2.9). Dane są przechowywane w regionie Unii Europejskiej (Niemcy).",
             "• Znajomi z kontem, których dodasz do podróży lub którzy dodali Ciebie — widzą dane tej podróży (patrz 2.3).",
             "• Organy publiczne — tylko gdy wymaga tego prawo.",
             "Nie sprzedajemy danych i nie udostępniamy ich do celów marketingowych."
@@ -892,7 +916,7 @@
         {
           "heading": "5. Przekazywanie poza Europejski Obszar Gospodarczy",
           "paragraphs": [
-            "Supabase, Google i Discord to firmy z USA. Jeśli dane trafiają poza EOG, odbywa się to na podstawie decyzji Komisji Europejskiej o odpowiednim stopniu ochrony (EU-US Data Privacy Framework) albo standardowych klauzul umownych (art. 46 RODO). Kopię zabezpieczeń możesz otrzymać, pisząc na adres z punktu 1."
+            "Supabase, Google, Discord, Sentry i RevenueCat to firmy z USA. Jeśli dane trafiają poza EOG, odbywa się to na podstawie decyzji Komisji Europejskiej o odpowiednim stopniu ochrony (EU-US Data Privacy Framework) albo standardowych klauzul umownych (art. 46 RODO). Kopię zabezpieczeń możesz otrzymać, pisząc na adres z punktu 1."
           ]
         },
         {
@@ -903,6 +927,8 @@
             "• Wyjątek: w cudzych podróżach, do których należysz, Twój nick i Twoje wydatki zostają jako „znajomy bez konta”, bo są częścią podróży innej osoby.",
             "• Licznik zapytań AI — przez dobę, której dotyczy, i krótko potem.",
             "• Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.",
+            "• Raporty błędów i dane o wydajności (Sentry) — nie dłużej niż 90 dni.",
+            "• Dane subskrypcji (RevenueCat) — do usunięcia konta; wtedy prosimy RevenueCat o usunięcie Twojego rekordu. Zapisy zakupów w Google Play przechowuje Google na własnych zasadach.",
             "• Korespondencja z nami — do czasu załatwienia sprawy, a jeśli dotyczy reklamacji lub roszczeń — do upływu terminu przedawnienia."
           ]
         },
@@ -924,7 +950,8 @@
         {
           "heading": "8. Usunięcie konta",
           "paragraphs": [
-            "Konto usuniesz sam w Aplikacji: Profil → Ustawienia → Usuń konto (wymaga internetu). Usunięcie kasuje konto, profil, zdjęcie profilowe i wszystkie podróże, których jesteś organizatorem, razem z ich wydatkami i zdjęciami — także dla dodanych znajomych. Możesz też poprosić o usunięcie konta e-mailem."
+            "Konto usuniesz sam w Aplikacji: Profil → Ustawienia → Usuń konto (wymaga internetu). Usunięcie kasuje konto, profil, zdjęcie profilowe i wszystkie podróże, których jesteś organizatorem, razem z ich wydatkami i zdjęciami — także dla dodanych znajomych. Możesz też poprosić o usunięcie konta e-mailem.",
+            "Przy usuwaniu konta prosimy też RevenueCat o usunięcie Twojego rekordu subskrypcji. Usunięcie konta nie anuluje subskrypcji PRO w Google Play — anuluj ją tam wcześniej, bo inaczej Google będzie dalej pobierać opłaty."
           ]
         },
         {
