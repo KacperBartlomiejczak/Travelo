@@ -25,12 +25,37 @@ One-time setup (repo owner): GitHub → repo `Travelo` → Settings → Pages �
 
 These texts were drafted by an AI assistant from what the app does (plan `prompts/places-legal-navbar/plan.md`, D12, D13, D17). They are not legal advice. **Have a lawyer review them before publishing**, in particular:
 
-- **Address (art. 5 of the Polish e-services act, ustawa o świadczeniu usług drogą elektroniczną):** the provider must give an address (for a natural person: place of residence or a correspondence address). The documents give only the e-mail.
-- **Supabase region:** the placeholder in section 4 of the privacy policy must be filled in (Supabase dashboard → Project Settings → General).
+- **Address (art. 5 of the Polish e-services act, ustawa o świadczeniu usług drogą elektroniczną):** the provider must give an address (for a natural person: place of residence or a correspondence address). The terms and the privacy policy (Markdown and i18n) carry the placeholder `[ADRES DO KORESPONDENCJI]` / `[CORRESPONDENCE ADDRESS]`. **Do not publish until it is replaced** (grep for it in `docs/legal/` and `src/i18n/locales/`).
+- **Unregistered business (działalność nierejestrowana, legal-launch D1):** the provider sells PRO as a natural person without a registered business. Check the revenue limit and how store payouts are taxed with an accountant; switch the documents to the business name and NIP if a sole proprietorship (JDG) is registered.
+- **Supabase region:** section 4 of the privacy policy says Ireland (AWS eu-west-1); confirm it in the Supabase dashboard (Project Settings → General) before publishing.
 - **Gemini paid tier:** the policy says the paid tier is used (D17: paid before release). Do not publish while the app runs on the free tier.
 - **Age 16+**, the 14-day complaint deadline, the 14-day notice for changes and the 30-day notice for withdrawing features are drafting choices to confirm.
 - Friends without an account: the policy relies on legitimate interest and on the organizer telling friends; a lawyer should confirm the art. 14 GDPR information duty is covered.
 - Data processing agreement (DPA) with Supabase and Sentry, and the transfer mechanism (DPF / SCC) for Supabase, Google, Discord and Sentry.
 - **Sentry (section 2.9, 21 Dec 2026):** "no longer than 90 days" covers the plans in use: Developer keeps errors, spans and profiles 30 days, the Business trial (until 31 Dec 2026) keeps errors 90 days (docs.sentry.io → Data Retention Periods). A paid plan with longer retention needs a policy change; the EU region is from the DSN host (`ingest.de.sentry.io`). The policy describes what `src/lib/sentry.ts` sends; change both together.
 - **RevenueCat (section 2.10, 21 Dec 2026):** the app passes only the Supabase user id (`Purchases.logIn`), no subscriber attributes; RevenueCat records app version, platform, OS version and country (checked on a customer in the RevenueCat dashboard). Data region not stated in the policy (not verified). Needs a DPA with RevenueCat.
-- **Terms vs PRO:** the terms still say the App is free (`terms.pl.md` lines 10 and 62, same in `terms.en.md`); with the paid PRO subscription this needs a terms update (not done).
+- **Terms vs PRO (done 21 Dec 2026, legal-launch D2):** the basic version is free; section 7 describes PRO in general terms (store purchase, auto-renewal, cancelling in the store, refunds by the store, consumer rights kept) without a feature list or prices. Section 12 holds Apple's minimum terms for a custom EULA. A lawyer should check sections 7, 9.2 and 12.
+
+## Store and paywall checklist (before launch, legal-launch step 4)
+
+Nothing here is in code; each item is a setting in a dashboard.
+
+- **RevenueCat paywall:** add links to the terms and the privacy policy (the public URLs above, pl or en) in the paywall editor. Apple expects them in the purchase flow of an auto-renewable subscription (App Review Guideline 3.1.2 — check the current text); the in-app paywall has no legal link today.
+- **App Store Connect:**
+  - App Privacy → Privacy Policy URL: `privacy-policy.en.html` (and the pl one for the Polish localization).
+  - License Agreement: a custom EULA with the text of `terms.en.md` (section 12 holds Apple's minimum terms), or Apple's standard EULA plus a link to our terms in the app description.
+  - The app description of every localization links to the terms and the privacy policy (required for auto-renewable subscriptions).
+  - App Privacy questionnaire ("nutrition label"): fill it from sections 2 and 4 of the privacy policy (account e-mail and user id, photos, user content, purchases via RevenueCat, crash and performance data via Sentry; no tracking, no ads).
+  - RevenueCat had no iOS app or App Store products on 21 Dec 2026 (only Play Store and Test Store, checked in the RevenueCat project); the privacy policy already describes the App Store.
+- **Google Play Console:**
+  - Store settings → Privacy policy URL: `privacy-policy.en.html`.
+  - Data safety form: same sources as the App Privacy questionnaire; data is encrypted in transit (HTTPS — confirm before filling in); users can request deletion.
+  - App content → Account deletion URL: `delete-account.en.html`.
+
+## New external APIs (legal-launch D3)
+
+A feature plan that sends data to a new external service updates the privacy policy (sections 2, 3, 4, 5 and 6), the terms if users see that service's data, both languages, the i18n copy (`legal.*`) and this README, in the same plan, before release. Check the provider's attribution and caching rules at that time and record them here. Draft clauses for the planned services (to adapt to what the feature really sends):
+
+- **Google Routes API** (Google Maps Platform, already a recipient): "To show travel times between places in the plan, our server sends Google the coordinates of those places and the travel mode. We do not send your location or personal data." Terms section 6.4 already covers Google Maps data; mention that times are estimates. Check the Google Maps Platform terms on caching route results.
+- **WeatherAPI.com** (weather forecast): "To show the weather for a trip day, our server sends WeatherAPI.com the city (or its coordinates) and the dates. We do not send personal data." Add the provider as a recipient in section 4 with its legal entity and country, and the transfer basis in section 5 if it is outside the EEA. Check whether the plan in use requires a visible attribution link.
+- **Foursquare Places API** (place data): "Some place data comes from Foursquare; our server sends it the city or coordinates and the categories searched." Add Foursquare to the terms next to Google Maps (its terms and privacy links, not a party to our terms) and to sections 4–5 of the privacy policy. Check Foursquare's attribution and storage rules (how long place data may be kept).
