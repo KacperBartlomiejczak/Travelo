@@ -25,7 +25,7 @@ Status: w trakcie
 ## Kroki
 - [x] 1. [backend] Schematy i `place-details`: pole `location` w masce Google i w odpowiedzi — skill: test-driven-development — testy: poprawne, brakujące i błędne współrzędne; odpowiedź bez pola przechodzi — weryfikacja: verifier.
 - [x] 2. [backend] Migracja SQLite i metody w `local-store.ts` — skill: test-driven-development, security-and-hardening — testy: zapis i odczyt; uszkodzona kopia daje null; współrzędne po 30 dniach są kasowane przy starcie i nigdy zwracane; wylogowanie i usunięcie wycieczki czyszczą kopie; nazwa ani adres nie trafiają do bazy — weryfikacja: verifier.
-- [ ] 3. [backend] Odczyt planu: online z serwera i zapis kopii, offline z kopii; kopia odświeżana też po generowaniu i przebudowie dnia — skill: test-driven-development — testy: start offline; brak kopii; „brak planu” z serwera kasuje kopię; odmowa dostępu nie pokazuje kopii; spóźniony zapis po wylogowaniu odrzucony — weryfikacja: verifier.
+- [x] 3. [backend] Odczyt planu: online z serwera i zapis kopii, offline z kopii; kopia odświeżana też po generowaniu i przebudowie dnia — skill: test-driven-development — testy: start offline; brak kopii; „brak planu” z serwera kasuje kopię; odmowa dostępu nie pokazuje kopii; spóźniony zapis po wylogowaniu odrzucony — weryfikacja: verifier.
 - [ ] 4. [frontend] Ekran planu: plan offline z banerem, tytuł zastępczy, link do map, teksty pl i en — skill: frontend-ui-engineering, test-driven-development — testy: nazwy z pamięci; restart bez nazw; brak kopii daje obecny komunikat; akcje AI wyłączone; po powrocie sieci wracają nazwy — weryfikacja: verifier, potem ui-critic.
 
 ## Pliki
@@ -43,7 +43,42 @@ Status: w trakcie
 - Mapa offline zadziała tylko z pobranym obszarem w Google Maps. Otwieranie punktu bez sieci trzeba potwierdzić na telefonie w kroku 11.
 - Pierwsze otwarcie planu musi być online, bo starszych planów nie ma jeszcze w telefonie.
 
-## Część 2: „Dostosuj” punkt planu (PRO)
+## Część 1a: „Dlaczego to miejsce”
+- D10 (Kacper, 2026-12-22, P5 = a): na karcie pełne zdanie, np. „3 z 4 osób lubi jedzenie”.
+- D11 (Kacper, 2026-12-22, P6 = tak): AI nie wpisuje nazw miejsc w uzasadnieniach; pilnuje tego też serwer.
+
+### Zrozumienie
+- Na karcie każdego miejsca pojawia się powód wyboru oparty na zainteresowaniach grupy, np. „3 z 4 osób lubi jedzenie”. Pod nim zostaje zdanie od AI.
+- Liczy to serwer z prawdziwych danych, nie AI, więc liczba nigdy nie jest zmyślona. Design context tego wymaga („Explain the match, using actual data only”).
+- Liczymy wszystkich uczestników razem z organizatorem. Osoba bez zainteresowań liczy się do całości, ale nie do pasujących.
+- Gdy miejsce nie pasuje do nikogo, linijki nie ma. Przy samotnej podróży tekst brzmi „Pasuje do Twoich zainteresowań”.
+
+### Podejście
+- Przy generowaniu planu, przebudowie dnia i „Dostosuj” serwer porównuje typ miejsca z grupami zainteresowań (zabawa, natura, kultura, jedzenie, aktywnie, relaks) i wybiera tę, która pasuje największej liczbie osób.
+- Wynik zapisuje się razem z planem, więc działa offline i nie zmienia się, gdy ktoś później zmieni zainteresowania.
+- Karta `AISuggestionCard` ma już gotowe, nieużywane miejsce na taką linijkę (`matches`), więc nie powstaje nowy komponent.
+- Odrzucone: liczenie przez Gemini (może się pomylić); liczenie w aplikacji (nie zna typu miejsca).
+
+### Struktury danych (Zod)
+- `PlanMatchSchema = z.object({ group: InterestGroupSchema, count: z.int().min(1), total: z.int().min(1) })`, gdzie `count <= total`
+- `StoredPlanItemSchema` + `match: PlanMatchSchema.optional()`: starsze plany nadal się otwierają. Bez migracji bazy, bo plan jest zapisany jako JSON.
+
+### Kroki
+- [ ] 4a. [backend] Schemat, funkcja licząca w `src/lib/plan-match.ts`, podpięcie w `generate-trip-plan` i `replan-day` — skill: test-driven-development — testy: 3 z 4; remis; nikt nie pasuje; osoba bez zainteresowań; jedna osoba; miejsce pasujące do dwóch grup; przesiadki; stary plan bez pola — weryfikacja: verifier.
+- [ ] 4b. [backend] Uzasadnienia AI bez nazw miejsc (P6): instrukcje dla Gemini i sprawdzenie na serwerze — skill: test-driven-development, security-and-hardening — testy: nazwa w uzasadnieniu daje puste uzasadnienie; wielkość liter i polskie znaki; zwykłe uzasadnienie bez zmian — weryfikacja: verifier.
+- [ ] 4c. [frontend] Linijka na karcie planu, przesiadki i podglądu przebudowy, teksty pl i en z odmianą — skill: frontend-ui-engineering — testy: grupa, jedna osoba, brak dopasowania, stary plan, czytnik ekranu — weryfikacja: verifier, potem ui-critic.
+
+### Pliki
+- `src/schemas/trip-plan.ts`, `src/lib/{plan-match,plan-prompt,replan-prompt,plan-validate,replan-validate}.ts`, `supabase/functions/{generate-trip-plan,replan-day}/handler.ts`
+- `src/features/plan/{PlanResult,PlanLayoverBlock,ReplanDaySheet}.tsx`, `src/i18n/locales/{pl,en}.json` i testy.
+
+### Ryzyka i otwarte pytania
+- P5 i P6 rozstrzygnięte: D10 i D11.
+- Istniejące plany dostaną linijkę dopiero po ponownym wygenerowaniu.
+- Obie funkcje trzeba wdrożyć na Supabase; i tak czekają na wdrożenie po kroku 1.
+
+## Część 2: „Dostosuj” miejsce, część dnia lub cały dzień (PRO)
+- D12 (Kacper, 2026-12-22): zmienić można nie tylko jedno miejsce, ale też część dnia (rano, popołudnie, wieczór) albo cały dzień. Propozycję znajomego akceptuje organizator, który musi mieć PRO.
 - D4 (Kacper, 2026-12-22): robimy to w tym samym planie i na tym samym branchu co offline, a nie osobno.
 - D5 (P1 = a): gdy organizator nie ma PRO, przycisk działa i pokazuje „Organizator potrzebuje PRO”.
 - D6 (P2 = tak): organizator z PRO też może „Dostosować” punkt; jego zmiana wchodzi bez osobnej akceptacji.
@@ -53,32 +88,33 @@ Status: w trakcie
 - D5–D8 to rekomendacje przyjęte razem z akceptacją planu.
 
 ### Zrozumienie
-- Połączony znajomy, któremu nie pasuje punkt planu, klika „Dostosuj”, wybiera powód i dostaje propozycję zamiennika. Plan zmienia się dopiero po akceptacji organizatora.
+- Połączony znajomy, któremu nie pasuje miejsce, część dnia albo cały dzień, klika „Dostosuj”, wybiera powód i dostaje propozycję AI. Plan zmienia się dopiero po akceptacji organizatora.
 - Liczy się PRO organizatora, nie znajomego. Sprawdza je serwer przy zgłoszeniu i przy akceptacji.
 - Znajomy musi mieć konto połączone z wycieczką. Osoby dodane tylko z imienia nie mają aplikacji.
 - Poza zakresem: powiadomienia push, głosowanie, czat, własny tekst do AI, zmiana punktów w przesiadkach. Akcje wymagają internetu.
 
 ### Podejście
-- Znajomy: „Dostosuj” na karcie → powód (nie dla mnie, byłem tam, za drogo, za daleko) → AI proponuje jeden zamiennik z Google Places w pobliżu → „Wyślij do organizatora” → na karcie „Czeka na organizatora”.
+- Znajomy: „Dostosuj” na karcie miejsca, przy nagłówku pory dnia albo przy nagłówku dnia → powód (nie dla nas, byliśmy tam, za drogo, za daleko, za dużo naraz) → AI proponuje zamiennik → „Wyślij do organizatora” → „Czeka na organizatora”.
 - Organizator: nad planem „Propozycje zmian (2)” → arkusz: kto, powód, stare → nowe miejsce → „Akceptuj” albo „Odrzuć”. Znajomy widzi wynik po odświeżeniu planu.
-- Zamiennik zajmuje tę samą porę dnia i te same osoby, reszta planu się nie zmienia. Szukamy wokół odrzuconego miejsca, więc zadziała też w pobliskich miastach.
+- Zmienia się tylko wybrany zakres, reszta planu zostaje. Szukamy wokół dotychczasowych miejsc z tego zakresu, więc zadziała też w pobliskich miastach. Odrzucone miejsca nie wracają.
 - Korzystamy z gotowych części `replan-day`: sprawdzanie PRO, limity, walidacja AI, zapis z kontrolą wersji.
 - Odrzucone: znajomy sam zmienia plan (łamie zasadę, że decyduje organizator); zgłoszenie bez zamiennika (organizator musiałby szukać sam).
 
 ### Struktury danych (Zod)
-- `PlanAdjustReasonSchema = z.enum(['not_for_me', 'been_there', 'too_expensive', 'too_far'])`
-- `PlanChangeRequestSchema`: `id`, `tripId`, `requestedBy`, `date`, `slot`, `placeId`, `reason`, `replacement: StoredPlanItemSchema`, `status: 'draft' | 'pending' | 'accepted' | 'rejected' | 'expired'`, `createdAt`
+- `PlanAdjustReasonSchema = z.enum(['not_for_me', 'been_there', 'too_expensive', 'too_far', 'too_packed'])`
+- `PlanChangeTargetSchema`: unia po `kind`: `item` (`date`, `slot`, `placeId`), `slot` (`date`, `slot`), `day` (`date`), `place` (`placeId` z Odkryj, część 3)
+- `PlanChangeRequestSchema`: `id`, `tripId`, `requestedBy`, `target`, `reason`, `replacement: z.array(StoredPlanItemSchema).max(6)`, `status: 'draft' | 'pending' | 'accepted' | 'rejected' | 'expired'`, `createdAt`
 - `AdjustPlanRequestSchema`: unia po `action`: `propose`, `send`, `accept`, `reject`
-- Tabela `plan_change_requests` z RLS: organizator czyta zgłoszenia wysłane w swojej wycieczce, znajomy tylko własne. Zapis wyłącznie przez Edge Function. Najwyżej jedno oczekujące zgłoszenie na punkt.
+- Tabela `plan_change_requests` z RLS: organizator czyta zgłoszenia wysłane w swojej wycieczce, znajomy tylko własne. Zapis wyłącznie przez Edge Function. Najwyżej jedno oczekujące zgłoszenie na ten sam zakres; gdy zakres w planie się zmieni, zgłoszenie wygasa.
 
 ### Kroki
-- [ ] 5. [backend] Schematy Zod — skill: test-driven-development — testy: poprawne i błędne akcje, powody, statusy.
-- [ ] 6. [backend] Migracja: tabela, RLS, nowy limit dzienny, typy Supabase — skill: supabase-postgres-best-practices, security-and-hardening — testy SQL: obcy nic nie widzi, znajomy nie widzi cudzych, nikt nie pisze bezpośrednio.
-- [ ] 7. [backend] Edge Function `adjust-plan` — skill: test-driven-development, security-and-hardening — testy: organizator bez PRO; limit; brak miejsc; zwrot limitu po awarii; akceptacja przez znajomego odrzucona; podwójna akceptacja; punkt już zmieniony daje `expired`.
+- [ ] 5. [backend] Schematy Zod dla części 2 i 3 — skill: test-driven-development — testy: każdy zakres zmiany, błędne akcje, powody, statusy; stary plan bez nowych pól.
+- [ ] 6. [backend] Jedna migracja dla części 2 i 3: tabela zgłoszeń, RLS, nowy limit dzienny, ustawienia planu w `trip_plans`, typy Supabase — skill: supabase-postgres-best-practices, security-and-hardening — testy SQL: obcy nic nie widzi, znajomy nie widzi cudzych, nikt nie pisze bezpośrednio.
+- [ ] 7. [backend] Edge Function `adjust-plan` dla miejsca, części dnia i dnia — skill: test-driven-development, security-and-hardening — testy: każdy zakres; organizator bez PRO; limit; brak miejsc; zwrot limitu po awarii; akceptacja przez znajomego odrzucona; podwójna akceptacja; zakres już zmieniony daje `expired`.
 - [ ] 8. [backend] Warstwa danych i hooki — skill: test-driven-development — testy: błędy, odświeżenie planu po akceptacji.
-- [ ] 9. [frontend] Znajomy: „Dostosuj”, arkusz, stany karty — skill: frontend-ui-engineering — testy: ładowanie, błąd, offline, brak PRO, limit, pl i en.
+- [ ] 9. [frontend] „Dostosuj” na karcie, porze dnia i dniu, arkusz, stany — skill: frontend-ui-engineering — testy: każdy zakres, ładowanie, błąd, offline, brak PRO, limit, pl i en.
 - [ ] 10. [frontend] Organizator: licznik i arkusz propozycji — skill: frontend-ui-engineering — testy: pusto, akceptacja, odrzucenie, wygasłe, offline, paywall.
-- [ ] 11. Dokumentacja obu części (`decisions.md`, `backend.md`, `offline.md`, `ai-trip-plan.md`, `known-limitations.md`, `context/app-context.md`), ui-critic, cve-auditor, tester na telefonie (tryb samolotowy oraz dwa konta), verifier końcowy z CodeRabbit — skill: documentation-and-adrs.
+- [ ] 11. (po krokach 10a–10c) Dokumentacja wszystkich części (`decisions.md`, `backend.md`, `offline.md`, `ai-trip-plan.md`, `known-limitations.md`, `context/app-context.md`), ui-critic, cve-auditor, tester na telefonie (tryb samolotowy oraz dwa konta), verifier końcowy z CodeRabbit — skill: documentation-and-adrs.
 
 - [ ] 12. [orkiestrator] Instalacja nowej wersji na iPhonie Kacpra (D9): lokalny build iOS Release z tego brancha po PASS kroku 11, instalacja przez `devicectl`, sprawdzenie, że aplikacja się uruchamia — skill: brak — weryfikacja: aplikacja otwarta na iPhonie, plan widoczny w trybie samolotowym.
 ### Pliki
@@ -92,6 +128,46 @@ Status: w trakcie
 - Migrację i funkcję `adjust-plan` wdraża Kacper albo orkiestrator za jego osobną zgodą.
 - PR będzie większy, bo obie części idą razem (D4).
 
+## Część 3: miejsca z Odkryj i przeliczenie planu (PRO)
+- D13 (Kacper, 2026-12-22, P7): dodawanie z Odkryj tylko w PRO, liczy się PRO organizatora.
+- D14 (Kacper, 2026-12-22): po dodaniu miejsc AI przelicza plan jeszcze raz, z wybranymi miejscami i wcześniejszymi ustawieniami.
+
+- D15 (Kacper, 2026-12-22, P8 = a): gdy wycieczka nie ma planu, wybrane miejsca przechodzą do kreatora i wchodzą do pierwszego planu.
+- D16 (Kacper, 2026-12-22, P9 = a): przed przeliczeniem jest ostrzeżenie, jak przy „Wygeneruj ponownie”; bez podglądu nowego planu.
+
+### Zrozumienie
+- Na karcie w Odkryj jest „Dodaj do planu”. Można wybrać kilka miejsc, a potem jeden raz kliknąć „Przelicz plan (3)”.
+- AI układa cały plan od nowa: wybrane miejsca muszą się w nim znaleźć, a dzień i porę dobiera AI. Zostają ustawienia z kreatora (zasięg, dodatkowe miasta, tempo, preferencje).
+- Miejsca dodane i zmiany zaakceptowane wcześniej też zostają w planie, a odrzucone miejsca nie wracają.
+- Znajomy wysyła miejsca jako propozycję. Organizator akceptuje te, które chce, i dopiero wtedy przelicza plan.
+- Dodane miejsce ma podpis „Dodane przez: Kacper” i nie wygląda jak sugestia AI, tak jak wymaga design context.
+
+### Podejście
+- Rozszerzamy `generate-trip-plan` o listę obowiązkowych miejsc, zamiast pisać drugi generator. Serwer sam sprawdza każde `placeId` w Google i po odpowiedzi AI pilnuje, że żadnego nie brakuje.
+- Dziś ustawienia z kreatora nigdzie się nie zapisują, więc zaczynamy je trzymać razem z planem.
+- Gdy AI mimo ponowienia pominie wybrane miejsce, stary plan zostaje, a limit wraca.
+- Odrzucone: przeliczanie po każdym dodanym miejscu (3 miejsca zużyłyby cały dzienny limit).
+
+### Struktury danych (Zod)
+- `PlanSettingsSchema`: `scope`, `extraCities`, `preferences` z `GenerateTripPlanRequestSchema`; nowa kolumna `trip_plans.settings`, pusta w starych planach.
+- `GenerateTripPlanRequestSchema` + `requiredPlaceIds: z.array(z.string().min(1).max(300)).max(10).default([])`
+- `StoredPlanItemSchema` + `addedBy: PlanPersonRefSchema.optional()`; brak pola oznacza wybór AI.
+
+### Kroki
+- [ ] 10a. [backend] Ustawienia i obowiązkowe miejsca w `generate-trip-plan` — skill: test-driven-development, security-and-hardening — testy: wszystkie wybrane miejsca w planie; pominięte daje ponowienie; zmyślone `placeId`; bez PRO; zapis i odczyt ustawień; stary plan bez ustawień; zaakceptowane zmiany zostają; awaria nie psuje starego planu — weryfikacja: verifier.
+- [ ] 10b. [backend] Propozycje miejsc od znajomych w `adjust-plan`, warstwa danych i hooki — skill: test-driven-development — testy: znajomy tylko proponuje; duplikat; obcy odrzucony — weryfikacja: verifier.
+- [ ] 10c. [frontend] „Dodaj do planu”, pasek „Przelicz plan (3)”, potwierdzenie, postęp, podpis „Dodane przez”, teksty pl i en — skill: frontend-ui-engineering — testy: wybór i cofnięcie, wycieczka bez planu (D15), ostrzeżenie (D16), ładowanie, błąd, offline, brak PRO, limit, znajomy — weryfikacja: verifier, potem ui-critic.
+
+### Pliki
+- `src/schemas/{trip-plan,plan-adjust}.ts`, `src/lib/{plan-prompt,plan-validate}.ts`, `supabase/functions/{generate-trip-plan,adjust-plan}/`, `src/data/{trip-plan,plan-adjust}.ts`, `src/hooks/{useGenerateTripPlan,usePlanAdjust}.ts`
+- `src/features/discover/{DiscoverScreen,PlaceCard}.tsx`, `src/features/plan/{PlanScreen,TripPlanSide,PlanResult,ChangeRequestsSheet}.tsx`, `pl.json`, `en.json`. Bez nowych zależności.
+
+### Ryzyka i otwarte pytania
+- P7, P8 i P9 rozstrzygnięte: D13, D15 i D16.
+- Przeliczenie zużywa istniejący limit 3 planów dziennie i trwa do 2 minut.
+- Stary plan nie ma zapisanych ustawień, więc przy pierwszym przeliczeniu otworzy się kreator.
+- Zakres mocno urósł: jeden PR z trzema częściami będzie duży i trudniejszy do sprawdzenia.
+
 ## Dziennik postępu
 - 2026-12-22: plan zaakceptowany przez Kacpra, branch `feature/plan-offline` z `origin/main`.
 - 2026-12-22: Kacper zaakceptował „Dostosuj” i kazał dołączyć je do tego planu (D4); kroki 5–10 dodane, krok końcowy ma teraz numer 11.
@@ -99,3 +175,7 @@ Status: w trakcie
 - Krok 1: testy napisane (red ✓: 18 testów, brak `location`) · istniejący prywatny `LocationSchema` wyeksportowany jako `PlaceLocationSchema`, `location` w `GooglePlaceDetailsSchema`, `PlaceDetailsSchema` i `place-details`; `generate-trip-plan` i `replan-day` przekazują współrzędne, które już miały · green ✓ (301 plików, 6461 testów; typecheck i lint czyste) · verifier PASS · użyty skill: test-driven-development · do wdrożenia są teraz trzy funkcje: `place-details`, `generate-trip-plan`, `replan-day`; współrzędne z każdej z nich podlegają limitowi 30 dni (krok 2 i 3).
 - Krok 2: testy napisane (red ✓: 26 testów, brak metod i tabel) · migracja SQLite v7 (`trip_plan_cache`, `place_location_cache`), metody planu i współrzędnych w `local-store.ts`, kasowanie współrzędnych po 30 dniach przy starcie · green ✓ (302 pliki, 6483 testy; typecheck i lint czyste) · verifier FAIL (4 osłabione asercje) → poprawione → PASS · skille: test-driven-development, security-and-hardening · odstępstwo: `purgeExpiredPlaceLocations` nie sprawdza epoki użytkownika, bo tylko kasuje stare wiersze.
 - 2026-12-22: agenty backend i frontend przestawione na stałe na Sonnet 5.6, effort medium (decyzja Kacpra).
+- 2026-12-22: Kacper poprosił o wytłumaczenie wyboru miejsca i zaakceptował część 1a (D10, D11); kroki 4a–4c.
+- 2026-12-22: Kacper rozszerzył „Dostosuj” o część dnia i cały dzień (D12) oraz ustalił Odkryj w PRO z przeliczeniem planu (D13, D14); zmienione części 2 i 3 czekają na akceptację.
+- 2026-12-22: Kacper zaakceptował zmienione części 2 i 3 (P8 = a, P9 = a).
+- Krok 3: testy napisane (red ✓: 14 testów na pustych zaślepkach; 10 to strażnicy, którzy nie byli czerwoni) · `src/data/trip-plan-offline.ts` (odczyt planu z kopią), `usePlaceLocations`, zapis kopii i współrzędnych po odczycie, generowaniu i przebudowie dnia, odświeżenie po powrocie sieci · green ✓ (304 pliki, 6509 testów; typecheck i lint czyste) · verifier PASS · użyty skill: test-driven-development · uwagi verifiera do kroku 4: brak testów, że zepsuta baza nie psuje `useReplanDay` i `usePlaceDetails` oraz że `fromCopy` nie trafia do kopii.

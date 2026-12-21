@@ -1,8 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { appLocalStore } from '@/data/app-local-store';
 import { applyAppDayReplan, proposeAppDayReplan } from '@/data/app-trip-plan';
+import { currentUserEpoch } from '@/data/local-store';
 import type { TripPlanErrorKind } from '@/data/trip-plan';
+import { keepPlaceLocations, keepTripPlan } from '@/data/trip-plan-offline';
 import { placeDetailsKey } from '@/hooks/usePlaceDetails';
+import { PLACE_LOCATIONS_KEY } from '@/hooks/usePlaceLocations';
 import { tripPlanKey } from '@/hooks/useTripPlan';
 import type { PlaceDetails, ReplanDayApply, ReplanDayPropose } from '@/schemas';
 
@@ -10,7 +14,13 @@ import type { PlaceDetails, ReplanDayApply, ReplanDayPropose } from '@/schemas';
 export function useReplanDay(tripId: string) {
   const queryClient = useQueryClient();
   const propose = useMutation({
-    mutationFn: (input: ReplanDayPropose) => proposeAppDayReplan(input),
+    mutationFn: async (input: ReplanDayPropose) => {
+      const epoch = currentUserEpoch();
+      const proposal = await proposeAppDayReplan(input);
+      await keepPlaceLocations(appLocalStore, proposal.places, epoch);
+      void queryClient.invalidateQueries({ queryKey: PLACE_LOCATIONS_KEY });
+      return proposal;
+    },
     onSuccess: ({ items, places }, input) => {
       queryClient.setQueryData<Record<string, PlaceDetails>>(
         placeDetailsKey([...new Set(items.map((item) => item.placeId))], input.locale),
@@ -19,7 +29,12 @@ export function useReplanDay(tripId: string) {
     },
   });
   const apply = useMutation({
-    mutationFn: (input: ReplanDayApply) => applyAppDayReplan(input),
+    mutationFn: async (input: ReplanDayApply) => {
+      const epoch = currentUserEpoch();
+      const plan = await applyAppDayReplan(input);
+      await keepTripPlan(appLocalStore, plan, epoch);
+      return plan;
+    },
     onSuccess: async (plan) => {
       await queryClient.cancelQueries({ queryKey: tripPlanKey(tripId) });
       queryClient.setQueryData(tripPlanKey(tripId), plan);
