@@ -24,7 +24,7 @@ Status: w trakcie
 
 ## Kroki
 - [x] 1. [backend] Schematy i `place-details`: pole `location` w masce Google i w odpowiedzi — skill: test-driven-development — testy: poprawne, brakujące i błędne współrzędne; odpowiedź bez pola przechodzi — weryfikacja: verifier.
-- [ ] 2. [backend] Migracja SQLite i metody w `local-store.ts` — skill: test-driven-development, security-and-hardening — testy: zapis i odczyt; uszkodzona kopia daje null; współrzędne po 30 dniach są kasowane przy starcie i nigdy zwracane; wylogowanie i usunięcie wycieczki czyszczą kopie; nazwa ani adres nie trafiają do bazy — weryfikacja: verifier.
+- [x] 2. [backend] Migracja SQLite i metody w `local-store.ts` — skill: test-driven-development, security-and-hardening — testy: zapis i odczyt; uszkodzona kopia daje null; współrzędne po 30 dniach są kasowane przy starcie i nigdy zwracane; wylogowanie i usunięcie wycieczki czyszczą kopie; nazwa ani adres nie trafiają do bazy — weryfikacja: verifier.
 - [ ] 3. [backend] Odczyt planu: online z serwera i zapis kopii, offline z kopii; kopia odświeżana też po generowaniu i przebudowie dnia — skill: test-driven-development — testy: start offline; brak kopii; „brak planu” z serwera kasuje kopię; odmowa dostępu nie pokazuje kopii; spóźniony zapis po wylogowaniu odrzucony — weryfikacja: verifier.
 - [ ] 4. [frontend] Ekran planu: plan offline z banerem, tytuł zastępczy, link do map, teksty pl i en — skill: frontend-ui-engineering, test-driven-development — testy: nazwy z pamięci; restart bez nazw; brak kopii daje obecny komunikat; akcje AI wyłączone; po powrocie sieci wracają nazwy — weryfikacja: verifier, potem ui-critic.
 
@@ -49,6 +49,7 @@ Status: w trakcie
 - D6 (P2 = tak): organizator z PRO też może „Dostosować” punkt; jego zmiana wchodzi bez osobnej akceptacji.
 - D7 (P3 = 3): 3 propozycje AI dziennie na osobę.
 - D8 (P4): na start bez powiadomień push.
+- D9 (Kacper, 2026-12-22): po skończeniu prac instalujemy nową wersję na jego iPhonie.
 - D5–D8 to rekomendacje przyjęte razem z akceptacją planu.
 
 ### Zrozumienie
@@ -79,6 +80,7 @@ Status: w trakcie
 - [ ] 10. [frontend] Organizator: licznik i arkusz propozycji — skill: frontend-ui-engineering — testy: pusto, akceptacja, odrzucenie, wygasłe, offline, paywall.
 - [ ] 11. Dokumentacja obu części (`decisions.md`, `backend.md`, `offline.md`, `ai-trip-plan.md`, `known-limitations.md`, `context/app-context.md`), ui-critic, cve-auditor, tester na telefonie (tryb samolotowy oraz dwa konta), verifier końcowy z CodeRabbit — skill: documentation-and-adrs.
 
+- [ ] 12. [orkiestrator] Instalacja nowej wersji na iPhonie Kacpra (D9): lokalny build iOS Release z tego brancha po PASS kroku 11, instalacja przez `devicectl`, sprawdzenie, że aplikacja się uruchamia — skill: brak — weryfikacja: aplikacja otwarta na iPhonie, plan widoczny w trybie samolotowym.
 ### Pliki
 - Nowe: `src/schemas/plan-adjust.ts`, migracja, `supabase/functions/adjust-plan/`, `src/data/plan-adjust.ts`, `src/hooks/usePlanAdjust.ts`, `src/features/plan/{AdjustItemSheet,ChangeRequestsSheet}.tsx`
 - Zmieniane: `AISuggestionCard.tsx`, `PlanResult.tsx`, `TripPlanSide.tsx`, `pl.json`, `en.json`. Bez nowych zależności.
@@ -95,3 +97,5 @@ Status: w trakcie
 - 2026-12-22: Kacper zaakceptował „Dostosuj” i kazał dołączyć je do tego planu (D4); kroki 5–10 dodane, krok końcowy ma teraz numer 11.
 - 2026-12-22: Kacper kazał uruchamiać kroki backendowe na Sonnet 5.6, effort medium.
 - Krok 1: testy napisane (red ✓: 18 testów, brak `location`) · istniejący prywatny `LocationSchema` wyeksportowany jako `PlaceLocationSchema`, `location` w `GooglePlaceDetailsSchema`, `PlaceDetailsSchema` i `place-details`; `generate-trip-plan` i `replan-day` przekazują współrzędne, które już miały · green ✓ (301 plików, 6461 testów; typecheck i lint czyste) · verifier PASS · użyty skill: test-driven-development · do wdrożenia są teraz trzy funkcje: `place-details`, `generate-trip-plan`, `replan-day`; współrzędne z każdej z nich podlegają limitowi 30 dni (krok 2 i 3).
+- Krok 2: testy napisane (red ✓: 26 testów, brak metod i tabel) · migracja SQLite v7 (`trip_plan_cache`, `place_location_cache`), metody planu i współrzędnych w `local-store.ts`, kasowanie współrzędnych po 30 dniach przy starcie · green ✓ (302 pliki, 6483 testy; typecheck i lint czyste) · verifier FAIL (4 osłabione asercje) → poprawione → PASS · skille: test-driven-development, security-and-hardening · odstępstwo: `purgeExpiredPlaceLocations` nie sprawdza epoki użytkownika, bo tylko kasuje stare wiersze.
+- 2026-12-22: agenty backend i frontend przestawione na stałe na Sonnet 5.6, effort medium (decyzja Kacpra).
