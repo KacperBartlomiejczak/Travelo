@@ -6,7 +6,7 @@ This policy explains what personal data the Travelo mobile app (the "App") proce
 
 ## 1. Data controller
 
-The controller of your personal data is **Kacper Bartłomiejczak**, a natural person running an unregistered business activity (działalność nierejestrowana), correspondence address: **[CORRESPONDENCE ADDRESS]**, Poland ("we", the "Controller").
+The controller of your personal data is **Kacper Bartłomiejczak**, a natural person running an unregistered business activity (działalność nierejestrowana), correspondence address: **ul. Różana 28/3, 62-600 Koło**, Poland ("we", the "Controller").
 
 For anything about personal data, write to: **kacperbartlomiejczak@proton.me**.
 

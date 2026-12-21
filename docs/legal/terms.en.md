@@ -5,7 +5,7 @@ Version of 21 December 2026
 ## 1. General
 
 1. These Terms set the rules for using the Travelo mobile app (the "App") and are the terms of providing services by electronic means.
-2. The service provider is **Kacper Bartłomiejczak**, a natural person running an unregistered business activity (działalność nierejestrowana), correspondence address: **[CORRESPONDENCE ADDRESS]**, Poland, e-mail: **kacperbartlomiejczak@proton.me** (the "Provider", "we").
+2. The service provider is **Kacper Bartłomiejczak**, a natural person running an unregistered business activity (działalność nierejestrowana), correspondence address: **ul. Różana 28/3, 62-600 Koło**, Poland, e-mail: **kacperbartlomiejczak@proton.me** (the "Provider", "we").
 3. The App helps an organizer plan a shared trip with friends: save flights, friends and a budget, add photos and expenses, discover places and build a trip plan with the help of artificial intelligence (AI).
 4. The basic version of the App is **free of charge**. Extra features are available with the paid **Travelo PRO** subscription (section 7).
 5. How personal data is processed is described in the **Privacy Policy**.
@@ -113,4 +113,4 @@ If you downloaded the App from Apple's App Store, also:
 
 ## 15. Contact
 
-Questions about the App and these Terms: **kacperbartlomiejczak@proton.me**, correspondence address: **[CORRESPONDENCE ADDRESS]**.
+Questions about the App and these Terms: **kacperbartlomiejczak@proton.me**, correspondence address: **ul. Różana 28/3, 62-600 Koło**.

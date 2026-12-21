@@ -5,7 +5,7 @@ Wersja z 21 grudnia 2026 r.
 ## 1. Postanowienia ogólne
 
 1. Regulamin określa zasady korzystania z aplikacji mobilnej Travelo („Aplikacja”) i jest regulaminem świadczenia usług drogą elektroniczną.
-2. Usługodawcą jest **Kacper Bartłomiejczak**, osoba fizyczna prowadząca działalność nierejestrowaną, adres do korespondencji: **[ADRES DO KORESPONDENCJI]**, Polska, e-mail: **kacperbartlomiejczak@proton.me** („Usługodawca”, „my”).
+2. Usługodawcą jest **Kacper Bartłomiejczak**, osoba fizyczna prowadząca działalność nierejestrowaną, adres do korespondencji: **ul. Różana 28/3, 62-600 Koło**, Polska, e-mail: **kacperbartlomiejczak@proton.me** („Usługodawca”, „my”).
 3. Aplikacja pomaga organizatorowi zaplanować wspólną podróż ze znajomymi: zapisać loty, znajomych i budżet, dodawać zdjęcia i wydatki, odkrywać miejsca i układać plan podróży z pomocą sztucznej inteligencji (AI).
 4. Podstawowa wersja Aplikacji jest **bezpłatna**. Dodatkowe funkcje są dostępne w płatnej subskrypcji **Travelo PRO** (pkt 7).
 5. Zasady przetwarzania danych osobowych opisuje **Polityka prywatności**.
@@ -113,4 +113,4 @@ Jeśli pobrałeś Aplikację z App Store firmy Apple, dodatkowo:
 
 ## 15. Kontakt
 
-Pytania o Aplikację i ten regulamin: **kacperbartlomiejczak@proton.me**, adres do korespondencji: **[ADRES DO KORESPONDENCJI]**.
+Pytania o Aplikację i ten regulamin: **kacperbartlomiejczak@proton.me**, adres do korespondencji: **ul. Różana 28/3, 62-600 Koło**.

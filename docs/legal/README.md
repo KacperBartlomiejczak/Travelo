@@ -25,7 +25,7 @@ One-time setup (repo owner): GitHub → repo `Travelo` → Settings → Pages �
 
 These texts were drafted by an AI assistant from what the app does (plan `prompts/places-legal-navbar/plan.md`, D12, D13, D17). They are not legal advice. **Have a lawyer review them before publishing**, in particular:
 
-- **Address (art. 5 of the Polish e-services act, ustawa o świadczeniu usług drogą elektroniczną):** the provider must give an address (for a natural person: place of residence or a correspondence address). The terms and the privacy policy (Markdown and i18n) carry the placeholder `[ADRES DO KORESPONDENCJI]` / `[CORRESPONDENCE ADDRESS]`. **Do not publish until it is replaced** (grep for it in `docs/legal/` and `src/i18n/locales/`).
+- **Address (art. 5 of the Polish e-services act, ustawa o świadczeniu usług drogą elektroniczną):** the provider must give an address (for a natural person: place of residence or a correspondence address). The terms and the privacy policy (Markdown and i18n) give the correspondence address ul. Różana 28/3, 62-600 Koło (Kacper, 21 Dec 2026). The stores also show the trader address publicly for monetized apps.
 - **Unregistered business (działalność nierejestrowana, legal-launch D1):** the provider sells PRO as a natural person without a registered business. Check the revenue limit and how store payouts are taxed with an accountant; switch the documents to the business name and NIP if a sole proprietorship (JDG) is registered.
 - **Supabase region:** section 4 of the privacy policy says Ireland (AWS eu-west-1); confirm it in the Supabase dashboard (Project Settings → General) before publishing.
 - **Gemini paid tier:** the policy says the paid tier is used (D17: paid before release). Do not publish while the app runs on the free tier.
@@ -40,13 +40,13 @@ These texts were drafted by an AI assistant from what the app does (plan `prompt
 
 Nothing here is in code; each item is a setting in a dashboard.
 
-- **RevenueCat paywall:** add links to the terms and the privacy policy (the public URLs above, pl or en) in the paywall editor. Apple expects them in the purchase flow of an auto-renewable subscription (App Review Guideline 3.1.2 — check the current text); the in-app paywall has no legal link today.
+- **RevenueCat paywall:** the published paywall (offering `default`) already has "Terms" / "Regulamin" and "Privacy" / "Prywatność" links in its footer, pointing at the public pl and en URLs above (checked 21 Dec 2026). Apple expects them in the purchase flow of an auto-renewable subscription (App Review Guideline 3.1.2 — check the current text); keep them when the paywall changes.
 - **App Store Connect:**
   - App Privacy → Privacy Policy URL: `privacy-policy.en.html` (and the pl one for the Polish localization).
   - License Agreement: a custom EULA with the text of `terms.en.md` (section 12 holds Apple's minimum terms), or Apple's standard EULA plus a link to our terms in the app description.
   - The app description of every localization links to the terms and the privacy policy (required for auto-renewable subscriptions).
   - App Privacy questionnaire ("nutrition label"): fill it from sections 2 and 4 of the privacy policy (account e-mail and user id, photos, user content, purchases via RevenueCat, crash and performance data via Sentry; no tracking, no ads).
-  - RevenueCat had no iOS app or App Store products on 21 Dec 2026 (only Play Store and Test Store, checked in the RevenueCat project); the privacy policy already describes the App Store.
+  - RevenueCat has an App Store app "Travelo iOS" (`com.baxton.travelo`, created 21 Dec 2026) without the App Store Connect API key, the In-App Purchase key or products yet; `app.json` has no `ios.bundleIdentifier` yet.
 - **Google Play Console:**
   - Store settings → Privacy policy URL: `privacy-policy.en.html`.
   - Data safety form: same sources as the App Privacy questionnaire; data is encrypted in transit (HTTPS — confirm before filling in); users can request deletion.

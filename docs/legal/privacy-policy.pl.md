@@ -6,7 +6,7 @@ Ta polityka wyjaśnia, jakie dane osobowe przetwarza aplikacja mobilna Travelo (
 
 ## 1. Administrator danych
 
-Administratorem Twoich danych osobowych jest **Kacper Bartłomiejczak**, osoba fizyczna prowadząca działalność nierejestrowaną, adres do korespondencji: **[ADRES DO KORESPONDENCJI]**, Polska („my”, „Administrator”).
+Administratorem Twoich danych osobowych jest **Kacper Bartłomiejczak**, osoba fizyczna prowadząca działalność nierejestrowaną, adres do korespondencji: **ul. Różana 28/3, 62-600 Koło**, Polska („my”, „Administrator”).
 
 We wszystkich sprawach dotyczących danych osobowych napisz na: **kacperbartlomiejczak@proton.me**.
 

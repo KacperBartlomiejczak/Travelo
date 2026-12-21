@@ -96,6 +96,18 @@ describe('Legal documents launch content', () => {
     expect(privacy.sections.map(text).join('\n')).toContain(appStore);
   });
 
+  it.each([
+    ['pl', '[ADRES DO KORESPONDENCJI]'],
+    ['en', '[CORRESPONDENCE ADDRESS]'],
+  ] as const)('%s terms and privacy carry the real correspondence address, no placeholder', (lang, placeholder) => {
+    const { terms, privacy } = dictionaries[lang].legal;
+    const address = 'ul. Różana 28/3, 62-600 Koło';
+    expect([...terms.sections, ...privacy.sections].map(text).join('\n')).not.toContain(placeholder);
+    const first = (doc: typeof terms) => text(doc.sections.find((s) => s.heading.startsWith('1.'))!);
+    expect(first(terms)).toContain(address);
+    expect(first(privacy)).toContain(address);
+  });
+
   it.each(['terms', 'privacy'] as const)('pl and en %s have the same number of sections and match the schema', (doc) => {
     expect(pl.legal[doc].sections).toHaveLength(en.legal[doc].sections.length);
     expect(LegalDocumentSchema.safeParse(pl.legal[doc]).success).toBe(true);
