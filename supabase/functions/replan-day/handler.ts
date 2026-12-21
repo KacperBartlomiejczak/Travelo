@@ -241,7 +241,7 @@ async function propose(
     const details: PlaceDetails[] = items.flatMap((item) => {
       const place = places.find((p) => p.placeId === item.placeId);
       return place
-        ? [{ placeId: place.placeId, name: place.name, address: place.address ?? null, googleMapsUri: place.googleMapsUri, websiteUri: null }]
+        ? [{ placeId: place.placeId, name: place.name, address: place.address ?? null, googleMapsUri: place.googleMapsUri, websiteUri: null, location: place.location }]
         : [];
     });
 

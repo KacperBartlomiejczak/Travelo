@@ -14,6 +14,7 @@ const place = (placeId: string, name: string, websiteUri: string | null = null):
   address: null,
   googleMapsUri: `https://maps.google.com/?cid=${placeId}`,
   websiteUri,
+  location: null,
 });
 
 it('a partial refresh keeps the seeded names of places the response omitted', async () => {

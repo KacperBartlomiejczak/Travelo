@@ -72,7 +72,7 @@ const plan: TripPlan = {
   createdAt: '2026-11-14T10:00:00+01:00',
   days: [{ date: '2026-12-01', cityIata: 'LIS', items: [{ placeId: 'p1', slot: 'morning', reason: 'Nice view', forPeople: ['owner'] }] }],
 };
-const place: PlaceDetails = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null };
+const place: PlaceDetails = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null, location: null };
 
 function Layout() {
   return (
@@ -372,7 +372,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(cityPlan);
     jest.mocked(fetchAppPlaceDetails).mockResolvedValue({
       p1: place,
-      c1: { placeId: 'c1', name: 'Sintra', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
+      c1: { placeId: 'c1', name: 'Sintra', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null, location: null },
     });
     await open();
     expect(await screen.findByRole('header', { name: /· Sintra$/ })).toBeTruthy();
@@ -545,7 +545,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
   describe('rest-of-day replan (day-replan step 8b)', () => {
     const DRAFT_ID = '00000000-0000-4000-8000-0000000000d1';
     const todayPlan: TripPlan = { ...plan, days: [{ ...plan.days[0]!, date: deviceToday(new Date()) }] };
-    const newPlace: PlaceDetails = { placeId: 'p2', name: 'Oceanário', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null };
+    const newPlace: PlaceDetails = { placeId: 'p2', name: 'Oceanário', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null, location: null };
     const openReplan = async () => {
       jest.mocked(fetchAppTripPlan).mockResolvedValue(todayPlan);
       await open();

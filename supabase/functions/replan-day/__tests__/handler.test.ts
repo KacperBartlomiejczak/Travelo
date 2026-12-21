@@ -244,6 +244,7 @@ describe('handleReplanDay', () => {
     expect(body.places.map((p) => p.placeId)).toEqual(['ChIJ-lisbon-museum']);
     // Raw body: links are loaded later through place-details.
     expect((res.body as { places: unknown[] }).places[0]).toHaveProperty('websiteUri', null);
+    expect(body.places[0]!.location).toEqual({ latitude: expect.any(Number), longitude: expect.any(Number) });
     expect(seen.draft).toEqual({ tripId: TRIP_ID, userId: USER, date: '2026-12-02', fromSlot: 'afternoon', items });
     // Places already in the plan are not offered to the model; only slots from fromSlot onward are.
     const data = JSON.parse(seen.data!.slice(seen.data!.indexOf('{')));

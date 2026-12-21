@@ -18,7 +18,7 @@ const plan = {
   createdAt: '2026-11-14T10:00:00+00:00',
   days: [{ date: '2026-12-01', cityIata: 'LIS', items: [{ placeId: 'p1', slot: 'morning' as const, reason: 'r', forPeople: ['owner'] }] }],
 };
-const place = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null };
+const place = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null, location: null };
 const response: GenerateTripPlanResponse = { plan, places: [place], remainingToday: 2 };
 const request: GenerateTripPlanRequest = { tripId: TRIP_ID, scope: { kind: 'city_only' }, extraCities: [], preferences: [], locale: 'pl' };
 

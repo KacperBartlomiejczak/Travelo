@@ -12,7 +12,7 @@ const PLAN = {
   model: 'gemini-x',
   createdAt: '2026-11-01T10:00:00+00:00',
 };
-const place = (id: string) => ({ placeId: id, name: `Name ${id}`, address: null, googleMapsUri: `https://maps.google.com/?cid=${id}`, websiteUri: null });
+const place = (id: string) => ({ placeId: id, name: `Name ${id}`, address: null, googleMapsUri: `https://maps.google.com/?cid=${id}`, websiteUri: null, location: null });
 
 const kindOf = async (promise: Promise<unknown>) => {
   const error = await promise.then(

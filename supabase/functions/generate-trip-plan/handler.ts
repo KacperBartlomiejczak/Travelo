@@ -542,10 +542,10 @@ export async function handleGenerateTripPlan(
     // websiteUri is not requested here (Pro SKU); the app loads links through place-details.
     const details = (id: string): PlaceDetails[] => {
       const place = placesById.get(id);
-      if (place) return [{ placeId: id, name: place.name, address: place.address ?? null, googleMapsUri: place.googleMapsUri, websiteUri: null }];
+      if (place) return [{ placeId: id, name: place.name, address: place.address ?? null, googleMapsUri: place.googleMapsUri, websiteUri: null, location: place.location }];
       const city = googleCityById.get(id);
       return city
-        ? [{ placeId: id, name: city.displayName.text, address: city.formattedAddress ?? null, googleMapsUri: city.googleMapsUri, websiteUri: null }]
+        ? [{ placeId: id, name: city.displayName.text, address: city.formattedAddress ?? null, googleMapsUri: city.googleMapsUri, websiteUri: null, location: city.location }]
         : [];
     };
     const cityPlaceIds = plan.days.flatMap((d) => ('cityPlaceId' in d && d.cityPlaceId ? [d.cityPlaceId] : []));

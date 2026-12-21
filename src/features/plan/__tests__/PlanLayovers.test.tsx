@@ -24,9 +24,9 @@ const pek: StoredLayover = { airportIata: 'PEK', start: '2026-11-20T14:30:00Z', 
 const retPek: StoredLayover = { ...pek, direction: 'return' };
 const sameDay: StoredLayover = { airportIata: 'PEK', start: '2026-11-20T01:00:00Z', end: '2026-11-20T07:00:00Z', items: [stop('forbidden')], direction: 'outbound' };
 const places: Record<string, PlaceDetails> = {
-  a: { placeId: 'a', name: 'Park Guell', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null },
-  b: { placeId: 'b', name: 'Casa Mila', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
-  forbidden: { placeId: 'forbidden', name: 'Zakazane Miasto', address: 'Jingshan', googleMapsUri: 'https://maps.google.com/?cid=3', websiteUri: 'https://dpm.org.cn/' },
+  a: { placeId: 'a', name: 'Park Guell', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null, location: null },
+  b: { placeId: 'b', name: 'Casa Mila', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null, location: null },
+  forbidden: { placeId: 'forbidden', name: 'Zakazane Miasto', address: 'Jingshan', googleMapsUri: 'https://maps.google.com/?cid=3', websiteUri: 'https://dpm.org.cn/', location: null },
 };
 const day = (date: string, items: TripPlan['days'][number]['items'], layovers?: StoredLayover[]) => ({ date, cityIata: 'BCN', items, ...(layovers ? { layovers } : {}) });
 const plan = (days: TripPlan['days']): TripPlan => ({ tripId: TRIP_ID, model: 'm', createdAt: '2026-11-14T10:00:00+01:00', days });

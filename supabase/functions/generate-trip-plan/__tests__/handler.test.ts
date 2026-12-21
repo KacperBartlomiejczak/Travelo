@@ -281,7 +281,7 @@ describe('handleGenerateTripPlan', () => {
     expect(body.plan.days[0]!.items[0]!.forPeople).toEqual(['owner', MEMBER]);
     expect(body.plan.days.map((d) => d.cityIata)).toEqual(['LIS', 'LIS', 'LIS']);
     expect(body.places.map((p) => p.placeId).sort()).toEqual(['ChIJ-lisbon-cafe', 'ChIJ-lisbon-castle']);
-    expect(body.places[0]).toEqual(expect.objectContaining({ googleMapsUri: expect.any(String) }));
+    expect(body.places[0]).toEqual(expect.objectContaining({ googleMapsUri: expect.any(String), location: { latitude: expect.any(Number), longitude: expect.any(Number) } }));
     // Raw body: links are loaded later through place-details.
     // Test-local schema: PlaceDetailsSchema's default would hide an omitted websiteUri.
     z.object({ places: z.array(z.looseObject({ websiteUri: z.null() })) }).parse(res.body);
@@ -535,6 +535,7 @@ describe('handleGenerateTripPlan: nearby cities and many searches', () => {
       address: expect.any(String),
       googleMapsUri: expect.stringMatching(/^https:/),
       websiteUri: null,
+      location: { latitude: expect.any(Number), longitude: expect.any(Number) },
     });
   });
 

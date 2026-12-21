@@ -212,7 +212,17 @@ describe('place details', () => {
   });
   it('parses a missing websiteUri to null (older deployed function)', () => {
     expect(place).not.toHaveProperty('websiteUri');
-    expect(PlaceDetailsSchema.parse(place)).toEqual({ ...place, websiteUri: null });
+    expect(PlaceDetailsSchema.parse(place)).toEqual({ ...place, websiteUri: null, location: null });
+  });
+  it.each([{ latitude: 38.7, longitude: -9.1 }, null])('keeps location %p', (location) => {
+    expect(PlaceDetailsSchema.parse({ ...place, location }).location).toEqual(location);
+  });
+  it('parses a missing location to null (older deployed function)', () => {
+    expect(place).not.toHaveProperty('location');
+    expect(PlaceDetailsSchema.parse(place).location).toBeNull();
+  });
+  it.each([{ latitude: 90.1, longitude: 0 }, { latitude: 0, longitude: 180.1 }, { latitude: 0 }])('rejects location %p', (location) => {
+    expect(PlaceDetailsSchema.safeParse({ ...place, location }).success).toBe(false);
   });
   it.each(['javascript:alert(1)', 'ftp://example.com', 'https:example.com', 'nope', '', 1])('rejects websiteUri %p', (websiteUri) => {
     expect(PlaceDetailsSchema.safeParse({ ...place, websiteUri }).success).toBe(false);
