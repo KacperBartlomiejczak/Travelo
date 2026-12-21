@@ -1,10 +1,10 @@
 import * as Sentry from '@sentry/react-native';
 
-import { buildSentryOptions, initSentry, scrubBreadcrumb, scrubSpan } from '@/lib/sentry';
+import { buildSentryOptions, initSentry, navigationIntegration, scrubBreadcrumb, scrubSpan } from '@/lib/sentry';
 
 type SpanJSON = Parameters<typeof scrubSpan>[0];
 
-jest.mock('@sentry/react-native', () => ({ init: jest.fn(), wrap: (c: unknown) => c }));
+jest.mock('@sentry/react-native', () => ({ init: jest.fn(), wrap: (c: unknown) => c, reactNavigationIntegration: () => ({ name: 'ReactNavigation', registerNavigationContainer: jest.fn() }) }));
 
 const DSN = 'https://k@o1.ingest.de.sentry.io/2';
 
@@ -106,12 +106,15 @@ describe('buildSentryOptions', () => {
   it.each(['preview', 'production'])('disables native network breadcrumbs in %s', (environment) => {
     expect(buildSentryOptions({ dsn: DSN, environment, isDev: false })).toMatchObject({ enableNetworkBreadcrumbs: false });
   });
-  it('sets no logs, replay, feedback or custom integrations', () => {
+  it('sets no logs or replay', () => {
     const o = buildSentryOptions({ dsn: DSN, environment: 'production', isDev: false });
     expect(o).not.toHaveProperty('enableLogs');
     expect(o).not.toHaveProperty('replaysSessionSampleRate');
     expect(o).not.toHaveProperty('replaysOnErrorSampleRate');
-    expect(o).not.toHaveProperty('integrations');
+  });
+  it.each(['preview', 'production'])('adds only the navigation integration in %s (D18)', (environment) => {
+    const o = buildSentryOptions({ dsn: DSN, environment, isDev: false });
+    expect(o).toMatchObject({ integrations: [navigationIntegration] });
   });
   it.each([['preview', 1.0], ['production', 0.2]])('traces %s at %s, profiles at 1.0 and propagates to no targets', (environment, rate) => {
     expect(buildSentryOptions({ dsn: DSN, environment, isDev: false })).toMatchObject({ tracesSampleRate: rate, profilesSampleRate: 1.0, tracePropagationTargets: [] });
@@ -123,13 +126,14 @@ describe('buildSentryOptions', () => {
   ])('sets no tracing options when disabled (%s)', (_name, input) => {
     const o = buildSentryOptions(input);
     expect(o.enabled).toBe(false);
-    for (const k of ['tracesSampleRate', 'profilesSampleRate', 'tracePropagationTargets', 'beforeSendSpan', 'beforeSendTransaction']) expect(o).not.toHaveProperty(k);
+    for (const k of ['tracesSampleRate', 'profilesSampleRate', 'tracePropagationTargets', 'beforeSendSpan', 'beforeSendTransaction', 'integrations']) expect(o).not.toHaveProperty(k);
   });
   it('sets no sample rates for an invalid configuration', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const o = buildSentryOptions({ dsn: 'nope', environment: 'preview', isDev: false });
     expect(o).not.toHaveProperty('tracesSampleRate');
     expect(o).not.toHaveProperty('profilesSampleRate');
+    expect(o).not.toHaveProperty('integrations');
     warn.mockRestore();
   });
 });

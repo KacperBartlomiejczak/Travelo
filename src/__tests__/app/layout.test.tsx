@@ -16,6 +16,11 @@ import { SIGNED_IN_USER_ID } from '@/test/fake-supabase';
 import { allowGateToStayLoading } from '@/test/settle-gate';
 
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
+const mockRegisterNavigationContainer = jest.fn();
+jest.mock('@/lib/sentry', () => ({
+  ...jest.requireActual('@/lib/sentry'),
+  navigationIntegration: { registerNavigationContainer: (ref: unknown) => mockRegisterNavigationContainer(ref) },
+}));
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: jest.fn(),
   hideAsync: jest.fn(),
@@ -67,6 +72,13 @@ describe('RootLayout', () => {
     await renderApp();
     expect(screen.getByText('home screen')).toBeTruthy();
     expect(SplashScreen.hideAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('registers the navigation container with Sentry once (D18)', async () => {
+    mockedUseFonts.mockReturnValue([true, null]);
+    await renderApp();
+    expect(mockRegisterNavigationContainer).toHaveBeenCalledTimes(1);
+    expect(mockRegisterNavigationContainer).toHaveBeenCalledWith(expect.objectContaining({ current: expect.anything() }));
   });
 
   it('loads only the Alpine Origin fonts (Manrope and Inter), not DM Sans or Fraunces', async () => {

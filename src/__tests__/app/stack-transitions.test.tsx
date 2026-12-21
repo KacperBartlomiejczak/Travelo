@@ -33,6 +33,7 @@ jest.mock('expo-router', () => {
   };
   return {
     Stack,
+    useNavigationContainerRef: () => ({ current: null }),
     router: {
       back: (...args: unknown[]) => mockRouterBack(...args),
       replace: (...args: unknown[]) => mockRouterReplace(...args),

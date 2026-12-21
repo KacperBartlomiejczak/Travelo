@@ -60,7 +60,10 @@ function scrubTransaction(event: Sentry.TransactionEvent): Sentry.TransactionEve
   };
 }
 
-// Privacy-safe defaults: no PII, replay or logs. Tracing and profiling report in preview and production only (D1, D2, D4, D17).
+// Shared by init and the root layout; creates the navigation transactions that spans and profiles attach to (D18). Route params stay out while sendDefaultPii is false.
+export const navigationIntegration = Sentry.reactNavigationIntegration();
+
+// Privacy-safe defaults: no PII, replay or logs. Tracing and profiling report in preview and production only (D1, D2, D4, D17, D18).
 export function buildSentryOptions(input: { dsn?: string; environment?: string; isDev: boolean }) {
   const parsed = SentryEnvSchema.safeParse({ dsn: input.dsn || undefined, environment: input.environment });
   if (!parsed.success) {
@@ -79,6 +82,7 @@ export function buildSentryOptions(input: { dsn?: string; environment?: string; 
     enabled,
     // Disabled Sentry carries no tracing options. No Sentry backend behind Supabase/Google, so no sentry-trace/baggage headers (D17).
     ...(enabled && {
+      integrations: [navigationIntegration],
       tracePropagationTargets: [],
       tracesSampleRate: environment === 'production' ? 0.2 : 1.0,
       profilesSampleRate: 1.0,
