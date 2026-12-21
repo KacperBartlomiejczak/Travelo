@@ -76,6 +76,16 @@
   - **Local data at rest** (#93): the Supabase session (refresh token) and offline trip data are plaintext in SQLite. `android.allowBackup: false` keeps them out of Google / adb backups, but a rooted device can read them; reinstalling the app means signing in again.
   - **Account deletion → RevenueCat** (play-release-blockers): the subscriber DELETE is best effort with no retry; if it fails (or `REVENUECAT_SECRET_KEY` is missing in production) the RevenueCat record stays and must be removed by hand on request. Deleting the account never cancels a Google Play subscription; the public deletion page tells users to cancel it in Play first.
   - **Device checks:** what is still pending is listed in the plan's step 9 (keyboard, TalkBack focus, Discord, the e-mail code, a taken nick, the save and the offline reopen, a revoked session).
+- Sentry (`prompts/sentry/plan.md`):
+  - **Release blocker:** the privacy policy and the in-app legal screen do not mention Sentry yet (error and performance data, processor in the EU region); deferred to the Play-release work (D27).
+  - Crash reporting with source maps was confirmed by test events on iOS only; Android (EAS builds) has tracing and profiles confirmed but no error event yet (D26).
+  - Requests sent while no navigation transaction is open (background refetches after a screen's idle transaction ended) are dropped by the SDK as `no_parent_span` (about 1 in 5 spans in the device run).
+  - Span descriptions keep Storage paths with user, trip and photo UUIDs (`avatars/<uid>/<id>.jpg`), no query strings (D14).
+  - Natively created spans and profiles on iOS/Android are not passed through `beforeSendSpan`; none carried query strings in the device run.
+  - A screen opened by a concrete path string (e.g. ``router.push(`/legal/${doc}`)``) could be named after the navigation method instead of the route when `sendDefaultPii` is false; in the device run `/legal/[doc]` kept its template name.
+  - Edge Functions do not report to Sentry (D3).
+  - A `console` breadcrumb keeps its first argument as the message when it is a string (D11). No current call puts user text or a signed URL there; a future `console.*` call that does would send it (CodeRabbit, 2026-12-21).
+  - Open code follow-ups from the end-of-plan CodeRabbit review (minor): `SentryEnvSchema` accepts any URL as the DSN (`z.url()`), so a non-Sentry URL leaves Sentry enabled; `buildSentryOptions` takes a hand-written input type instead of `z.infer`; `scrubData` returns `out as T` without a reason comment; `sentry.test.ts:208` casts `Sentry.init as jest.Mock` instead of `jest.mocked`.
 - Retrying "Utwórz podróż" after a lost response can create a second trip (new ids per attempt); `create_trip` itself is idempotent per id.
 - The 20 s request timeout covers the wait for the response, not a body that stalls after the headers. On phones React Native's fetch resolves only after the whole body, so this only matters on web.
 - Members have no stored order; they are shown sorted by name. The organizer is not a `TripMember` row; `travellerCount` = members + 1.

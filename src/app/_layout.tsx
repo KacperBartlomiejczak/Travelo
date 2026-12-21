@@ -1,6 +1,7 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from "@expo-google-fonts/inter";
 import { Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from "@expo-google-fonts/manrope";
 import { useFonts } from "expo-font";
+import * as Sentry from "@sentry/react-native";
 import { ArrowLeft } from "lucide-react-native";
 import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -19,6 +20,7 @@ import { FullScreenError } from "@/features/auth/FullScreenError";
 import { useGateView } from "@/features/auth/useGateView";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { LegalDocSchema } from "@/schemas/legal";
+import { initSentry } from "@/lib/sentry";
 import { AppProviders } from "@/providers/AppProviders";
 import { typography } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -29,11 +31,12 @@ function legalTitle(t: TFunction, doc: string | undefined) {
   return name.success ? t(`legal.${name.data}.title`) : "";
 }
 
+initSentry();
 SplashScreen.preventAutoHideAsync();
 // Before the first render, so the first frame already has the chosen theme (profile-settings D8).
 applyThemePreference(readThemePreference());
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     // Alpine Origin fonts (DESIGN §3.1).
     Manrope_600SemiBold,
@@ -57,6 +60,9 @@ export default function RootLayout() {
     </AppProviders>
   );
 }
+
+// Sentry.wrap widens the type to ComponentType<Record<string, unknown>>, which expo-router's typed routes reject.
+export default Sentry.wrap(RootLayout) as typeof RootLayout;
 
 // What the app shows for who is using it (auth-onboarding step 5). Each group of screens is protected by a guard
 // (expo-router `Stack.Protected`): a screen whose guard is false is removed from the navigator, a link or the OAuth
