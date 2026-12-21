@@ -1,10 +1,10 @@
 import * as Sentry from '@sentry/react-native';
 
-import { buildSentryOptions, initSentry, navigationIntegration, scrubBreadcrumb, scrubSpan } from '@/lib/sentry';
+import { buildSentryOptions, initSentry, scrubBreadcrumb, scrubSpan } from '@/lib/sentry';
 
 type SpanJSON = Parameters<typeof scrubSpan>[0];
 
-jest.mock('@sentry/react-native', () => ({ init: jest.fn(), wrap: (c: unknown) => c, reactNavigationIntegration: () => ({ name: 'ReactNavigation', registerNavigationContainer: jest.fn() }) }));
+jest.mock('@sentry/react-native', () => ({ init: jest.fn(), wrap: (c: unknown) => c }));
 
 const DSN = 'https://k@o1.ingest.de.sentry.io/2';
 
@@ -112,9 +112,9 @@ describe('buildSentryOptions', () => {
     expect(o).not.toHaveProperty('replaysSessionSampleRate');
     expect(o).not.toHaveProperty('replaysOnErrorSampleRate');
   });
-  it.each(['preview', 'production'])('adds only the navigation integration in %s (D18)', (environment) => {
+  it.each(['preview', 'production'])('passes no manual integrations in %s, so the SDK defaults incl. expoRouterIntegration apply (D22)', (environment) => {
     const o = buildSentryOptions({ dsn: DSN, environment, isDev: false });
-    expect(o).toMatchObject({ integrations: [navigationIntegration] });
+    expect(o).not.toHaveProperty('integrations');
   });
   it.each([['preview', 1.0], ['production', 0.2]])('traces %s at %s, profiles at 1.0 and propagates to no targets', (environment, rate) => {
     expect(buildSentryOptions({ dsn: DSN, environment, isDev: false })).toMatchObject({ tracesSampleRate: rate, profilesSampleRate: 1.0, tracePropagationTargets: [] });

@@ -3,7 +3,7 @@ import { Manrope_600SemiBold, Manrope_700Bold, Manrope_800ExtraBold } from "@exp
 import { useFonts } from "expo-font";
 import * as Sentry from "@sentry/react-native";
 import { ArrowLeft } from "lucide-react-native";
-import { router, Stack, useNavigationContainerRef } from "expo-router";
+import { router, Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -20,7 +20,7 @@ import { FullScreenError } from "@/features/auth/FullScreenError";
 import { useGateView } from "@/features/auth/useGateView";
 import { useReduceMotion } from "@/hooks/useReduceMotion";
 import { LegalDocSchema } from "@/schemas/legal";
-import { initSentry, navigationIntegration } from "@/lib/sentry";
+import { initSentry } from "@/lib/sentry";
 import { AppProviders } from "@/providers/AppProviders";
 import { typography } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -37,10 +37,6 @@ SplashScreen.preventAutoHideAsync();
 applyThemePreference(readThemePreference());
 
 function RootLayout() {
-  const navigationRef = useNavigationContainerRef();
-  useEffect(() => {
-    navigationIntegration.registerNavigationContainer(navigationRef);
-  }, [navigationRef]);
   const [fontsLoaded, fontError] = useFonts({
     // Alpine Origin fonts (DESIGN §3.1).
     Manrope_600SemiBold,

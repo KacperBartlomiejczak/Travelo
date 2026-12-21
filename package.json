@@ -9,7 +9,7 @@
     "@expo-google-fonts/manrope": "0.4.3",
     "@expo/ui": "~58.0.27",
     "@formatjs/intl-pluralrules": "^7.0.2",
-    "@sentry/react-native": "~8.28.1",
+    "@sentry/react-native": "8.40.1",
     "@supabase/supabase-js": "^2.117.2",
     "@tanstack/react-query": "^5.104.1",
     "expo": "~58.0.23",
