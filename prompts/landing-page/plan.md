@@ -190,7 +190,7 @@ Bez zmian: strona nadal nie ma danych z zewnątrz. Imię w demie zostaje w pami�
 
 - [x] **9. [orkiestrator] Merge `origin/main` do gałęzi** (12 commitów, m.in. nowe dokumenty prawne). Weryfikacja: testy strony i aplikacji, typecheck, lint zielone.
 - [ ] **10. [tester] Podróż demo i zrzuty.** Najpierw cve-auditor (reguła przed urządzeniem). Podróż „Weekend w Innsbrucku”: 5 osób o zmyślonych imionach, loty WAW–VIE–INN i powrót, 80 EUR dziennie, 4 wydatki, wygenerowany plan AI, wyniki w „Odkryj”. Tryb demo paska stanu Androida (czysta godzina, bez ikon powiadomień). 6 ekranów × pl/en, JPEG ok. 800 px szerokości. Bez ekranów z e-mailem i kodem znajomego. Akceptacja: Kacper ogląda 12 zrzutów przed użyciem.
-- [ ] **11. [frontend] Teksty i konfiguracja.** Testy 2, 5. (Mapa zrzutów i test 1 przeniesione do kroku 12a, bo pliki powstają w kroku 10; krok 11 idzie przed 10, nie potrzebuje telefonu.) Teksty pl/en z projektu z poprawkami z tabeli.
+- [x] **11. [frontend] Teksty i konfiguracja.** Testy 2, 5. (Mapa zrzutów i test 1 przeniesione do kroku 12a, bo pliki powstają w kroku 10; krok 11 idzie przed 10, nie potrzebuje telefonu.) Teksty pl/en z projektu z poprawkami z tabeli.
 - [ ] **12a. [frontend] Mapa zrzutów** (`SHOTS` na język, JPEG w `public/screenshots/{pl,en}/`). Test 1. Po akceptacji zrzutów przez Kacpra.
 - [ ] **12. [frontend] Nagłówek, hero, pasek, karta końcowa, stopka.** Bez animacji wejścia (D17).
 - [ ] **13. [frontend] Znajomi i propozycje** z dwoma demami. Testy 3 i 4.
@@ -214,7 +214,10 @@ Każdy krok: verifier PASS → commit → push. Subagenci po kolei, nie równole
 - 2026-12-22: krok 9: merge `origin/main` (ce0973a, z PR #122 plan-offline) bez konfliktów. Strona: Vitest 13/13, build ✓; aplikacja: typecheck ✓, lint ✓. Skutek merge’a: nowy zakres PRO i plan offline (tabela poprawek, R2). Jest aplikacji: 323 zestawy, 7396 testów ✓. Verifier PASS.
 - 2026-12-22: cve-auditor przed krokiem 10: CLEAN (nie sprawdzał całych zmian w `generate-trip-plan` i `replan-day`).
 - 2026-12-22: krok 10, pierwsza próba: przerwana, brak zrzutów. Powiadomienie Messengera zasłoniło kreator i stuknięcie testera mogło uruchomić połączenie; zaraz potem Kacper odłączył telefon. Wznowienie dopiero przy włączonym „Nie przeszkadzać” i za zgodą Kacpra. Do przywrócenia na końcu: motyw i język aplikacji = System.
-- 2026-12-22: do sprawdzenia osobno (poza tym planem): tester zgłosił, że data wpisana z klawiatury w kreatorze zapisała się o dzień wcześniej (11 cze → 10 cze). Niepotwierdzone w kodzie.
+- 2026-12-22: krok 11 zrobiony. Red: 4 testy (`heroCta` ×3, nowe teksty), green: 17/17; typecheck ✓, build ✓. Blok `home` w pl/en, `heroCta` w `config.ts`, poprawione PRO i FAQ. Verifier PASS. Drobne: brak testu `heroCta` z oboma linkami (dodać w kroku 12); stare klucze znikają w kroku 14.
+- 2026-12-22: krok 10, druga próba (za zgodą Kacpra, „Nie przeszkadzać” włączone na czas pracy): brak zrzutów, zablokowana błędem daty w kreatorze. Telefon przywrócony: motyw i język System, pasek stanu i dźwięk jak wcześniej (sprawdzone).
+- 2026-12-22: **błąd aplikacji, poza tym planem** (osobna gałąź, decyzja Kacpra): na Androidzie data z kalendarza zapisuje się o dzień wcześniej, gdy pole startuje od daty zimowej, a wybrana jest letnia (Europe/Warsaw). `@expo/ui` 58 zwraca datę lokalną z godziną z `value`, a `androidDateValue` / `androidResultToLocal` w `src/lib/date-time.ts` liczą w UTC. Ten sam wzorzec na Androidzie w `src/features/expenses/ExpenseSheet.tsx:251-259`.
+- 2026-12-22: do osobnego zadania: `profile.friendCodeReady` w aplikacji mówi o dostępie tylko do odczytu, a połączony znajomy dopisuje własne wydatki.
 - 2026-12-17: pytania do Kacpra zadane, decyzje D1–D10 zapisane, plan czeka na akceptację.
 - 2026-12-17: Kacper zaakceptował plan („Akceptuję”). Start kroku 1.
 - 2026-12-17: krok 1 zrobiony. cve-auditor: 10 paczek CLEAN, piny dokładne; TypeScript 7.0.2 działa. `website/` buduje się do `dist/`, `pnpm audit` czysto; root typecheck/lint/Jest (288 suite, 6077 testów) zielone i nie widzą `website/`. Verifier PASS. Uwaga: ikona logo ma tło `#F8FAF7` (do decyzji w kroku 3).

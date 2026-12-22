@@ -9,6 +9,12 @@ export const STORES: { googlePlay: string | null; appStore: string | null } = {
   appStore: null,
 };
 
+// The hero button: "get" once any store link is set, otherwise it scrolls to the friends section.
+export function heroCta(stores: { googlePlay: string | null; appStore: string | null }) {
+  const href = stores.googlePlay ?? stores.appStore;
+  return href ? { key: 'get' as const, href } : { key: 'see' as const, href: '#friends' };
+}
+
 export const LEGAL_BASE = 'https://kacperbartlomiejczak.github.io/Travelo';
 export type LegalDoc = 'privacy-policy' | 'terms' | 'delete-account';
 export const legalUrl = (doc: LegalDoc, lang: Lang) => `${LEGAL_BASE}/${doc}.${lang}.html`;
