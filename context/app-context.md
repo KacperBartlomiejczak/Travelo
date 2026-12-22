@@ -40,7 +40,7 @@ Platforms: iOS and Android (Expo / React Native). Languages: Polish (`pl`) and E
 7. **Trip photos** — photo strip under the hero, full-screen viewer, upload to private Supabase Storage.
 8. **Offline budget** — the daily budgets can be changed without internet and syncs later.
 9. **Offline reading** — the trip list and every trip opened on the phone are kept in SQLite.
-10. **Pill navigation** — a floating bottom pill with four screens (one placeholder); „Miejsca” removed (places-legal-navbar D3).
+10. **Pill navigation** — a floating bottom pill with four screens; „Miejsca” removed (places-legal-navbar D3).
 11. **Confirm dialog** — in-app dialog used when leaving the wizard with entered data.
 12. **Trip covers** (`prompts/trip-covers/`) — every trip has a cover: one of five bundled photos (Auckland by default) or a photo from the gallery, uploaded to Storage.
 13. **Profile tab** (`prompts/profile-tab/`) — the last pill item is "Profil" (route `/profile`, title "Profil użytkownika", `CircleUser` icon); since profile-screen it is the profile screen (title "Profil").
@@ -93,12 +93,12 @@ Root Stack (a gate decides which group exists)
 │   └── (tabs)             Floating pill with four screens
 │       ├── /              Podróż    — the current trip (home screen)
 │       ├── /expenses      Wydatki   — budget, who spent what, timeline, add expense
-│       ├── /plan          Plan      — placeholder without a trip; with a trip a „Plan” (AI trip plan) / „Odkryj” (Discover) switch
+│       ├── /plan          Plan      — empty state without a trip; with a trip a „Plan” (AI trip plan) / „Odkryj” (Discover) switch
 │       └── /profile       Profil    — photo, nick, travel stats; gear → /settings
 ├── /trips/new/*           Create-trip wizard (nested Stack, 4 steps)
 └── /trips/[tripId]/photos Full-screen photo viewer
 ```
-The pill is not shown in the wizard or in the photo viewer. The placeholder screen "Plan" shows only a title and "Ten ekran pojawi się wkrótce."; when there is a current trip, the title is replaced by a „Plan” / „Odkryj” switch: „Plan” shows the AI trip plan (`prompts/ai-trip-plan/`), „Odkryj” shows Discover places inside the tab (`prompts/plan-discover-switch/`) (a deliberate exception to design-context §10.13, §10.19 and §12 until their features exist).
+The pill is not shown in the wizard or in the photo viewer. Without a trip the screen "Plan" shows loading, an error or an empty state with „Utwórz podróż”; when there is a current trip, the title is replaced by a „Plan” / „Odkryj” switch: „Plan” shows the AI trip plan (`prompts/ai-trip-plan/`), „Odkryj” shows Discover places inside the tab (`prompts/plan-discover-switch/`) (a deliberate exception to design-context §10.13, §10.19 and §12 until their features exist).
 
 ### 3.2 Home screen — "Podróż" (`/`)
 Shows the **current trip**: the one chosen in the side panel (remembered on the phone), else the **default trip** (the soonest upcoming or ongoing one, else the most recently ended). Always dark.
@@ -298,7 +298,7 @@ Gemini model: `gemini-3.8-flash` from the `GEMINI_MODEL` secret (never hardcoded
 ## 9. Known gaps (short list)
 
 The full list is in `docs/architecture/known-limitations.md`. The ones that matter for product decisions:
-- The Plan tab is a placeholder only without a current trip.
+- The Plan tab shows an empty state without a current trip.
 - Photos not yet sent are lost if the app closes.
 - Sign-in:
   - Sign in with Apple is needed before an iOS release;
