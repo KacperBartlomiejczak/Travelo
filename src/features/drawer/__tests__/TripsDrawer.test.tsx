@@ -138,7 +138,7 @@ describe('TripsDrawer (trips-drawer D4)', () => {
   it('lists upcoming trips soonest first and past trips most recently ended first, under their headers', async () => {
     await setup().rendered;
     expect(await screen.findByRole('header', { name: 'Twoje podróże' })).toBeTruthy();
-    const upcoming = within(screen.getByTestId('drawer-section-upcoming'));
+    const upcoming = within(await screen.findByTestId('drawer-section-upcoming'));
     expect(upcoming.getByRole('header', { name: 'Nadchodzące' })).toBeTruthy();
     expect(upcoming.getAllByRole('button').map((row) => row.props.accessibilityLabel)).toEqual([
       'Rzym, 5 paź – 12 paź 2026',
