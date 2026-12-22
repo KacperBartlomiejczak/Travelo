@@ -5,8 +5,8 @@ import i18n from '@/i18n';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { DarkThemeScope } from '@/theme/useTheme';
 
-// Dialog picker stand-in, behaving like @expo/ui on Android: the date dialog returns UTC midnight of
-// the chosen day (2 Nov 2026), the time dialog a device-local time (10:15).
+// Dialog picker stand-in, behaving like @expo/ui on Android: the date dialog returns the chosen day as a
+// local date (2 Nov 2026), the time dialog a device-local time (10:15).
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
@@ -21,7 +21,7 @@ jest.mock('@expo/ui/community/datetime-picker', () => {
         testID={`picker-${props.mode}`}
         accessibilityHint={props.accentColor}
         onPress={() =>
-          props.onValueChange({}, props.mode === 'date' ? new Date(Date.UTC(2026, 10, 2)) : new Date(2000, 0, 1, 10, 15))
+          props.onValueChange({}, props.mode === 'date' ? new Date(2026, 10, 2, 12) : new Date(2000, 0, 1, 10, 15))
         }
       >
         <Text>{`picker ${props.mode} ${props.presentation ?? ''}${props.is24Hour === undefined ? '' : ` 24h:${props.is24Hour}`}`}</Text>
