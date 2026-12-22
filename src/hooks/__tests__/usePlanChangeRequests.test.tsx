@@ -13,6 +13,7 @@ jest.mock('@/data/app-plan-adjust', () => ({ fetchAppPlanChangeRequests: jest.fn
 jest.mock('@/data/app-trip-plan', () => ({}));
 
 const TRIP_ID = '00000000-0000-4000-8000-0000000000a1';
+// Partial on purpose: the hook under test reads only these fields.
 const request = (status: PlanChangeRequest['status']) => ({ id: 'r1', tripId: TRIP_ID, status }) as PlanChangeRequest;
 
 let client: QueryClient;

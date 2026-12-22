@@ -39,7 +39,7 @@ export const ERROR_KEY = {
 // Sending the same draft again can work after these; after the rest it cannot.
 export const RETRYABLE: readonly PlanAdjustErrorKind[] = ['failed', 'offline', 'unauthorized', 'pro_required'];
 
-export const errorKind = (error: Error | null): PlanAdjustErrorKind | null => (error ? (error instanceof PlanAdjustCallError ? error.kind : 'failed') : null);
+export const errorKind = (error: unknown): PlanAdjustErrorKind | null => (error ? (error instanceof PlanAdjustCallError ? error.kind : 'failed') : null);
 
 // iOS has no live regions; Android reads the polite live region on the same text, so announcing there would say it twice.
 export function useAnnounce(message: string | null) {

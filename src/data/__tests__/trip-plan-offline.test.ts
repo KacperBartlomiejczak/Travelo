@@ -72,6 +72,7 @@ describe('readTripPlan', () => {
 
   it('a broken store does not break an online read', async () => {
     await expect(readTripPlan(async () => plan, broken, TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
+    // The cast: `broken` stands in for methods of another signature; only its rejection matters.
     const failingWrite = async () => ({ ...store, cachePlan: broken, forgetPlan: broken }) as unknown as LocalStore;
     await expect(readTripPlan(async () => plan, failingWrite, TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
     await expect(readTripPlan(async () => null, failingWrite, TRIP_ID)).resolves.toBeNull();

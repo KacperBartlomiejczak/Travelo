@@ -57,6 +57,10 @@ const SegmentRowsSchema = z.array(
   }),
 );
 const ProfileRowSchema = z.object({ interests });
+// A Google API error: an `API_KEY_*` reason in `details[]` names a cause on our side.
+const PlacesErrorSchema = z.object({
+  error: z.object({ details: z.array(z.object({ reason: z.string().optional() })).optional() }),
+});
 // Gemini HTTP envelopes: only the fields read here; content itself is parsed by GeminiContentSchema.
 const GeminiEnvelopeSchema = z.object({ candidates: z.array(z.object({ content: z.unknown() })).optional() });
 const GeminiErrorSchema = z.object({
@@ -217,7 +221,12 @@ export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLA
         headers: { 'X-Goog-Api-Key': env.placesApiKey, 'X-Goog-FieldMask': DETAILS_FIELD_MASK },
         signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
       });
-      if (res.status === 404 || res.status === 400) return null; // Google knows no such place
+      if (res.status === 404) return null; // Google knows no such place
+      if (res.status === 400) {
+        // So does a 400, unless our key is at fault: that, or a body that is not JSON, throws, so the run is refunded.
+        const failure = PlacesErrorSchema.safeParse(await res.json());
+        if (!failure.data?.error.details?.some((d) => d.reason?.startsWith('API_KEY_'))) return null;
+      }
       if (!res.ok) throw new Error(`Place Details failed: ${res.status}`);
       // A body that is not JSON throws; an answer we cannot use is an unavailable place, which counts (D30).
       const answer = RequiredPlaceSchema.safeParse(await res.json());
@@ -288,9 +297,11 @@ export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLA
         created_at: plan.createdAt,
         ...(plan.settings !== undefined && { settings: plan.settings }),
       };
-      if (expectedVersion === undefined) {
-        const { error } = await admin.from('trip_plans').upsert(row, { onConflict: 'trip_id' });
+      if (expectedVersion === undefined || expectedVersion === null) {
+        const plans = admin.from('trip_plans');
+        const { error } = await (expectedVersion === null ? plans.insert(row) : plans.upsert(row, { onConflict: 'trip_id' }));
         if (error?.code === '23503') return 'gone'; // the trip was deleted
+        if (expectedVersion === null && error?.code === '23505') return 'conflict'; // another run saved a plan meanwhile
         if (error) throw error;
         return 'saved';
       }

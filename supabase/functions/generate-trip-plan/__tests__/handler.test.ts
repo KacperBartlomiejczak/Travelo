@@ -1363,6 +1363,7 @@ describe('handleGenerateTripPlan: required places and settings', () => {
       handleGenerateTripPlan(req({ body: { ...BODY, requiredPlaceIds: required, ...body } }), made.ports);
     return { ...made, detailIds, run };
   };
+  // The fake records `saved` as unknown; the casts in this section read it back as the plan the handler built.
   const savedItems = (seen: { saved?: unknown }) => (seen.saved as TripPlan).days.flatMap((d) => d.items);
   const dataJson = (input: GenerateWithToolsInput) =>
     JSON.parse(dataOf(input).slice(dataOf(input).indexOf('\n') + 1)) as {
@@ -1721,7 +1722,7 @@ describe('handleGenerateTripPlan: required places and settings', () => {
 
   it('cuts the other searches so details and searches stay within the call cap', async () => {
     let searches = 0;
-    const t = setup(ids(10), [answerWith(...ids(10))], {
+    const t = setup(ids(10), [], {
       loadTrip: async () => ({ ...TRIP, destination: 'CGK', endDate: '2026-12-21', segments: [], ownerInterests: ['museums', 'beaches', 'nightlife', 'shopping'] }),
       loadPlan: async () => oldPlan(...ids(12, 'ChIJ-old').slice(0, 6).map((id) => storedItem(id, { addedBy: 'owner' }))),
       nearbySearch: async () => {
@@ -1736,8 +1737,21 @@ describe('handleGenerateTripPlan: required places and settings', () => {
         searches++;
         return cityJakarta;
       },
+      // Every required place in its own city, at most 6 a day, one city per day.
+      generateWithTools: async (input) => {
+        t.seen.toolInputs.push(structuredClone(input));
+        const data = dataJson(input);
+        const required = data.candidates.filter((c) => data.requiredPlaceIds!.includes(c.placeId));
+        const days = [...new Set(required.map((c) => c.cityId))].flatMap((cityId) => {
+          const here = required.filter((c) => c.cityId === cityId).map((c) => item(c.placeId));
+          return Array.from({ length: Math.ceil(here.length / 6) }, (_, i) => ({ cityId, items: here.slice(i * 6, i * 6 + 6) }));
+        });
+        const dates = Array.from({ length: 21 }, (_, i) => `2026-12-${String(i + 1).padStart(2, '0')}`);
+        const answer = plan(dates.map((date, i) => ({ date, ...(days[i] ?? { cityId: 'CGK', items: [] }) })));
+        return { role: 'model', parts: [{ text: answer }] };
+      },
     });
-    await t.run({ scope: { kind: 'nearby', radiusKm: 200 } });
+    expect((await t.run({ scope: { kind: 'nearby', radiusKm: 200 } })).status).toBe(200);
     expect(t.detailIds).toHaveLength(16);
     expect(searches + t.detailIds.length).toBeLessThanOrEqual(MAX_PLACES_CALLS_PER_PLAN);
   });
@@ -1888,13 +1902,14 @@ describe('handleGenerateTripPlan: required places and settings', () => {
   });
 
   it('saves only over the plan it started from when there are required places', async () => {
-    const versions: (string | undefined)[] = [];
-    const savePlan = async (_plan: TripPlan, expected?: string) => (versions.push(expected), 'saved' as const);
+    const versions: (string | null | undefined)[] = [];
+    const savePlan = async (_plan: TripPlan, expected?: string | null) => (versions.push(expected), 'saved' as const);
     const existing = { loadPlan: async () => oldPlan(), savePlan };
     await setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], existing).run();
     await setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], { savePlan }).run();
     await setup([], [GOOD], existing).run();
-    expect(versions).toEqual([oldPlan().version, undefined, undefined]);
+    // null: there was no plan, so the save must not overwrite one. A plain run (undefined) replaces it.
+    expect(versions).toEqual([oldPlan().version, null, undefined]);
   });
 
   it('leaves 10 s more of the app budget for start-up and the database with required places', async () => {

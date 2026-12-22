@@ -114,6 +114,7 @@ function Layout() {
   );
 }
 
+// `as never` on `useCurrentTrip`: only the fields the screen reads, not a full query result.
 async function open({ owner = true } = {}) {
   jest.mocked(useCurrentTrip).mockReturnValue({
     isPending: false,
@@ -148,6 +149,7 @@ const NAMES_ERROR = 'Nie udało się wczytać nazw miejsc. Bez nich nie można z
 const OFFLINE = 'Potrzebujesz internetu, aby dostosować plan.';
 const LIST_ERROR = 'Nie udało się wczytać propozycji znajomych.';
 const announced = () => jest.mocked(AccessibilityInfo.announceForAccessibility);
+// React Native types host props as unknown, hence the cast.
 const flat = (node: { props: Record<string, unknown> }) => StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
 
 beforeEach(async () => {
@@ -156,6 +158,7 @@ beforeEach(async () => {
   server = [first()];
   mockPro = true;
   appListeners = [];
+  // `as never`: of the subscription only `remove` is used.
   jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
     appListeners.push(listener);
     return { remove: () => (appListeners = appListeners.filter((l) => l !== listener)) } as never;
@@ -415,6 +418,7 @@ describe('Proposals sheet', () => {
     expect(button('Zamień')).toBeDisabled();
   });
 
+  // The cast keeps the rows typed as tuples for `it.each`.
   it.each([
     ['failed', 'Nie udało się zapisać zmiany. Spróbuj ponownie.', false],
     ['offline', 'Potrzebujesz internetu, aby dostosować plan.', false],
@@ -458,7 +462,7 @@ describe('Proposals sheet', () => {
     ['en', "The itinerary changed after this was sent, so it can't be applied.", 'Remove suggestion', 'Suggestion removed.'],
   ])('offers only removing an outdated proposal (%s)', async (lang, text, remove, done) => {
     await i18n.changeLanguage(lang);
-    server = [first({ target: { ...itemTarget, placeId: 'p9' } as PlanChangeTarget, replacedPlaceIds: ['p9'] })];
+    server = [first({ target: { ...itemTarget, placeId: 'p9' }, replacedPlaceIds: ['p9'] })];
     await open();
     await openSheet();
     const line = sheet().getByText(text);
@@ -474,7 +478,7 @@ describe('Proposals sheet', () => {
 
   it('keeps showing an outdated proposal as outdated while removing it', async () => {
     jest.mocked(rejectAppPlanChange).mockReturnValue(new Promise(() => {}));
-    server = [first({ target: { ...itemTarget, placeId: 'p9' } as PlanChangeTarget, replacedPlaceIds: ['p9'] })];
+    server = [first({ target: { ...itemTarget, placeId: 'p9' }, replacedPlaceIds: ['p9'] })];
     await open();
     await openSheet();
     await press('Usuń propozycję');
@@ -607,7 +611,7 @@ describe('Organizer without PRO', () => {
   });
 
   it('removes an outdated proposal without PRO and without a badge', async () => {
-    server = [first({ target: { ...itemTarget, placeId: 'p9' } as PlanChangeTarget, replacedPlaceIds: ['p9'] })];
+    server = [first({ target: { ...itemTarget, placeId: 'p9' }, replacedPlaceIds: ['p9'] })];
     await open();
     await openSheet();
     expect(badges()).toHaveLength(0);
@@ -667,6 +671,7 @@ describe('Keeping the place in the list', () => {
     await waitFor(() => expect(scrollTo()).toHaveBeenCalledWith(expect.objectContaining({ y: 0 })));
     expect(focus).toHaveBeenCalledTimes(1);
     const [target, event] = focus.mock.calls[0]!;
+    // The focused host node is untyped; only its label is read.
     expect(event).toBe('focus');
     expect((target as unknown as { props: { accessibilityLabel: string } }).props.accessibilityLabel).toBe(OLA_CHIADO);
   });
@@ -701,6 +706,15 @@ describe('New place names', () => {
     await press('Spróbuj ponownie');
     expect(await sheet().findByText('Gulbenkian')).toBeOnTheScreen();
     expect(button('Zamień')).toBeEnabled();
+  });
+
+  it('shows the save error for a rejection that is not an Error', async () => {
+    jest.mocked(acceptAppPlanChange).mockRejectedValue(undefined);
+    await open();
+    await openSheet();
+    await sheet().findByText('Gulbenkian');
+    await press('Zamień');
+    expect(await sheet().findByText('Nie udało się zapisać zmiany. Spróbuj ponownie.')).toBeOnTheScreen();
   });
 
   it('treats a place Google skipped as a failure', async () => {

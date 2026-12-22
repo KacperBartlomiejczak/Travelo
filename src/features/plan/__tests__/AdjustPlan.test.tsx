@@ -90,6 +90,7 @@ function Layout() {
 }
 
 const FRIEND = '00000000-0000-4000-8000-0000000000ff';
+// `as never` on `useCurrentTrip`: only the fields the screen reads, not a full query result.
 async function open({ owner = true, p = plan }: { owner?: boolean; p?: TripPlan } = {}) {
   jest.mocked(fetchAppTripPlan).mockResolvedValue(p);
   jest.mocked(useCurrentTrip).mockReturnValue({

@@ -109,6 +109,7 @@ describe('propose', () => {
   });
 });
 
+// `as never`: `send` and `reject` take different inputs, and one call covers both here and below.
 describe.each([
   ['send', 'pending'],
   ['reject', 'rejected'],

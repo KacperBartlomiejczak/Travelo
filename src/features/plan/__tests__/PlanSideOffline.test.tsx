@@ -89,6 +89,7 @@ function Layout() {
   );
 }
 
+// `as never` on `useCurrentTrip`: only the fields the screen reads, not a full query result.
 async function open(ownerId: string = LOCAL_PROFILE_ID) {
   jest.mocked(useCurrentTrip).mockReturnValue({ isPending: false, isError: false, data: { overview: { trip: { id: TRIP_ID, ownerId, destination: 'LIS', travellerCount: 1 }, members: [] } } } as never);
   setAppProfileRepository(await repositoryWithProfile());
@@ -124,8 +125,11 @@ beforeEach(async () => {
   jest.mocked(fetchAppTripPlan).mockReset().mockResolvedValue(plan);
   jest.mocked(fetchAppPlaceDetails).mockReset().mockResolvedValue(places);
   await i18n.changeLanguage('pl');
+  // Also before `open`: what a test stores first must be stamped by the same clock.
+  jest.useFakeTimers({ now: NOW });
 });
 afterEach(() => {
+  jest.useRealTimers();
   resetNetwork();
   jest.restoreAllMocks();
 });

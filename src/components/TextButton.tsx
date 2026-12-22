@@ -26,7 +26,7 @@ type Props = {
 };
 
 const { button } = tokens.components;
-const { focusRing, typography } = tokens;
+const { focusRing, spacing, typography } = tokens;
 
 const labelStyle = {
   secondary: typography.scale.bodyMedium,
@@ -77,7 +77,7 @@ export function TextButton({ variant, label, onPress, icon: Icon, disabled = fal
             borderRadius: button.radius,
             backgroundColor: background,
           },
-          flushLeft && { paddingLeft: 0 },
+          flushLeft && { paddingLeft: spacing[0] },
           focused && {
             outlineStyle: 'solid',
             outlineWidth: focusRing.width,

@@ -57,6 +57,7 @@ describe('trip plan copy', () => {
     await expect(local.cachedPlan(TRIP_ID)).resolves.toEqual({ ...matched, savedAt: CACHED_AT });
   });
 
+  // The casts here and below add fields the types forbid, to prove they are not stored.
   it('keeps savedAt and fromCopy out of the stored JSON', async () => {
     const { db, local } = await store();
     await local.cachePlan({ ...plan, savedAt: CACHED_AT, fromCopy: true } as TripPlan, CACHED_AT);

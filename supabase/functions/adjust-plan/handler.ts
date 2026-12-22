@@ -178,6 +178,10 @@ async function proFailure(ownerId: string, ports: AdjustPorts): Promise<HandlerR
   }
 }
 
+// Pending requests are judged against the plan read after listing them: one made for a newer plan must not expire.
+const latestDays = async (tripId: string, known: StoredPlanDay[], ports: AdjustPorts): Promise<StoredPlanDay[]> =>
+  (await ports.loadPlan(tripId))?.plan.days ?? known;
+
 /**
  * True when a request still waits for this target. One whose scope no longer matches the plan is expired instead, so
  * it cannot block a new one.
@@ -185,10 +189,12 @@ async function proFailure(ownerId: string, ports: AdjustPorts): Promise<HandlerR
 async function isAlreadyPending(tripId: string, target: ScopeTarget, days: StoredPlanDay[], ports: AdjustPorts): Promise<boolean> {
   // Zod writes the keys in schema order, so equal targets give equal strings.
   const key = JSON.stringify(target);
+  const same = (await ports.listRequests(tripId, ['pending'])).filter(isScoped).filter((r) => JSON.stringify(r.target) === key);
+  if (same.length === 0) return false;
+  const now = await latestDays(tripId, days, ports);
   let waiting = false;
-  for (const other of await ports.listRequests(tripId, ['pending'])) {
-    if (!isScoped(other) || JSON.stringify(other.target) !== key) continue;
-    if (isTargetUnchanged(days, other)) waiting = true;
+  for (const other of same) {
+    if (isTargetUnchanged(now, other)) waiting = true;
     else await ports.setStatus(other.id, 'pending', 'expired');
   }
   return waiting;
@@ -326,8 +332,11 @@ async function accept(
 // Best effort: the accept already happened.
 async function expireStale(tripId: string, days: StoredPlanDay[], ports: AdjustPorts): Promise<void> {
   try {
-    for (const other of await ports.listRequests(tripId, ['pending'])) {
-      if (isScoped(other) && !isTargetUnchanged(days, other)) await ports.setStatus(other.id, 'pending', 'expired');
+    const pending = (await ports.listRequests(tripId, ['pending'])).filter(isScoped);
+    if (pending.length === 0) return;
+    const now = await latestDays(tripId, days, ports);
+    for (const other of pending) {
+      if (!isTargetUnchanged(now, other)) await ports.setStatus(other.id, 'pending', 'expired');
     }
   } catch {
     console.error('expire_failed');

@@ -97,6 +97,14 @@ const requestOf = (kind: Kind, over: Partial<PlanChangeRequest> = {}): PlanChang
     ...over,
   });
 
+// A later plan without the layover, so a request that brings 'lay' in is up to date again.
+const NEWER: StoredPlanDay[] = [{ ...DAYS[0]!, layovers: [] }, DAYS[1]!];
+/** The first read gets DAYS, every later one `later` (null: the plan is gone). */
+const thenPlan = (later: StoredPlanDay[] | null): AdjustPorts['loadPlan'] => {
+  let reads = 0;
+  return async () => (reads++ === 0 ? { plan: planOf(), version: VERSION } : later && { plan: planOf(later), version: 'newer' });
+};
+
 interface Setup {
   user?: string;
   trip?: PlanTrip | null;
@@ -105,6 +113,7 @@ interface Setup {
   over?: Partial<AdjustPorts>;
 }
 
+// Casts in this file wrap or widen fakes to record calls; the recorded bodies are asserted by value.
 function setup({ user = OWNER, trip = TRIP, days = DAYS, requests = [], over = {} }: Setup = {}) {
   const calls: string[] = [];
   const store = new Map(requests.map((r) => [r.id, r]));
@@ -121,7 +130,8 @@ function setup({ user = OWNER, trip = TRIP, days = DAYS, requests = [], over = {
     airports: AIRPORTS,
     authenticate: async () => ({ kind: 'user', id: user }),
     loadTrip: async () => trip,
-    loadPlan: async () => ({ plan: planOf(days), version: VERSION }),
+    // As in the database, an accepted change is what the next read gets.
+    loadPlan: async () => ({ plan: planOf(seen.accepted?.days ?? days), version: VERSION }),
     isViewer: async (_tripId, userId) => userId === FRIEND || userId === FRIEND2,
     isPro: async (userId) => {
       seen.pro = userId;
@@ -322,6 +332,12 @@ describe('propose: checks in order', () => {
     await proposed(ports, propose(TARGETS[kind]));
     expect(store.get(REQ)!.status).toBe('expired');
     expect(calls.indexOf('setStatus')).toBeLessThan(calls.indexOf('consumeQuota'));
+  });
+
+  it('keeps a request made for a plan saved after the one first read', async () => {
+    const { ports, store } = setup({ user: FRIEND, requests: [stale('item')], over: { loadPlan: thenPlan(NEWER) } });
+    expect(await call(ports, propose(TARGETS.item))).toEqual(error(409, 'already_pending'));
+    expect(store.get(REQ)!.status).toBe('pending');
   });
 
   it('500 with nothing consumed when a stale request cannot be expired', async () => {
@@ -654,6 +670,19 @@ describe('send', () => {
     expect(store.get(OTHER_REQ)!.status).toBe(theirs);
   });
 
+  it.each([
+    ['made for a newer plan stays', NEWER, 409, 'pending'],
+    ['stale when the plan is gone still expires', null, 200, 'expired'],
+  ] as const)('a waiting request %s', async (_name, later, status, theirs) => {
+    const other = requestOf('item', { id: OTHER_REQ, requestedBy: FRIEND2, replacement: [item('lay', 'afternoon')] });
+    const made: { store?: Map<string, PlanChangeRequest> } = {};
+    const over = { setStatus: uniquePending(() => made.store!), loadPlan: thenPlan(later) };
+    const { ports, store } = setup({ user: FRIEND, requests: [draft(), other], over });
+    made.store = store;
+    expect((await call(ports, act('send'))).status).toBe(status);
+    expect(store.get(OTHER_REQ)!.status).toBe(theirs);
+  });
+
   it('retries only once', async () => {
     const { ports, calls } = setup({ user: FRIEND, requests: [draft()], over: { setStatus: async () => 'duplicate' } });
     expect(await call(ports, act('send'))).toEqual(error(409, 'already_pending'));
@@ -737,6 +766,14 @@ describe('accept', () => {
     expect(store.get(FRIEND2)!.status).toBe('pending');
     // Its new place is in the plan now.
     expect(store.get(MEMBER)!.status).toBe('expired');
+  });
+
+  it('keeps a request made for a plan saved after the accept', async () => {
+    const bar: PlanChangeTarget = { kind: 'item', date: DATE, slot: 'evening', placeId: 'bar' };
+    const newer = requestOf('item', { id: OTHER_REQ, target: bar, replacedPlaceIds: ['bar'], replacement: [item('lay', 'evening')] });
+    const { ports, store } = setup({ requests: [requestOf('item'), newer], over: { loadPlan: thenPlan(NEWER) } });
+    expect((await call(ports, act('accept'))).status).toBe(200);
+    expect(store.get(OTHER_REQ)!.status).toBe('pending');
   });
 
   it('still succeeds when expiring the others fails', async () => {

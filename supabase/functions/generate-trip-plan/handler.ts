@@ -100,9 +100,10 @@ export interface GeneratePlanPorts
   pickCitiesWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
   /**
    * Upsert per trip. With `expectedVersion` only over the plan of that version, else `conflict` (changed, or gone with the
-   * trip). `gone`: the trip was deleted. Throws only when the database fails.
+   * trip); with `null` only when the trip has no plan, else `conflict`. `gone`: the trip was deleted. Throws only when the
+   * database fails.
    */
-  savePlan(plan: TripPlan, expectedVersion?: string): Promise<'saved' | 'conflict' | 'gone'>;
+  savePlan(plan: TripPlan, expectedVersion?: string | null): Promise<'saved' | 'conflict' | 'gone'>;
 }
 
 export interface GenerateTripPlanRequest {
@@ -738,7 +739,7 @@ export async function handleGenerateTripPlan(
     let saved: 'saved' | 'conflict' | 'gone';
     try {
       // D15: overwrites the trip's previous plan. A plan rebuilt from required places must not undo a newer change.
-      saved = await ports.savePlan(plan, verified?.version);
+      saved = await ports.savePlan(plan, verified ? (verified.version ?? null) : undefined);
     } catch {
       return failRefunded(502, 'upstream_failed', 'save_failed');
     }

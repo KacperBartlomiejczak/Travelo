@@ -7,6 +7,7 @@ import { createGeneratePorts } from '../required-ports';
 
 const env = { placesApiKey: 'places-key', geminiApiKey: 'gemini-key', geminiModel: 'gemini-env-model' };
 const airports = [] as const;
+// Casts here are partial fakes: only what the port under test reads is provided.
 const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json }) as Response;
 const bad = (status: number, json: unknown = {}) => ({ ok: false, status, json: async () => json }) as Response;
 
@@ -178,7 +179,7 @@ describe('generate-trip-plan ports', () => {
   it('throws when the upsert fails', async () => {
     const admin = { from: () => ({ upsert: async () => ({ error: new Error('x') }) }) };
     await expect(
-      setup(ok({}), admin).ports.savePlan({ tripId: 't', days: [], model: 'm', createdAt: 'x' } as never),
+      setup(ok({}), admin).ports.savePlan({ tripId: 't', days: [], model: 'm', createdAt: 'x' }),
     ).rejects.toBeDefined();
   });
 
@@ -347,8 +348,28 @@ describe('generate-trip-plan ports: required places', () => {
     expect(init.signal).toBeDefined();
   });
 
-  it.each([404, 400])('a %s answer is an unknown place', async (status) => {
-    expect(await setup(bad(status)).ports.placeDetails('ChIJ-a', 'en')).toBeNull();
+  const badRequest = { code: 400, status: 'INVALID_ARGUMENT', message: 'bad' };
+
+  it.each([
+    ['404', bad(404)],
+    ['400 without details', bad(400, { error: badRequest })],
+    ['400 with details but no reason', bad(400, { error: { ...badRequest, details: [{ fieldViolations: [] }] } })],
+    // Any other reason stays an unknown place: a refund here would make invented ids free (D23).
+    ['400 with another reason', bad(400, { error: { ...badRequest, details: [{ reason: 'INVALID_PLACE_ID' }] } })],
+    ['400 without an error object', bad(400, {})],
+  ])('a %s answer is an unknown place', async (_name, response) => {
+    expect(await setup(response).ports.placeDetails('ChIJ-a', 'en')).toBeNull();
+  });
+
+  // A bad key is our outage: the handler refunds a throw.
+  it('throws on a 400 for a bad API key', async () => {
+    const details = [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'API_KEY_INVALID' }];
+    await expect(setup(bad(400, { error: { ...badRequest, details } })).ports.placeDetails('ChIJ-a', 'en')).rejects.toBeDefined();
+  });
+
+  it('throws on a 400 whose body is not JSON', async () => {
+    const notJson = { ok: false, status: 400, json: async () => JSON.parse('<html>') } as unknown as Response;
+    await expect(setup(notJson).ports.placeDetails('ChIJ-a', 'en')).rejects.toThrow(SyntaxError);
   });
 
   it('a place without a location is unavailable', async () => {
@@ -419,6 +440,27 @@ describe('generate-trip-plan ports: save over an expected version', () => {
     await expect(save(null)).resolves.toBe('saved');
     await expect(save({ code: '23503' })).resolves.toBe('gone');
     await expect(save({ code: '08006' })).rejects.toBeDefined();
+  });
+});
+
+describe('generate-trip-plan ports: save when there was no plan', () => {
+  const plan = { tripId: 't', days: [], model: 'm', createdAt: 'new' };
+  const save = (error: unknown) => {
+    const insert = jest.fn(async (_row: unknown) => ({ error }));
+    // No upsert here: it would overwrite a plan another run saved meanwhile.
+    return { insert, result: setup(ok({}), { from: () => ({ insert }) }).ports.savePlan(plan, null) };
+  };
+
+  it('inserts only', async () => {
+    const { insert, result } = save(null);
+    await expect(result).resolves.toBe('saved');
+    expect(insert).toHaveBeenCalledWith({ trip_id: 't', days: [], model: 'm', created_at: 'new' });
+  });
+
+  it('reports a plan saved meanwhile as a conflict and a deleted trip as gone, throws on any other error', async () => {
+    await expect(save({ code: '23505' }).result).resolves.toBe('conflict');
+    await expect(save({ code: '23503' }).result).resolves.toBe('gone');
+    await expect(save({ code: '08006' }).result).rejects.toBeDefined();
   });
 });
 

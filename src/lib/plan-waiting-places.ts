@@ -22,7 +22,9 @@ export function waitingPlaces(requests: readonly PlanChangeRequest[], days: read
   for (const { id, target, requestedBy, createdAt } of accepted) {
     if (target.kind !== 'place' || inPlan.has(target.placeId)) continue;
     const later = accepted.filter((r) => Date.parse(r.createdAt) > Date.parse(createdAt));
-    if (!turnedDownPlaceIds(later).includes(target.placeId)) waiting.set(target.placeId, { requestId: id, placeId: target.placeId, requestedBy });
+    if (turnedDownPlaceIds(later).includes(target.placeId)) continue;
+    waiting.delete(target.placeId); // a Map keeps the first position of a key
+    waiting.set(target.placeId, { requestId: id, placeId: target.placeId, requestedBy });
   }
   return [...waiting.values()];
 }

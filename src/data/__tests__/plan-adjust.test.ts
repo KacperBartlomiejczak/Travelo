@@ -160,6 +160,7 @@ describe('Discover place proposals', () => {
     replacedPlaceIds: [],
     status: 'accepted' as const,
   };
+  // A fake with only `functions.invoke`; `never` lets it stand in for the whole Supabase client.
   const client = (answer: unknown, error: unknown = null) =>
     ({ functions: { invoke: jest.fn().mockResolvedValue({ data: answer, error }) } }) as never;
 

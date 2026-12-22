@@ -13,6 +13,7 @@ const DAYS: StoredPlanDay[] = [
   { date: '2026-12-02', cityIata: 'LIS', items: [item('e')] },
 ];
 const places = (items: { placeId: string }[]) => items.map((i) => i.placeId);
+// A partial request: only the fields the scope functions read.
 const request = (over: Partial<PlanChangeRequest> = {}) =>
   ({
     target: { kind: 'slot', date: DATE, slot: 'afternoon' },

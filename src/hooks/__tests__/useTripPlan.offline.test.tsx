@@ -32,6 +32,7 @@ const plan: TripPlan = {
 };
 const location = { latitude: 38.7, longitude: -9.1 };
 const place = (placeId: string): PlaceDetails => ({ placeId, name: 'N', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null, location });
+// The replan casts below are partial payloads: the hooks pass them to mocks and read only the fields given.
 const request: GenerateTripPlanRequest = { tripId: TRIP_ID, scope: { kind: 'city_only' }, extraCities: [], preferences: [], locale: 'pl' };
 const offlineError = new TripPlanCallError('offline', 'no network');
 
@@ -112,7 +113,7 @@ describe('plan offline', () => {
   });
 
   it('recovery polling ignores the copy', async () => {
-    jest.useFakeTimers({ now: new Date('2026-11-14T09:00:00Z') });
+    jest.useFakeTimers({ now: Date.now() });
     try {
       await store.cachePlan(plan, '2026-11-14T09:00:00Z');
       const timeout = new TripPlanTimeoutError('timed out');
@@ -183,6 +184,7 @@ describe('plan offline guards', () => {
 
 describe('when the shown plan was saved', () => {
   const NOW = '2026-12-22T14:30:00.000Z';
+  // A fixed date, not `Date.now()`: the assertions compare the stamped `savedAt` with it.
   beforeEach(() => jest.useFakeTimers({ now: new Date(NOW), advanceTimers: true }));
   afterEach(() => jest.useRealTimers());
 

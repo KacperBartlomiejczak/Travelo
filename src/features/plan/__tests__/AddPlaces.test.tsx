@@ -101,6 +101,7 @@ function Layout() {
   );
 }
 
+// Only the fields the screen reads, not a full query result; hence `as never` where `useCurrentTrip` is mocked with it.
 const trip = (owner: boolean, destination = 'LIS') => ({
   isPending: false,
   isError: false,
@@ -172,7 +173,7 @@ beforeEach(async () => {
     remainingToday: 2,
   }));
   jest.mocked(proposeAppPlanChange).mockReset().mockImplementation(async ({ target }) => {
-    const r = request(50, { target: target as never, status: 'pending', requestedBy: LOCAL_PROFILE_ID });
+    const r = request(50, { target, status: 'pending', requestedBy: LOCAL_PROFILE_ID });
     server = [r, ...server];
     return { request: r, places: [], remainingToday: 2 };
   });
@@ -325,6 +326,34 @@ describe('Recalculate sheet', () => {
     expect(screen.getByRole('radio', { name: /^Plan$/ })).toBeChecked();
     // The friend's unticked place keeps waiting.
     expect(button('Przelicz plan (1)')).toBeOnTheScreen();
+  });
+
+  it.each([
+    ['removed', ['d1']],
+    ['kept after a failure', ['d1', 'f1']],
+  ])('holds submit while a removal is pending; the place is then %s', async (outcome, ids) => {
+    server = [request(1)];
+    let finish = () => {};
+    jest.mocked(rejectAppPlanChange).mockImplementation(
+      ({ requestId }) =>
+        new Promise((resolve, fail) => {
+          finish = () => {
+            if (outcome !== 'removed') return fail(new PlanAdjustCallError('failed', 'x'));
+            server = server.map((r) => (r.id === requestId ? { ...r, status: 'rejected' } : r));
+            resolve({ request: server[0]! });
+          };
+        }),
+    );
+    await openWithPick();
+    await press('Przelicz plan (2)');
+    await press(`Usuń z wybranych: ${nameOf('f1')}`);
+    await press('Usuń');
+    await press(SUBMIT);
+    expect(generateAppTripPlan).not.toHaveBeenCalled();
+    await act(async () => finish());
+    await settle();
+    await press(SUBMIT);
+    expect(sent().requiredPlaceIds).toEqual(ids);
   });
 
   it('removes an own pick and a friend proposal', async () => {

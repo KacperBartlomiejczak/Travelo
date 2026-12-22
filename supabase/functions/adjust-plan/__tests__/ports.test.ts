@@ -4,6 +4,7 @@ import { REPLAN_DAY_TIMEOUT_MS } from '../../../../src/data/fetch-timeout';
 import type { PlanChangeRequest } from '../../../../src/schemas/plan-adjust';
 
 const env = { placesApiKey: 'p-key', geminiApiKey: 'g', geminiModel: 'm', revenueCatSecretKey: 'rc' };
+// Casts here are partial fakes: only what the port under test reads is provided.
 const res = (status: number, json: unknown = {}) => ({ ok: status < 300, status, json: async () => json }) as Response;
 const USER = '11111111-1111-4111-8111-111111111111';
 const TRIP_ID = '22222222-2222-4222-8222-222222222222';

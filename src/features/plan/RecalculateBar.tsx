@@ -183,7 +183,7 @@ function PlacesSheet({ tripId, entries, members, hasPlan, needsWizard, cutOff, i
   const submitLabel = t(needsWizard ? 'plan.places.next' : 'plan.places.submit');
   // The sheet unmounts on submit, and two calls in one tick start one run, so no guard against a double tap is needed.
   const submit = () => onSubmit(ids, chosen);
-  const submitDisabled = cutOff || loading || needsAirport || ids.length === 0;
+  const submitDisabled = cutOff || reject.isPending || loading || needsAirport || ids.length === 0;
   const warning = [t(hasPlan ? 'plan.places.warning' : 'plan.places.warningFirst', { max: PLANS_PER_DAY }), needsWizard ? t('plan.places.settingsFirst') : null]
     .filter(Boolean)
     .join(' ');

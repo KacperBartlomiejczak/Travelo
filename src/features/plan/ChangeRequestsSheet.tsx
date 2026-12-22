@@ -121,7 +121,7 @@ export function ChangeRequestsSheet({ tripId, requests, members, plan, places, l
               : 'plan.requests.kept',
       );
     } catch (error) {
-      const kind = errorKind(error as Error)!;
+      const kind = errorKind(error) ?? 'failed';
       setFailed({ id: requestId, kind });
       if (kind === 'expired' || kind === 'not_found') {
         decided.current = leaving;

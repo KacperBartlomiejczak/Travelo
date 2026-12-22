@@ -6,6 +6,7 @@ import {
   AdjustPlanRejectResponseSchema,
   AdjustPlanRequestSchema,
   AdjustPlanSendResponseSchema,
+  GeneratedKeepSchema,
   PLAN_ADJUSTS_PER_DAY,
   PlanAdjustReasonSchema,
   PlanChangeRequestSchema,
@@ -200,8 +201,17 @@ describe('responses', () => {
   });
 });
 
+describe('GeneratedKeepSchema', () => {
+  it.each([[['a']], [['a', 'b', 'c', 'd', 'e']]])('accepts %j', (keep) => {
+    expect(GeneratedKeepSchema.safeParse({ keep }).success).toBe(true);
+  });
+  it.each([{}, { keep: [] }, { keep: ['a', 'b', 'c', 'd', 'e', 'f'] }, { keep: [''] }, { keep: 'a' }])('rejects %j', (bad) => {
+    expect(GeneratedKeepSchema.safeParse(bad).success).toBe(false);
+  });
+});
+
 describe('AdjustPlanErrorSchema', () => {
-  it.each([...TripPlanErrorSchema.shape.error.options, 'expired', 'already_pending'])('knows %s', (error) => {
+  it.each([...TripPlanErrorSchema.shape.error.options, 'expired', 'already_pending', 'already_in_plan'])('knows %s', (error) => {
     expect(AdjustPlanErrorSchema.safeParse({ error }).success).toBe(true);
   });
   it('rejects others, and the plan errors stay as they were', () => {

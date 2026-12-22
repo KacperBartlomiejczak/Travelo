@@ -73,3 +73,10 @@ it('lists a place once, as proposed last', () => {
   const again = proposal('a', { requestedBy: 'friend-2', createdAt: '2026-12-03T10:00:00Z' });
   expect(waitingPlaces([again, proposal('a')], DAYS)).toEqual([{ requestId: again.id, placeId: 'a', requestedBy: 'friend-2' }]);
 });
+
+it('orders a place proposed twice by its last proposal', () => {
+  const first = proposal('a');
+  const b = proposal('b', { createdAt: '2026-12-02T10:00:00Z' });
+  const again = proposal('a', { createdAt: '2026-12-03T10:00:00Z' });
+  expect(ids([first, b, again])).toEqual(['b', 'a']);
+});
