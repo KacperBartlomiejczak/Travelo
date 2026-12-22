@@ -1,5 +1,5 @@
 # Zadanie: plan wycieczki offline i „Dostosuj” (plan-offline)
-Status: w trakcie
+Status: zakończony (Kacper, 2026-12-22: „działa wszystko, zamknijmy plan”); zostaje scalenie PR #122
 
 ## Zrozumienie i założenia
 - Gotowe, gdy zapisany plan otwarty raz online da się obejrzeć bez internetu, także po restarcie aplikacji. Dotyczy organizatora i połączonych znajomych.
@@ -122,9 +122,9 @@ Status: w trakcie
 - [x] 8. [backend] Warstwa danych i hooki — skill: test-driven-development — testy: błędy, odświeżenie planu po akceptacji.
 - [x] 9. [frontend] „Dostosuj” na karcie, porze dnia i dniu, arkusz, stany — skill: frontend-ui-engineering — testy: każdy zakres, ładowanie, błąd, offline, brak PRO, limit, pl i en.
 - [x] 10. [frontend] Organizator: licznik i arkusz propozycji — skill: frontend-ui-engineering — testy: pusto, akceptacja, odrzucenie, wygasłe, offline, paywall.
-- [ ] 11. (po krokach 10a–10c) Dokumentacja wszystkich części (`decisions.md`, `backend.md`, `offline.md`, `ai-trip-plan.md`, `known-limitations.md`, `context/app-context.md`), ui-critic, cve-auditor, tester na telefonie (tryb samolotowy oraz dwa konta), verifier końcowy z CodeRabbit — skill: documentation-and-adrs.
+- [x] 11. (po krokach 10a–10c) Dokumentacja wszystkich części (`decisions.md`, `backend.md`, `offline.md`, `ai-trip-plan.md`, `known-limitations.md`, `context/app-context.md`), ui-critic, cve-auditor, tester na telefonie (tryb samolotowy oraz dwa konta), verifier końcowy z CodeRabbit — skill: documentation-and-adrs.
 
-- [ ] 12. [orkiestrator] Instalacja nowej wersji na iPhonie Kacpra (D9): lokalny build iOS Release z tego brancha po PASS kroku 11, instalacja przez `devicectl`, sprawdzenie, że aplikacja się uruchamia — skill: brak — weryfikacja: aplikacja otwarta na iPhonie, plan widoczny w trybie samolotowym.
+- [x] 12. [orkiestrator] Instalacja nowej wersji na iPhonie Kacpra (D9): lokalny build iOS Release z tego brancha po PASS kroku 11, instalacja przez `devicectl`, sprawdzenie, że aplikacja się uruchamia — skill: brak — weryfikacja: aplikacja otwarta na iPhonie, plan widoczny w trybie samolotowym.
 ### Pliki
 - Nowe: `src/schemas/plan-adjust.ts`, migracja, `supabase/functions/adjust-plan/`, `src/data/plan-adjust.ts`, `src/hooks/usePlanAdjust.ts`, `src/features/plan/{AdjustPlanSheet,ChangeRequestsSheet}.tsx`
 - Zmieniane: `AISuggestionCard.tsx`, `PlanResult.tsx`, `TripPlanSide.tsx`, `pl.json`, `en.json`. Bez nowych zależności.
@@ -274,3 +274,7 @@ Status: w trakcie
 - 2026-12-22: „Error 23” na Androidzie: w RevenueCat aplikacja Play nie ma produktów ani klucza konta usługi, a oferta `default` ma tylko produkty Test Store. Kroki w Google Play są po stronie Kacpra; produkty w RevenueCat doda orkiestrator po ich utworzeniu. Aplikacja „Travelo iOS” już istnieje w RevenueCat, więc następny build na iPhone'a może użyć jej klucza `appl_`.
 - 2026-12-22: odczyty bez sieci prosto z telefonu + D32 gotowe. Pomiar (prawdziwy klient, bez telefonu), profil gotowy: token ważny 7 → 0 s, wygasły 25 → 2 s. Verifier: runda 1 FAIL (2 nieaktualne testy), runda 2 PASS (323 zestawy / 7389 testów, 10/10 mutacji wykrytych). cve-auditor: instalacja TAK, nic nowego poważnego; starszy błąd średni: po starcie offline „Wyloguj” może po cichu nie zadziałać (poprawka w toku). Kopia do buildu iOS używa publicznego klucza `appl_` (nie w repozytorium).
 - 2026-12-22: „Wyloguj” pokazuje błąd, gdy sesja została na telefonie; verifier PASS (323 zestawy / 7394 testy), commit `85c9a80`; dwie drobne uwagi w toku. Buildy EAS z `85c9a80`: preview APK (telefon) i produkcyjny AAB, versionCode 2 (D33). Klucz konta usługi Google w RevenueCat działa dla katalogu produktów; brakuje pierwszego buildu w Play Console.
+- 2026-12-22: Kacper potwierdza działanie na iPhonie (`a7cc5f8`, PRO włączone). Dane na serwerze: przeliczenie z dodanym miejscem zapisane po prawdziwym przebiegu Google + Gemini, jedno „Dostosuj” dla miejsca przyjęte. Plan zamknięty.
+  - Niesprawdzone na urządzeniu przy zamknięciu (mają testy automatyczne): propozycja znajomego na dwóch kontach; „Przebuduj resztę dnia” na Androidzie; przyjęta zmiana części dnia i całego dnia (na serwerze widać tylko zmianę miejsca).
+  - Poza planem, osobno: subskrypcja w Google Play i produkty w RevenueCat („Error 23”), instalacja i tester nowej wersji na Androidzie, limit dzienny Places w Google Cloud.
+- 2026-12-22: komunikaty w Ustawieniach pokazują się po kolei; verifier PASS (323 zestawy / 7396 testów, typecheck i lint czyste).
