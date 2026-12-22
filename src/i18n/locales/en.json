@@ -187,6 +187,25 @@
     "close": "Close"
   },
   "plan": {
+    "requests": {
+      "entry": "Friends' suggestions ({{n}})",
+      "title": "Friends' suggestions",
+      "friend": "A friend",
+      "keep": "Keep as is",
+      "kept": "Kept as is.",
+      "changed": "The itinerary has changed since.",
+      "namesLoading": "Loading place names",
+      "namesError": "Couldn't load the place names. You need them to replace anything.",
+      "outdated": "The itinerary changed after this was sent, so it can't be applied.",
+      "remove": "Remove suggestion",
+      "removed": "Suggestion removed.",
+      "loadError": "Couldn't load friends' suggestions.",
+      "rowLabel": "{{name}}, {{what}}, {{reason}}",
+      "what": {
+        "item": "{{day}}, {{slot}}: {{place}}",
+        "slot": "{{day}}, {{slot}}"
+      }
+    },
     "adjust": {
       "open": "Adjust",
       "openLabel": "Adjust: {{name}}",
@@ -207,8 +226,14 @@
       },
       "instead": "Instead of",
       "newSuggestion": "New suggestion",
-      "removed": "Will be removed",
-      "staying": "Staying",
+      "removed_one": "Will be removed",
+      "removed_few": "Will be removed",
+      "removed_many": "Will be removed",
+      "removed_other": "Will be removed",
+      "staying_one": "Staying",
+      "staying_few": "Staying",
+      "staying_many": "Staying",
+      "staying_other": "Staying",
       "back": "Different reason",
       "send": "Send to organizer",
       "remove": "Remove from plan",

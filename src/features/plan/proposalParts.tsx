@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, Keyframe, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
@@ -83,6 +83,50 @@ export function ProposalCards({ items, places, resolvePeople, onOpenUrl, enter, 
           </View>
         );
       })}
+    </View>
+  );
+}
+
+type PreviewProps = {
+  testIDPrefix: string;
+  /** "Too much at once": places only go away or stay, so there is nothing new to show. */
+  thinning: boolean;
+  removed: string[];
+  kept: string[];
+  nameOf: (placeId: string) => string;
+  /** The proposed places; not rendered when thinning. */
+  children: ReactNode;
+};
+
+/** Old against new for one plan change: what goes, what stays, what comes instead. */
+export function ChangePreview({ testIDPrefix, thinning, removed, kept, nameOf, children }: PreviewProps) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const label = [typography.scale.label, { color: theme.textPrimary }];
+  const names = (testID: string, heading: string, ids: string[], live = false) => (
+    <View testID={testID} style={{ gap: spacing[1] }}>
+      <Text accessibilityRole="header" accessibilityLiveRegion={live ? 'polite' : undefined} style={label}>
+        {heading}
+      </Text>
+      {ids.map((id) => (
+        <Text key={id} style={[typography.scale.body, { color: theme.textPrimary }]}>
+          {nameOf(id)}
+        </Text>
+      ))}
+    </View>
+  );
+  return (
+    <View testID={`${testIDPrefix}-changes`} style={{ gap: spacing[4] }}>
+      {names(`${testIDPrefix}-removed`, thinning ? t('plan.adjust.removed', { count: removed.length }) : t('plan.adjust.instead'), removed, thinning)}
+      {thinning && kept.length > 0 ? names(`${testIDPrefix}-staying`, t('plan.adjust.staying', { count: kept.length }), kept) : null}
+      {thinning ? null : (
+        <View style={{ gap: spacing[2] }}>
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={label}>
+            {t('plan.adjust.newSuggestion')}
+          </Text>
+          {children}
+        </View>
+      )}
     </View>
   );
 }

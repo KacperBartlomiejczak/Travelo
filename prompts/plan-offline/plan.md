@@ -86,6 +86,7 @@ Status: w trakcie
 - D12 (Kacper, 2026-12-22): zmienić można nie tylko jedno miejsce, ale też część dnia (rano, popołudnie, wieczór) albo cały dzień. Propozycję znajomego akceptuje organizator, który musi mieć PRO.
 - D20 (Kacper, 2026-12-22): zmiana całego dnia to przycisk z tekstem „Dostosuj dzień” / „Adjust day” pod nagłówkiem dnia, obok „Przebuduj resztę dnia”; przy porach dnia zostaje ikona.
 - D21 (Kacper, 2026-12-22): pora dnia i dzień z jednym miejscem też mają własne „Dostosuj”.
+- D22 (Kacper, 2026-12-22): organizator bez PRO widzi w arkuszu propozycji oznaczenie PRO przy „Zamień” / „Usuń z planu”, a kliknięcie od razu otwiera zakup; odrzucić można bez PRO.
 - D4 (Kacper, 2026-12-22): robimy to w tym samym planie i na tym samym branchu co offline, a nie osobno.
 - D5 (P1 = a): gdy organizator nie ma PRO, przycisk działa i pokazuje „Organizator potrzebuje PRO”.
 - D6 (P2 = tak): organizator z PRO też może „Dostosować” punkt; jego zmiana wchodzi bez osobnej akceptacji.
@@ -120,7 +121,7 @@ Status: w trakcie
 - [x] 7. [backend] Edge Function `adjust-plan` dla miejsca, części dnia i dnia — skill: test-driven-development, security-and-hardening — testy: każdy zakres; organizator bez PRO; limit; brak miejsc; zwrot limitu po awarii; akceptacja przez znajomego odrzucona; podwójna akceptacja; zakres już zmieniony daje `expired`.
 - [x] 8. [backend] Warstwa danych i hooki — skill: test-driven-development — testy: błędy, odświeżenie planu po akceptacji.
 - [x] 9. [frontend] „Dostosuj” na karcie, porze dnia i dniu, arkusz, stany — skill: frontend-ui-engineering — testy: każdy zakres, ładowanie, błąd, offline, brak PRO, limit, pl i en.
-- [ ] 10. [frontend] Organizator: licznik i arkusz propozycji — skill: frontend-ui-engineering — testy: pusto, akceptacja, odrzucenie, wygasłe, offline, paywall.
+- [x] 10. [frontend] Organizator: licznik i arkusz propozycji — skill: frontend-ui-engineering — testy: pusto, akceptacja, odrzucenie, wygasłe, offline, paywall.
 - [ ] 11. (po krokach 10a–10c) Dokumentacja wszystkich części (`decisions.md`, `backend.md`, `offline.md`, `ai-trip-plan.md`, `known-limitations.md`, `context/app-context.md`), ui-critic, cve-auditor, tester na telefonie (tryb samolotowy oraz dwa konta), verifier końcowy z CodeRabbit — skill: documentation-and-adrs.
 
 - [ ] 12. [orkiestrator] Instalacja nowej wersji na iPhonie Kacpra (D9): lokalny build iOS Release z tego brancha po PASS kroku 11, instalacja przez `devicectl`, sprawdzenie, że aplikacja się uruchamia — skill: brak — weryfikacja: aplikacja otwarta na iPhonie, plan widoczny w trybie samolotowym.
@@ -208,3 +209,9 @@ Status: w trakcie
 - Krok 9: `AdjustPlanSheet`, `AdjustEntry`, `proposalParts` (wspólne z przebudową dnia), wejścia na karcie, porze dnia i dniu · testy najpierw (red ✓: 44, potem 18 i 6 po uwagach) · poprawki po ui-criticu i decyzje D20, D21 wprowadzone, bez ponownego przebiegu ui-critica (jest jeszcze jeden w kroku 11) · green ✓ (317 plików, 7006 testów; typecheck i lint czyste) · verifier (Sonnet 5.6, low) PASS.
 - Do kroku 10, z uwag verifiera: test „wygrywa najnowsze zgłoszenie” ma dostać listę od najnowszych, tak jak zwraca ją serwer.
 - Na telefon (krok 11): łamanie obu przycisków dnia przy 360 dp i dużej czcionce, odczyt błędów i wyniku w TalkBack i VoiceOver.
+- Krok 10: ui-critic (Opus, effort high) FAIL: 4 major, 1 minor (gubienie miejsca na liście, nieczytelny nagłówek propozycji bez dnia i pory, snackbar zasłaniający przyciski, nieaktualna propozycja bez wyjaśnienia, znikające wejście po nieudanym odświeżeniu); poprawki w toku. Potwierdził, że poprawki z kroku 9 działają (z kodu).
+- Do kroku 10b, z uwag ui-critica: odrzucenie nieaktualnej propozycji zapisuje się jako `expired`, nie `rejected`, żeby znajomy nie przeczytał „Organizator zostawił to bez zmian” i żeby miejsca z niej nie były blokowane w kolejnych propozycjach.
+- 2026-12-22: na prośbę Kacpra zlecony w EAS build Android (preview, APK) z commita `f0243ff` (kroki 1–9), do instalacji na telefonie; Supabase jeszcze bez migracji i nowych funkcji, więc „Dostosuj” pokaże w nim błąd.
+- Kacper, 2026-12-22: po instalacji nowego builda na Androidzie ui-critic (Opus, effort high) przechodzi całą aplikację na telefonie, ekran po ekranie, i ocenia zgodność z design systemem i tokenami (jasny i ciemny motyw). Bez zmieniania danych i bez zakupów; poprawki po decyzji Kacpra.
+- Krok 10: `ChangeRequestsSheet`, wspólny podgląd `ChangePreview`, wejście „Propozycje znajomych (n)”, odświeżanie po powrocie do aplikacji i na zakładkę Plan, D22, opis dla czytnika w `PrimaryButton` · testy najpierw (red ✓: 33, potem 32 po uwagach, 4 i 4 dla PRO) · green ✓ (318 plików, 7070 testów; typecheck i lint czyste) · verifier (Sonnet 5.6, low) PASS, wszystkie 7 mutacji wykryte.
+- Na telefon (krok 11): przewijanie do otwartej propozycji, fokus czytnika po decyzji, oznaczenie PRO przy dużej czcionce, zakup przy otwartym arkuszu.

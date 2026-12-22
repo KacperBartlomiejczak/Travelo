@@ -243,7 +243,7 @@ describe('Adjust sheet', () => {
     jest.mocked(proposeAppPlanChange).mockResolvedValue(answer(r, []));
     await open();
     await toPreview('Dostosuj: Alfama', 'Za dużo naraz');
-    await screen.findByText('Znikną z planu');
+    await screen.findByText('Zniknie z planu');
     expect(sheet().queryByText('Zostają')).toBeNull();
     expect(sheet().queryByText('Nowa propozycja')).toBeNull();
     await press('Usuń z planu');
@@ -256,7 +256,7 @@ describe('Adjust sheet', () => {
     jest.mocked(proposeAppPlanChange).mockResolvedValue(answer(r, []));
     await open();
     await toPreview('Dostosuj: rano', 'Za dużo naraz');
-    await screen.findByText('Znikną z planu');
+    await screen.findByText('Zniknie z planu');
     const s = sheet();
     expect(within(s.getByTestId('adjust-removed')).getByText('Alfama')).toBeOnTheScreen();
     expect(within(s.getByTestId('adjust-staying')).getByText('Belem')).toBeOnTheScreen();
@@ -454,6 +454,17 @@ describe('Friend request status', () => {
     expect(button('Dostosuj: Alfama')).toBeOnTheScreen();
   });
 
+  it.each(['accepted', 'expired'] as const)('the latest request wins in the server order, newest first: %s', async (status) => {
+    jest.mocked(fetchAppPlanChangeRequests).mockResolvedValue([
+      request(itemTarget, { id: TRIP_ID, status, createdAt: '2026-12-02T10:00:00+01:00' }),
+      request(itemTarget, { status: 'rejected', createdAt: '2026-12-01T10:00:00+01:00' }),
+    ]);
+    await open({ owner: false });
+    await act(async () => {});
+    expect(screen.queryByText(KEPT)).toBeNull();
+    expect(button('Dostosuj: Alfama')).toBeOnTheScreen();
+  });
+
   it('shows the status on the day and on a part of the day', async () => {
     jest.mocked(fetchAppPlanChangeRequests).mockResolvedValue([
       request({ kind: 'day', date: DATE }, { status: 'pending', replacedPlaceIds: ['p1'] }),
@@ -562,7 +573,7 @@ describe('Adjust review fixes', () => {
 
   it.each([
     ['Nowa propozycja', 'not_for_me', [item('n1', 'morning')]],
-    ['Znikną z planu', 'too_packed', []],
+    ['Zniknie z planu', 'too_packed', []],
   ] as const)('announces the appearing preview: %s', async (heading, reason, replacement) => {
     jest.mocked(proposeAppPlanChange).mockResolvedValue(answer(request(itemTarget, { reason, replacement: [...replacement] }), [NEW]));
     await open();
@@ -598,7 +609,7 @@ describe('Adjust review fixes', () => {
     jest.mocked(acceptAppPlanChange).mockReturnValue(new Promise(() => {}));
     await open();
     await toPreview('Dostosuj: Alfama', 'Za dużo naraz');
-    await screen.findByText('Znikną z planu');
+    await screen.findByText('Zniknie z planu');
     const remove = button('Usuń z planu');
     expect(StyleSheet.flatten(remove.props.style).backgroundColor).toBe(semantic.error.light);
     await fireEvent.press(remove);
@@ -609,7 +620,7 @@ describe('Adjust review fixes', () => {
     jest.mocked(proposeAppPlanChange).mockResolvedValue(answer(request(itemTarget, { reason: 'too_packed', replacement: [] }), []));
     await open();
     await toPreview('Dostosuj: Alfama', 'Za dużo naraz');
-    await screen.findByText('Znikną z planu');
+    await screen.findByText('Zniknie z planu');
     await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
     expect(button('Usuń z planu')).toBeDisabled();
   });

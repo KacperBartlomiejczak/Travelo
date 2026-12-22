@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import { IconButton } from '@/components/IconButton';
 import { TextButton } from '@/components/TextButton';
 import { ProBadge } from '@/features/profile/ProBadge';
-import type { PlanChangeRequest, PlanChangeTarget } from '@/schemas';
+import type { PlanChangeRequest, PlanChangeTarget, TripPlan } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -15,6 +15,13 @@ export type AdjustStatus = 'pending' | 'rejected';
 
 /** Exact-target identity: kind, day, part of the day and place. */
 export const targetKey = (t: PlanChangeTarget) => [t.kind, 'date' in t && t.date, 'slot' in t && t.slot, 'placeId' in t && t.placeId].join('|');
+
+/** The places the plan now holds in the target. */
+export function targetPlaceIds(plan: TripPlan, target: Exclude<PlanChangeTarget, { kind: 'place' }>): string[] {
+  return (plan.days.find((d) => d.date === target.date)?.items ?? [])
+    .filter((i) => target.kind === 'day' || (i.slot === target.slot && (target.kind === 'slot' || i.placeId === target.placeId)))
+    .map((i) => i.placeId);
+}
 
 /** The status to show per target: the latest sent request wins (an unsent draft says nothing). */
 export function adjustStatuses(requests: readonly PlanChangeRequest[]): Map<string, AdjustStatus> {

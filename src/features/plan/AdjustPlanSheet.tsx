@@ -18,11 +18,12 @@ import { PlanAdjustReasonSchema, type PlaceDetails, type PlanAdjustReason, type 
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { ProposalCards, useSheetMotion } from './proposalParts';
+import { targetPlaceIds } from './AdjustEntry';
+import { ChangePreview, ProposalCards, useSheetMotion } from './proposalParts';
 
 const { spacing, typography, motion, iconography } = tokens;
 
-const ERROR_KEY = {
+export const ERROR_KEY = {
   offline: 'offline',
   limit_reached: 'limit',
   no_places: 'noPlaces',
@@ -35,15 +36,27 @@ const ERROR_KEY = {
   failed: 'failed',
 } as const satisfies Record<PlanAdjustErrorKind, string>;
 // Sending the same draft again can work after these; after the rest it cannot.
-const RETRYABLE: readonly PlanAdjustErrorKind[] = ['failed', 'offline', 'unauthorized', 'pro_required'];
+export const RETRYABLE: readonly PlanAdjustErrorKind[] = ['failed', 'offline', 'unauthorized', 'pro_required'];
 
-const errorKind = (error: Error | null): PlanAdjustErrorKind | null => (error ? (error instanceof PlanAdjustCallError ? error.kind : 'failed') : null);
+export const errorKind = (error: Error | null): PlanAdjustErrorKind | null => (error ? (error instanceof PlanAdjustCallError ? error.kind : 'failed') : null);
 
 // iOS has no live regions; Android reads the polite live region on the same text, so announcing there would say it twice.
-function useAnnounce(message: string | null) {
+export function useAnnounce(message: string | null) {
   useEffect(() => {
     if (message && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
   }, [message]);
+}
+
+export function ErrorLine({ message }: { message: string }) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
+      <CircleAlert testID="adjust-error-icon" size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={semantic.error[theme.mode]} aria-hidden />
+      <Text accessibilityLiveRegion="polite" style={[typography.scale.caption, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
+        {message}
+      </Text>
+    </View>
+  );
 }
 
 type Props = {
@@ -81,9 +94,7 @@ export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, i
 
   const nameOf = (id: string) => places[id]?.name ?? placesOnOpen[id]?.name ?? t('plan.result.unavailable');
   const dayIndex = plan.days.findIndex((d) => d.date === target.date);
-  const current = (plan.days[dayIndex]?.items ?? [])
-    .filter((i) => target.kind === 'day' || (i.slot === target.slot && (target.kind === 'slot' || i.placeId === target.placeId)))
-    .map((i) => i.placeId);
+  const current = targetPlaceIds(plan, target);
   const dayName = t('plan.adjust.day', { n: dayIndex + 1 });
   const subtitle =
     target.kind === 'item' ? nameOf(target.placeId) : target.kind === 'slot' ? `${dayName}, ${t(`plan.replan.slotName.${target.slot}`)}` : dayName;
@@ -113,7 +124,7 @@ export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, i
   const proposeError = errorMessage(proposeKind, false);
   const limitReached = proposeKind === 'limit_reached';
   const preparing = loading ? t('plan.adjust.preparing') : null;
-  useAnnounce(request ? t(thinning ? 'plan.adjust.removed' : 'plan.adjust.newSuggestion') : null);
+  useAnnounce(request ? (thinning ? t('plan.adjust.removed', { count: removed.length }) : t('plan.adjust.newSuggestion')) : null);
   useAnnounce(preparing);
   useAnnounce(proposeError);
   useAnnounce(saveError);
@@ -140,57 +151,29 @@ export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, i
   const label = [typography.scale.label, { color: theme.textPrimary }];
   const offlineText = isOffline ? <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{t('plan.adjust.error.offline')}</Text> : null;
   const caption = [typography.scale.caption, { color: theme.textSecondary }];
-  const errorLine = (message: string | null) =>
-    message ? (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
-        <CircleAlert testID="adjust-error-icon" size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={semantic.error[theme.mode]} aria-hidden />
-        <Text accessibilityLiveRegion="polite" style={[typography.scale.caption, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
-          {message}
-        </Text>
-      </View>
-    ) : null;
+  const errorLine = (message: string | null) => (message ? <ErrorLine message={message} /> : null);
   const seePro = (kind: PlanAdjustErrorKind | null) =>
     kind === 'pro_required' && owner ? (
       <View style={{ alignItems: 'flex-start' }}>
         <TextButton variant="secondary" label={t('plan.replan.seePro')} onPress={onUpgrade} />
       </View>
     ) : null;
-  const names = (testID: string, heading: string, ids: string[], live = false) => (
-    <View testID={testID} style={{ gap: spacing[1] }}>
-      <Text accessibilityRole="header" accessibilityLiveRegion={live ? 'polite' : undefined} style={label}>
-        {heading}
-      </Text>
-      {ids.map((id) => (
-        <Text key={id} style={body}>
-          {nameOf(id)}
-        </Text>
-      ))}
-    </View>
-  );
-
   return (
     <BottomSheet visible title={t('plan.adjust.open')} subtitle={subtitle} onClose={onClose} dismissible={!saving}>
       <ScrollView contentContainerStyle={{ gap: spacing[4] }}>
         {request ? (
           <Animated.View testID="adjust-preview" entering={enter(motion.duration.standard)} style={{ gap: spacing[4] }}>
-            {names('adjust-removed', t(thinning ? 'plan.adjust.removed' : 'plan.adjust.instead'), removed, thinning)}
-            {thinning && kept.length > 0 ? names('adjust-staying', t('plan.adjust.staying'), kept) : null}
-            {!thinning ? (
-              <View style={{ gap: spacing[2] }}>
-                <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={label}>
-                  {t('plan.adjust.newSuggestion')}
-                </Text>
-                <ProposalCards
-                  testIDPrefix="adjust-item"
-                  items={request.replacement}
-                  places={propose.data?.places ?? []}
-                  resolvePeople={resolvePeople}
-                  onOpenUrl={openUrl}
-                  enter={enter}
-                  reduceMotion={reduceMotion}
-                />
-              </View>
-            ) : null}
+            <ChangePreview testIDPrefix="adjust" thinning={thinning} removed={removed} kept={kept} nameOf={nameOf}>
+              <ProposalCards
+                testIDPrefix="adjust-item"
+                items={request.replacement}
+                places={propose.data?.places ?? []}
+                resolvePeople={resolvePeople}
+                onOpenUrl={openUrl}
+                enter={enter}
+                reduceMotion={reduceMotion}
+              />
+            </ChangePreview>
             {openFailed ? <Text style={body}>{t('plan.result.openFailed')}</Text> : null}
             {errorLine(saveError)}
             {seePro(saveKind)}

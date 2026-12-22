@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
-import { CircleAlert, Sparkles } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { CircleAlert, Sparkles, Users } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -32,6 +32,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { adjustStatuses } from './AdjustEntry';
 import { AdjustPlanSheet } from './AdjustPlanSheet';
+import { ChangeRequestsSheet, type PlanProposal } from './ChangeRequestsSheet';
 import { PlanGenerating } from './PlanGenerating';
 import { PlanResult } from './PlanResult';
 import { PlanWizard } from './PlanWizard';
@@ -90,8 +91,19 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const { presentPaywall } = useRevenueCatPresenter(setSnackbar);
   // Slots and date are fixed when the sheet opens (D2), so a clock tick mid-flow does not change the request.
   const [replanFrom, setReplanFrom] = useState<{ date: string; slots: PlanSlot[] } | null>(null);
-  // Only a friend sees statuses here; the organizer's list of proposals is its own screen part (step 10).
-  const changeRequests = usePlanChangeRequests(trip.id).data;
+  // A friend sees statuses on the plan; the organizer gets the pending proposals in a sheet.
+  const changes = usePlanChangeRequests(trip.id);
+  const proposals = (changes.data ?? [])
+    .filter((r): r is PlanProposal => r.status === 'pending' && r.target.kind !== 'place')
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const [reviewing, setReviewing] = useState(false);
+  // Coming back to the tab reads the list again; the first mount already does.
+  const wasFocused = useRef(focused);
+  const refetchChanges = changes.refetch;
+  useEffect(() => {
+    if (focused && !wasFocused.current) void refetchChanges({ cancelRefetch: false });
+    wasFocused.current = focused;
+  }, [focused, refetchChanges]);
   const [adjusting, setAdjusting] = useState<Exclude<PlanChangeTarget, { kind: 'place' }> | null>(null);
   const destination = findAirport(trip.destination);
   const canGenerate = owner && !offline && !!destination;
@@ -222,7 +234,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
             isOffline={cutOff}
             adjust={{
               locked: owner && !isPro,
-              statuses: owner ? undefined : adjustStatuses(changeRequests ?? []),
+              statuses: owner ? undefined : adjustStatuses(changes.data ?? []),
               onOpen: (target) => (owner && !isPro ? upgrade() : setAdjusting(target)),
             }}
           />
@@ -284,12 +296,20 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     if (details.isError) void details.refetch();
   };
 
+  // A list already read stays through a failed refresh; only a first load that failed is said.
+  const proposalsEntry = !(owner && showsPlan && !cutOff) ? null : proposals.length > 0 ? (
+    <TextButton variant="secondary" icon={Users} label={t('plan.requests.entry', { n: proposals.length })} onPress={() => setReviewing(true)} />
+  ) : changes.isError && !changes.data ? (
+    failure(t('plan.requests.loadError'), () => void changes.refetch())
+  ) : null;
+
   const noPlan = !plan.data && (offline || (!plan.isError && !plan.isPending));
   return (
     <View testID="plan-side" style={{ flex: 1 }}>
       <View style={{ flex: 1, gap: spacing[4] }}>
         {inlineError}
         {namesError}
+        {proposalsEntry}
         <View style={{ flex: 1 }}>{body}</View>
       </View>
       {/* P36-a: offline banner at the bottom, directly above the main action; A11: 12 dp above it, like Home and Expenses. */}
@@ -341,6 +361,24 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           onDone={(text) => {
             setAdjusting(null);
             setSnackbar(text);
+          }}
+          onUpgrade={upgrade}
+        />
+      )}
+      {reviewing && plan.data && (
+        <ChangeRequestsSheet
+          tripId={trip.id}
+          requests={proposals}
+          members={members}
+          plan={plan.data}
+          places={details.data ?? {}}
+          locale={locale}
+          isOffline={cutOff}
+          locked={!isPro}
+          resolvePeople={resolvePeople}
+          onClose={(text) => {
+            setReviewing(false);
+            if (text) setSnackbar(text);
           }}
           onUpgrade={upgrade}
         />

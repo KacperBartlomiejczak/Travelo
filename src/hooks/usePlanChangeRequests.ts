@@ -1,4 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
 
 import { fetchAppPlanChangeRequests } from '@/data/app-plan-adjust';
 import { tripPlanKey, useRefetchOnReconnect } from '@/hooks/useTripPlan';
@@ -14,6 +16,13 @@ export function usePlanChangeRequests(tripId: string) {
   const queryClient = useQueryClient();
   const queryKey = planChangeRequestsKey(tripId);
   useRefetchOnReconnect(queryKey);
+  // Another phone may have decided or proposed meanwhile. No polling; a read already running is reused.
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void queryClient.refetchQueries({ queryKey: planChangeRequestsKey(tripId), exact: true }, { cancelRefetch: false });
+    });
+    return () => subscription.remove();
+  }, [queryClient, tripId]);
   return useQuery({
     queryKey,
     queryFn: async ({ signal }) => {

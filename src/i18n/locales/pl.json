@@ -187,6 +187,25 @@
     "close": "Zamknij"
   },
   "plan": {
+    "requests": {
+      "entry": "Propozycje znajomych ({{n}})",
+      "title": "Propozycje znajomych",
+      "friend": "Znajomy",
+      "keep": "Zostaw bez zmian",
+      "kept": "Zostaje bez zmian.",
+      "changed": "Plan w międzyczasie się zmienił.",
+      "namesLoading": "Wczytywanie nazw miejsc",
+      "namesError": "Nie udało się wczytać nazw miejsc. Bez nich nie można zamienić.",
+      "outdated": "Plan zmienił się po wysłaniu tej propozycji, więc nie można jej już wprowadzić.",
+      "remove": "Usuń propozycję",
+      "removed": "Propozycja usunięta.",
+      "loadError": "Nie udało się wczytać propozycji znajomych.",
+      "rowLabel": "{{name}}, {{what}}, {{reason}}",
+      "what": {
+        "item": "{{day}}, {{slot}}: {{place}}",
+        "slot": "{{day}}, {{slot}}"
+      }
+    },
     "adjust": {
       "open": "Dostosuj",
       "openLabel": "Dostosuj: {{name}}",
@@ -207,8 +226,14 @@
       },
       "instead": "Zamiast",
       "newSuggestion": "Nowa propozycja",
-      "removed": "Znikną z planu",
-      "staying": "Zostają",
+      "removed_one": "Zniknie z planu",
+      "removed_few": "Znikną z planu",
+      "removed_many": "Znikną z planu",
+      "removed_other": "Znikną z planu",
+      "staying_one": "Zostaje",
+      "staying_few": "Zostają",
+      "staying_many": "Zostają",
+      "staying_other": "Zostają",
       "back": "Inny powód",
       "send": "Wyślij do organizatora",
       "remove": "Usuń z planu",
