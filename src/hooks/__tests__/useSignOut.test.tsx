@@ -3,9 +3,13 @@ import { act, renderHook } from '@testing-library/react-native';
 import { useSignOut } from '../useSignOut';
 
 const mockSignOut = jest.fn<Promise<void>, []>();
-jest.mock('@/providers/Session', () => ({ useSession: () => ({ state: { status: 'signedIn', userId: null }, retry: jest.fn(), signOut: mockSignOut }) }));
+let mockStatus = 'signedIn';
+jest.mock('@/providers/Session', () => ({ useSession: () => ({ state: { status: mockStatus, userId: null }, retry: jest.fn(), signOut: mockSignOut }) }));
 
-beforeEach(() => mockSignOut.mockReset());
+beforeEach(() => {
+  mockSignOut.mockReset();
+  mockStatus = 'signedIn';
+});
 
 describe('useSignOut (profile-screen D16)', () => {
   it('signs out once even when called twice before the first call has finished', async () => {
@@ -38,5 +42,30 @@ describe('useSignOut (profile-screen D16)', () => {
     await act(async () => result.current.signOut());
     expect(mockSignOut).toHaveBeenCalledTimes(2);
     expect(result.current.pending).toBe(true);
+  });
+
+  it('reports a failure while the user is still signed in, until it is dismissed or tried again', async () => {
+    mockSignOut.mockRejectedValue(new Error('network request failed'));
+    const { result } = await renderHook(() => useSignOut());
+    expect(result.current.failed).toBe(false);
+    await act(async () => result.current.signOut());
+    expect(result.current.failed).toBe(true);
+    await act(async () => result.current.dismissFailed());
+    expect(result.current.failed).toBe(false);
+    await act(async () => result.current.signOut());
+    expect(result.current.failed).toBe(true);
+    mockSignOut.mockReturnValue(new Promise<void>(() => {}));
+    await act(async () => void result.current.signOut());
+    expect(result.current.failed).toBe(false);
+  });
+
+  it('reports no failure when the session is already gone', async () => {
+    mockSignOut.mockImplementation(async () => {
+      mockStatus = 'loading';
+      throw new Error('network request failed');
+    });
+    const { result } = await renderHook(() => useSignOut());
+    await act(async () => result.current.signOut());
+    expect(result.current.failed).toBe(false);
   });
 });

@@ -33,7 +33,8 @@ export interface SessionSource {
   clearUserData(): Promise<void>;
   /**
    * Signs the user out on this phone only (profile-screen A7). Does not clear anything itself: the sign-out reaches `onChange` as `signedOut`,
-   * and the provider clears the phone's user data on that path (auth-onboarding D14). Rejects with the error Supabase returns.
+   * and the provider clears the phone's user data on that path (auth-onboarding D14). Rejects with the error Supabase returns; the
+   * stored session may or may not have survived it.
    */
   signOut(): Promise<void>;
   /** The signed-in account's e-mail, from the stored session (works offline). Null: no session, anonymous, unreadable or not a valid address. Never rejects. */
@@ -114,7 +115,8 @@ export function createSupabaseSessionSource({ auth, checkAuth, clearUserData }: 
     async signOut() {
       // `scope: 'local'` ends only this phone's session (A7). On success auth-js removes the stored session and fires SIGNED_OUT, which
       // `onChange` hands on; the clear of the phone's user data happens on that path, not here. On a failed request (no connection, a server
-      // error) it ALSO removes the stored session before returning the error, so the app can end up signed out although this rejects.
+      // error) it ALSO removes the stored session before returning the error, so the app can end up signed out although this rejects. But
+      // when the stored token is expired and its refresh fails (the failure is cached up to 60 s), it returns that error and removes nothing.
       const { error } = await auth.signOut({ scope: 'local' });
       if (error) throw error;
     },

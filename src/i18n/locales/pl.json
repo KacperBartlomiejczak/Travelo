@@ -799,6 +799,7 @@
     "terms": "Regulamin",
     "signOut": "Wyloguj się",
     "signOutOffline": "Połącz się z internetem, żeby się wylogować.",
+    "signOutFailed": "Nie udało się wylogować. Spróbuj ponownie.",
     "deleteAccount": "Usuń konto",
     "deleteAccountOffline": "Połącz się z internetem, żeby usunąć konto.",
     "deleteAccountNeedsProfile": "Aby usunąć konto, najpierw wczytaj profil.",

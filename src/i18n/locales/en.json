@@ -799,6 +799,7 @@
     "terms": "Terms of use",
     "signOut": "Sign out",
     "signOutOffline": "Connect to the internet to sign out.",
+    "signOutFailed": "Couldn't sign out. Try again.",
     "deleteAccount": "Delete account",
     "deleteAccountOffline": "Connect to the internet to delete your account.",
     "deleteAccountNeedsProfile": "Load your profile first to delete your account.",
