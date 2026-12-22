@@ -26,7 +26,7 @@ Decyzje Kacpra (2026-12-17):
 | D11 | Zrzuty ekranu | Nowe zrzuty Alpine robi tester na urządzeniu Kacpra (każdy ekran); zastępują stare w `docs/screenshots/` |
 
 Założenia z repo:
-- PRO odblokowuje dziś tylko „przebudowę jednego dnia planu AI” (README). Strona nie obiecuje nic więcej.
+- PRO odblokowuje przebudowę reszty dnia, „Dostosuj” i dodawanie miejsc z „Odkryj” do planu (stan po PR #122, patrz R2). Strona nie obiecuje nic więcej.
 - Strony prawne są na GitHub Pages: `https://kacperbartlomiejczak.github.io/Travelo/{privacy-policy,terms,delete-account}.{pl,en}.html`. Stopka linkuje do wersji w bieżącym języku.
 - Kod zastrzeżony (all rights reserved, PR #111): żadnych notek open source; w stopce „© 2026 Travelo. Wszelkie prawa zastrzeżone.”
 - Stany loading / empty / error / offline z `CLAUDE.md` dotyczą ekranów aplikacji z danymi; strona jest w pełni statyczna (brak pobierania danych), więc ich nie ma. Jedyny stan: brak JS → `<noscript>` z krótką informacją.
@@ -124,6 +124,7 @@ Instrukcja Cloudflare Pages (trafi do README i PR): Framework preset: None/Vite 
 | „< 10 s i znajomy jest dodany” | Nikt tego nie zmierzył | „Do 19 znajomych, bez zakładania kont” |
 | „Street mode” jako funkcja | Nie istnieje | Wyróżnik „Loty prosto z biletu” |
 | „Każdy przycisk ma min. 48 punktów” | Token `touchTarget` = 48, ale niesprawdzone dla każdej kontrolki | Karta zastąpiona importem biletu (PDF, zdjęcie, kod z karty pokładowej) |
+| Obecne FAQ i PRO: „PRO = przebudowa jednego dnia”, „offline tylko budżet i wydatki” | Po PR #122 PRO ma też „Dostosuj” i miejsca z „Odkryj”; wcześniej otwarty plan da się czytać offline (po restarcie aplikacji bez nazw miejsc) | Teksty PRO i FAQ poprawione w kroku 11 |
 | Kody „tylko do odczytu” | Połączony znajomy dodaje i edytuje własne wydatki | „Znajomi z kodem widzą podróż i dopisują swoje wydatki” |
 
 ### Mapa strony i zrzuty
@@ -187,9 +188,10 @@ Bez zmian: strona nadal nie ma danych z zewnątrz. Imię w demie zostaje w pami�
 
 ### Kroki
 
-- [ ] **9. [orkiestrator] Merge `origin/main` do gałęzi** (12 commitów, m.in. nowe dokumenty prawne). Weryfikacja: testy strony i aplikacji, typecheck, lint zielone.
+- [x] **9. [orkiestrator] Merge `origin/main` do gałęzi** (12 commitów, m.in. nowe dokumenty prawne). Weryfikacja: testy strony i aplikacji, typecheck, lint zielone.
 - [ ] **10. [tester] Podróż demo i zrzuty.** Najpierw cve-auditor (reguła przed urządzeniem). Podróż „Weekend w Innsbrucku”: 5 osób o zmyślonych imionach, loty WAW–VIE–INN i powrót, 80 EUR dziennie, 4 wydatki, wygenerowany plan AI, wyniki w „Odkryj”. Tryb demo paska stanu Androida (czysta godzina, bez ikon powiadomień). 6 ekranów × pl/en, JPEG ok. 800 px szerokości. Bez ekranów z e-mailem i kodem znajomego. Akceptacja: Kacper ogląda 12 zrzutów przed użyciem.
-- [ ] **11. [frontend] Teksty, konfiguracja, mapa zrzutów.** Testy 1, 2, 5. Teksty pl/en z projektu z poprawkami z tabeli.
+- [ ] **11. [frontend] Teksty i konfiguracja.** Testy 2, 5. (Mapa zrzutów i test 1 przeniesione do kroku 12a, bo pliki powstają w kroku 10; krok 11 idzie przed 10, nie potrzebuje telefonu.) Teksty pl/en z projektu z poprawkami z tabeli.
+- [ ] **12a. [frontend] Mapa zrzutów** (`SHOTS` na język, JPEG w `public/screenshots/{pl,en}/`). Test 1. Po akceptacji zrzutów przez Kacpra.
 - [ ] **12. [frontend] Nagłówek, hero, pasek, karta końcowa, stopka.** Bez animacji wejścia (D17).
 - [ ] **13. [frontend] Znajomi i propozycje** z dwoma demami. Testy 3 i 4.
 - [ ] **14. [frontend] Budżet i miejsca, w biegu, PRO, FAQ**, usunięcie starych sekcji.
@@ -202,13 +204,17 @@ Każdy krok: verifier PASS → commit → push. Subagenci po kolei, nie równole
 
 - **O1: rozstrzygnięte** → D18.
 - **R1: licencja okładek** Majorka i Bali jest w `known-limitations.md` nadal do potwierdzenia przez Kacpra. Nie blokuje budowy, blokuje publikację strony.
-- **R2: zakres PRO.** Dziś PRO odblokowuje tylko przebudowę dnia; sekcja nie obiecuje więcej. Ceny D8 muszą zgadzać się ze sklepami w dniu premiery.
+- **R2: zakres PRO.** Po PR #122 PRO odblokowuje trzy rzeczy: przebudowę reszty dnia, „Dostosuj” (zmiana miejsca, pory dnia albo dnia) i dodawanie miejsc z „Odkryj” do planu. Sekcja nie obiecuje więcej. Ceny D8 muszą zgadzać się ze sklepami w dniu premiery.
 - **R3: krok 10 zużywa dzienne limity AI** na koncie Kacpra i zostawia na nim jedną podróż (można ją potem usunąć).
 
 ## Dziennik postępu
 
 - 2026-12-22: Kacper wskazał nowy projekt strony (artifact) i poprosił o prawdziwe zrzuty i funkcje. Decyzje D13–D16 zapisane, etap 2 czeka na akceptację.
 - 2026-12-22: Kacper zaakceptował etap 2 („akceptuje plan”) ze zmianą D17: na razie `emil-design-eng`, animacje z canvasu później.
+- 2026-12-22: krok 9: merge `origin/main` (ce0973a, z PR #122 plan-offline) bez konfliktów. Strona: Vitest 13/13, build ✓; aplikacja: typecheck ✓, lint ✓. Skutek merge’a: nowy zakres PRO i plan offline (tabela poprawek, R2). Jest aplikacji: 323 zestawy, 7396 testów ✓. Verifier PASS.
+- 2026-12-22: cve-auditor przed krokiem 10: CLEAN (nie sprawdzał całych zmian w `generate-trip-plan` i `replan-day`).
+- 2026-12-22: krok 10, pierwsza próba: przerwana, brak zrzutów. Powiadomienie Messengera zasłoniło kreator i stuknięcie testera mogło uruchomić połączenie; zaraz potem Kacper odłączył telefon. Wznowienie dopiero przy włączonym „Nie przeszkadzać” i za zgodą Kacpra. Do przywrócenia na końcu: motyw i język aplikacji = System.
+- 2026-12-22: do sprawdzenia osobno (poza tym planem): tester zgłosił, że data wpisana z klawiatury w kreatorze zapisała się o dzień wcześniej (11 cze → 10 cze). Niepotwierdzone w kodzie.
 - 2026-12-17: pytania do Kacpra zadane, decyzje D1–D10 zapisane, plan czeka na akceptację.
 - 2026-12-17: Kacper zaakceptował plan („Akceptuję”). Start kroku 1.
 - 2026-12-17: krok 1 zrobiony. cve-auditor: 10 paczek CLEAN, piny dokładne; TypeScript 7.0.2 działa. `website/` buduje się do `dist/`, `pnpm audit` czysto; root typecheck/lint/Jest (288 suite, 6077 testów) zielone i nie widzą `website/`. Verifier PASS. Uwaga: ikona logo ma tło `#F8FAF7` (do decyzji w kroku 3).
