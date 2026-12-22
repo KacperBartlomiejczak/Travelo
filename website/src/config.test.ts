@@ -31,6 +31,12 @@ describe('heroCta', () => {
       href: 'https://play.example/app',
     });
   });
+  it('prefers Google Play when both links are set', () => {
+    expect(heroCta({ googlePlay: 'https://play.example/app', appStore: 'https://apps.example/app' })).toEqual({
+      key: 'get',
+      href: 'https://play.example/app',
+    });
+  });
   it('links to the App Store when it is the only one set', () => {
     expect(heroCta({ googlePlay: null, appStore: 'https://apps.example/app' })).toEqual({
       key: 'get',

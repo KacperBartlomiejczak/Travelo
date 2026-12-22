@@ -1,7 +1,6 @@
 :root {
   /* Alpine Origin neutrals */
   --neutral-0: #ffffff;
-  --neutral-50: #f8faf7;
   --neutral-100: #eef2ed;
   --neutral-200: #dce4dd;
   --neutral-300: #c2cec4;
@@ -37,6 +36,124 @@
 
   /* AI gradient */
   --ai-gradient: linear-gradient(135deg, #39866a 0%, #36b6a1 48%, #8585d9 100%);
+
+  /* Landing design: surfaces, info, interest tones, scrims */
+  --surface-tertiary: #e5ece6;
+  --color-icon: #3b4b41;
+  --color-on-dark-muted: #ddefe5;
+  --interest-food-bg: #fcebdd;
+  --interest-food-fg: #82451b;
+  --interest-food-border: #ebc9a9;
+  --interest-culture-bg: #eee8fa;
+  --interest-culture-fg: #563a8a;
+  --interest-culture-border: #d3c4ed;
+  --interest-nature-bg: #ddefe5;
+  --interest-nature-fg: #205b3c;
+  --interest-nature-border: #b9dcc7;
+  --interest-nightlife-bg: #f9e4ec;
+  --interest-nightlife-fg: #873d5a;
+  --interest-nightlife-border: #ebc2d1;
+  --interest-chill-bg: #e2eff8;
+  --interest-chill-fg: #285a7d;
+  --interest-chill-border: #c0d9ea;
+  --interest-adventure-bg: #f7efcf;
+  --interest-adventure-fg: #705713;
+  --interest-adventure-border: #e8dca9;
+  --hero-scrim: linear-gradient(180deg, rgba(10, 30, 22, 0) 0%, rgba(10, 30, 22, 0.12) 28%, rgba(10, 30, 22, 0.55) 62%, rgba(10, 30, 22, 0.88) 100%);
+
+  /* Landing: missing steps of the spacing scale (N x 4px) */
+  --space-0-5: 2px;
+  --space-1-5: 6px;
+  --space-2-5: 10px;
+  --space-3-5: 14px;
+  --space-5-5: 22px;
+  --space-7: 28px;
+  --space-9: 36px;
+  --space-11: 44px;
+  --space-22: 88px;
+  --space-36: 144px;
+
+  /* Landing: radii (hairline = key and progress dash, arch = rounded top-left of the hero photo) */
+  --radius-hairline: 2px;
+  --radius-arch-mobile: 120px;
+  --radius-arch-tablet: 160px;
+  --radius-arch-desktop: 260px;
+  --radius-phone-body: 62px;
+  --radius-phone-screen: 53px;
+
+  /* Landing: type scale steps, line heights, tracking */
+  --text-section: 2rem;
+  --text-section-md: 2.625rem;
+  --text-section-lg: 3.5rem;
+  --text-tile-lg: 1.625rem;
+  --text-stat: clamp(1.5rem, 8vw, 2.125rem);
+  --text-hero-mobile: clamp(2.125rem, 12.6vw, 5.25rem);
+  --text-hero-narrow: 11.6vw;
+  --text-hero-tablet: clamp(3rem, 6.7vw, 6.75rem);
+  --lh-none: 1;
+  --lh-heading: 1.12;
+  --lh-heading-lg: 1.06;
+  --lh-giant: 0.86;
+  --lh-label: 1rem;
+  --lh-sm: 1.25rem;
+  --lh-body: 1.5rem;
+  --lh-tile: 1.75rem;
+  --lh-tile-lg: 2rem;
+  --tracking-label: 0.1px;
+
+  /* Landing: control sizes and layout geometry */
+  --hit-area: 48px;
+  --control-md: 52px;
+  --control-lg: 56px;
+  --avatar-size: 56px;
+  --chip-height: 36px;
+  --bar-height: 72px;
+  --bar-height-lg: 80px;
+  --menu-offset: 68px;
+  --link-underline-offset: 5px;
+  --page-max: 1328px;
+  --gutter-page: max(var(--space-12), calc((100vw - var(--page-max)) / 2));
+  --tile-copy-basis: 190px;
+  --tile-chips-basis: 160px;
+  --store-width: 176px;
+  --cta-note-max: 300px;
+  --stage-height: 672px;
+  --stage-height-tablet: 640px;
+  --stage-height-narrow: 616px;
+  --stage-photo-top: 72px;
+  --stage-photo-top-tablet: 84px;
+  --stage-photo-top-desktop: 96px;
+  --close-height: 640px;
+  --close-height-tablet: 560px;
+
+  /* Landing: phone hardware (drawn at 408 x 862, then scaled) */
+  --phone-width: 408px;
+  --phone-height: 862px;
+  --phone-bezel: 9px;
+  --phone-shift: -224px;
+  --phone-shift-tablet: -204px;
+  --phone-shift-narrow: -210px;
+  --phone-scale: 0.71;
+  --phone-scale-tablet: 0.69;
+  --phone-scale-desktop: 0.725;
+  --phone-scale-narrow: 0.64;
+  --phone-tilt: -5deg;
+  --phone-bottom-desktop: 30px;
+  --phone-key-width: 3px;
+  --phone-key-height: 62px;
+  --phone-key-height-power: 92px;
+  --phone-key-top-a: 176px;
+  --phone-key-top-b: 250px;
+  --phone-key-top-power: 210px;
+  --phone-body: linear-gradient(145deg, var(--neutral-600) 0%, var(--neutral-800) 5%, var(--neutral-950) 22%, var(--neutral-950) 82%, var(--neutral-700) 100%);
+  --phone-shadow: 0 0 0 1px var(--neutral-950), inset 0 0 0 1.5px rgba(255, 255, 255, 0.12), inset 0 0 0 7px var(--neutral-950), -6px 14px 24px rgba(16, 37, 27, 0.14), -16px 44px 70px rgba(16, 37, 27, 0.2), -22px 92px 120px rgba(16, 37, 27, 0.16);
+  --text-shadow-photo: 0 1px 10px rgba(10, 30, 22, 0.5);
+  --text-shadow-photo-strong: 0 1px 14px rgba(10, 30, 22, 0.45);
+
+  /* Motion */
+  --dur-instant: 100ms;
+  --dur-fast: 160ms;
+  --dur-standard: 220ms;
 
   /* Easing */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -81,38 +198,23 @@
   --text-feature: clamp(1.5rem, 2.4vw, 2rem);
   --text-heading: clamp(2rem, 3.5vw, 2.5rem);
   --text-display: clamp(2.25rem, 5.5vw, 3.75rem);
-  --tracking-logo: -0.4px;
 
   /* Layout */
   --container-max: 1120px;
   --section-pad: 64px;
   --section-pad-lg: 96px;
-  --header-height: 64px;
   --scroll-offset: 72px;
-  --scroll-offset-lg: 96px;
   --tap-target: 44px;
   --badge-min-width: 156px;
   --badge-min-height: 52px;
   --faq-row-height: 56px;
   --faq-max-width: 760px;
   --offscreen: -100px;
-  --underline-offset: 6px;
   --check-offset: 3px;
 
   /* Phone frame */
-  --phone-width: 300px;
-  --phone-width-feature: 260px;
-  --phone-width-hero: 320px;
-  --phone-width-hero-sm: 260px;
-  --stage-height: 600px;
-  --stage-phone-height-sm: 440px;
-  --card-max: 220px;
   --bento-media-height: 300px;
   --bento-screen-width: 280px;
-  --hero-title-max: 14ch;
-  --text-hero: clamp(2.5rem, 7vw, 4.5rem);
-  --phone-radius: 40px;
-  --phone-radius-inner: 32px;
 
   /* Borders */
   --border-width: 1px;
@@ -121,6 +223,5 @@
 
   /* Shadows */
   --shadow-1: 0 2px 8px rgba(16, 37, 27, 0.06);
-  --shadow-2: 0 5px 14px rgba(16, 37, 27, 0.1);
   --shadow-3: 0 10px 22px rgba(16, 37, 27, 0.16);
 }

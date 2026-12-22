@@ -1,40 +1,50 @@
+import { useRef } from 'react';
+import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import type { Dict } from '../i18n/pl';
-import type { Lang } from '../i18n/pickLang';
 
-type Props = { lang: Lang; setLang: (l: Lang) => void; dict: Dict };
+const LINKS = [
+  ['friends', 'friends'],
+  ['suggestions', 'suggestions'],
+  ['budget', 'budget'],
+  ['street', 'onTheGo'],
+] as const;
 
-const LINKS = ['how', 'features', 'pro', 'faq'] as const;
-
-export function Header({ lang, setLang, dict }: Props) {
+export function Header({ dict }: { dict: Dict }) {
+  const n = dict.nav;
+  const menu = useRef<HTMLDetailsElement>(null);
+  const close = () => menu.current?.removeAttribute('open');
   return (
-    <header className="header">
+    <header className="wrap bar">
       <a className="skip" href="#main">
-        {dict.nav.skip}
+        {n.skip}
       </a>
-      <div className="container header__inner">
-        <a className="header__logo" href="#top">
-          <Logo />
-        </a>
-        <nav className="header__nav">
-          {LINKS.map((k) => (
-            <a key={k} className="header__link" href={`#${k}`}>
-              {dict.nav[k]}
-            </a>
-          ))}
-        </nav>
-        <div className="header__actions">
-          <div className="seg" role="group" aria-label={dict.nav.langLabel}>
-            {(['pl', 'en'] as const).map((l) => (
-              <button key={l} type="button" className="seg__btn" aria-pressed={lang === l} onClick={() => setLang(l)}>
-                {l.toUpperCase()}
-              </button>
-            ))}
-          </div>
-          <a className="btn btn--primary" href="#download">
-            {dict.nav.cta}
+      <a className="brand" href="#top" aria-label={n.home}>
+        <Logo />
+      </a>
+      <nav className="links" aria-label={n.main}>
+        {LINKS.map(([id, key]) => (
+          <a key={id} href={`#${id}`}>
+            {n[key]}
           </a>
-        </div>
+        ))}
+      </nav>
+      <div className="bar-end">
+        <a className="btn btn-primary btn-sm" href="#get">
+          {n.cta}
+        </a>
+        <details className="menu" ref={menu} onKeyDown={(e) => e.key === 'Escape' && close()}>
+          <summary className="icon-btn" aria-label={n.menu}>
+            <Icon name="menu" size={24} />
+          </summary>
+          <nav aria-label={n.mobile}>
+            {LINKS.map(([id, key]) => (
+              <a key={id} href={`#${id}`} onClick={close}>
+                {n[key]}
+              </a>
+            ))}
+          </nav>
+        </details>
       </div>
     </header>
   );

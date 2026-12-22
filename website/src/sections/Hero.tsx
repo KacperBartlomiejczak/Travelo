@@ -1,71 +1,60 @@
-import { PhoneFrame } from '../components/PhoneFrame';
-import { StoreBadge } from '../components/StoreBadge';
-import { STORES } from '../config';
+import { Fragment } from 'react';
+import { Icon } from '../components/Icon';
+import { STORES, heroCta } from '../config';
+import { splitHeadline } from '../headline';
 import { SHOTS } from '../screenshots';
 import type { Dict } from '../i18n/pl';
 
-const AVATARS = ['A', 'M', 'K'];
-
-const Sparkle = () => (
-  <svg className="fcard__icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M12 2l2.2 6.3L20 10l-5.8 1.7L12 18l-2.2-6.3L4 10l5.8-1.7L12 2zm7 12l1 2.9 2.9 1-2.9 1L19 22l-1-3.1-2.9-1 2.9-1L19 14z" />
-  </svg>
-);
-
-const Plane = () => (
-  <svg className="fcard__icon fcard__icon--plane" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5L21 16z" />
-  </svg>
-);
-
 export function Hero({ dict }: { dict: Dict }) {
-  const h = dict.hero;
-  const c = h.cards;
+  const h = dict.home.hero;
+  const cta = heroCta(STORES);
+  const external = cta.key === 'get';
+  const lines = [h.line1, h.line2, h.line3];
   return (
-    <section id="top" className="hero">
-      <div className="container hero__inner">
-        <p className="pill">
-          <span className="pill__dot" aria-hidden="true" />
-          {h.eyebrow}
-        </p>
-        <h1 className="hero__title">{h.title}</h1>
-        <p className="hero__lead">{h.lead}</p>
-        <div id="download" className="hero__badges">
-          <StoreBadge store="googlePlay" url={STORES.googlePlay} dict={dict} />
-          <StoreBadge store="appStore" url={STORES.appStore} dict={dict} />
+    <section id="top" className="wrap hero" aria-label={dict.hero.eyebrow}>
+      <div className="hero-copy">
+        <h1 className="h-hero">
+          {lines.map((line, i) => (
+            <Fragment key={i}>
+              <span>
+                {splitHeadline(line).map((p, j) => (p.em ? <em key={j}>{p.text}</em> : p.text))}
+                {i === lines.length - 1 && (
+                  <i className="h-badge" aria-hidden="true">
+                    <Icon name="check" size={24} strokeWidth={3} />
+                  </i>
+                )}
+              </span>
+              {/* a real space between the block lines, so the accessible name reads "grupa, jeden" */}
+              {i < lines.length - 1 && ' '}
+            </Fragment>
+          ))}
+        </h1>
+        <div className="cta-row">
+          <a
+            className="btn btn-primary cta"
+            href={cta.href}
+            {...(external ? { target: '_blank', rel: 'noopener' } : {})}
+          >
+            {dict.home.cta[cta.key]}
+            <Icon name={external ? 'out' : 'right'} />
+          </a>
+          <p>{h.lead}</p>
         </div>
-        <p className="hero__note">{h.badgesNote}</p>
-        <div className="stage">
-          <div className="stage__phone">
-            <PhoneFrame {...SHOTS.home} alt={h.screenshotAlt} />
-          </div>
-          <div className="fcard fcard--friends">
-            <div className="avatars" aria-hidden="true">
-              {AVATARS.map((a) => (
-                <span key={a} className="avatars__item">{a}</span>
-              ))}
+      </div>
+      <div className="stage">
+        <div className="stage-photo">
+          <img src="/covers/majorka.jpg" alt="" width={1440} height={979} fetchPriority="high" decoding="async" />
+        </div>
+        <div className="lp-phone">
+          <div className="phone-move">
+            <span className="phone-key" aria-hidden="true" />
+            <span className="phone-key phone-key--b" aria-hidden="true" />
+            <span className="phone-key phone-key--power" aria-hidden="true" />
+            <div className="phone-body">
+              <div className="phone-screen">
+                <img {...SHOTS.home} alt={dict.hero.screenshotAlt} loading="eager" decoding="async" />
+              </div>
             </div>
-            <p className="fcard__title">{c.friendsTitle}</p>
-            <ul className="chips">
-              {[c.interests.a, c.interests.b, c.interests.c].map((i) => (
-                <li key={i} className="chip">{i}</li>
-              ))}
-            </ul>
-          </div>
-          <div className="fcard fcard--ai">
-            <Sparkle />
-            <p className="fcard__title">{c.aiTitle}</p>
-            <p className="fcard__text">{c.aiText}</p>
-          </div>
-          <div className="fcard fcard--flight">
-            <p className="fcard__route"><Plane />{c.flightRoute}</p>
-            <p className="chip">{c.layover}</p>
-          </div>
-          <div className="fcard fcard--budget">
-            <p className="fcard__text">{c.budgetLabel}</p>
-            <p className="fcard__value">{c.budgetValue}</p>
-            <div className="bar" aria-hidden="true"><span className="bar__fill" /></div>
-            <p className="fcard__text">{c.offline}</p>
           </div>
         </div>
       </div>
