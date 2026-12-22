@@ -373,6 +373,32 @@ describe('Recalculate sheet', () => {
     expect(box('f3')).toBeChecked();
   });
 
+  it('never ticks or sends more than 10 when a ticked place leaves the list and comes back', async () => {
+    const all = Array.from({ length: 11 }, (_, i) => request(i + 1));
+    const refetch = async (next: PlanChangeRequest[]) => {
+      server = next;
+      await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
+      await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
+      await settle();
+    };
+    // Untick and tick again, so the tick is the user's own.
+    const tick = async (id: string) => {
+      await fireEvent.press(box(id));
+      await fireEvent.press(box(id));
+    };
+    server = all;
+    await open();
+    await press('Przelicz plan (10)');
+    await tick('f1');
+    await refetch(all.slice(1));
+    for (let n = 2; n <= 11; n++) await tick(`f${n}`);
+    await refetch(all);
+    expect(box('f1')).toBeChecked();
+    expect(box('f11')).not.toBeChecked();
+    await press(SUBMIT);
+    expect(sent().requiredPlaceIds).toEqual(Array.from({ length: 10 }, (_, i) => `f${i + 1}`));
+  });
+
   it('starts one recalculation on a double tap', async () => {
     jest.mocked(generateAppTripPlan).mockReturnValue(new Promise(() => {}));
     await openWithPick();

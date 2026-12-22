@@ -147,6 +147,7 @@ Status: w trakcie
 - D25 (Kacper, 2026-12-22): usunięcie z listy zaakceptowanego miejsca znajomego wymaga potwierdzenia.
 - D26 (Kacper, 2026-12-22): miejsce dodane przez osobę, która opuściła wycieczkę, ma podpis „Dodane przez: Znajomy”, a nie organizatora.
 - D27 (Kacper, 2026-12-22): „Ułóż ponownie” zmienia nazwę na „Ułóż od zera” / „Start over”.
+- D28 (Kacper, 2026-12-22): polityka prywatności (pl, en, strona i aplikacja) opisuje „Dostosuj”, propozycje znajomych i kopię planu w telefonie; wersja z 22 grudnia 2026.
 
 ### Zrozumienie
 - Na karcie w Odkryj jest „Dodaj do planu”. Można wybrać kilka miejsc, a potem jeden raz kliknąć „Przelicz plan (3)”.
@@ -241,3 +242,5 @@ Status: w trakcie
 - Krok 10c: poprawki po verifierze gotowe (agent: 322 pliki / 7286 testów), dodatkowo „Dalej” nieaktywne przy nieznanym lotnisku i darmowy pierwszy plan nadal dostępny bez PRO, gdy czekają miejsca znajomych; druga runda verifiera w toku.
 - Krok 10c zamknięty: verifier runda 2 PASS (322 pliki / 7286 testów, typecheck i lint czyste, wszystkie wcześniejsze mutacje złapane). Do przejrzenia w kroku 11: dwa przyciski naraz przy wycieczce bez planu, organizatorze bez PRO i czekających miejscach; „Dalej” nieaktywne, gdy nie wczytała się żadna nazwa; teoretycznie ponad 10 id w `RecalculateBar.tsx`, gdy zaznaczone miejsce zniknie i wróci; ostrzeżenie Jesta „worker process has failed to exit gracefully”.
 - Krok 11 w toku (2026-12-22): `origin/main` dołączony bez konfliktów (typecheck i lint czyste, 322 pliki / 7297 testów); dokumentacja napisana (nowy `flows/features/plan-adjust.md`, wersje funkcji, D1–D27, znane ograniczenia). Polityka prywatności nie opisuje „Dostosuj”, propozycji znajomych ani kopii planu w telefonie: dopisanie czeka na zgodę Kacpra. Zostało: luki w testach `plan-required.ts`, ui-critic, cve-auditor, build Android i tester, verifier końcowy z CodeRabbit, PR.
+- Krok 11: luki w testach `plan-required.ts` zamknięte (4 przypadki, każdy potwierdzony mutacją, kod bez zmian); polityka prywatności dopisana w `docs/legal` (D28), tekst w aplikacji i limit 10 miejsc w `RecalculateBar.tsx` w toku.
+- Krok 11: tekst polityki w aplikacji zgodny słowo w słowo z `docs/legal` (sprawdzone skryptem, pl i en); limit 10 miejsc przy powracającym miejscu był prawdziwym błędem i jest naprawiony (test red → green). Pełny zestaw testów puści verifier końcowy. W toku: ui-critic (tylko poprawki z 10c) i cve-auditor (10a–10c).

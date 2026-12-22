@@ -1,6 +1,6 @@
 # Polityka prywatności aplikacji Travelo
 
-Wersja z 21 grudnia 2026 r.
+Wersja z 22 grudnia 2026 r.
 
 Ta polityka wyjaśnia, jakie dane osobowe przetwarza aplikacja mobilna Travelo („Aplikacja”), po co, jak długo i jakie masz prawa.
 
@@ -29,7 +29,7 @@ Nie znamy i nie przechowujemy Twojego hasła do Google ani Discorda.
 ### 2.3 Podróże
 - Nazwa podróży, zdjęcie okładki, loty (lotniska, daty i godziny, opcjonalnie numer lotu), dzienny budżet i waluta.
 - **Znajomi bez konta:** imię (lub inne oznaczenie) i zainteresowania osób, które dodajesz do podróży. Te osoby nie mają konta w Aplikacji. Dodawaj je tylko wtedy, gdy wiedzą, że korzystasz z ich danych do zaplanowania wspólnej podróży.
-- **Znajomi z kontem:** jeśli dodasz osobę po jej kodzie znajomego, widzi ona podróż (bez możliwości jej zmiany) i może dodawać własne wydatki. Ty widzisz jej nick i zainteresowania.
+- **Znajomi z kontem:** jeśli dodasz osobę po jej kodzie znajomego, widzi ona podróż (bez możliwości jej zmiany) i może dodawać własne wydatki oraz proponować zmiany w planie (patrz 2.6). Ty widzisz jej nick i zainteresowania.
 
 ### 2.4 Zdjęcia
 - Zdjęcia, które dodajesz do podróży, oraz zdjęcie profilowe.
@@ -42,12 +42,14 @@ Nie znamy i nie przechowujemy Twojego hasła do Google ani Discorda.
 ### 2.6 Odkrywanie miejsc i plan podróży (AI)
 - Gdy korzystasz z „Odkrywaj miejsca”, wysyłamy do Google **tylko nazwę miasta i listę zainteresowań**. Nie wysyłamy Twojego nicku, e-maila, zdjęć, imion znajomych ani lokalizacji urządzenia.
 - Gdy tworzysz **plan podróży** („Plan”), nasz serwer wysyła do Google Places położenie miast z podróży (miasto docelowe, wybrane miasta w okolicy i lotniska przesiadek) oraz zainteresowania podróżnych, a do Google Gemini: daty podróży, godziny przylotu i wylotu, czas przesiadek, miasta, wybrane preferencje (np. tempo zwiedzania), listę znalezionych miejsc oraz zainteresowania każdej osoby oznaczonej tylko symbolem (P1, P2…). Gemini może sam zlecić naszemu serwerowi dodatkowe wyszukiwania w Google Places. **Nie wysyłamy imion, nicków, e-maili, nazwy podróży, zdjęć ani wydatków.**
-- Zapisany plan zawiera: daty, miasta (kod lotniska albo identyfikator miasta w Google), przesiadki (lotnisko i godziny), identyfikatory miejsc Google, porę dnia, krótkie uzasadnienie od AI, informację, dla kogo z podróżnych jest dane miejsce (organizator albo identyfikator znajomego, bez imion), oraz nazwę użytego modelu AI. Nie zapisujemy nazw, adresów ani linków miejsc — Aplikacja pobiera je z Google przy wyświetlaniu planu. Plan widzą osoby z dostępem do podróży.
+- Zapisany plan zawiera: daty, miasta (kod lotniska albo identyfikator miasta w Google), przesiadki (lotnisko i godziny), identyfikatory miejsc Google, porę dnia, krótkie uzasadnienie od AI, informację, dla kogo z podróżnych jest dane miejsce (organizator albo identyfikator znajomego, bez imion), ilu podróżnych ma zainteresowanie pasujące do miejsca, kto dodał miejsce ręcznie, Twoje ustawienia planu oraz nazwę użytego modelu AI. Nie zapisujemy nazw, adresów ani linków miejsc — Aplikacja pobiera je z Google przy wyświetlaniu planu. Plan widzą osoby z dostępem do podróży.
 - **„Przebuduj resztę dnia”** (funkcja PRO) korzysta z Google Places i wysyła do Google Gemini identyfikatory miejsc z planu tego dnia, nowe propozycje z Google (z nazwami), zainteresowania osób oznaczonych symbolami (P1, P2…), wybrane powody (np. zła pogoda, upał, zamknięte miejsce, zmęczenie) oraz — jeśli wybierzesz „Inne” — **tekst, który wpiszesz**. Nie wpisuj tam danych osobowych. Propozycja zmiany jest zapisywana, dopóki jej nie zatwierdzisz albo nie poprosisz o nową; wpisanego tekstu nie zapisujemy. Zanim zaczniemy, nasz serwer sprawdza w RevenueCat, czy masz aktywne PRO.
+- **„Dostosuj”** i dodawanie miejsc z „Odkryj” do planu (funkcje PRO organizatora podróży). Przy „Dostosuj” nasz serwer wysyła do Google Places położenie, wokół którego szuka, i identyfikatory miejsc z planu, a do Google Gemini: datę i porę dnia, nowe propozycje z Google (z nazwami) albo miejsca z planu (identyfikatory i krótkie uzasadnienia), zainteresowania osób oznaczonych symbolami (P1, P2…) i powód wybrany z gotowej listy. Przy przeliczaniu planu z wybranymi miejscami wysyłamy to samo co przy tworzeniu planu oraz identyfikatory i nazwy tych miejsc. **Nie wysyłamy imion ani nicków.** Serwer sprawdza w RevenueCat, czy organizator podróży ma aktywne PRO, także gdy zmianę proponuje znajomy.
+- **Propozycje zmian w planie** zapisujemy: kto je złożył, czego dotyczą, powód z listy, proponowane miejsca (identyfikatory), datę i decyzję. Widzi je osoba, która je złożyła, a po wysłaniu także organizator podróży.
 - Zapisujemy liczniki użyć funkcji AI w danym dniu (dzienne limity na konto), żeby chronić usługę przed nadużyciem.
 
 ### 2.7 Dane tylko na telefonie
-Aplikacja trzyma na telefonie kopię Twoich podróży, profilu i wydatków, żeby działała bez internetu, a także wybór motywu i języka. Przy wylogowaniu i usunięciu konta kopia danych jest kasowana z telefonu (motyw i język zostają).
+Aplikacja trzyma na telefonie kopię Twoich podróży, planów, profilu i wydatków, żeby działała bez internetu, a także wybór motywu i języka. Kopia planu nie zawiera nazw miejsc. Współrzędne miejsc z planu trzymamy na telefonie najwyżej 30 dni. Przy wylogowaniu i usunięciu konta kopia danych jest kasowana z telefonu (motyw i język zostają).
 
 Aplikacja **nie używa** narzędzi reklamowych ani analityki marketingowej i **nie śledzi** Twojej lokalizacji. Do wykrywania błędów i mierzenia wydajności Aplikacji używamy Sentry (patrz 2.9).
 
@@ -78,7 +80,7 @@ Aplikacja **nie używa** narzędzi reklamowych ani analityki marketingowej i **n
 | Założenie i prowadzenie konta, logowanie, profil | art. 6 ust. 1 lit. b — wykonanie umowy (regulaminu) |
 | Planowanie podróży, zdjęcia, wydatki, synchronizacja między telefonem a serwerem | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Przetwarzanie danych znajomych bez konta, które wpisujesz | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: umożliwienie Ci zaplanowania wspólnej podróży |
-| Odkrywanie miejsc, plan podróży i „Przebuduj resztę dnia” (AI) | art. 6 ust. 1 lit. b — wykonanie umowy |
+| Odkrywanie miejsc, plan podróży, „Przebuduj resztę dnia” i „Dostosuj” (AI), propozycje zmian w planie | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Import biletu lotniczego (odczyt danych lotu z pliku) | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Bezpieczeństwo, logi, limit zapytań AI, zapobieganie nadużyciom | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: bezpieczeństwo usługi |
 | Obsługa subskrypcji PRO: zakup, odnowienia, sprawdzanie dostępu (RevenueCat) | art. 6 ust. 1 lit. b — wykonanie umowy |
@@ -111,7 +113,7 @@ Supabase, Google, Apple, Discord, Sentry i RevenueCat to firmy z USA (albo ich s
 - Dane konta, profilu, podróży, zdjęć i wydatków — **do usunięcia konta** (albo wcześniejszego usunięcia przez Ciebie danej podróży, zdjęcia czy wydatku).
 - Po usunięciu konta dane są kasowane od razu z bazy i magazynu plików. Kopie zapasowe dostawcy mogą je zawierać jeszcze przez ograniczony czas wynikający z cyklu kopii, po czym są nadpisywane.
 - Wyjątek: w **cudzych podróżach**, do których należysz, Twój nick i Twoje wydatki zostają jako „znajomy bez konta”, bo są częścią podróży innej osoby.
-- Plan podróży — do jego zastąpienia nowym planem, usunięcia podróży albo usunięcia konta; propozycja z „Przebuduj resztę dnia” — do jej zatwierdzenia albo zastąpienia nową.
+- Plan podróży — do jego zastąpienia nowym planem, usunięcia podróży albo usunięcia konta; propozycja z „Przebuduj resztę dnia” — do jej zatwierdzenia albo zastąpienia nową; propozycje zmian w planie — do usunięcia podróży albo konta osoby, która je złożyła.
 - Liczniki użyć funkcji AI — przez dobę, której dotyczą, i krótko potem.
 - Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.
 - Raporty błędów i dane o wydajności (Sentry) — nie dłużej niż 90 dni.

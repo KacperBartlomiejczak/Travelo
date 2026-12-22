@@ -52,3 +52,25 @@ describe('towns in a row', () => {
     }
   });
 });
+
+describe('how sets of towns are ranked', () => {
+  it('one town beats two, even two already picked and nearer to the places', () => {
+    const list = [town('L', 0), town('M', 15), town('R', 30)];
+    const places = [at(0), at(30)];
+    expect(withRequiredTowns(places, list, [list[0]!, list[2]!], []).map((t) => t.id)).toEqual(['M', 'L', 'R']);
+    expect(assignRequiredCities(places, [city('L', 0), city('M', 15), city('R', 30)])).toEqual(['M', 'M']);
+  });
+
+  it('among equally few towns the picked one wins over a nearer one', () => {
+    const list = [town('near', 0), town('picked', 10)];
+    expect(withRequiredTowns([at(1)], list, [list[1]!], []).map((t) => t.id)).toEqual(['picked']);
+  });
+
+  it.each([
+    ['A listed first', [city('A', 0), city('B', 30)]],
+    ['B listed first', [city('B', 30), city('A', 0)]],
+  ])('%s: with both cities needed, a place near both goes to the nearest', (_name, cities) => {
+    // -5 is only A's and 35 only B's; 13 and 17 are within 20 km of both.
+    expect(assignRequiredCities([at(-5), at(35), at(13), at(17)], cities)).toEqual(['A', 'B', 'A', 'B']);
+  });
+});

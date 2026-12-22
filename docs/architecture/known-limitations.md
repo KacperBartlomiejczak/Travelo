@@ -6,7 +6,6 @@
   - A place accepted from a friend who leaves the trip **before** the recalculation is signed with the organizer's name, because the server stores `owner` then; after the recalculation the app shows "Znajomy" (D26).
   - The organizer's own picks from Discover live in memory and are lost when the app restarts.
   - Two waiting proposals from one friend look the same in the list until opened: the place name needs a paid details call per row.
-  - `RecalculateBar`: a ticked place that leaves the list and comes back could make more than 10 ids; the server refuses such a request (found by reading, not reproduced).
   - Opening a place on the map offline needs the area downloaded in Google Maps.
 - Metro on Windows (`prompts/metro-watch-mode-fix/plan.md`): Metro uses the `fallback` file watcher, which must start within 4 minutes (`@expo/metro-file-map`, `MAX_WAIT_TIME`) or Metro serves only errors. `.claude/worktrees/` is blocked in `metro.config.js`; any other large folder added under the project root needs the same. Watchman is not used.
 - Daily budget (`prompts/daily-budget/plan.md`, review decisions R-D1–R-D4, 2026-11-05):

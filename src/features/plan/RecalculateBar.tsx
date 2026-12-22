@@ -138,7 +138,8 @@ function PlacesSheet({ tripId, entries, members, hasPlan, needsWizard, cutOff, i
   // By default the oldest up to the cap. Unticking one does not pull another in; an own tick takes a slot first.
   const named = rows.filter((r) => r.name);
   let room = MAX_SELECTED - named.filter((r) => chosen[r.placeId]).length;
-  const ids = named.filter((r, i) => chosen[r.placeId] ?? (i < MAX_SELECTED && room-- > 0)).map((r) => r.placeId);
+  // The slice: a ticked place can leave the list and come back after others took its slot; the oldest ones stay.
+  const ids = named.filter((r, i) => chosen[r.placeId] ?? (i < MAX_SELECTED && room-- > 0)).slice(0, MAX_SELECTED).map((r) => r.placeId);
   const rejectError = reject.isError ? t('plan.places.removeError') : null;
   useAnnounce(rejectError);
   const caption = [typography.scale.caption, { color: theme.textSecondary }];

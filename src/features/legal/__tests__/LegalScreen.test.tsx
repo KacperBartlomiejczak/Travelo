@@ -62,3 +62,15 @@ describe('LegalScreen look (alpine-redesign step 23d)', () => {
     });
   });
 });
+
+describe('Privacy policy content (plan-offline D28)', () => {
+  it.each([
+    ['pl', /^• „Dostosuj” i dodawanie miejsc/, /Współrzędne miejsc z planu trzymamy na telefonie najwyżej 30 dni/],
+    ['en', /^• "Adjust" and adding places/, /coordinates of places in the plan on your phone for at most 30 days/],
+  ])('covers Adjust and the 30-day limit for coordinates in %s', async (language, adjust, limit) => {
+    await i18n.changeLanguage(language);
+    await setup();
+    expect(screen.getByText(adjust)).toBeOnTheScreen();
+    expect(screen.getByText(limit)).toBeOnTheScreen();
+  });
+});
