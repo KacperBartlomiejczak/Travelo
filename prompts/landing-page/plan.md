@@ -1,6 +1,6 @@
 # Zadanie: landing page Travelo (gettravelo.app)
 
-Status: w trakcie
+Status: w trakcie (etap 2: nowy projekt z prawdziwymi zrzutami, kroki 9–16)
 
 Gałąź: `feature/landing-page` (ze świeżego `origin/main`, dc506dd).
 
@@ -92,14 +92,123 @@ Nowe zależności (tylko `website/`, zatwierdzone D2/D10): `react`, `react-dom`,
 - [x] **5. SEO i Cloudflare.** Meta (title, description, canonical `https://gettravelo.app/`, Open Graph, `og-image.png`), favicon/manifest, `_headers`, `robots.txt`, `sitemap.xml`, `<noscript>`, `website/README.md` z instrukcją Cloudflare Pages. Docs w `docs/`.
 - [x] **6. Nowe zrzuty Alpine (D11).** Tester na telefonie Kacpra zapisuje zrzuty każdego ekranu do `docs/screenshots/` (nadpisuje stare); bez danych osobowych (Kacper 2026-12-21: zdjęcie profilowe i nazwy podróżnych mogą zostać). Strona przechodzi na nowe pliki (`screenshots.ts` + `public/screenshots/`).
 - [x] **7. Redesign hero i funkcji wg referencji Kacpra (D12).** Hero wyśrodkowany: eyebrow, duży nagłówek, lead, odznaki; pod spodem telefon z nowym zrzutem i 3–4 „pływające” karty w HTML/CSS (np. lot z przesiadką, budżet „zostało”, znajomi z zainteresowaniami, plan dnia od AI) z cieniami, na delikatnym szarym gradiencie przechodzącym w biel. Funkcje jako siatka kart (bento) zamiast płaskich rzędów: karty białe z cieniem L1/L2, wycięte fragmenty zrzutów i małe fragmenty UI w HTML, miętowe chipy; jedna karta w ciemnej zieleni forest (`#174B38`) z białym tekstem. Zasady emil-design-eng (wejście hero ze staggerem, bez animacji przy scrollu). Responsywnie 360–1440. ui-critic po kroku.
-- [ ] **8. ui-critic + końcowy verifier (CodeRabbit) + PR do `main`.** Poprawki jako dodatkowe commity.
+- [ ] **8. ui-critic + końcowy verifier (CodeRabbit) + PR do `main`.** Zastąpiony krokiem 15: wygląd zmienia się w etapie 2, więc końcowa weryfikacja obejmie nową wersję. PR #121 zostaje ten sam.
 
 Każdy krok: implementacja przez agenta **frontend** (test najpierw tam, gdzie jest logika) → **verifier** → commit → push gałęzi.
 
 Instrukcja Cloudflare Pages (trafi do README i PR): Framework preset: None/Vite · Root directory: `website` · Build command: `pnpm install --frozen-lockfile && pnpm build` · Build output directory: `dist` · zmienna `NODE_VERSION=22` (i `PNPM_VERSION`, jeśli obraz buildu nie wykryje pnpm z `packageManager`) · Custom domain: `gettravelo.app`.
 
+## Etap 2: nowy projekt z prawdziwymi zrzutami (2026-12-22)
+
+Źródło wyglądu: projekt Kacpra „Travelo landing page” (https://claude.ai/artifact/T2hmdAws5tPDPDjeo5U3WQ, wersje desktop / tablet / mobile, en i pl). Zastępuje układ z kroku 7 (D12). Kod dalej w `website/`, ta sama gałąź i PR #121. Artifact jest publiczny i **nie jest zmieniany**: służy tylko jako wzór.
+
+**Gotowe znaczy:** `website/` wygląda jak projekt w 390 / 768 / 1440 px, po polsku i angielsku, pokazuje prawdziwe zrzuty w języku strony, a każde zdanie opisuje coś, co aplikacja dziś robi.
+
+### Decyzje Kacpra (2026-12-22)
+
+| # | Pytanie | Decyzja |
+|---|---|---|
+| D13 | Zrzuty | Nowe, z podróżą demo jak w projekcie (Innsbruck, 5 osób), jasny motyw, pl + en. Zastępuje pliki z kroku 6 |
+| D14 | Makiety HTML | Zrzuty w hero, planie, budżecie i miejscach; interaktywne zostają dwa dema: dodawanie znajomego i przebudowa dnia |
+| D15 | PRO i FAQ | PRO z ceną miesięczną i roczną (ceny D8); opcja „za jedną podróż” dojdzie później. FAQ jako akordeon |
+| D16 | Zdjęcia | Okładki z aplikacji (`assets/covers/`): w hero i w karcie końcowej |
+| D17 | Animacje | Na razie tylko `emil-design-eng`: wciśnięcie, hover, focus, zmiany stanu w demach. Animacje wejścia i scrolla dochodzą później (krok 16), **takie jak na canvasie** |
+| D18 | Opcja „za jedną podróż” (O1) | Teraz miesięczna i roczna; trzecia karta, gdy będzie ją można kupić w aplikacji |
+
+### Poprawki względem projektu (sprawdzone w kodzie na `origin/main`)
+
+| W projekcie | Stan faktyczny | Na stronie |
+|---|---|---|
+| Przycisk „Google Play” z linkiem | Strona sklepu zwraca 404, D3: aplikacji nie ma w sklepach | Nieklikalne odznaki „Wkrótce” (`StoreBadge`, `STORES` w `config.ts`) |
+| CTA „Pobierz aplikację” | Nie ma czego pobrać | Dopóki `STORES` jest puste: „Zobacz, jak działa” → `#friends`; po wpisaniu linku: „Pobierz aplikację” |
+| „< 10 s i znajomy jest dodany” | Nikt tego nie zmierzył | „Do 19 znajomych, bez zakładania kont” |
+| „Street mode” jako funkcja | Nie istnieje | Wyróżnik „Loty prosto z biletu” |
+| „Każdy przycisk ma min. 48 punktów” | Token `touchTarget` = 48, ale niesprawdzone dla każdej kontrolki | Karta zastąpiona importem biletu (PDF, zdjęcie, kod z karty pokładowej) |
+| Kody „tylko do odczytu” | Połączony znajomy dodaje i edytuje własne wydatki | „Znajomi z kodem widzą podróż i dopisują swoje wydatki” |
+
+### Mapa strony i zrzuty
+
+| Sekcja | Zawartość | Zrzut (`website/public/screenshots/{pl,en}/`) |
+|---|---|---|
+| Hero | Nagłówek, CTA, telefon na okładce Majorki | `home.jpg` |
+| Pasek wyróżników | Znajomi po imieniu · loty z biletu / offline / kody · 19 znajomych | – |
+| Znajomi | Demo: imię i zainteresowania → lista podróżnych i pasek wspólnych zainteresowań | – |
+| Propozycje | Plan dnia + demo „Przebuduj resztę dnia” (PRO) | `plan.jpg` |
+| Budżet i miejsca | Dwie karty | `expenses.jpg`, `discover.jpg` (z wynikami) |
+| W biegu | Lot z przesiadką, import biletu, wydatki offline | `flights.jpg`, `import.jpg` |
+| PRO | Za darmo vs PRO, miesięcznie i rocznie | – |
+| FAQ | 6 obecnych pytań, akordeon | – |
+| Karta końcowa, stopka | Okładka Bali, odznaki „Wkrótce”, linki prawne, PL/EN | – |
+
+### Choreografia (`animate` + `choreograph`)
+
+**Odłożona do kroku 16 (D17).** Wzorem jest canvas (`landing.css` i skrypt w `Main.dc.html`), a nie skrócona wersja poniżej; tabela zostaje jako propozycja do porównania. W krokach 12–14 powstają tylko stany: przyciski i chipy, zamiana wieczoru w demie, akordeon, reduced motion.
+
+Ruch tylko na `transform` i `opacity`, krzywe z projektu: `--settle` (.2,.8,.2,1) i `--out` (.23,1,.32,1). Czysty CSS + jeden mały `IntersectionObserver`, bez biblioteki.
+
+| Element | Rola | Start | Czas | Ruch | Relacja |
+|---|---|---|---|---|---|
+| Nagłówek, 3 linie | Lead | 0 / 70 / 120 ms | 420 ms | wysuwa się spod maski | nakładają się |
+| Zdjęcie w hero | Decoration | 0 ms | 420 ms | samo zanikanie | razem z nagłówkiem |
+| Telefon ze zrzutem | Support | 120 ms | 420 ms | 22 px w górę, obrót −1,5° → −5° | nakłada się; zrzut jedzie z telefonem |
+| Opis i CTA | Support | 180 ms | 320 ms | 8 px w górę | nakłada się |
+| Nagłówek sekcji (scroll) | Lead | wejście w ekran | 320 ms | 12 px w górę, raz | tytuł i opis razem |
+| Karty sekcji (scroll) | Support | +60, potem +40 ms | 320 ms | 12 px w górę | nakładają się |
+| Przebudowa dnia: stara → nowa | Lead | po 1400 ms „Szukam…” | 100 ms wyjście, 220 ms wejście | przenikanie w tym samym miejscu | jedna komórka siatki, strona nie skacze |
+| Akordeon FAQ | Lead | klik | 200 ms | rozwinięcie wysokości | jeden otwarty naraz |
+| Przyciski, chipy | Feedback | wciśnięcie | 100–160 ms | `scale(.985)` / `scale(.97)` | – |
+
+**Bez ruchu, choć projekt go miał:** elementy wewnątrz telefonu i kafelków (kontener już wchodzi), chipy zainteresowań po kolei (35 ms × 17 to kolejka), wachlarz awatarów, znaczek przy nagłówku, nawigacja.
+**Reduced motion:** bez przesunięć, skali i opóźnień; zostaje zanikanie 120 ms. Bez JS cała strona jest widoczna.
+**Do oceny okiem:** czy telefon ląduje razem z trzecią linią nagłówka i czy zamiana wieczoru czyta się jako jedna karta (odtworzyć 4× wolniej).
+
+### Testy (najpierw czerwone)
+
+1. Zrzuty: dla każdego wpisu w `SHOTS` i każdego języka plik istnieje w `public/screenshots/`, a zapisane wymiary zgadzają się z plikiem.
+2. `heroCta(stores)`: bez linków → „Zobacz, jak działa” i `#friends`; z linkiem Google Play → „Pobierz aplikację” i ten link.
+3. Demo znajomych: przełączenie zainteresowania zmienia grupy i kolejność paska; puste imię → „Znajomy 4”; imię ucięte do 24 znaków.
+4. Demo przebudowy: bez powodu nie rusza; powód → szukanie → podgląd → „Zamień” albo „Zostaw stary”; zmiana powodu wraca do początku.
+5. Parytet słowników pl/en i ceny: obecne testy zostają bez osłabiania.
+
+### Struktury danych (Zod)
+
+Bez zmian: strona nadal nie ma danych z zewnątrz. Imię w demie zostaje w pamięci karty i nigdzie nie jest wysyłane.
+
+### Pliki
+
+- Nowe: `src/sections/{Strip,Friends,Suggestions,BudgetPlaces,OnTheGo,Closing}.tsx`, `src/demo/{friends,rebuild}.ts` z testami, `src/useReveal.ts`, `public/screenshots/{pl,en}/*.jpg`, `public/covers/*.jpg`
+- Zmieniane: `App.tsx`, `Header`, `Hero`, `Pro`, `Faq`, `Footer`, `PhoneFrame`, `screenshots.ts`, `config.ts`, `i18n/{pl,en}.ts`, `styles/*.css`, `index.html`, `website/README.md`
+- Usuwane: `HowItWorks.tsx`, `Features.tsx`, stare PNG w `public/screenshots/`
+- Bez nowych zależności. `docs/screenshots/` nietknięte (Kacper ma tam niezacommitowane zmiany).
+
+### Skille
+
+`emil-design-eng` — kroki 12–14 · `animate`, `choreograph` — krok 16 · `test-driven-development` — kroki 11–14 · `better-writing` — krok 11 · `better-accessibility` — kroki 12–14.
+
+### Kroki
+
+- [ ] **9. [orkiestrator] Merge `origin/main` do gałęzi** (12 commitów, m.in. nowe dokumenty prawne). Weryfikacja: testy strony i aplikacji, typecheck, lint zielone.
+- [ ] **10. [tester] Podróż demo i zrzuty.** Najpierw cve-auditor (reguła przed urządzeniem). Podróż „Weekend w Innsbrucku”: 5 osób o zmyślonych imionach, loty WAW–VIE–INN i powrót, 80 EUR dziennie, 4 wydatki, wygenerowany plan AI, wyniki w „Odkryj”. Tryb demo paska stanu Androida (czysta godzina, bez ikon powiadomień). 6 ekranów × pl/en, JPEG ok. 800 px szerokości. Bez ekranów z e-mailem i kodem znajomego. Akceptacja: Kacper ogląda 12 zrzutów przed użyciem.
+- [ ] **11. [frontend] Teksty, konfiguracja, mapa zrzutów.** Testy 1, 2, 5. Teksty pl/en z projektu z poprawkami z tabeli.
+- [ ] **12. [frontend] Nagłówek, hero, pasek, karta końcowa, stopka.** Bez animacji wejścia (D17).
+- [ ] **13. [frontend] Znajomi i propozycje** z dwoma demami. Testy 3 i 4.
+- [ ] **14. [frontend] Budżet i miejsca, w biegu, PRO, FAQ**, usunięcie starych sekcji.
+- [ ] **15. ui-critic → końcowy verifier z CodeRabbit → aktualizacja opisu PR #121 i dokumentacji.** Merge i wdrożenie na Cloudflare robi Kacper.
+- [ ] **16. [frontend] Animacje jak na canvasie** (D17): wejście strony i odsłanianie przy scrollu. Start na znak Kacpra.
+
+Każdy krok: verifier PASS → commit → push. Subagenci po kolei, nie równolegle.
+
+### Otwarte pytania i ryzyka etapu 2
+
+- **O1: rozstrzygnięte** → D18.
+- **R1: licencja okładek** Majorka i Bali jest w `known-limitations.md` nadal do potwierdzenia przez Kacpra. Nie blokuje budowy, blokuje publikację strony.
+- **R2: zakres PRO.** Dziś PRO odblokowuje tylko przebudowę dnia; sekcja nie obiecuje więcej. Ceny D8 muszą zgadzać się ze sklepami w dniu premiery.
+- **R3: krok 10 zużywa dzienne limity AI** na koncie Kacpra i zostawia na nim jedną podróż (można ją potem usunąć).
+
 ## Dziennik postępu
 
+- 2026-12-22: Kacper wskazał nowy projekt strony (artifact) i poprosił o prawdziwe zrzuty i funkcje. Decyzje D13–D16 zapisane, etap 2 czeka na akceptację.
+- 2026-12-22: Kacper zaakceptował etap 2 („akceptuje plan”) ze zmianą D17: na razie `emil-design-eng`, animacje z canvasu później.
 - 2026-12-17: pytania do Kacpra zadane, decyzje D1–D10 zapisane, plan czeka na akceptację.
 - 2026-12-17: Kacper zaakceptował plan („Akceptuję”). Start kroku 1.
 - 2026-12-17: krok 1 zrobiony. cve-auditor: 10 paczek CLEAN, piny dokładne; TypeScript 7.0.2 działa. `website/` buduje się do `dist/`, `pnpm audit` czysto; root typecheck/lint/Jest (288 suite, 6077 testów) zielone i nie widzą `website/`. Verifier PASS. Uwaga: ikona logo ma tło `#F8FAF7` (do decyzji w kroku 3).
