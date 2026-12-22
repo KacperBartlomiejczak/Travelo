@@ -416,10 +416,8 @@ export function SettingsScreen() {
       <DeleteAccountDialog visible={deleting} onClose={() => setDeleting(false)} />
       <Snackbar
         message={failed ? t('settings.signOutFailed') : snackbar}
-        onHide={() => {
-          setSnackbar(null);
-          dismissFailed();
-        }}
+        // Only the message on screen is cleared: one that arrived behind the sign-out error shows next.
+        onHide={() => (failed ? dismissFailed() : setSnackbar(null))}
       />
     </View>
   );

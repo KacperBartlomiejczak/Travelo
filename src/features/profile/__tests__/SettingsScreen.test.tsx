@@ -643,8 +643,43 @@ describe('Settings sign-out that fails', () => {
     announce.mockRestore();
   });
 
+  afterEach(() => jest.useRealTimers());
+
+  async function failWithFakeTimers() {
+    session.signOut.mockRejectedValue(new Error('network request failed'));
+    await renderSettings();
+    await screen.findByRole('button', { name: BUTTON.pl[0] });
+    jest.useFakeTimers();
+    await signOut('pl');
+    await act(() => jest.advanceTimersByTimeAsync(0));
+    expect(screen.getByText(FAILED.pl)).toBeTruthy();
+  }
+  const passSnackbar = () => act(() => jest.advanceTimersByTimeAsync(tokens.components.snackbar.duration));
+
+  it('hides the error after the snackbar duration', async () => {
+    await failWithFakeTimers();
+    await passSnackbar();
+    await passSnackbar();
+    expect(screen.queryByText(FAILED.pl)).toBeNull();
+  });
+
+  it('keeps a message that arrives behind the error and shows it next', async () => {
+    const PAYWALL = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+    purchasesUiMock.presentPaywall.mockRejectedValue(new Error('boom'));
+    await failWithFakeTimers();
+    await fireEvent.press(screen.getByRole('button', { name: /^Przejdź na PRO/ }));
+    await act(() => jest.advanceTimersByTimeAsync(0));
+    expect(screen.queryByText(PAYWALL)).toBeNull();
+    await passSnackbar();
+    expect(screen.getByText(PAYWALL)).toBeTruthy();
+    await passSnackbar();
+    await passSnackbar();
+    expect(screen.queryByText(PAYWALL)).toBeNull();
+  });
+
   it('says nothing when the request fails after the session has ended', async () => {
     const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
     session.holdClear();
     // As the real source does: the listener hears of the removed session one timer later, the rejection comes first.
     session.signOut.mockImplementation(async () => {
