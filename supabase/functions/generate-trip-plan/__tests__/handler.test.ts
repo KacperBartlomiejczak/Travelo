@@ -8,7 +8,9 @@ import {
   GenerateTripPlanResponseSchema,
   MAX_PLACES_CALLS_PER_PLAN,
   TripPlanErrorSchema,
+  type TripPlan,
 } from '../../../../src/schemas/trip-plan';
+import type { PlanChangeRequest } from '../../../../src/schemas/plan-adjust';
 import { handleGenerateTripPlan, type GeneratePlanPorts, type PlanTrip } from '../handler';
 import type { GenerateWithToolsInput } from '../ports';
 
@@ -135,6 +137,22 @@ function makePorts(overrides: Partial<GeneratePlanPorts> = {}) {
       calls.push('savePlan');
       seen.saved = p;
     },
+    isPro: async () => {
+      calls.push('isPro');
+      return true;
+    },
+    loadPlan: async () => {
+      calls.push('loadPlan');
+      return null;
+    },
+    listRequests: async () => {
+      calls.push('listRequests');
+      return [];
+    },
+    placeDetails: async () => {
+      calls.push('placeDetails');
+      return null;
+    },
     ...overrides,
   };
   return { ports, calls, seen };
@@ -229,10 +247,10 @@ describe('handleGenerateTripPlan', () => {
     expect(calls).not.toContain('generateWithTools');
   });
 
-  it('422 no_places + refund when there are no candidates', async () => {
+  it('422 no_places without a refund when there are no candidates: Google was reached', async () => {
     const { ports, calls } = makePorts({ nearbySearch: async () => ({}) });
     expect(await handleGenerateTripPlan(req(), ports)).toEqual({ status: 422, body: { error: 'no_places' } });
-    expect(calls).toContain('refundQuota');
+    expect(calls).not.toContain('refundQuota');
     expect(calls).not.toContain('generateWithTools');
   });
 
@@ -1268,5 +1286,495 @@ describe('layover sightseeing', () => {
     await ok(setup([askL1(), say(answerWith([{ layoverId: 'L1', items: [stop('lay-0')] }]))]));
     const logged = JSON.stringify((['error', 'warn', 'info', 'log'] as const).flatMap((m) => (console[m] as jest.Mock).mock.calls));
     expect(logged).not.toMatch(/Beijing|PEK|lay-|imperial/);
+  });
+});
+
+describe('handleGenerateTripPlan: required places and settings', () => {
+  const CENTER = { latitude: 38.72, longitude: -9.14 };
+  const place = (over: object = {}) => ({
+    name: 'Picked Spot',
+    types: ['museum'],
+    location: CENTER,
+    address: 'Rua 1',
+    googleMapsUri: 'https://maps.google.com/?cid=5',
+    ...over,
+  });
+  const item = (placeId: string, extra: object = {}) => ({ placeId, slot: 'morning', reason: 'Nice.', forPeople: ['P1'], ...extra });
+  // Puts the given ids on the first day, after one ordinary candidate.
+  const answerWith = (...ids: string[]) =>
+    plan([
+      { date: '2026-12-01', cityId: 'LIS', items: [item('ChIJ-lisbon-castle'), ...ids.slice(0, 5).map((id) => item(id))] },
+      { date: '2026-12-02', cityId: 'LIS', items: ids.slice(5, 11).map((id) => item(id)) },
+      { date: '2026-12-03', cityId: 'LIS', items: ids.slice(11).map((id) => item(id)) },
+    ]);
+  const ids = (n: number, prefix = 'ChIJ-req') => Array.from({ length: n }, (_, i) => `${prefix}-${i}`);
+  const storedItem = (placeId: string, extra: object = {}) => ({ placeId, slot: 'morning' as const, reason: '', forPeople: ['owner'], ...extra });
+  const oldPlan = (...items: ReturnType<typeof storedItem>[]) => ({
+    plan: {
+      tripId: TRIP_ID,
+      days: [{ date: '2026-12-01', cityIata: 'LIS', items }],
+      model: 'old',
+      createdAt: '2026-11-01T10:00:00.000Z',
+    },
+    version: '2026-11-01T10:00:00.000Z',
+  });
+  const change = (status: PlanChangeRequest['status'], replacement: string[], replaced: string[] = []): PlanChangeRequest => ({
+    id: '44444444-4444-4444-8444-444444444444',
+    tripId: TRIP_ID,
+    requestedBy: USER,
+    target: { kind: 'slot', date: '2026-12-01', slot: 'morning' },
+    reason: 'too_far',
+    replacement: replacement.map((id) => storedItem(id)),
+    replacedPlaceIds: replaced,
+    status,
+    createdAt: '2026-11-01T10:00:00.000Z',
+  });
+
+  // `answers` are the model turns in order; the last one repeats.
+  const setup = (required: string[], answers: string[], over: Partial<GeneratePlanPorts> = {}) => {
+    let turn = 0;
+    const detailIds: string[] = [];
+    const made = makePorts({
+      placeDetails: async (id) => {
+        made.calls.push('placeDetails');
+        detailIds.push(id);
+        return place();
+      },
+      generateWithTools: async (input) => {
+        made.calls.push('generateWithTools');
+        made.seen.toolInputs.push(structuredClone(input));
+        return { role: 'model', parts: [{ text: answers[Math.min(turn++, answers.length - 1)]! }] };
+      },
+      ...over,
+    });
+    const run = (body: object = {}) =>
+      handleGenerateTripPlan(req({ body: { ...BODY, requiredPlaceIds: required, ...body } }), made.ports);
+    return { ...made, detailIds, run };
+  };
+  const savedItems = (seen: { saved?: unknown }) => (seen.saved as TripPlan).days.flatMap((d) => d.items);
+  const dataJson = (input: GenerateWithToolsInput) =>
+    JSON.parse(dataOf(input).slice(dataOf(input).indexOf('\n') + 1)) as {
+      requiredPlaceIds?: string[];
+      candidates: { placeId: string; cityId: string }[];
+    };
+
+  beforeEach(() => {
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+    jest.spyOn(console, 'info').mockImplementation(() => {});
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('saves and returns the wizard settings', async () => {
+    const t = setup([], [GOOD]);
+    const res = await t.run();
+    const settings = { scope: BODY.scope, extraCities: [], preferences: BODY.preferences };
+    expect((t.seen.saved as TripPlan).settings).toEqual(settings);
+    expect(GenerateTripPlanResponseSchema.parse(res.body).plan.settings).toEqual(settings);
+  });
+
+  it('with no required place: no Pro check, no plan or request reads, no details, unchanged prompt', async () => {
+    const t = setup([], [GOOD]);
+    await t.run();
+    expect(t.calls).toEqual(['authenticate', 'loadTrip', 'consumeQuota', 'nearbySearch', 'generateWithTools', 'savePlan']);
+    expect(t.seen.toolInputs[0]!.systemInstruction).not.toContain('requiredPlaceIds');
+    expect(dataOf(t.seen.toolInputs[0]!)).not.toContain('requiredPlaceIds');
+  });
+
+  it('puts every required place in the plan, marked as added by the organizer', async () => {
+    const t = setup(['ChIJ-req-0', 'ChIJ-req-1'], [answerWith('ChIJ-req-0', 'ChIJ-req-1')]);
+    const res = await t.run();
+    expect(res.status).toBe(200);
+    expect(savedItems(t.seen).map((i) => [i.placeId, i.addedBy])).toEqual([
+      ['ChIJ-lisbon-castle', undefined],
+      ['ChIJ-req-0', 'owner'],
+      ['ChIJ-req-1', 'owner'],
+    ]);
+    expect(GenerateTripPlanResponseSchema.parse(res.body).places.map((p) => p.placeId)).toContain('ChIJ-req-1');
+    const data = dataJson(t.seen.toolInputs[0]!);
+    expect(data.requiredPlaceIds).toEqual(['ChIJ-req-0', 'ChIJ-req-1']);
+    expect(data.candidates.slice(0, 2)).toMatchObject([{ placeId: 'ChIJ-req-0', cityId: 'LIS' }, { placeId: 'ChIJ-req-1' }]);
+    expect(t.seen.toolInputs[0]!.systemInstruction).toContain('requiredPlaceIds');
+  });
+
+  it('asks once more for the missing places and saves the corrected plan', async () => {
+    const t = setup(['ChIJ-req-0', 'ChIJ-req-1'], [answerWith('ChIJ-req-0'), answerWith('ChIJ-req-0', 'ChIJ-req-1')]);
+    expect((await t.run()).status).toBe(200);
+    expect(t.seen.toolInputs).toHaveLength(2);
+    const retry = t.seen.toolInputs[1]!;
+    expect(retry.toolConfig).toEqual({ functionCallingConfig: { mode: 'NONE' } });
+    const message = JSON.stringify(retry.contents.at(-1));
+    expect(message).toContain('ChIJ-req-1');
+    expect(message).not.toContain('ChIJ-req-0');
+    expect(t.calls).not.toContain('refundQuota');
+  });
+
+  it.each([
+    ['missing twice', answerWith()],
+    ['unreadable the second time', 'nonsense'],
+  ])('502, refund and no save when a required place is %s', async (_name, second) => {
+    const t = setup(['ChIJ-req-0'], [answerWith(), second]);
+    expect(await t.run()).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.seen.toolInputs).toHaveLength(2);
+    expect(t.calls).toContain('refundQuota');
+    expect(t.calls).not.toContain('savePlan');
+  });
+
+  it('keeps one placement of a required place the model put twice', async () => {
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0', 'ChIJ-req-0')]);
+    expect((await t.run()).status).toBe(200);
+    expect(savedItems(t.seen).filter((i) => i.placeId === 'ChIJ-req-0')).toHaveLength(1);
+  });
+
+  it.each([
+    ['unknown to Google', null],
+    ['far from every trip city', place({ location: { latitude: 41.15, longitude: -8.61 } })],
+  ])('422 place_unavailable, no refund and no save for a place %s', async (_name, details) => {
+    const t = setup(['ChIJ-req-0'], [GOOD], { placeDetails: async () => details });
+    const res = await t.run();
+    expect(res).toEqual({ status: 422, body: { error: 'place_unavailable' } });
+    expect(TripPlanErrorSchema.safeParse(res.body).success).toBe(true);
+    expect(t.calls).not.toContain('refundQuota');
+    expect(t.calls).not.toContain('generateWithTools');
+    expect(t.calls).not.toContain('savePlan');
+  });
+
+  // The nearby city search failed, so only the airport city is left.
+  const cityDown = { citySearch: async () => throws() };
+  const NEARBY = { scope: { kind: 'nearby', radiusKm: 200 } };
+  const PORTO = place({ location: { latitude: 41.15, longitude: -8.61 } });
+
+  it('502 + refund when a requested place is too far only because the city search failed', async () => {
+    const t = setup(['ChIJ-req-0'], [GOOD], { ...cityDown, placeDetails: async () => PORTO });
+    expect(await t.run(NEARBY)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).toContain('refundQuota');
+    expect(t.calls).not.toContain('savePlan');
+  });
+
+  it('counts an unknown id even when the city search failed and another place is too far', async () => {
+    const t = setup(['ChIJ-req-0', 'ChIJ-req-1'], [GOOD], {
+      ...cityDown,
+      placeDetails: async (id) => (id === 'ChIJ-req-0' ? PORTO : null),
+    });
+    expect(await t.run(NEARBY)).toEqual({ status: 422, body: { error: 'place_unavailable' } });
+    expect(t.calls).not.toContain('refundQuota');
+  });
+
+  it('502 + refund when a kept place is too far only because the city search failed', async () => {
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], {
+      ...cityDown,
+      loadPlan: async () => oldPlan(storedItem('ChIJ-far', { addedBy: 'owner' })),
+      placeDetails: async (id) => (id === 'ChIJ-far' ? PORTO : place()),
+    });
+    expect(await t.run(NEARBY)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).toContain('refundQuota');
+    expect(t.calls).not.toContain('savePlan');
+  });
+
+  it('502 + refund when there are no candidates and the city search failed', async () => {
+    const t = setup([], [GOOD], { ...cityDown, nearbySearch: async () => ({}) });
+    expect(await t.run(NEARBY)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).toContain('refundQuota');
+  });
+
+  it('502 + refund when Place Details fails for a requested place', async () => {
+    const t = setup(['ChIJ-req-0'], [GOOD], { placeDetails: async () => throws() });
+    expect(await t.run()).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).toContain('refundQuota');
+  });
+
+  it('403 pro_required without spending quota or calling Google', async () => {
+    const t = setup(['ChIJ-req-0'], [GOOD], { isPro: async () => false });
+    expect(await t.run()).toEqual({ status: 403, body: { error: 'pro_required' } });
+    expect(t.calls).toEqual(['authenticate', 'loadTrip']);
+  });
+
+  it('checks the Pro of the owner, and spends nothing when RevenueCat is unreachable', async () => {
+    const asked: string[] = [];
+    const t = setup(['ChIJ-req-0'], [GOOD], {
+      isPro: async (id) => {
+        asked.push(id);
+        return throws();
+      },
+    });
+    expect(await t.run()).toEqual({ status: 503, body: { error: 'upstream_failed' } });
+    expect(asked).toEqual([USER]);
+    expect(t.calls).toEqual(['authenticate', 'loadTrip']);
+  });
+
+  it('403 forbidden for a linked friend and for an outsider, before the Pro check', async () => {
+    const t = setup(['ChIJ-req-0'], [GOOD], { loadTrip: async () => ({ ...TRIP, ownerId: 'someone-else' }) });
+    expect(await t.run()).toEqual({ status: 403, body: { error: 'forbidden' } });
+    expect(t.calls).toEqual(['authenticate']);
+  });
+
+  it('keeps added places and accepted replacements of the current plan, not kept thinning items or AI choices', async () => {
+    const kept = ['ChIJ-added', 'ChIJ-accepted'];
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0', ...kept)], {
+      loadPlan: async () =>
+        oldPlan(
+          storedItem('ChIJ-added', { addedBy: MEMBER }),
+          storedItem('ChIJ-accepted'),
+          storedItem('ChIJ-thinned'),
+          storedItem('ChIJ-ai'),
+        ),
+      listRequests: async () => [
+        change('accepted', ['ChIJ-accepted', 'ChIJ-gone-since'], ['ChIJ-x']),
+        change('accepted', ['ChIJ-thinned'], ['ChIJ-thinned', 'ChIJ-y']),
+      ],
+    });
+    expect((await t.run()).status).toBe(200);
+    expect(t.detailIds).toEqual(['ChIJ-req-0', ...kept]);
+    expect(savedItems(t.seen).map((i) => [i.placeId, i.addedBy])).toEqual([
+      ['ChIJ-lisbon-castle', undefined],
+      ['ChIJ-req-0', 'owner'],
+      ['ChIJ-added', MEMBER],
+      ['ChIJ-accepted', undefined],
+    ]);
+  });
+
+  it('keeps the previous author of a requested place that was already added', async () => {
+    const t = setup(['ChIJ-added'], [answerWith('ChIJ-added')], {
+      loadPlan: async () => oldPlan(storedItem('ChIJ-added', { addedBy: MEMBER })),
+    });
+    await t.run();
+    expect(t.detailIds).toEqual(['ChIJ-added']);
+    expect(savedItems(t.seen).find((i) => i.placeId === 'ChIJ-added')?.addedBy).toBe(MEMBER);
+  });
+
+  it('drops a kept place that Google does not know or that is too far, without failing', async () => {
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], {
+      loadPlan: async () => oldPlan(...['ChIJ-far', 'ChIJ-none'].map((id) => storedItem(id, { addedBy: 'owner' }))),
+      placeDetails: async (id) => {
+        if (id === 'ChIJ-none') return null;
+        return id === 'ChIJ-far' ? place({ location: { latitude: 41.15, longitude: -8.61 } }) : place();
+      },
+    });
+    expect((await t.run()).status).toBe(200);
+    expect(dataJson(t.seen.toolInputs[0]!).requiredPlaceIds).toEqual(['ChIJ-req-0']);
+  });
+
+  it('does not offer or accept turned-down places, unless requested or still in the plan', async () => {
+    const turned = ['ChIJ-lisbon-cafe', 'ChIJ-tool', 'ChIJ-lisbon-castle', 'ChIJ-req-0'];
+    let turn = 0;
+    const answers: GeminiContent[] = [
+      { role: 'model', parts: [{ functionCall: { name: 'search_places', args: { cityId: 'LIS', query: 'fado bar' } } }] },
+      { role: 'model', parts: [{ text: answerWith('ChIJ-req-0', 'ChIJ-tool', 'ChIJ-lisbon-cafe') }] },
+    ];
+    const t = setup(['ChIJ-req-0'], [], {
+      loadPlan: async () => oldPlan(storedItem('ChIJ-lisbon-castle')),
+      listRequests: async (_tripId, statuses) => {
+        expect(statuses).toEqual(['accepted', 'rejected']);
+        return [change('rejected', turned)];
+      },
+      textSearch: async () => ({
+        places: [{ id: 'ChIJ-tool', displayName: { text: 'Fado' }, location: CENTER, types: ['bar'], googleMapsUri: 'https://maps.google.com/?cid=7' }],
+      }),
+      generateWithTools: async (input) => {
+        t.seen.toolInputs.push(structuredClone(input));
+        return answers[turn++]!;
+      },
+    });
+    expect((await t.run()).status).toBe(200);
+    const offered = dataJson(t.seen.toolInputs[0]!).candidates.map((c) => c.placeId);
+    expect(offered).toContain('ChIJ-lisbon-castle');
+    expect(offered).toContain('ChIJ-req-0');
+    expect(offered).not.toContain('ChIJ-lisbon-cafe');
+    expect(JSON.stringify(t.seen.toolInputs[1]!.contents.at(-1))).not.toContain('ChIJ-tool');
+    expect(savedItems(t.seen).map((i) => i.placeId)).toEqual(['ChIJ-lisbon-castle', 'ChIJ-req-0']);
+  });
+
+  it('accepts 10 requested and at most 20 required places in total, within the Google call cap', async () => {
+    const requested = ids(10);
+    const old = ids(12, 'ChIJ-old');
+    const answer = plan(
+      ['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'].map((date, d) => ({
+        date,
+        cityId: 'LIS',
+        items: [...requested, ...old.slice(0, 10)].slice(d * 5, d * 5 + 5).map((id) => item(id)),
+      })),
+    );
+    const t = setup(requested, [answer], {
+      loadTrip: async () => ({ ...TRIP, endDate: '2026-12-04' }),
+      loadPlan: async () => ({
+        ...oldPlan(),
+        plan: {
+          ...oldPlan().plan,
+          days: [0, 6].map((from) => ({
+            date: '2026-12-01',
+            cityIata: 'LIS',
+            items: old.slice(from, from + 6).map((id) => storedItem(id, { addedBy: 'owner' })),
+          })),
+        },
+      }),
+    });
+    expect((await t.run()).status).toBe(200);
+    expect(t.detailIds).toEqual([...requested, ...old.slice(0, 10)]);
+    expect(dataJson(t.seen.toolInputs[0]!).requiredPlaceIds).toHaveLength(20);
+  });
+
+  it('a short trip keeps requested places first and drops the kept ones that do not fit', async () => {
+    const requested = ids(5);
+    const t = setup(requested, [plan([{ date: '2026-12-01', cityId: 'LIS', items: [...requested, 'ChIJ-old-0'].map((id) => item(id)) }])], {
+      loadTrip: async () => ({ ...TRIP, endDate: '2026-12-01' }),
+      loadPlan: async () => oldPlan(...ids(3, 'ChIJ-old').map((id) => storedItem(id, { addedBy: 'owner' }))),
+    });
+    expect((await t.run()).status).toBe(200);
+    expect(dataJson(t.seen.toolInputs[0]!).requiredPlaceIds).toEqual([...requested, 'ChIJ-old-0']);
+    expect(t.detailIds).toHaveLength(6);
+  });
+
+  it('422 before the quota when more places are requested than the plan can hold', async () => {
+    const t = setup(ids(7), [GOOD], { loadTrip: async () => ({ ...TRIP, endDate: '2026-12-01' }) });
+    expect(await t.run()).toEqual({ status: 422, body: { error: 'place_unavailable' } });
+    expect(t.calls).toEqual(['authenticate']);
+  });
+
+  it('400 for 11 requested places', async () => {
+    const t = setup(ids(11), [GOOD]);
+    expect((await t.run()).status).toBe(400);
+  });
+
+  it('cuts the other searches so details and searches stay within the call cap', async () => {
+    let searches = 0;
+    const t = setup(ids(10), [answerWith(...ids(10))], {
+      loadTrip: async () => ({ ...TRIP, destination: 'CGK', endDate: '2026-12-21', segments: [], ownerInterests: ['museums', 'beaches', 'nightlife', 'shopping'] }),
+      loadPlan: async () => oldPlan(...ids(12, 'ChIJ-old').slice(0, 6).map((id) => storedItem(id, { addedBy: 'owner' }))),
+      nearbySearch: async () => {
+        searches++;
+        return nearby;
+      },
+      placeDetails: async (id) => {
+        t.detailIds.push(id);
+        return place({ location: { latitude: -6.1256, longitude: 106.656 } });
+      },
+      citySearch: async () => {
+        searches++;
+        return cityJakarta;
+      },
+    });
+    await t.run({ scope: { kind: 'nearby', radiusKm: 200 } });
+    expect(t.detailIds).toHaveLength(16);
+    expect(searches + t.detailIds.length).toBeLessThanOrEqual(MAX_PLACES_CALLS_PER_PLAN);
+  });
+
+  it('ignores addedBy written by the model', async () => {
+    const answer = plan([{ date: '2026-12-01', cityId: 'LIS', items: [item('ChIJ-lisbon-castle', { addedBy: 'owner' })] }, { date: '2026-12-02', cityId: 'LIS', items: [] }, { date: '2026-12-03', cityId: 'LIS', items: [] }]);
+    const t = setup([], [answer]);
+    await t.run();
+    expect(savedItems(t.seen)[0]).not.toHaveProperty('addedBy');
+  });
+
+  it('empties a reason that contains a link', async () => {
+    const answer = plan([{ date: '2026-12-01', cityId: 'LIS', items: [item('ChIJ-lisbon-castle', { reason: 'Book at WWW.evil.example now' })] }, { date: '2026-12-02', cityId: 'LIS', items: [] }, { date: '2026-12-03', cityId: 'LIS', items: [] }]);
+    const t = setup([], [answer]);
+    await t.run();
+    expect(savedItems(t.seen)[0]!.reason).toBe('');
+  });
+
+  const town = (id: string, latitude: number, longitude: number) => ({
+    id,
+    displayName: { text: id },
+    location: { latitude, longitude },
+    types: ['locality'],
+    googleMapsUri: 'https://maps.google.com/?cid=3',
+  });
+  // Google order: with LIS and a 3-city cap, Porto is left out unless it is picked.
+  const TOWNS = { places: [town('ChIJ-coimbra', 40.2033, -8.4103), town('ChIJ-evora', 38.571, -7.9135), town('ChIJ-porto', 41.1496, -8.611)] };
+  const WIDE = { scope: { kind: 'nearby', radiusKm: 300 } };
+  const inPorto = () => place({ location: TOWNS.places[2]!.location });
+  const byPrefix = async (id: string) => (id.startsWith('ChIJ-porto') ? inPorto() : place());
+  const pickFails = { citySearch: async () => TOWNS, pickCitiesWithGemini: async () => throws() };
+  const pickFirstTwo = { citySearch: async () => TOWNS, pickCitiesWithGemini: async () => '{"cityIds":["C1","C2"]}' };
+
+  const pickPorto = { citySearch: async () => TOWNS, pickCitiesWithGemini: async () => '{"cityIds":["C3"]}' };
+
+  it('422, counted and before any search, when a city cannot get the days its requested places need', async () => {
+    const t = setup([...ids(7), 'ChIJ-porto-0'], [GOOD], {
+      loadTrip: async () => ({ ...TRIP, endDate: '2026-12-02' }),
+      ...pickPorto,
+      placeDetails: byPrefix,
+    });
+    expect(await t.run(WIDE)).toEqual({ status: 422, body: { error: 'place_unavailable' } });
+    expect(t.calls).not.toContain('nearbySearch');
+    expect(t.calls).not.toContain('generateWithTools');
+    expect(t.calls).not.toContain('refundQuota');
+  });
+
+  it('drops a kept place in another city when the requested ones need every day', async () => {
+    const answer = plan([
+      { date: '2026-12-01', cityId: 'LIS', items: ids(4).map((id) => item(id)) },
+      { date: '2026-12-02', cityId: 'LIS', items: ids(7).slice(4).map((id) => item(id)) },
+    ]);
+    const t = setup(ids(7), [answer], {
+      loadTrip: async () => ({ ...TRIP, endDate: '2026-12-02' }),
+      loadPlan: async () => oldPlan(storedItem('ChIJ-porto-0', { addedBy: 'owner' })),
+      ...pickPorto,
+      placeDetails: byPrefix,
+    });
+    expect((await t.run(WIDE)).status).toBe(200);
+    expect(dataJson(t.seen.toolInputs[0]!).requiredPlaceIds).toEqual(ids(7));
+  });
+
+  it('502, refund and old plan kept when Place Details of a kept place fails', async () => {
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], {
+      loadPlan: async () => oldPlan(storedItem('ChIJ-down', { addedBy: 'owner' })),
+      placeDetails: async (id) => (id === 'ChIJ-down' ? throws() : place()),
+    });
+    expect(await t.run()).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).toContain('refundQuota');
+    expect(t.calls).not.toContain('savePlan');
+  });
+
+  it.each([
+    ['requested', ['ChIJ-porto-0'], []],
+    ['kept', ['ChIJ-req-0'], ['ChIJ-porto-1']],
+  ])('502 + refund when a %s place falls out because the city pick failed', async (_name, required, kept) => {
+    const t = setup(required, [answerWith(...required)], {
+      ...pickFails,
+      loadPlan: async () => oldPlan(...kept.map((id) => storedItem(id, { addedBy: 'owner' }))),
+      placeDetails: byPrefix,
+    });
+    expect(await t.run(WIDE)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).toContain('refundQuota');
+  });
+
+  it('422, counted, when the pick failed but no listed town holds the place anyway', async () => {
+    const t = setup(['ChIJ-req-0'], [GOOD], { ...pickFails, placeDetails: async () => place({ location: { latitude: 37.0194, longitude: -7.9304 } }) });
+    expect(await t.run(WIDE)).toEqual({ status: 422, body: { error: 'place_unavailable' } });
+    expect(t.calls).not.toContain('refundQuota');
+  });
+
+  it('502 + refund when there are no candidates and the city pick failed', async () => {
+    const t = setup([], [GOOD], { ...pickFails, nearbySearch: async () => ({}) });
+    expect(await t.run(WIDE)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).toContain('refundQuota');
+  });
+
+  it('keeps the town of a required place that the pick left out', async () => {
+    const answer = plan([
+      { date: '2026-12-01', cityId: 'LIS', items: [item('ChIJ-lisbon-castle')] },
+      { date: '2026-12-02', cityId: 'ChIJ-porto', items: [item('ChIJ-porto-0')] },
+      { date: '2026-12-03', cityId: 'LIS', items: [] },
+    ]);
+    const t = setup(['ChIJ-porto-0'], [answer], { ...pickFirstTwo, placeDetails: byPrefix });
+    expect((await t.run(WIDE)).status).toBe(200);
+    expect(dataJson(t.seen.toolInputs[0]!).candidates[0]).toMatchObject({ placeId: 'ChIJ-porto-0', cityId: 'ChIJ-porto' });
+  });
+
+  it('saves only over the plan it started from when there are required places', async () => {
+    const versions: (string | undefined)[] = [];
+    const savePlan = async (_plan: TripPlan, expected?: string) => void versions.push(expected);
+    const existing = { loadPlan: async () => oldPlan(), savePlan };
+    await setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], existing).run();
+    await setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], { savePlan }).run();
+    await setup([], [GOOD], existing).run();
+    expect(versions).toEqual([oldPlan().version, undefined, undefined]);
+  });
+
+  it('leaves 10 s more of the app budget for start-up and the database with required places', async () => {
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], { now: () => 0 });
+    await t.run();
+    expect(t.seen.toolInputs[0]!.timeoutMs).toBe(70_000);
   });
 });

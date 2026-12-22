@@ -62,6 +62,13 @@ describe('placeNameMatcher', () => {
 });
 
 describe('validateGeneratedPlan', () => {
+  it.each([
+    ['Awww. Great view', 'Awww. Great view'],
+    ['See (www.x.example)', ''],
+  ])('link check on %j', (reason, expected) => {
+    const res = run(plan([{ ...item('a1'), reason }]));
+    expect(res.ok && res.days[0]!.items[0]!.reason).toBe(expected);
+  });
   it('empties a reason that names a place, keeping the item', () => {
     const res = run(plan([{ ...item('a1'), reason: 'Visit Castelo de S. Jorge.' }]));
     expect(res.ok && res.days[0]!.items).toEqual([{ placeId: 'a1', slot: 'morning', reason: '', forPeople: ['owner'] }]);

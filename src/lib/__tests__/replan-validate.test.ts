@@ -29,6 +29,9 @@ describe('validateGeneratedReplan', () => {
       items: [{ placeId: 'a', slot: 'afternoon', reason: '', forPeople: ['owner'] }],
     });
   });
+  it.each(['See http://x.example', 'HTTPS: now', 'go to www.x.example'])('empties a reason with a link: %s', (reason) => {
+    expect(run([item('a', 'afternoon', ['P1'], reason)])).toMatchObject({ ok: true, items: [{ reason: '' }] });
+  });
   it.each([
     ['unknown placeId', [item('zzz')], 'unknown_place'],
     ['slot not allowed', [item('a', 'morning')], 'slot_not_allowed'],

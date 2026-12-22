@@ -1,6 +1,6 @@
 import type { GeneratedReplan } from '../schemas/day-replan.ts';
 import type { PlanPersonRef, PlanSlot, StoredPlanItem } from '../schemas/trip-plan.ts';
-import { mentionsPersonId, placeNameMatcher } from './plan-validate.ts';
+import { mentionsLink, mentionsPersonId, placeNameMatcher } from './plan-validate.ts';
 
 const MAX_ITEMS = 6;
 
@@ -30,7 +30,7 @@ export function validateGeneratedReplan(
     if (item.forPeople.some((id) => !Object.hasOwn(ctx.refs, id))) return { ok: false, error: 'unknown_person' };
     seen.add(item.placeId);
     const forPeople = item.forPeople.map((id) => ctx.refs[id]!);
-    const reason = mentionsPersonId(item.reason) || namesPlace(item.reason) ? '' : item.reason;
+    const reason = mentionsPersonId(item.reason) || mentionsLink(item.reason) || namesPlace(item.reason) ? '' : item.reason;
     items.push({ placeId: item.placeId, slot: item.slot, reason, forPeople });
   }
   return { ok: true, items };

@@ -42,6 +42,16 @@ export class TripPlanTimeoutError extends TripPlanCallError {
   }
 }
 
+/**
+ * A required place is unknown, too far from the trip or does not fit (`generate-trip-plan` only). `failed` to every
+ * screen that does not ask for this class.
+ */
+export class TripPlanPlaceUnavailableError extends TripPlanCallError {
+  constructor(message: string) {
+    super('failed', message);
+  }
+}
+
 const PLACE_DETAILS_CHUNK = 40;
 
 /** The error code the Edge Function put in its body, or null when there is none or it is unreadable. */
@@ -77,6 +87,7 @@ export async function invoke(
     if (own) throw own;
     if (status === 429 && code === 'limit_reached') throw new TripPlanCallError('limit_reached', error.message);
     if (status === 422 && code === 'no_places') throw new TripPlanCallError('no_places', error.message);
+    if (status === 422 && code === 'place_unavailable') throw new TripPlanPlaceUnavailableError(error.message);
     if (status === 403 && code === 'pro_required') throw new TripPlanCallError('pro_required', error.message);
     if (status === 404) throw new TripPlanCallError('not_found', error.message);
     if (status === 403 && code === 'forbidden') throw new TripPlanCallError('forbidden', error.message);
@@ -114,12 +125,18 @@ export async function applyDayReplan(supabase: SupabaseClient<Database>, input: 
 
 /** The saved plan of a trip, or null when none was generated yet. */
 export async function fetchTripPlan(supabase: SupabaseClient<Database>, tripId: string, signal?: AbortSignal): Promise<TripPlan | null> {
-  const query = supabase.from('trip_plans').select('trip_id, days, model, created_at').eq('trip_id', tripId);
+  const query = supabase.from('trip_plans').select('trip_id, days, model, created_at, settings').eq('trip_id', tripId);
   if (signal) query.abortSignal(signal).retry(false);
   const { data, error, status } = await query.maybeSingle();
   if (error) throw new TripPlanCallError(status === 0 ? 'offline' : 'failed', error.message);
   if (!data) return null;
-  const plan = TripPlanSchema.safeParse({ tripId: data.trip_id, days: data.days, model: data.model, createdAt: data.created_at });
+  const plan = TripPlanSchema.safeParse({
+    tripId: data.trip_id,
+    days: data.days,
+    model: data.model,
+    createdAt: data.created_at,
+    settings: data.settings,
+  });
   if (!plan.success) throw new TripPlanCallError('failed', plan.error.message);
   return plan.data;
 }

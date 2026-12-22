@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../../src/schemas/trip-plan';
 import { CITY_FIELD_MASK, PLAN_NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../../../../src/lib/place-types';
 import { CITY_PICK_TIMEOUT_MS, createPorts, GEMINI_TIMEOUT_MS, generateJsonWithGemini, PLACES_TIMEOUT_MS } from '../ports';
+import { createGeneratePorts } from '../required-ports';
 
 const env = { placesApiKey: 'places-key', geminiApiKey: 'gemini-key', geminiModel: 'gemini-env-model' };
 const airports = [] as const;
@@ -315,5 +316,101 @@ describe('generate-trip-plan ports', () => {
       await expect(setup(bad(503, null)).ports.generateWithTools(input)).rejects.toThrow('Gemini failed: 503');
       await expect(setup(ok(null)).ports.generateWithTools(input)).rejects.toThrow();
     });
+  });
+});
+
+describe('generate-trip-plan ports: required places', () => {
+  const details = {
+    id: 'ChIJ-new-id',
+    displayName: { text: 'Museu' },
+    types: ['museum'],
+    location: { latitude: 1, longitude: 2 },
+    formattedAddress: 'Rua 1',
+    googleMapsUri: 'https://maps.google.com/?cid=1',
+  };
+
+  it('reads Place Details with a small field mask', async () => {
+    const { ports, fetchMock } = setup(ok(details));
+    expect(await ports.placeDetails('ChIJ-a_1', 'pl')).toEqual({
+      name: 'Museu',
+      types: ['museum'],
+      location: details.location,
+      address: 'Rua 1',
+      googleMapsUri: details.googleMapsUri,
+    });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://places.googleapis.com/v1/places/ChIJ-a_1?languageCode=pl');
+    expect(init.headers).toEqual({
+      'X-Goog-Api-Key': 'places-key',
+      'X-Goog-FieldMask': 'id,displayName,types,location,formattedAddress,googleMapsUri',
+    });
+    expect(init.signal).toBeDefined();
+  });
+
+  it.each([404, 400])('a %s answer is an unknown place', async (status) => {
+    expect(await setup(bad(status)).ports.placeDetails('ChIJ-a', 'en')).toBeNull();
+  });
+
+  it('a place without a location is unavailable', async () => {
+    expect(await setup(ok({ ...details, location: undefined })).ports.placeDetails('ChIJ-a', 'en')).toBeNull();
+  });
+
+  it('never calls Google with an id that could change the URL', async () => {
+    const { ports, fetchMock } = setup(ok(details));
+    for (const id of ['..', 'a/b', 'a?key=1']) expect(await ports.placeDetails(id, 'en')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('throws on another error', async () => {
+    await expect(setup(bad(500)).ports.placeDetails('ChIJ-a', 'en')).rejects.toBeDefined();
+  });
+
+  it('saves the settings with the plan', async () => {
+    const upsert = jest.fn(async (_row: unknown, _opts: unknown) => ({ error: null }));
+    const settings = { scope: { kind: 'city_only' as const }, extraCities: [], preferences: [] };
+    await setup(ok({}), { from: () => ({ upsert }) }).ports.savePlan({ tripId: 't', days: [], model: 'm', createdAt: 'x', settings });
+    expect(upsert.mock.calls[0]![0]).toMatchObject({ settings });
+  });
+});
+
+describe('generate-trip-plan ports: save over an expected version', () => {
+  const plan = { tripId: 't', days: [], model: 'm', createdAt: 'new' };
+  const table = (result: { data: unknown; error: Error | null }) => {
+    const maybeSingle = jest.fn(async () => result);
+    const select = jest.fn((_cols: string) => ({ maybeSingle }));
+    const eqVersion = jest.fn((_col: string, _val: string) => ({ select }));
+    const eqTrip = jest.fn((_col: string, _val: string) => ({ eq: eqVersion }));
+    const update = jest.fn((_row: unknown) => ({ eq: eqTrip }));
+    return { admin: { from: () => ({ update }) }, update, eqTrip, eqVersion };
+  };
+
+  it('updates only the row that still has that version', async () => {
+    const t = table({ data: { trip_id: 't' }, error: null });
+    await setup(ok({}), t.admin).ports.savePlan(plan, 'old');
+    expect(t.update).toHaveBeenCalledWith({ trip_id: 't', days: [], model: 'm', created_at: 'new' });
+    expect(t.eqTrip).toHaveBeenCalledWith('trip_id', 't');
+    expect(t.eqVersion).toHaveBeenCalledWith('created_at', 'old');
+  });
+
+  it.each([
+    ['the plan changed meanwhile', { data: null, error: null }],
+    ['the database fails', { data: null, error: new Error('x') }],
+  ])('throws when %s', async (_name, result) => {
+    await expect(setup(ok({}), table(result).admin).ports.savePlan(plan, 'old')).rejects.toBeDefined();
+  });
+});
+
+describe('createGeneratePorts', () => {
+  it('adds the Pro check, the saved plan and the change requests to the plan ports', () => {
+    const ports = createGeneratePorts({
+      admin: {} as SupabaseClient,
+      fetch: jest.fn() as unknown as typeof fetch,
+      env: { ...env, revenueCatSecretKey: 'rc' },
+      airports,
+    });
+    for (const name of ['isPro', 'loadPlan', 'listRequests', 'placeDetails', 'textSearch', 'savePlan'] as const) {
+      expect(ports[name]).toEqual(expect.any(Function));
+    }
+    expect(ports.model).toBe('gemini-env-model');
   });
 });

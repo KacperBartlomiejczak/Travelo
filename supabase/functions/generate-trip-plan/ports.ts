@@ -6,6 +6,7 @@ import { CITY_FIELD_MASK, NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../.
 import type { Airport } from '../../../src/schemas/airport.ts';
 import { GeminiContentSchema } from '../../../src/schemas/gemini.ts';
 import { InterestTagSchema } from '../../../src/schemas/interests.ts';
+import { GooglePlaceDetailsSchema } from '../../../src/schemas/place.ts';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
 import { PLACES_TIMEOUT_MS, type GeneratePlanPorts, type PlanTrip } from './handler.ts';
 
@@ -30,6 +31,10 @@ export interface PortsConfig {
 }
 
 const { $schema: _pickMarker, ...cityPickJsonSchema } = z.toJSONSchema(CityPickSchema);
+
+// Pro SKU at most: what verifying a required place and showing it need.
+const DETAILS_FIELD_MASK = 'id,displayName,types,location,formattedAddress,googleMapsUri';
+const RequiredPlaceSchema = GooglePlaceDetailsSchema.extend({ types: z.array(z.string()).default([]) });
 
 const interests = z.array(InterestTagSchema);
 const TripRowSchema = z.object({
@@ -108,7 +113,8 @@ export interface GenerateWithToolsInput {
   timeoutMs: number;
 }
 
-export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch'> & {
+// The Pro check, the saved plan and the change requests are added in required-ports.ts.
+export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch' | 'isPro' | 'loadPlan' | 'listRequests'> & {
   // Optional fieldMask keeps replan-day (1-arg call) compatible alongside generate-trip-plan (explicit mask).
   nearbySearch(body: unknown, fieldMask?: string): Promise<unknown>;
 };
@@ -204,6 +210,18 @@ export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLA
       if (!res.ok) throw new Error(`Nearby Search failed: ${res.status}`);
       return res.json();
     },
+    async placeDetails(placeId, locale) {
+      // The id comes from the client and goes into a URL that carries the API key.
+      if (!/^[A-Za-z0-9_-]+$/.test(placeId)) return null;
+      const res = await fetch(`https://places.googleapis.com/v1/places/${placeId}?languageCode=${locale}`, {
+        headers: { 'X-Goog-Api-Key': env.placesApiKey, 'X-Goog-FieldMask': DETAILS_FIELD_MASK },
+        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+      });
+      if (res.status === 404 || res.status === 400) return null; // Google knows no such place
+      if (!res.ok) throw new Error(`Place Details failed: ${res.status}`);
+      const { displayName, types, location, formattedAddress, googleMapsUri } = RequiredPlaceSchema.parse(await res.json());
+      return location ? { name: displayName.text, types, location, address: formattedAddress, googleMapsUri } : null;
+    },
     async textSearch(body) {
       const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
         method: 'POST',
@@ -259,14 +277,29 @@ export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLA
         },
         input,
       ),
-    async savePlan(plan) {
-      const { error } = await admin
+    async savePlan(plan, expectedVersion) {
+      const row = {
+        trip_id: plan.tripId,
+        days: plan.days,
+        model: plan.model,
+        created_at: plan.createdAt,
+        ...(plan.settings !== undefined && { settings: plan.settings }),
+      };
+      if (expectedVersion === undefined) {
+        const { error } = await admin.from('trip_plans').upsert(row, { onConflict: 'trip_id' });
+        if (error) throw error;
+        return;
+      }
+      // The same version check as replan-day's savePlanDays.
+      const { data, error } = await admin
         .from('trip_plans')
-        .upsert(
-          { trip_id: plan.tripId, days: plan.days, model: plan.model, created_at: plan.createdAt },
-          { onConflict: 'trip_id' },
-        );
+        .update(row)
+        .eq('trip_id', plan.tripId)
+        .eq('created_at', expectedVersion)
+        .select('trip_id')
+        .maybeSingle();
       if (error) throw error;
+      if (!data) throw new Error('Plan changed meanwhile');
     },
   };
 }

@@ -41,6 +41,12 @@ describe('readTripPlan', () => {
     await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
   });
 
+  it('keeps the wizard settings in the copy', async () => {
+    const settings = { scope: { kind: 'city_only' as const }, extraCities: [], preferences: ['more_food' as const] };
+    await readTripPlan(async () => ({ ...plan, settings }), local, TRIP_ID);
+    await expect(readTripPlan(offline, local, TRIP_ID)).resolves.toMatchObject({ settings, fromCopy: true });
+  });
+
   it('forgets the copy when the server has no plan', async () => {
     await store.cachePlan(plan, '2026-11-14T10:00:00Z');
     await expect(readTripPlan(async () => null, local, TRIP_ID)).resolves.toBeNull();

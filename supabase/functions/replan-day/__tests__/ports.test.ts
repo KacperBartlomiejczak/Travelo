@@ -203,6 +203,12 @@ describe('replan-day ports: savePlanDays', () => {
     expect(maybeSingle).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the saved wizard settings alone', async () => {
+    const { ports, update } = setupSavePlanDays({ data: { trip_id: tripId }, error: null });
+    await ports.savePlanDays(tripId, days, expectedVersion, nextCreatedAt);
+    expect(update.mock.calls[0]![0]).not.toHaveProperty('settings');
+  });
+
   it('returns false when data is null (stale expectedVersion)', async () => {
     const { ports } = setupSavePlanDays({ data: null, error: null });
     expect(await ports.savePlanDays(tripId, days, expectedVersion, nextCreatedAt)).toBe(false);

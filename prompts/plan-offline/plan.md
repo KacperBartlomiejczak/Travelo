@@ -142,6 +142,7 @@ Status: w trakcie
 
 - D15 (Kacper, 2026-12-22, P8 = a): gdy wycieczka nie ma planu, wybrane miejsca przechodzą do kreatora i wchodzą do pierwszego planu.
 - D16 (Kacper, 2026-12-22, P9 = a): przed przeliczeniem jest ostrzeżenie, jak przy „Wygeneruj ponownie”; bez podglądu nowego planu.
+- D23 (Kacper, 2026-12-22): próba, która dotarła do Google i skończyła się brakiem pasujących miejsc, liczy się do dziennego limitu (generowanie planu, przebudowa dnia, „Dostosuj”); przy awarii Google, AI albo bazy próba wraca. Tak samo liczy się wybrane miejsce, którego nie da się potwierdzić w Google.
 
 ### Zrozumienie
 - Na karcie w Odkryj jest „Dodaj do planu”. Można wybrać kilka miejsc, a potem jeden raz kliknąć „Przelicz plan (3)”.
@@ -162,7 +163,7 @@ Status: w trakcie
 - `StoredPlanItemSchema` + `addedBy: PlanPersonRefSchema.optional()`; brak pola oznacza wybór AI.
 
 ### Kroki
-- [ ] 10a. [backend] Ustawienia i obowiązkowe miejsca w `generate-trip-plan` — skill: test-driven-development, security-and-hardening — testy: wszystkie wybrane miejsca w planie; pominięte daje ponowienie; zmyślone `placeId`; bez PRO; zapis i odczyt ustawień; stary plan bez ustawień; zaakceptowane zmiany zostają; awaria nie psuje starego planu — weryfikacja: verifier.
+- [x] 10a. [backend] Ustawienia i obowiązkowe miejsca w `generate-trip-plan` — skill: test-driven-development, security-and-hardening — testy: wszystkie wybrane miejsca w planie; pominięte daje ponowienie; zmyślone `placeId`; bez PRO; zapis i odczyt ustawień; stary plan bez ustawień; zaakceptowane zmiany zostają; awaria nie psuje starego planu — weryfikacja: verifier.
 - [ ] 10b. [backend] Propozycje miejsc od znajomych w `adjust-plan`, warstwa danych i hooki — skill: test-driven-development — testy: znajomy tylko proponuje; duplikat; obcy odrzucony — weryfikacja: verifier.
 - [ ] 10c. [frontend] „Dodaj do planu”, pasek „Przelicz plan (3)”, potwierdzenie, postęp, podpis „Dodane przez”, teksty pl i en — skill: frontend-ui-engineering — testy: wybór i cofnięcie, wycieczka bez planu (D15), ostrzeżenie (D16), ładowanie, błąd, offline, brak PRO, limit, znajomy — weryfikacja: verifier, potem ui-critic.
 
@@ -215,3 +216,9 @@ Status: w trakcie
 - Kacper, 2026-12-22: po instalacji nowego builda na Androidzie ui-critic (Opus, effort high) przechodzi całą aplikację na telefonie, ekran po ekranie, i ocenia zgodność z design systemem i tokenami (jasny i ciemny motyw). Bez zmieniania danych i bez zakupów; poprawki po decyzji Kacpra.
 - Krok 10: `ChangeRequestsSheet`, wspólny podgląd `ChangePreview`, wejście „Propozycje znajomych (n)”, odświeżanie po powrocie do aplikacji i na zakładkę Plan, D22, opis dla czytnika w `PrimaryButton` · testy najpierw (red ✓: 33, potem 32 po uwagach, 4 i 4 dla PRO) · green ✓ (318 plików, 7070 testów; typecheck i lint czyste) · verifier (Sonnet 5.6, low) PASS, wszystkie 7 mutacji wykryte.
 - Na telefon (krok 11): przewijanie do otwartej propozycji, fokus czytnika po decyzji, oznaczenie PRO przy dużej czcionce, zakup przy otwartym arkuszu.
+- cve-auditor (Opus, effort low) na krokach 1–10: instalacja APK bez przeciwwskazań; w bazie, uprawnieniach i sekretach bez problemów. Do kroków 10a i 10b, przed wdrożeniem: zwrot limitu po płatnych wyszukiwaniach Google, gdy nic nie znaleziono (medium; ten sam wzorzec już w `replan-day` i `generate-trip-plan`), tańsza maska pól w `adjust-plan` i `replan-day`, pamięć odpowiedzi RevenueCat na ok. 60 s, pusty powód, gdy tekst AI zawiera link.
+- 2026-12-22: build Android `f0243ff` zainstalowany na telefonie Kacpra (świeża instalacja, podpis zgodny z poprzednim), aplikacja się uruchamia; ui-critic (Opus, high) przechodzi ją na urządzeniu.
+- Krok 10a: verifier FAIL: 2 major (brak limitu miejsc na miasto, więc niemożliwy zestaw płacił za Google i wracał do puli; awaria Google usuwała po cichu miejsca dodane wcześniej), 4 minor (awaria wyboru miast, nadpisanie planu zmienionego w trakcie, wzorzec „www.”, ciasny czas); poprawki w toku.
+- Krok 10a: obowiązkowe miejsca, ustawienia planu, `addedBy`, D23 w `generate-trip-plan`, puste powody z linkiem · testy najpierw (red ✓: 25, potem 3, 2 i 12 po uwagach) · green ✓ (318 plików, 7131 testów; typecheck i lint czyste) · verifier (Sonnet 5.6, low) FAIL, po poprawkach PASS w drugiej rundzie, wszystkie mutacje wykryte · najgorszy czas 110 s ze 120 s (bez zapytań do bazy) · nieuruchomiona w Deno, niewdrożona.
+- Do kroku 10b, z uwag verifiera: przy dwóch bliskich miastach wybór miasta dla miejsc zależy od kolejności i może po cichu usunąć miejsce dodane wcześniej (`src/lib/plan-required.ts`).
+- Wdrożenie: migracja `20261222120000` przed funkcjami i przed każdym buildem aplikacji, który czyta `trip_plans.settings`; `generate-trip-plan` wymaga teraz `REVENUECAT_SECRET_KEY`.

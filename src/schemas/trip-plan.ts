@@ -26,6 +26,8 @@ export const MAX_PLAN_LAYOVERS = 2;
 export const MAX_LAYOVER_ITEMS = 3;
 // Places from Discover that a recalculated plan must contain.
 export const MAX_REQUIRED_PLACES = 10;
+// Requested ones plus those kept from the current plan.
+export const MAX_TOTAL_REQUIRED_PLACES = 20;
 
 const isUnique = (items: readonly unknown[]) => new Set(items).size === items.length;
 export const LocaleSchema = z.enum(['pl', 'en']);
@@ -203,7 +205,7 @@ export const GenerateTripPlanResponseSchema = z.object({
 export type GenerateTripPlanResponse = z.infer<typeof GenerateTripPlanResponseSchema>;
 
 export const TripPlanErrorSchema = z.object({
-  error: z.enum(['invalid_input', 'unauthorized', 'forbidden', 'limit_reached', 'no_places', 'upstream_failed', 'pro_required', 'not_found']),
+  error: z.enum(['invalid_input', 'unauthorized', 'forbidden', 'limit_reached', 'no_places', 'upstream_failed', 'pro_required', 'not_found', 'place_unavailable']),
 });
 export type TripPlanError = z.infer<typeof TripPlanErrorSchema>;
 

@@ -183,6 +183,13 @@ it('acceptChange calls accept_plan_change with the raw version', async () => {
   await expect(ports.acceptChange(TRIP_ID, REQ, [], 'v', 'next')).rejects.toBeTruthy();
 });
 
+it('acceptChange sends no settings: the saved wizard choices stay', async () => {
+  const { ports, queries } = setup([data('accepted')]);
+  await ports.acceptChange(TRIP_ID, REQ, [], 'v', 'next');
+  expect(queries).toHaveLength(1);
+  expect(JSON.stringify(queries[0])).not.toContain('settings');
+});
+
 it.each([
   ['generateReplacement', 'items'],
   ['generateKeep', 'keep'],

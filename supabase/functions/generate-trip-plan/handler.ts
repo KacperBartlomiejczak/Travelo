@@ -5,9 +5,12 @@ import { cityPickList, distanceKm, pickNearbyCities, planCandidateCities } from 
 import { planLayovers } from '../../../src/lib/plan-layovers.ts';
 import { withPlanMatch } from '../../../src/lib/plan-match.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
+import { isHeldByTown, keptPlanItems, nearestCityId, withRequiredTowns } from '../../../src/lib/plan-required.ts';
+import { planPlaceIds, turnedDownPlaceIds } from '../../../src/lib/adjust-scope.ts';
 import {
   buildCityPickData,
   buildCityPickInstruction,
+  buildMissingPlacesText,
   buildPlanData,
   buildSystemInstruction,
   localTime,
@@ -40,6 +43,7 @@ import {
   MAX_TOOL_CALLS_PER_ROUND,
   MAX_TOOL_RESULTS,
   MAX_TOOL_ROUNDS,
+  MAX_TOTAL_REQUIRED_PLACES,
   PLANS_PER_DAY,
   SearchPlacesArgsSchema,
   planResponseJsonSchema,
@@ -52,17 +56,27 @@ import type {
   PlanTrip,
   SearchPlacesArgs,
   SearchPlacesResult,
+  StoredPlanDay,
+  StoredPlanItem,
   TripPlan,
   TripPlanError,
 } from '../../../src/schemas/trip-plan.ts';
+import type { AdjustPorts } from '../adjust-plan/handler.ts';
+import type { ReplanPorts } from '../replan-day/handler.ts';
 import type { GenerateWithToolsInput } from './ports.ts';
 
 export type AuthResult = { kind: 'user'; id: string } | { kind: 'invalid' };
 
 export type { PlanTrip };
 
+export type RequiredPlace = Pick<Place, 'name' | 'types' | 'location' | 'address' | 'googleMapsUri'>;
+
 /** Every port throws on an unexpected failure. */
-export interface GeneratePlanPorts {
+export interface GeneratePlanPorts
+  extends Pick<ReplanPorts, 'isPro' | 'loadPlan'>,
+    Pick<AdjustPorts, 'listRequests'> {
+  /** Place Details of a required place; null when Google has no such place or no location. */
+  placeDetails(placeId: string, locale: 'pl' | 'en'): Promise<RequiredPlace | null>;
   /** The Gemini model id from env; stored with the plan. */
   model: string;
   airports: readonly Airport[];
@@ -83,8 +97,8 @@ export interface GeneratePlanPorts {
   now?(): number;
   /** The model's JSON text of the short city pick call. */
   pickCitiesWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
-  /** Upsert per trip. */
-  savePlan(plan: TripPlan): Promise<void>;
+  /** Upsert per trip. With `expectedVersion` only over the plan of that version, else it throws. */
+  savePlan(plan: TripPlan, expectedVersion?: string): Promise<void>;
 }
 
 export interface GenerateTripPlanRequest {
@@ -104,6 +118,10 @@ const TOOL_LOOP_BUDGET_MS = 80_000;
 export const PLACES_TIMEOUT_MS = 10_000;
 const FINAL_CALL_RESERVE_MS = 25_000;
 const MAX_LAYOVER_CANDIDATES = 15;
+// Required places add the Pro check (5 s). It comes out of the tool loop with 5 s more, so that at least 10 s of the
+// app's 120 s stay for start-up and the database.
+const REQUIRED_RESERVE_MS = 10_000;
+const MAX_DAY_ITEMS = 6;
 const SEARCH_PLACES = 'search_places';
 const SEARCH_PLACES_DESCRIPTION =
   'Searches Google Places in one of the trip cities. Use only places returned here or in the candidates list; never name a place you did not get.';
@@ -153,7 +171,24 @@ export async function handleGenerateTripPlan(
   // A missing trip and someone else's trip look the same: existence is not leaked. Linked members cannot generate.
   if (!trip || trip.ownerId !== userId) return fail(403, 'forbidden');
 
-  // The quota is spent before Google is called (cost cap); every later failure gives it back (D9).
+  const requested = request.requiredPlaceIds;
+  const hasRequired = requested.length > 0;
+  const capacity = Math.min(MAX_TOTAL_REQUIRED_PLACES, datesBetween(trip.startDate, trip.endDate).length * MAX_DAY_ITEMS);
+  if (requested.length > capacity) return fail(422, 'place_unavailable');
+  // Required places are a Pro feature (D13); checked before the quota, so an outage spends nothing. The caller is the owner.
+  if (hasRequired) {
+    let pro: boolean;
+    try {
+      pro = await ports.isPro(userId);
+    } catch {
+      console.error('revenuecat_failed');
+      return fail(503, 'upstream_failed');
+    }
+    if (!pro) return fail(403, 'pro_required');
+  }
+
+  // The quota is spent before Google is called (cost cap). Outages give it back (D9); an attempt that reached Google and
+  // found nothing suitable counts (D23), or invented ids would buy unlimited paid calls.
   let remainingToday: number | null;
   try {
     remainingToday = await ports.consumeQuota(userId, PLANS_PER_DAY);
@@ -176,6 +211,33 @@ export async function handleGenerateTripPlan(
     return fail(status, error);
   };
 
+  // The current plan and the trip's decided changes, then every required place checked with Google.
+  const verifyRequired = async () => {
+    const [loaded, requests] = await Promise.all([
+      ports.loadPlan(request.tripId),
+      ports.listRequests(request.tripId, ['accepted', 'rejected']),
+    ]);
+    const days = loaded?.plan.days ?? [];
+    const kept = keptPlanItems(days, requests);
+    const ids = [...new Set([...requested, ...kept.map((i) => i.placeId)])].slice(0, capacity);
+    // Only "no such place" (null) drops one: a failed call throws, so an outage never deletes an added place.
+    const places = await Promise.all(
+      ids.map(async (placeId) => ({ placeId, place: await ports.placeDetails(placeId, request.locale) })),
+    );
+    const stillWanted = new Set([...requested, ...planPlaceIds(days)]);
+    return {
+      version: loaded?.version,
+      places,
+      excluded: new Set(turnedDownPlaceIds(requests).filter((id) => !stillWanted.has(id))),
+      authors: new Map(kept.flatMap((i) => (i.addedBy ? [[i.placeId, i.addedBy] as const] : []))),
+    };
+  };
+
+  const failCounted = (error: 'no_places' | 'place_unavailable', event: string): HandlerResponse => {
+    console.error(event);
+    return fail(422, error);
+  };
+
   const generate = async (): Promise<HandlerResponse> => {
     const dates = datesBetween(trip.startDate, trip.endDate);
     const bySegment = (direction: 'outbound' | 'return') =>
@@ -195,6 +257,9 @@ export async function handleGenerateTripPlan(
     };
     const airportCities = planCandidateCities({ ...cityInput, nearbyCities: [] });
     if (airportCities.length === 0) return failRefunded(502, 'upstream_failed', 'cities_unknown');
+
+    // Runs next to the city stages, so it adds no time of its own. Never rejects.
+    const verifying = hasRequired ? verifyRequired().catch(() => null) : undefined;
 
     // Google cities near the destination airport (P8: a failed search just leaves the airport cities).
     let nearbyCities: GoogleCity[] = [];
@@ -219,6 +284,7 @@ export async function handleGenerateTripPlan(
 
     // Gemini picks the towns that matter to tourists; any failure keeps the Google order.
     let picked = 0;
+    let pickFailed = false;
     const pickList = cityPickList({
       origin: airportCities[0]!,
       radiusKm: request.scope.kind === 'nearby' ? request.scope.radiusKm : 0,
@@ -240,8 +306,17 @@ export async function handleGenerateTripPlan(
         nearbyCities = chosen;
         picked = chosen.length;
       } catch {
+        pickFailed = true;
         console.warn('city_pick_failed');
       }
+    }
+
+    const verified = await verifying;
+    if (verified === null) return failRefunded(502, 'upstream_failed', 'required_failed');
+    const towns = pickList.map((entry) => entry.city);
+    if (verified && picked > 0) {
+      const locations = verified.places.flatMap(({ place }) => (place ? [place.location] : []));
+      nearbyCities = withRequiredTowns(locations, towns, nearbyCities, airportCities);
     }
 
     const cities = nearbyCities.length > 0 ? planCandidateCities({ ...cityInput, nearbyCities }) : airportCities;
@@ -249,6 +324,39 @@ export async function handleGenerateTripPlan(
 
     const { people, refs } = planPeople({ interests: trip.ownerInterests }, trip.members);
     const interests = [...new Set(people.flatMap((p) => p.interests))];
+
+    // Without the nearby towns a place can look too far, or the search empty: that is an outage, not the user's choice.
+    // A failed pick keeps the Google order, which can leave a town out the same way.
+    const citySearchFailed = citySearchCalls > 0 && !citySearchOk;
+    // An unknown id always counts, whatever else went wrong.
+    if (verified?.places.some((p) => !p.place && requested.includes(p.placeId))) {
+      return failCounted('place_unavailable', 'place_unavailable');
+    }
+
+    // Requested places first, then the kept ones; a kept place that cannot be used is dropped, a requested one fails.
+    const required: { placeId: string; cityId: string; place: RequiredPlace }[] = [];
+    const perCity = new Map<string, number>();
+    for (const { placeId, place } of verified?.places ?? []) {
+      const cityId = place ? nearestCityId(place.location, cities) : undefined;
+      // Every city needs days of its own, six places each.
+      const count = (perCity.get(cityId ?? '') ?? 0) + 1;
+      const daysNeeded = [...new Map(perCity).set(cityId ?? '', count).values()].reduce(
+        (sum, n) => sum + Math.ceil(n / MAX_DAY_ITEMS),
+        0,
+      );
+      if (place && cityId && required.length < capacity && daysNeeded <= dates.length) {
+        perCity.set(cityId, count);
+        required.push({ placeId, cityId, place });
+        continue;
+      }
+      // Out of range only because a city search or pick failed: an outage, for a kept place too.
+      if (place && !cityId && (citySearchFailed || (pickFailed && isHeldByTown(place.location, towns)))) {
+        return failRefunded(502, 'upstream_failed', 'required_city_lost');
+      }
+      if (requested.includes(placeId)) return failCounted('place_unavailable', 'place_unavailable');
+    }
+    const requiredIds = required.map((r) => r.placeId);
+    const excluded = verified?.excluded ?? new Set<string>();
 
     // One search per (city, group). Trimmed to the Places cap: the destination keeps every group, the other cities
     // lose the last groups first (group by group across cities, so every city gets food before any gets museums).
@@ -259,7 +367,7 @@ export async function handleGenerateTripPlan(
     const searches = [
       ...typeLists.map((types) => ({ city: home!, types })),
       ...typeLists.flatMap((types) => others.map((city) => ({ city, types }))),
-    ].slice(0, MAX_PLACES_CALLS_PER_PLAN - citySearchCalls - layovers.length);
+    ].slice(0, Math.max(1, MAX_PLACES_CALLS_PER_PLAN - citySearchCalls - layovers.length - (verified?.places.length ?? 0)));
 
     // Runs next to the trip searches and never rejects: a failure leaves that layover without starting candidates.
     const layoverSearches = Promise.all(
@@ -275,7 +383,9 @@ export async function handleGenerateTripPlan(
             }),
             PLAN_NEARBY_FIELD_MASK,
           );
-          return parseNearbySearch(raw).slice(0, MAX_LAYOVER_CANDIDATES);
+          return parseNearbySearch(raw)
+            .filter((p) => !excluded.has(p.placeId) && !requiredIds.includes(p.placeId))
+            .slice(0, MAX_LAYOVER_CANDIDATES);
         } catch {
           console.warn('layover_search_failed');
           return [];
@@ -285,6 +395,10 @@ export async function handleGenerateTripPlan(
 
     const candidates: PlanDataInput['candidates'][number][] = [];
     const placesById = new Map<string, Place>();
+    for (const { placeId, cityId, place } of required) {
+      placesById.set(placeId, { ...place, placeId, photoRefs: [] });
+      candidates.push({ placeId, cityId, name: place.name, category: placeCategory(place.types), types: place.types });
+    }
     try {
       const lists = await Promise.all(
         searches.map(async ({ city, types }) =>
@@ -303,14 +417,14 @@ export async function handleGenerateTripPlan(
         ),
       );
       // Round-robin over the lists up to the candidate cap; the first list keeps a place that several return.
-      const cap = Math.min(MAX_PLAN_CANDIDATES, dates.length * 4);
+      const cap = Math.min(MAX_PLAN_CANDIDATES, dates.length * 4 + required.length);
       const next = lists.map(() => 0);
       for (let progress = true; progress && candidates.length < cap; ) {
         progress = false;
         lists.forEach((places, i) => {
           while (next[i]! < places.length && candidates.length < cap) {
             const place = places[next[i]!++]!;
-            if (placesById.has(place.placeId)) continue;
+            if (placesById.has(place.placeId) || excluded.has(place.placeId)) continue;
             placesById.set(place.placeId, place);
             candidates.push({
               placeId: place.placeId,
@@ -327,7 +441,11 @@ export async function handleGenerateTripPlan(
     } catch {
       return failRefunded(502, 'upstream_failed', 'places_failed');
     }
-    if (candidates.length === 0) return failRefunded(422, 'no_places', 'no_candidates');
+    if (candidates.length === 0) {
+      return citySearchFailed || pickFailed
+        ? failRefunded(502, 'upstream_failed', 'no_candidates_city_search_failed')
+        : failCounted('no_places', 'no_candidates');
+    }
 
     const layoverPlaces = await layoverSearches;
     for (const place of layoverPlaces.flat()) if (!placesById.has(place.placeId)) placesById.set(place.placeId, place);
@@ -375,7 +493,7 @@ export async function handleGenerateTripPlan(
           ),
         )
           // The search box is larger than the city circle: its corners are dropped before the model sees them.
-          .filter(({ place }) => distanceKm(area, place.location) * 1000 <= area.radiusMeters)
+          .filter(({ place }) => !excluded.has(place.placeId) && distanceKm(area, place.location) * 1000 <= area.radiusMeters)
           .slice(0, MAX_TOOL_RESULTS);
         const result = SearchPlacesResultSchema.parse({
           places: found.map(({ place, priceLevel, openNow }) => ({
@@ -399,7 +517,7 @@ export async function handleGenerateTripPlan(
     };
 
     const now = () => ports.now?.() ?? Date.now();
-    const deadline = now() + TOOL_LOOP_BUDGET_MS;
+    const deadline = now() + TOOL_LOOP_BUDGET_MS - (hasRequired ? REQUIRED_RESERVE_MS : 0);
     const tools = [
       {
         functionDeclarations: [
@@ -412,7 +530,7 @@ export async function handleGenerateTripPlan(
       },
     ];
     const responseJsonSchema = planResponseJsonSchema(cities.map((c) => c.cityId));
-    const systemInstruction = buildSystemInstruction(request.locale, { hasLayovers: layovers.length > 0 });
+    const systemInstruction = buildSystemInstruction(request.locale, { hasLayovers: layovers.length > 0, hasRequired });
     const contents: unknown[] = [
       {
         role: 'user',
@@ -428,6 +546,7 @@ export async function handleGenerateTripPlan(
               cities,
               people,
               preferences: request.preferences,
+              requiredPlaceIds: requiredIds,
               candidates,
               layovers: layovers.map(({ layoverId, airport, start, end }, i) => ({
                 layoverId,
@@ -448,7 +567,7 @@ export async function handleGenerateTripPlan(
       },
     ];
 
-    let text = '';
+    let answer: GeminiContent | undefined;
     try {
       for (let round = 1; ; round++) {
         const remaining = deadline - now();
@@ -476,7 +595,7 @@ export async function handleGenerateTripPlan(
         stats.forced = forced;
         const calls = content.parts.flatMap((p: GeminiPart) => (p.functionCall ? [p.functionCall] : []));
         if (forced || calls.length === 0) {
-          text = textOf(content);
+          answer = content;
           break;
         }
         contents.push(content);
@@ -507,45 +626,78 @@ export async function handleGenerateTripPlan(
       console.info('tool_loop', stats); // counts only
     }
 
-    let generated;
-    try {
-      generated = parseGeneratedPlan(JSON.parse(text));
-    } catch {
-      return failRefunded(502, 'upstream_failed', 'plan_invalid');
-    }
-    if (!generated) return failRefunded(502, 'upstream_failed', 'plan_invalid');
+    // A required place may be placed only on a day in its own city.
+    for (const allowed of Object.values(placesByCity)) for (const id of requiredIds) allowed.delete(id);
+    for (const { placeId, cityId } of required) placesByCity[cityId]!.add(placeId);
 
-    const validated = validateGeneratedPlan({
-      plan: generated,
-      placesByCity,
-      cities,
-      dates,
-      refs,
-      layovers,
-      placeNames: [...placesById.values()].map((p) => p.name),
-    });
-    if (!validated.ok) return failRefunded(502, 'upstream_failed', 'plan_invalid');
+    // Null when the answer cannot be used.
+    const daysOf = (content: GeminiContent) => {
+      let generated;
+      try {
+        generated = parseGeneratedPlan(JSON.parse(textOf(content)));
+      } catch {
+        return null;
+      }
+      if (!generated) return null;
+      const result = validateGeneratedPlan({
+        plan: generated,
+        placesByCity,
+        cities,
+        dates,
+        refs,
+        layovers,
+        placeNames: [...placesById.values()].map((p) => p.name),
+      });
+      return result.ok ? result.days : null;
+    };
+    const missingFrom = (days: StoredPlanDay[]) =>
+      requiredIds.filter((id) => !days.some((d) => d.items.some((i) => i.placeId === id)));
+
+    let days = daysOf(answer!);
+    if (!days) return failRefunded(502, 'upstream_failed', 'plan_invalid');
+    const missing = missingFrom(days);
+    if (missing.length > 0) {
+      console.warn('required_missing');
+      contents.push(answer, { role: 'user', parts: [{ text: buildMissingPlacesText(missing) }] });
+      try {
+        const timeoutMs = deadline - now();
+        if (timeoutMs <= 0) throw new Error('tool loop budget used up');
+        days = daysOf(
+          await ports.generateWithTools({ systemInstruction, contents, tools, responseJsonSchema, toolConfig: NO_TOOLS, timeoutMs }),
+        );
+      } catch {
+        return failRefunded(502, 'upstream_failed', 'gemini_failed');
+      }
+      if (!days || missingFrom(days).length > 0) return failRefunded(502, 'upstream_failed', 'required_left_out');
+    }
     if (citySearchOk) {
       // Counts only: diagnoses why nearby plans stay in the destination city.
       console.info('city_search_result', {
         returned: googleCityCount,
         picked,
         candidates: cities.filter((c) => c.kind === 'place').length,
-        used: new Set(validated.days.flatMap((d) => ('cityPlaceId' in d && d.cityPlaceId ? [d.cityPlaceId] : []))).size,
+        used: new Set(days.flatMap((d) => ('cityPlaceId' in d && d.cityPlaceId ? [d.cityPlaceId] : []))).size,
       });
     }
 
     const matched = <T extends { placeId: string }>(item: T) =>
       withPlanMatch(item, placesById.get(item.placeId)?.types ?? [], people);
+    // The server, never the model, says who added a place: the previous author, else the organizer for a new request.
+    const authored = (item: StoredPlanItem): StoredPlanItem => {
+      const addedBy = verified?.authors.get(item.placeId) ?? (requested.includes(item.placeId) ? 'owner' : undefined);
+      return addedBy === undefined ? item : { ...item, addedBy };
+    };
+    const { scope, extraCities, preferences } = request;
     const plan: TripPlan = {
       tripId: request.tripId,
-      days: validated.days.map((d) => ({
+      days: days.map((d) => ({
         ...d,
-        items: d.items.map(matched),
+        items: d.items.map(matched).map(authored),
         ...(d.layovers && { layovers: d.layovers.map((l) => ({ ...l, items: l.items.map(matched) })) }),
       })),
       model: ports.model,
       createdAt: new Date().toISOString(),
+      settings: { scope, extraCities, preferences },
     };
     // websiteUri is not requested here (Pro SKU); the app loads links through place-details.
     const details = (id: string): PlaceDetails[] => {
@@ -568,7 +720,8 @@ export async function handleGenerateTripPlan(
     if (!response.success) return failRefunded(502, 'upstream_failed', 'response_invalid');
 
     try {
-      await ports.savePlan(plan); // D15: overwrites the trip's previous plan
+      // D15: overwrites the trip's previous plan. A plan rebuilt from required places must not undo a newer change.
+      await ports.savePlan(plan, verified?.version);
     } catch {
       return failRefunded(502, 'upstream_failed', 'save_failed');
     }

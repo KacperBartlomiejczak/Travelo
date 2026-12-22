@@ -20,6 +20,9 @@ export function mentionsPersonId(reason: string): boolean {
   return PERSON_ID.test(reason);
 }
 
+// A link in a reason could only come from injected text: the app never needs one.
+export const mentionsLink = (reason: string): boolean => /https?:|(?<![\p{L}\p{N}])www\./iu.test(reason);
+
 const wordsOf = (text: string): string[] => text.normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
 const phraseOf = (words: readonly string[]) => ` ${words.map(fold).join(' ')} `;
 // Diacritics folded, capitalisation kept.
@@ -91,7 +94,7 @@ export function validateGeneratedPlan(input: {
     const forPeople = item.forPeople.flatMap((id) => (Object.hasOwn(refs, id) ? [refs[id]!] : []));
     if (forPeople.length === 0) return null;
     seen.add(item.placeId);
-    const reason = mentionsPersonId(item.reason) || namesPlace(item.reason) ? '' : item.reason;
+    const reason = mentionsPersonId(item.reason) || mentionsLink(item.reason) || namesPlace(item.reason) ? '' : item.reason;
     return { placeId: item.placeId, reason, forPeople };
   };
   const days: StoredPlanDay[] = plan.days.map((day) => {
