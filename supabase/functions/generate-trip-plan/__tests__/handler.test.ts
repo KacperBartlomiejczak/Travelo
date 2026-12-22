@@ -1421,14 +1421,45 @@ describe('handleGenerateTripPlan: required places and settings', () => {
     expect(t.calls).not.toContain('refundQuota');
   });
 
+  // D30: the model left the place out, no service failed, so the run counts.
+  const leftOut = { status: 422, body: { error: 'place_unavailable' } };
+
   it.each([
     ['missing twice', answerWith()],
     ['unreadable the second time', 'nonsense'],
-  ])('502, refund and no save when a required place is %s', async (_name, second) => {
+  ])('422 place_unavailable, no refund and no save when a required place is %s', async (_name, second) => {
     const t = setup(['ChIJ-req-0'], [answerWith(), second]);
-    expect(await t.run()).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(await t.run()).toEqual(leftOut);
     expect(t.seen.toolInputs).toHaveLength(2);
-    expect(t.calls).toContain('refundQuota');
+    expect(t.calls).not.toContain('refundQuota');
+    expect(t.calls).not.toContain('savePlan');
+  });
+
+  it('422 without refund or a second call when no time is left to ask again', async () => {
+    let clock = 0;
+    let turns = 0;
+    const t = setup(['ChIJ-req-0'], [], {
+      now: () => clock,
+      generateWithTools: async () => {
+        turns++;
+        clock += 200_000;
+        return { role: 'model', parts: [{ text: answerWith() }] };
+      },
+    });
+    expect(await t.run()).toEqual(leftOut);
+    expect(turns).toBe(1);
+    expect(t.calls).not.toContain('refundQuota');
+    expect(t.calls).not.toContain('savePlan');
+  });
+
+  it('502 and one refund when the second call for the missing places fails', async () => {
+    let turns = 0;
+    const t = setup(['ChIJ-req-0'], [], {
+      generateWithTools: async () => (turns++ === 0 ? { role: 'model', parts: [{ text: answerWith() }] } : throws()),
+    });
+    expect(await t.run()).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(turns).toBe(2);
+    expect(t.calls.filter((c) => c === 'refundQuota')).toHaveLength(1);
     expect(t.calls).not.toContain('savePlan');
   });
 

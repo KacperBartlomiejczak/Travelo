@@ -225,7 +225,7 @@ export async function handleGenerateTripPlan(
     const days = loaded?.plan.days ?? [];
     const kept = keptPlanItems(days, requests);
     const ids = [...new Set([...requested, ...kept.map((i) => i.placeId)])].slice(0, capacity);
-    // Only "no such place" (null) drops one: a failed call throws, so an outage never deletes an added place.
+    // Only an unknown or unusable place (null) drops one: a failed call throws, so an outage never deletes an added place.
     const places = await Promise.all(
       ids.map(async (placeId) => ({ placeId, place: await ports.placeDetails(placeId, request.locale) })),
     );
@@ -671,16 +671,20 @@ export async function handleGenerateTripPlan(
     if (missing.length > 0) {
       console.warn('required_missing');
       contents.push(answer, { role: 'user', parts: [{ text: buildMissingPlacesText(missing) }] });
-      try {
-        const timeoutMs = deadline - now();
-        if (timeoutMs <= 0) throw new Error('tool loop budget used up');
-        days = daysOf(
-          await ports.generateWithTools({ systemInstruction, contents, tools, responseJsonSchema, toolConfig: NO_TOOLS, timeoutMs }),
-        );
-      } catch {
-        return failRefunded(502, 'upstream_failed', 'gemini_failed');
+      const timeoutMs = deadline - now();
+      // No time to ask again is not a failed service: it ends like a second answer without the places.
+      days = null;
+      if (timeoutMs > 0) {
+        try {
+          days = daysOf(
+            await ports.generateWithTools({ systemInstruction, contents, tools, responseJsonSchema, toolConfig: NO_TOOLS, timeoutMs }),
+          );
+        } catch {
+          return failRefunded(502, 'upstream_failed', 'gemini_failed');
+        }
       }
-      if (!days || missingFrom(days).length > 0) return failRefunded(502, 'upstream_failed', 'required_left_out');
+      // D30: counts, or leaving places out would buy unlimited paid runs.
+      if (!days || missingFrom(days).length > 0) return failCounted('place_unavailable', 'required_left_out');
     }
     if (citySearchOk) {
       // Counts only: diagnoses why nearby plans stay in the destination city.

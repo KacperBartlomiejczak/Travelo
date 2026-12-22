@@ -219,7 +219,10 @@ export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLA
       });
       if (res.status === 404 || res.status === 400) return null; // Google knows no such place
       if (!res.ok) throw new Error(`Place Details failed: ${res.status}`);
-      const { displayName, types, location, formattedAddress, googleMapsUri } = RequiredPlaceSchema.parse(await res.json());
+      // A body that is not JSON throws; an answer we cannot use is an unavailable place, which counts (D30).
+      const answer = RequiredPlaceSchema.safeParse(await res.json());
+      if (!answer.success) return null;
+      const { displayName, types, location, formattedAddress, googleMapsUri } = answer.data;
       return location ? { name: displayName.text, types, location, address: formattedAddress, googleMapsUri } : null;
     },
     async textSearch(body) {

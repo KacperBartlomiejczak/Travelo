@@ -361,8 +361,21 @@ describe('generate-trip-plan ports: required places', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['no name', { ...details, displayName: undefined }],
+    ['no maps link', { ...details, googleMapsUri: undefined }],
+    ['no body fields', null],
+  ])('a 200 answer with %s is unavailable', async (_name, body) => {
+    expect(await setup(ok(body)).ports.placeDetails('ChIJ-a', 'en')).toBeNull();
+  });
+
   it('throws on another error', async () => {
     await expect(setup(bad(500)).ports.placeDetails('ChIJ-a', 'en')).rejects.toBeDefined();
+  });
+
+  it('throws when the body is not JSON', async () => {
+    const notJson = { ok: true, status: 200, json: async () => JSON.parse('<html>') } as unknown as Response;
+    await expect(setup(notJson).ports.placeDetails('ChIJ-a', 'en')).rejects.toThrow(SyntaxError);
   });
 
   it('saves the settings with the plan', async () => {
