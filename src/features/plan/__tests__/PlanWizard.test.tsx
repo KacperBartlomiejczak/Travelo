@@ -160,6 +160,7 @@ describe('PlanWizard', () => {
       extraCities: ['MAD'],
       preferences: ['more_food'],
       locale: 'pl',
+      requiredPlaceIds: [],
     });
   });
 

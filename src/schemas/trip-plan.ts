@@ -24,6 +24,8 @@ export const MAX_EXTRA_CITIES = 2;
 export const LAYOVER_MIN_HOURS = 8;
 export const MAX_PLAN_LAYOVERS = 2;
 export const MAX_LAYOVER_ITEMS = 3;
+// Places from Discover that a recalculated plan must contain.
+export const MAX_REQUIRED_PLACES = 10;
 
 const isUnique = (items: readonly unknown[]) => new Set(items).size === items.length;
 export const LocaleSchema = z.enum(['pl', 'en']);
@@ -48,8 +50,14 @@ export const GenerateTripPlanRequestSchema = z.object({
     .refine(isUnique, 'duplicate preferences')
     .refine((p) => !(p.includes('pace_relaxed') && p.includes('pace_intense')), 'conflicting pace'),
   locale: LocaleSchema,
+  requiredPlaceIds: z.array(z.string().min(1).max(300)).max(MAX_REQUIRED_PLACES).refine(isUnique, 'duplicate places').default([]),
 });
-export type GenerateTripPlanRequest = z.infer<typeof GenerateTripPlanRequestSchema>;
+// The input type: this is what the app builds, so `requiredPlaceIds` may be left out.
+export type GenerateTripPlanRequest = z.input<typeof GenerateTripPlanRequestSchema>;
+
+// The wizard choices kept with a plan, to recalculate it later.
+export const PlanSettingsSchema = GenerateTripPlanRequestSchema.pick({ scope: true, extraCities: true, preferences: true });
+export type PlanSettings = z.infer<typeof PlanSettingsSchema>;
 
 export const PlanSlotSchema = z.enum(['morning', 'afternoon', 'evening']);
 export type PlanSlot = z.infer<typeof PlanSlotSchema>;
@@ -127,6 +135,8 @@ export const StoredPlanItemSchema = z.object({
   forPeople: z.array(PlanPersonRefSchema).min(1),
   // A match this version cannot read (a newer group) drops the line, never the plan.
   match: PlanMatchSchema.optional().catch(undefined),
+  // Who added the place from Discover; absent means the AI chose it.
+  addedBy: PlanPersonRefSchema.optional().catch(undefined),
 });
 export type StoredPlanItem = z.infer<typeof StoredPlanItemSchema>;
 
@@ -160,6 +170,8 @@ export const TripPlanSchema = z.object({
   days: z.array(StoredPlanDaySchema).min(1),
   model: z.string().min(1),
   createdAt: IsoDateTimeSchema,
+  // Absent in older plans and from older functions, null when none were saved; unreadable ones are dropped.
+  settings: PlanSettingsSchema.nullable().optional().catch(undefined),
 });
 export type TripPlan = z.infer<typeof TripPlanSchema>;
 

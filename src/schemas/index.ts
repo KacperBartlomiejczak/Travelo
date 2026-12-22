@@ -13,6 +13,7 @@ export * from './interests';
 export * from './place';
 export * from './legal';
 export * from './member';
+export * from './plan-adjust';
 export * from './preferences';
 export * from './profile';
 export * from './provider-profile';

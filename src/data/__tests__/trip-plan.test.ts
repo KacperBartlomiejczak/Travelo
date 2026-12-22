@@ -30,7 +30,7 @@ describe('generateTripPlan', () => {
     const response = { plan: PLAN, places: [place('p1')], remainingToday: 2 };
     s.invoke.mockResolvedValueOnce({ data: response, error: null });
     await expect(generateTripPlan(s.client, REQUEST)).resolves.toEqual(response);
-    expect(s.invoke.mock.calls).toEqual([['generate-trip-plan', { body: REQUEST }]]);
+    expect(s.invoke.mock.calls).toEqual([['generate-trip-plan', { body: { ...REQUEST, requiredPlaceIds: [] } }]]);
   });
 
   it('an invalid request fails before any call', async () => {
