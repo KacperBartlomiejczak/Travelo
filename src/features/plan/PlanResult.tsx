@@ -20,6 +20,7 @@ import { PlanSlotSchema, type PlaceDetails, type PlaceLocation, type PlanChangeT
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { AddedStopCard } from './AddedStopCard';
 import { AdjustEntry, AdjustStatusLine, targetKey, type AdjustStatus } from './AdjustEntry';
 import { matchLines } from './matchLines';
 import { PickedFor } from './PickedFor';
@@ -36,6 +37,8 @@ type Props = {
   unnamed?: boolean;
   cityName: (iata: string) => string;
   resolvePeople: (forPeople: readonly PlanPersonRef[]) => PlanPersonView[];
+  /** Whether the person who added a place is the viewer. */
+  isViewer?: (ref: PlanPersonRef) => boolean;
   onRegenerate: () => void;
   canRegenerate: boolean;
   /** Local `YYYY-MM-DD`; picks the opening day when it is a plan day. Injectable for tests. */
@@ -66,7 +69,7 @@ const localToday = () => {
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
 // rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add yet (Part B). Cards stagger in once
 // on initial reveal with easeOutStrong; switching days runs a fast 160 ms opacity crossfade instead of re-staggering.
-export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today, isPro = false, onOpenReplan, onUpgrade, isOffline = false, locations = {}, unnamed = false, adjust }: Props) {
+export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today, isPro = false, onOpenReplan, onUpgrade, isOffline = false, locations = {}, unnamed = false, adjust, isViewer }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const reduceMotion = useReduceMotion() !== false;
@@ -85,6 +88,14 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   // Stable sort: slot order first, the plan's own order inside a slot.
   const items = [...day.items].sort((a, b) => SLOTS.indexOf(a.slot) - SLOTS.indexOf(b.slot));
   const secondary = { color: theme.textSecondary };
+  // Places people added are not AI suggestions.
+  const aiItems = items.filter((i) => !i.addedBy);
+  const addedByText = (ref: PlanPersonRef) => {
+    if (isViewer?.(ref)) return t('plan.places.addedByYou');
+    // A member who left is not the organizer (D26).
+    const name = resolvePeople([ref])[0]?.name;
+    return name ? t('plan.places.addedBy', { name }) : t('plan.places.addedByFriend');
+  };
   const layovers = day.layovers ?? [];
   const layoverCount = layovers.reduce((sum, l) => sum + l.items.length, 0);
   // Outbound layovers come before the day's own plan, return ones after it.
@@ -175,7 +186,9 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
           {[t('plan.result.dayHeader', { n: index + 1, weekday, date }), city].filter(Boolean).join(' · ')}
         </Text>
         {items.length > 0 ? adjustStatus({ kind: 'day', date: day.date }) : null}
-        <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length + layoverCount })}</Text>
+        {aiItems.length + layoverCount > 0 || items.length === 0 ? (
+          <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: aiItems.length + layoverCount })}</Text>
+        ) : null}
         <View testID="day-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing[2] }}>
           {items.length > 0 ? adjustEntry({ kind: 'day', date: day.date }, t('plan.adjust.openDay', { n: index + 1 })) : null}
           {onOpenReplan && day.date === todayDate && day.cityIata ? (
@@ -186,6 +199,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                 label={t('plan.replan.open')}
                 accessibilityLabel={isPro ? undefined : t('plan.replan.openPro')}
                 onPress={isPro ? onOpenReplan : () => onUpgrade?.()}
+                flushLeft
                 disabled={!isPro && isOffline}
               />
               {isPro ? null : (
@@ -226,7 +240,18 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                     </View>
                   ) : null}
                   <PlanResultItem index={beforeCount + i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
-                    <TimelineRow variant="ai" isLast={i === items.length - 1}>
+                    <TimelineRow variant={item.addedBy ? 'confirmed' : 'ai'} isLast={i === items.length - 1}>
+                      {item.addedBy ? (
+                        <AddedStopCard
+                          title={title}
+                          action={adjustEntry({ kind: 'item', date: day.date, slot: item.slot, placeId: item.placeId }, t('plan.adjust.openLabel', { name: title }))}
+                          address={place?.address ?? undefined}
+                          addedBy={addedByText(item.addedBy)}
+                          onOpenMaps={maps ? () => openUrl(maps) : undefined}
+                          onOpenWebsite={website ? () => openUrl(website) : undefined}
+                        />
+                      ) : (
+                      <>
                       <AISuggestionCard
                         title={title}
                         action={adjustEntry({ kind: 'item', date: day.date, slot: item.slot, placeId: item.placeId }, t('plan.adjust.openLabel', { name: title }))}
@@ -237,6 +262,8 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                         onOpenWebsite={website ? () => openUrl(website) : undefined}
                       />
                       <PickedFor people={people} />
+                      </>
+                      )}
                     </TimelineRow>
                   </PlanResultItem>
                 </View>

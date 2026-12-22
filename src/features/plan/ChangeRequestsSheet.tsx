@@ -1,10 +1,12 @@
-import { ChevronDown, ChevronUp } from 'lucide-react-native';
+import { ArrowUpRight, ChevronDown, ChevronUp } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, ScrollView, Text, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
 import { BottomSheet } from '@/components/BottomSheet';
+import { Card } from '@/components/Card';
+import { IconButton } from '@/components/IconButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { TextButton } from '@/components/TextButton';
@@ -14,9 +16,10 @@ import { useOpenUrl } from '@/hooks/useOpenUrl';
 import { usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { planPlaceIds as storedPlaceIds } from '@/lib/adjust-scope';
 import { initialOf } from '@/lib/initial-of';
 import type { PlanPersonView } from '@/lib/plan-people-view';
-import type { PlaceDetails, PlanChangeRequest, PlanChangeTarget, PlanPersonRef, TripMember, TripPlan } from '@/schemas';
+import { MAX_REQUIRED_PLACES, type PlaceDetails, type PlanChangeRequest, PlanChangeTarget, PlanPersonRef, TripMember, TripPlan } from '@/schemas';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -26,18 +29,20 @@ import { ChangePreview, ProposalCards, useSheetMotion } from './proposalParts';
 
 const { spacing, typography, iconography, focusRing, components, radii } = tokens;
 
-/** A request about plan items; places picked in Discover come later (steps 10b/10c). */
-export type PlanProposal = PlanChangeRequest & { target: Exclude<PlanChangeTarget, { kind: 'place' }> };
+/** A request about plan items; the other kind proposes a place from Discover. */
+type ItemProposal = PlanChangeRequest & { target: Exclude<PlanChangeTarget, { kind: 'place' }> };
+const isItemProposal = (r: PlanChangeRequest): r is ItemProposal => r.target.kind !== 'place';
 
-type Notice = 'plan.adjust.changed' | 'plan.requests.kept' | 'plan.requests.removed' | 'plan.requests.changed';
+type Notice = 'plan.adjust.changed' | 'plan.requests.declined' | 'plan.requests.placeAccepted' | 'plan.requests.kept' | 'plan.requests.removed' | 'plan.requests.changed';
 type Action = 'accept' | 'reject';
 
 type Props = {
   tripId: string;
   /** Pending only, oldest first. */
-  requests: PlanProposal[];
+  requests: PlanChangeRequest[];
   members: Pick<TripMember, 'userId' | 'displayName'>[];
-  plan: TripPlan;
+  /** Null = no plan yet; then only proposals of new places are passed. */
+  plan: TripPlan | null;
   places: Record<string, PlaceDetails>;
   locale: 'pl' | 'en';
   isOffline: boolean;
@@ -103,7 +108,18 @@ export function ChangeRequestsSheet({ tripId, requests, members, plan, places, l
       if (action === 'accept') await accept.mutateAsync({ action, tripId, requestId });
       else await reject.mutateAsync({ action, tripId, requestId });
       decided.current = leaving;
-      setNotice(action === 'accept' ? 'plan.adjust.changed' : outdated ? 'plan.requests.removed' : 'plan.requests.kept');
+      const isPlace = requests[index]?.target.kind === 'place';
+      setNotice(
+        action === 'accept'
+          ? isPlace
+            ? 'plan.requests.placeAccepted'
+            : 'plan.adjust.changed'
+          : outdated
+            ? 'plan.requests.removed'
+            : isPlace
+              ? 'plan.requests.declined'
+              : 'plan.requests.kept',
+      );
     } catch (error) {
       const kind = errorKind(error as Error)!;
       setFailed({ id: requestId, kind });
@@ -117,19 +133,23 @@ export function ChangeRequestsSheet({ tripId, requests, members, plan, places, l
     }
   };
 
-  const errorText = (kind: PlanAdjustErrorKind) => {
+  const errorText = (kind: PlanAdjustErrorKind, place = false) => {
     if (kind === 'expired' || kind === 'not_found') return null; // shown as outdated
     if (kind === 'offline' && isOffline) return null; // offline is already said
+    // For a place the limit is the list of waiting places, not the daily proposals.
+    if (kind === 'limit_reached' && place) return t('plan.places.listFull', { max: MAX_REQUIRED_PLACES });
     return t(`plan.adjust.error.${kind === 'failed' ? 'save' : kind === 'pro_required' ? 'proOwner' : ERROR_KEY[kind]}`);
   };
   // The result of the last decision. "Plan changed" only once its proposal, which says so itself, has left the list.
   const result = notice && !empty && (notice !== 'plan.requests.changed' || !requests.some((r) => r.id === failed?.id)) ? t(notice) : null;
   useAnnounce(result);
-  useAnnounce(failed && requests.some((r) => r.id === failed.id) ? errorText(failed.kind) : null);
+  const failedRequest = requests.find((r) => r.id === failed?.id);
+  useAnnounce(failed && failedRequest ? errorText(failed.kind, failedRequest.target.kind === 'place') : null);
   const caption = [typography.scale.caption, { color: theme.textSecondary }];
 
-  const whatOf = ({ target }: PlanProposal) => {
-    const index = plan.days.findIndex((d) => d.date === target.date);
+  const whatOf = ({ target }: PlanChangeRequest) => {
+    if (target.kind === 'place') return t('plan.requests.newPlace');
+    const index = plan!.days.findIndex((d) => d.date === target.date);
     // A day that is no longer in the plan has no number.
     const day = index >= 0 ? t('plan.adjust.day', { n: index + 1 }) : new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${target.date}T00:00:00Z`));
     if (target.kind === 'day') return day;
@@ -170,7 +190,7 @@ export function ChangeRequestsSheet({ tripId, requests, members, plan, places, l
                 name={name}
                 what={what}
                 reason={reason}
-                label={t('plan.requests.rowLabel', { name, what, reason })}
+                label={reason ? t('plan.requests.rowLabel', { name, what, reason }) : `${name}, ${what}`}
                 expanded={single ? undefined : open}
                 disabled={!!working}
                 onPress={() => {
@@ -178,10 +198,25 @@ export function ChangeRequestsSheet({ tripId, requests, members, plan, places, l
                   setPicked(open ? null : request.id);
                 }}
               />
-              {open ? (
+              {open && !isItemProposal(request) && request.target.kind === 'place' ? (
+                <PlaceProposalBody
+                  placeId={request.target.placeId}
+                  inPlan={storedPlaceIds(plan?.days ?? []).includes(request.target.placeId)}
+                  locale={locale}
+                  working={working?.id === request.id ? working.action : null}
+                  busy={!!working}
+                  isOffline={isOffline}
+                  locked={locked}
+                  failedKind={failed?.id === request.id ? failed.kind : null}
+                  errorText={errorText}
+                  onAct={(action, outdated) => void act(action, request.id, outdated)}
+                  onUpgrade={onUpgrade}
+                />
+              ) : null}
+              {open && isItemProposal(request) ? (
                 <ProposalBody
                   request={request}
-                  plan={plan}
+                  plan={plan!}
                   nameOf={nameOf}
                   locale={locale}
                   resolvePeople={resolvePeople}
@@ -262,7 +297,7 @@ function ProposalHeader({ ref, name, what, reason, label, expanded, disabled, on
 }
 
 type BodyProps = {
-  request: PlanProposal;
+  request: ItemProposal;
   plan: TripPlan;
   nameOf: (placeId: string) => string;
   locale: 'pl' | 'en';
@@ -299,24 +334,6 @@ function ProposalBody({ request, plan, nameOf, locale, resolvePeople, working, i
   const gone =
     failedKind === 'expired' || failedKind === 'not_found' || (mine !== 'accept' && (current.length !== replaced.length || !replaced.every((id) => current.includes(id))));
   const blocked = failedKind !== null && !RETRYABLE.includes(failedKind);
-  // The paywall accepts nothing, so it does not wait for the names.
-  const acceptProps = {
-    onPress: locked ? onUpgrade : () => onAct('accept', false),
-    loading: mine === 'accept',
-    disabled: isOffline || blocked || (!locked && !named) || (!!working && mine !== 'accept'),
-  };
-  const acceptLabel = thinning ? t('plan.adjust.remove') : t('plan.replan.accept');
-  const acceptName = locked ? t('plan.adjust.proLabel', { label: acceptLabel }) : undefined;
-  const accept = thinning ? (
-    <TextButton variant="destructive" label={acceptLabel} accessibilityLabel={acceptName} {...acceptProps} />
-  ) : (
-    <PrimaryButton label={acceptLabel} accessibilityLabel={acceptName} {...acceptProps} />
-  );
-  const rejectProps = {
-    onPress: () => onAct('reject', gone),
-    loading: mine === 'reject',
-    disabled: isOffline || (!!working && mine !== 'reject'),
-  };
   const error = failedKind ? errorText(failedKind) : null;
   useAnnounce(!gone && !named && !loading ? t('plan.requests.namesError') : null);
   useAnnounce(gone ? t('plan.requests.outdated') : null);
@@ -355,13 +372,148 @@ function ProposalBody({ request, plan, nameOf, locale, resolvePeople, working, i
         </ChangePreview>
       )}
       {openFailed ? <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('plan.result.openFailed')}</Text> : null}
+      <Decision
+        error={error}
+        failedKind={failedKind}
+        isOffline={isOffline}
+        locked={locked}
+        gone={gone}
+        acceptLabel={thinning ? t('plan.adjust.remove') : t('plan.replan.accept')}
+        destructive={thinning}
+        accepting={mine === 'accept'}
+        rejecting={mine === 'reject'}
+        busy={!!working}
+        acceptBlocked={blocked || (!locked && !named)}
+        onAct={onAct}
+        onUpgrade={onUpgrade}
+      />
+    </View>
+  );
+}
+
+type PlaceBodyProps = {
+  placeId: string;
+  inPlan: boolean;
+  locale: 'pl' | 'en';
+  working: Action | null;
+  busy: boolean;
+  isOffline: boolean;
+  locked: boolean;
+  failedKind: PlanAdjustErrorKind | null;
+  errorText: (kind: PlanAdjustErrorKind, place?: boolean) => string | null;
+  onAct: (action: Action, outdated: boolean) => void;
+  onUpgrade: () => void;
+};
+
+/** A place a friend picked in Discover: it only goes on the list, the plan is recalculated later. */
+function PlaceProposalBody({ placeId, inPlan, locale, working, busy, isOffline, locked, failedKind, errorText, onAct, onUpgrade }: PlaceBodyProps) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { open: openUrl, failed: openFailed } = useOpenUrl();
+  const details = usePlaceDetails([placeId], locale);
+  const place = details.data?.[placeId];
+  const loading = !place && (details.isFetching || (!details.data && !details.isError));
+  const there = inPlan || failedKind === 'already_in_plan';
+  const gone = there || failedKind === 'expired' || failedKind === 'not_found';
+  useAnnounce(!gone && !place && !loading ? t('plan.requests.placeNameError') : null);
+  const body = [typography.scale.body, { color: theme.textPrimary }];
+
+  return (
+    <View style={{ gap: spacing[3] }}>
+      {gone ? (
+        <Text accessibilityLiveRegion="polite" style={[typography.scale.caption, { color: theme.textSecondary }]}>
+          {t(there ? 'plan.places.inPlan' : 'plan.requests.changed')}
+        </Text>
+      ) : place ? (
+        <Card>
+          <Text style={[typography.scale.h4, { color: theme.textPrimary }]}>{place.name}</Text>
+          {place.address ? <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{place.address}</Text> : null}
+          <View style={{ alignSelf: 'flex-end' }}>
+            <IconButton icon={ArrowUpRight} label={t('plan.result.openMapsLabel', { place: place.name })} onPress={() => openUrl(place.googleMapsUri)} />
+          </View>
+        </Card>
+      ) : loading ? (
+        <View accessible accessibilityLabel={t('plan.requests.namesLoading')} accessibilityState={{ busy: true }}>
+          <SkeletonBlock width="100%" height={components.aiCard.imageMinHeight} />
+        </View>
+      ) : (
+        <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
+          <ErrorLine message={t('plan.requests.placeNameError')} />
+          <TextButton variant="secondary" label={t('plan.side.retry')} onPress={() => void details.refetch()} />
+        </View>
+      )}
+      {openFailed ? <Text style={body}>{t('plan.result.openFailed')}</Text> : null}
+      <Decision
+        error={failedKind && !there ? errorText(failedKind, true) : null}
+        failedKind={failedKind}
+        isOffline={isOffline}
+        locked={locked}
+        gone={gone}
+        acceptLabel={t('plan.requests.addToList')}
+        rejectLabel={t('plan.requests.dontAdd')}
+        destructive={false}
+        accepting={working === 'accept'}
+        rejecting={working === 'reject'}
+        busy={busy}
+        // A full list frees up without closing the sheet, so it can be tried again.
+        acceptBlocked={(failedKind !== null && failedKind !== 'limit_reached' && !RETRYABLE.includes(failedKind)) || (!locked && !place)}
+        onAct={onAct}
+        onUpgrade={onUpgrade}
+      />
+    </View>
+  );
+}
+
+type DecisionProps = {
+  error: string | null;
+  failedKind: PlanAdjustErrorKind | null;
+  isOffline: boolean;
+  locked: boolean;
+  /** Nothing to accept any more: the request can only be removed. */
+  gone: boolean;
+  acceptLabel: string;
+  /** Instead of "Keep as is". */
+  rejectLabel?: string;
+  destructive: boolean;
+  accepting: boolean;
+  rejecting: boolean;
+  busy: boolean;
+  acceptBlocked: boolean;
+  onAct: (action: Action, outdated: boolean) => void;
+  onUpgrade: () => void;
+};
+
+/** The error and the accept / reject actions of one proposal. */
+function Decision({ error, failedKind, isOffline, locked, gone, acceptLabel, rejectLabel, destructive, accepting, rejecting, busy, acceptBlocked, onAct, onUpgrade }: DecisionProps) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  // The paywall accepts nothing, so it does not wait for the names.
+  const acceptProps = {
+    onPress: locked ? onUpgrade : () => onAct('accept', false),
+    loading: accepting,
+    disabled: isOffline || acceptBlocked || (busy && !accepting),
+  };
+  const acceptName = locked ? t('plan.adjust.proLabel', { label: acceptLabel }) : undefined;
+  const accept = destructive ? (
+    <TextButton variant="destructive" label={acceptLabel} accessibilityLabel={acceptName} {...acceptProps} />
+  ) : (
+    <PrimaryButton label={acceptLabel} accessibilityLabel={acceptName} {...acceptProps} />
+  );
+  const rejectProps = {
+    onPress: () => onAct('reject', gone),
+    loading: rejecting,
+    disabled: isOffline || (busy && !rejecting),
+  };
+
+  return (
+    <>
       {error ? <ErrorLine message={error} /> : null}
       {failedKind === 'pro_required' ? (
         <View style={{ alignItems: 'flex-start' }}>
           <TextButton variant="secondary" label={t('plan.replan.seePro')} onPress={onUpgrade} />
         </View>
       ) : null}
-      {isOffline ? <Text style={caption}>{t('plan.adjust.error.offline')}</Text> : null}
+      {isOffline ? <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{t('plan.adjust.error.offline')}</Text> : null}
       <View testID="request-actions" style={{ gap: spacing[3] }}>
         {gone ? (
           <TextButton variant="secondary" label={t('plan.requests.remove')} {...rejectProps} />
@@ -378,10 +530,10 @@ function ProposalBody({ request, plan, nameOf, locale, resolvePeople, working, i
             ) : (
               accept
             )}
-            <TextButton variant="ghost" label={t('plan.requests.keep')} {...rejectProps} />
+            <TextButton variant="ghost" label={rejectLabel ?? t('plan.requests.keep')} {...rejectProps} />
           </>
         )}
       </View>
-    </View>
+    </>
   );
 }

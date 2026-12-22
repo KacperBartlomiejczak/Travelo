@@ -204,7 +204,13 @@
       "what": {
         "item": "{{day}}, {{slot}}: {{place}}",
         "slot": "{{day}}, {{slot}}"
-      }
+      },
+      "newPlace": "New place for the itinerary",
+      "addToList": "Add to selected",
+      "placeAccepted": "The place waits for the next recalculation.",
+      "dontAdd": "Don't add",
+      "declined": "Suggestion declined.",
+      "placeNameError": "Couldn't load the place name. You need it to add the place."
     },
     "adjust": {
       "open": "Adjust",
@@ -252,7 +258,8 @@
         "forbidden": "You don't have access to this trip.",
         "unauthorized": "Sign in again to adjust the itinerary.",
         "proRequired": "The organizer needs PRO to change the itinerary.",
-        "proOwner": "Adjusting the itinerary needs PRO."
+        "proOwner": "Adjusting the itinerary needs PRO.",
+        "alreadyInPlan": "This place is already in the itinerary."
       }
     },
     "replan": {
@@ -338,7 +345,7 @@
       "namesOffline": "Place names will come back once you're connected.",
       "openMaps": "Open in Google Maps",
       "openMapsLabel": "Open in Google Maps, {{place}}",
-      "regenerate": "Generate again",
+      "regenerate": "Start over",
       "slot": {
         "morning": "Morning",
         "afternoon": "Afternoon",
@@ -402,6 +409,50 @@
       "window": "{{date}}, {{from}}–{{to}}",
       "windowSpan": "{{startDate}}, {{start}} – {{endDate}}, {{end}}",
       "visaNote": "Check visa and transit rules before leaving the airport."
+    },
+    "places": {
+      "add": "Add to itinerary",
+      "addLabel": "Add to itinerary: {{name}}",
+      "propose": "Suggest for itinerary",
+      "proposeLabel": "Suggest for itinerary: {{name}}",
+      "selected": "Selected",
+      "inPlan": "In the itinerary",
+      "full": "{{max}} places are already selected. Untick one or recalculate.",
+      "offline": "You need internet to add places to the itinerary.",
+      "pro": "Adding places to the itinerary is a PRO feature.",
+      "bar": "Recalculate itinerary ({{n}})",
+      "title": "Selected places",
+      "own": "Your pick",
+      "by": "Suggested by {{name}}",
+      "remove": "Remove",
+      "removeLabel": "Remove from selection: {{name}}",
+      "unlistLabel": "Remove from list: {{name}}",
+      "removeError": "Couldn't remove the place from the list. Try again.",
+      "overflow": "At most {{max}} places fit in one run.",
+      "warning": "The itinerary is arranged again and replaces the current one. Added places and accepted changes stay. This uses 1 of today's {{max}} itineraries and can take up to 2 minutes.",
+      "warningFirst": "The selected places go into the first itinerary. This uses 1 of today's {{max}} itineraries and can take up to 2 minutes.",
+      "submit": "Recalculate itinerary",
+      "chosen": "Selected places: {{n}}",
+      "done": "Itinerary recalculated.",
+      "doesNotFit": "Couldn't add all selected places. Untick some of them, for example the farthest.",
+      "backToList": "Back to selected places",
+      "addedBy": "Added by {{name}}",
+      "addedByYou": "Added by you",
+      "replaceAdded": "Added places will be removed too.",
+      "error": {
+        "limit": "{{max}} of your places are already waiting for a decision.",
+        "alreadyPending": "This place is already waiting for a decision or a recalculation."
+      },
+      "later": "Unticked places stay for later.",
+      "accepted": "Accepted, waits for the recalculation",
+      "next": "Continue",
+      "settingsFirst": "You'll choose the itinerary settings first.",
+      "barFirst": "Plan with places ({{n}})",
+      "ready": "Itinerary ready.",
+      "removeTitle": "Remove this place from the list?",
+      "removeMessage": "The suggestion from {{name}} will be declined. This can't be undone.",
+      "addedByFriend": "Added by a friend",
+      "listFull": "{{max}} places already wait for a recalculation. Recalculate or remove one from the list."
     }
   },
   "ai": {

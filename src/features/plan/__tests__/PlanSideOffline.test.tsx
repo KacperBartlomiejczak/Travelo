@@ -108,7 +108,7 @@ const titles = () => screen.getAllByRole('header', { name: /^(Miejsce|Place) \d+
 const openDay2 = () => fireEvent.press(screen.getByRole('tab', { name: /2 grudnia/ }));
 const noAiActions = () => {
   expect(screen.queryByRole('button', { name: 'Ułóż plan z AI' })).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Ułóż od zera' })).toBeNull();
 };
 
 beforeEach(async () => {
@@ -300,7 +300,7 @@ describe('saved plan offline (plan-offline step 4)', () => {
     await open();
     expect(await screen.findByText(UNREACHABLE_TODAY_PL)).toBeTruthy();
     expect(titles()[0]).toBe('Miejsce 1');
-    expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ułóż od zera' })).toBeNull();
     jest.mocked(fetchAppPlaceDetails).mockReturnValue(new Promise(() => {}));
     await fireEvent.press(retry()!);
     await waitFor(() => expect(retry()!.props.accessibilityState).toMatchObject({ busy: true }));

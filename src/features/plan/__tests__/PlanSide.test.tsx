@@ -365,7 +365,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open('someone-else');
     expect(await screen.findByText('Alfama')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ułóż od zera' })).toBeNull();
   });
 
   it('shows the city name of a cityPlaceId plan from the place details, and asks for the city id', async () => {
@@ -408,12 +408,12 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
   it('regenerate asks first: cancel keeps the plan, confirm opens the wizard', async () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż ponownie' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
     expect(screen.getByText('Zastąpić obecny plan?')).toBeTruthy();
     await fireEvent.press(button('Anuluj'));
     expect(screen.queryByText('wizard LIS')).toBeNull();
     expect(screen.getByText('Alfama')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ułóż ponownie' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ułóż od zera' }));
     await fireEvent.press(button('Zastąp'));
     expect(screen.getByText('wizard LIS')).toBeTruthy();
   });
@@ -421,7 +421,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
   it('the replace confirmation is destructive', async () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż ponownie' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
     expect(mockConfirmProps.at(-1)?.destructive).toBe(true);
   });
 
@@ -435,7 +435,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open(LOCAL_PROFILE_ID, 'ZZZ');
     await screen.findByText('Alfama');
-    expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ułóż od zera' })).toBeNull();
   });
 
   it('switching the trip resets a generation error', async () => {
@@ -457,7 +457,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
       jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
       jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanCallError(kind, 'x'));
       await open();
-      await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż ponownie' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
       await fireEvent.press(button('Zastąp'));
       await fireEvent.press(button('stub-submit'));
     };

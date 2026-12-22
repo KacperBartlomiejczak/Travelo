@@ -204,7 +204,13 @@
       "what": {
         "item": "{{day}}, {{slot}}: {{place}}",
         "slot": "{{day}}, {{slot}}"
-      }
+      },
+      "newPlace": "Nowe miejsce do planu",
+      "addToList": "Dodaj do wybranych",
+      "placeAccepted": "Miejsce czeka na przeliczenie planu.",
+      "dontAdd": "Nie dodawaj",
+      "declined": "Propozycja odrzucona.",
+      "placeNameError": "Nie udało się wczytać nazwy miejsca. Bez niej nie można go dodać."
     },
     "adjust": {
       "open": "Dostosuj",
@@ -252,7 +258,8 @@
         "forbidden": "Nie masz dostępu do tej wycieczki.",
         "unauthorized": "Zaloguj się ponownie, aby dostosować plan.",
         "proRequired": "Organizator potrzebuje PRO, aby zmieniać plan.",
-        "proOwner": "Dostosowanie planu wymaga PRO."
+        "proOwner": "Dostosowanie planu wymaga PRO.",
+        "alreadyInPlan": "To miejsce jest już w planie."
       }
     },
     "replan": {
@@ -338,7 +345,7 @@
       "namesOffline": "Nazwy miejsc wrócą po połączeniu.",
       "openMaps": "Otwórz w Mapach Google",
       "openMapsLabel": "Otwórz w Mapach Google, {{place}}",
-      "regenerate": "Ułóż ponownie",
+      "regenerate": "Ułóż od zera",
       "slot": {
         "morning": "Rano",
         "afternoon": "Popołudnie",
@@ -402,6 +409,50 @@
       "window": "{{date}}, {{from}}–{{to}}",
       "windowSpan": "{{startDate}}, {{start}} – {{endDate}}, {{end}}",
       "visaNote": "Sprawdź wizę i zasady tranzytu przed wyjściem z lotniska."
+    },
+    "places": {
+      "add": "Dodaj do planu",
+      "addLabel": "Dodaj do planu: {{name}}",
+      "propose": "Zaproponuj do planu",
+      "proposeLabel": "Zaproponuj do planu: {{name}}",
+      "selected": "Wybrane",
+      "inPlan": "Jest w planie",
+      "full": "Wybrano już {{max}} miejsc. Odznacz jedno albo przelicz plan.",
+      "offline": "Potrzebujesz internetu, aby dodawać miejsca do planu.",
+      "pro": "Dodawanie miejsc do planu to funkcja PRO.",
+      "bar": "Przelicz plan ({{n}})",
+      "title": "Wybrane miejsca",
+      "own": "Twój wybór",
+      "by": "Propozycja: {{name}}",
+      "remove": "Usuń",
+      "removeLabel": "Usuń z wybranych: {{name}}",
+      "unlistLabel": "Usuń z listy: {{name}}",
+      "removeError": "Nie udało się usunąć miejsca z listy. Spróbuj ponownie.",
+      "overflow": "Naraz można przeliczyć najwyżej {{max}} miejsc.",
+      "warning": "Plan zostanie ułożony od nowa i zastąpi obecny. Dodane miejsca i zaakceptowane zmiany zostaną. Zużyjesz 1 z {{max}} dzisiejszych planów, a przeliczenie może potrwać do 2 minut.",
+      "warningFirst": "Wybrane miejsca trafią do pierwszego planu. Zużyjesz 1 z {{max}} dzisiejszych planów, a układanie może potrwać do 2 minut.",
+      "submit": "Przelicz plan",
+      "chosen": "Wybrane miejsca: {{n}}",
+      "done": "Plan przeliczony.",
+      "doesNotFit": "Nie udało się dodać wszystkich wybranych miejsc. Odznacz część z nich, na przykład najdalsze.",
+      "backToList": "Wróć do wybranych miejsc",
+      "addedBy": "Dodane przez: {{name}}",
+      "addedByYou": "Dodane przez Ciebie",
+      "replaceAdded": "Dodane miejsca też znikną.",
+      "error": {
+        "limit": "Na decyzję czeka już {{max}} Twoich miejsc.",
+        "alreadyPending": "To miejsce już czeka na decyzję albo na przeliczenie planu."
+      },
+      "later": "Odznaczone miejsca zostaną na później.",
+      "accepted": "Przyjęte, czeka na przeliczenie planu",
+      "next": "Dalej",
+      "settingsFirst": "Najpierw wybierzesz ustawienia planu.",
+      "barFirst": "Ułóż plan z miejscami ({{n}})",
+      "ready": "Plan gotowy.",
+      "removeTitle": "Usunąć to miejsce z listy?",
+      "removeMessage": "Propozycja od: {{name}} zostanie odrzucona. Tego nie da się cofnąć.",
+      "addedByFriend": "Dodane przez: Znajomy",
+      "listFull": "Na przeliczenie planu czeka już {{max}} miejsc. Przelicz plan albo usuń jedno z listy."
     }
   },
   "ai": {

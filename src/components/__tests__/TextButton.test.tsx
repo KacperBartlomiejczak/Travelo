@@ -147,3 +147,25 @@ describe('TextButton pressed motion', () => {
     expect(scaleOf()).toBe(1);
   });
 });
+
+describe('TextButton flushLeft', () => {
+  it('drops only the left padding and keeps the 48 dp target', async () => {
+    await render(<TextButton variant="ghost" label="Zapisz" onPress={jest.fn()} flushLeft />);
+    expect(flat(screen.getByRole('button', { name: 'Zapisz' }))).toMatchObject({ paddingHorizontal: button.horizontalPadding, paddingLeft: 0, minHeight: button.height });
+  });
+});
+
+describe('TextButton selected', () => {
+  it('says the selected state only when the caller gives one', async () => {
+    const view = await render(<TextButton variant="secondary" label="Zapisz" onPress={jest.fn()} />);
+    expect(screen.getByRole('button').props.accessibilityState.selected).toBeUndefined();
+    await view.unmount();
+    await render(<TextButton variant="secondary" label="Zapisz" onPress={jest.fn()} selected />);
+    expect(screen.getByRole('button')).toBeSelected();
+  });
+
+  it('stays transparent when disabled and flushLeft', async () => {
+    await render(<TextButton variant="ghost" label="Zapisz" onPress={jest.fn()} flushLeft disabled />);
+    expect(flat(screen.getByRole('button'))).toMatchObject({ backgroundColor: 'transparent' });
+  });
+});

@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowUpRight, MapPin, Star } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   FlatList,
@@ -36,7 +36,7 @@ const photoFrame = { aspectRatio: aiCard.imageAspectRatio, borderRadius: aiCard.
  * One recommended place as an AI card (DESIGN §12, Discover.dc.html; alpine-redesign step 18): signature border, a 4:3 photo
  * carousel inside the padding when Google sent photos, the AI badge, name, rating · type, address, the AI reason and Maps.
  */
-export function PlaceCard({ place, index, total }: { place: PlaceRecommendation; index: number; total: number }) {
+export function PlaceCard({ place, index, total, action }: { place: PlaceRecommendation; index: number; total: number; action?: ReactNode }) {
   const { t } = useTranslation();
   const theme = useTheme();
   return (
@@ -57,7 +57,8 @@ export function PlaceCard({ place, index, total }: { place: PlaceRecommendation;
       </View>
       {place.reason && <Text style={[scale.body, { color: theme.textPrimary }]}>{place.reason}</Text>}
       {/* Bottom-right arrow, not a text link (R11); the card stays non-pressable because it has other actions (P6). */}
-      <View style={{ alignSelf: 'flex-end' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'flex-end', gap: spacing[2] }}>
+        {action ? <View style={{ flex: 1 }}>{action}</View> : null}
         <IconButton
           icon={ArrowUpRight}
           iconTestID="place-card-maps-icon"

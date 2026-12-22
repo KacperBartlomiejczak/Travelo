@@ -30,8 +30,7 @@ export const ERROR_KEY = {
   expired: 'changed',
   not_found: 'changed',
   already_pending: 'alreadyPending',
-  // Only Discover places can be answered with it; their copy comes with their screen (step 10c).
-  already_in_plan: 'failed',
+  already_in_plan: 'alreadyInPlan',
   forbidden: 'forbidden',
   unauthorized: 'unauthorized',
   pro_required: 'proRequired',

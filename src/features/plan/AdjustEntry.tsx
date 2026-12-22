@@ -67,6 +67,7 @@ export function AdjustEntry({ label, place, status, locked, onPress }: Props) {
           label={t(place === 'day' ? 'plan.adjust.openDayShort' : 'plan.adjust.open')}
           accessibilityLabel={accessibilityLabel}
           onPress={onPress}
+          flushLeft={place === 'day'}
         />
       )}
       {locked && place === 'day' ? (

@@ -242,13 +242,13 @@ describe('PlanResult', () => {
 
   it('calls back on regenerate when allowed', async () => {
     const { onRegenerate } = await setup();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ułóż ponownie' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ułóż od zera' }));
     expect(onRegenerate).toHaveBeenCalledTimes(1);
   });
 
   it('hides regenerate when not allowed', async () => {
     await setup(false);
-    expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ułóż od zera' })).toBeNull();
   });
 
   it('does not let a rejected openURL escape', async () => {
@@ -337,7 +337,7 @@ describe('PlanResult', () => {
     expect(screen.getByText('3 AI suggestions to review')).toBeOnTheScreen();
     expect(screen.getByText('Morning')).toBeOnTheScreen();
     expect(screen.getByText('Place unavailable')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Generate again' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeOnTheScreen();
   });
 });
 

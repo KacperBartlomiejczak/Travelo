@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
 import { CircleAlert, Sparkles, Users } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
@@ -11,7 +11,7 @@ import { OfflineBanner } from '@/components/OfflineBanner';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
-import { TripPlanCallError } from '@/data/trip-plan';
+import { TripPlanCallError, TripPlanPlaceUnavailableError } from '@/data/trip-plan';
 import { useGenerateTripPlan } from '@/hooks/useGenerateTripPlan';
 import { planPlaceIds, usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlaceLocations } from '@/hooks/usePlaceLocations';
@@ -32,12 +32,13 @@ import { useTheme } from '@/theme/useTheme';
 
 import { adjustStatuses } from './AdjustEntry';
 import { AdjustPlanSheet } from './AdjustPlanSheet';
-import { ChangeRequestsSheet, type PlanProposal } from './ChangeRequestsSheet';
+import { ChangeRequestsSheet } from './ChangeRequestsSheet';
 import { PlanGenerating } from './PlanGenerating';
 import { PlanResult } from './PlanResult';
 import { PlanWizard } from './PlanWizard';
 import { ReplanDaySheet } from './ReplanDaySheet';
 import { formatSavedAt } from './saved-at';
+import { selectedPlaces, type PlacePick } from './selectedPlaces';
 
 const { spacing, typography, iconography } = tokens;
 
@@ -49,9 +50,18 @@ type Props = {
   organizerUsername?: string;
   /** True while PlanWizard or PlanGenerating is shown, so PlanScreen hides its header and Plan/Discover switch (D31). */
   onHideHeaderChange?: (hidden: boolean) => void;
+  /** Places to recalculate the plan with (plan-offline step 10c); taken once. */
+  recalculate?: string[] | null;
+  onRecalculateTaken?: () => void;
+  /** These places went into a new plan. */
+  onPlacesUsed?: (tripId: string, placeIds: string[]) => void;
+  /** Back to the list of selected places. */
+  onShowPlaces?: () => void;
+  /** The organizer's Discover picks. */
+  picks?: PlacePick[];
 };
 
-export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderChange }: Props) {
+export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderChange, recalculate, onRecalculateTaken, onPlacesUsed, onShowPlaces, picks = [] }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const focused = useIsFocused();
@@ -83,6 +93,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const loadFailed = plan.isError && !(plan.data && unreachable);
   const generate = useGenerateTripPlan(trip.id);
   const [wizard, setWizard] = useState(false);
+  const [wizardPlaces, setWizardPlaces] = useState<string[]>([]);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [lastRequest, setLastRequest] = useState<GenerateTripPlanRequest | null>(null);
   const isPro = useIsPro();
@@ -93,8 +104,9 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const [replanFrom, setReplanFrom] = useState<{ date: string; slots: PlanSlot[] } | null>(null);
   // A friend sees statuses on the plan; the organizer gets the pending proposals in a sheet.
   const changes = usePlanChangeRequests(trip.id);
+  // Without a plan only proposals of new places can be decided.
   const proposals = (changes.data ?? [])
-    .filter((r): r is PlanProposal => r.status === 'pending' && r.target.kind !== 'place')
+    .filter((r) => r.status === 'pending' && (!!plan.data || r.target.kind === 'place'))
     .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
   const [reviewing, setReviewing] = useState(false);
   // Coming back to the tab reads the list again; the first mount already does.
@@ -119,11 +131,13 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
       {text}
     </Text>
   );
-  const failure = (text: string, retry: () => void, retryLabel = t('plan.side.retry')) => (
+  const failure = (text: string, retry: () => void, retryLabel = t('plan.side.retry'), alert = false) => (
     <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
         <CircleAlert size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={semantic.error[theme.mode]} aria-hidden />
-        <Text style={[typography.scale.body, { color: theme.textPrimary, flexShrink: 1 }]}>{text}</Text>
+        <Text accessibilityRole={alert ? 'alert' : undefined} style={[typography.scale.body, { color: theme.textPrimary, flexShrink: 1 }]}>
+          {text}
+        </Text>
       </View>
       <TextButton variant="secondary" label={retryLabel} onPress={retry} />
     </View>
@@ -140,8 +154,9 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
       <SkeletonBlock width="100%" height={spacing[10]} />
     </View>
   );
-  const openWizard = () => {
+  const openWizard = (placeIds: string[] = []) => {
     generate.reset();
+    setWizardPlaces(placeIds);
     setWizard(true);
   };
 
@@ -154,6 +169,34 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
       myPhotoUri: me?.avatarUrl,
     });
   const upgrade = () => void presentPaywall();
+  // `mutateAsync` also settles after this screen is gone (trip switched), so used picks are still cleared.
+  const start = (request: GenerateTripPlanRequest) => {
+    setLastRequest(request);
+    const first = !plan.data;
+    generate.mutateAsync(request).then(
+      () => {
+        if (!request.requiredPlaceIds?.length) return;
+        onPlacesUsed?.(request.tripId, request.requiredPlaceIds);
+        setSnackbar(t(first ? 'plan.places.ready' : 'plan.places.done'));
+      },
+      (error: unknown) => {
+        if (error instanceof TripPlanCallError && error.kind === 'pro_required') upgrade();
+      },
+    );
+  };
+  const takeRecalculation = useEffectEvent((placeIds: string[]) => {
+    onRecalculateTaken?.();
+    const settings = plan.data?.settings;
+    if (!isPro) upgrade();
+    else if (settings) start({ tripId: trip.id, ...settings, locale, requiredPlaceIds: placeIds });
+    else openWizard(placeIds);
+  });
+  useEffect(() => {
+    if (!recalculate || plan.isPending) return;
+    // Outside the effect body: taking it changes state.
+    const timer = setTimeout(() => takeRecalculation(recalculate));
+    return () => clearTimeout(timer);
+  }, [recalculate, plan.isPending]);
   const openReplan = () => {
     replan.propose.reset();
     replan.apply.reset();
@@ -168,8 +211,10 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const replanError = replan.propose.error instanceof TripPlanCallError ? replanErrorCode(replan.propose.error.kind) : replan.propose.isError ? 'generic' : null;
 
   const kind = generate.error instanceof TripPlanCallError ? generate.error.kind : 'failed';
-  const errorText =
-    kind === 'limit_reached'
+  const doesNotFit = generate.error instanceof TripPlanPlaceUnavailableError;
+  const errorText = doesNotFit
+    ? t('plan.places.doesNotFit')
+    : kind === 'limit_reached'
       ? t('plan.error.limit', { count: PLANS_PER_DAY })
       : kind === 'no_places'
         ? t('plan.error.noPlaces')
@@ -179,7 +224,20 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   // Shown alone when there is no saved plan, above the plan when a regeneration failed (DESIGN §9.4, §12 #8).
   const errorPanel = (
     <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
-      {kind === 'limit_reached' ? message(errorText, true) : failure(errorText, () => (lastRequest ? generate.mutate(lastRequest) : openWizard()), t('plan.error.retry'))}
+      {kind === 'limit_reached'
+        ? message(errorText, true)
+        : doesNotFit
+          ? // The same list would fail again: back to it instead of a retry.
+            failure(
+              errorText,
+              () => {
+                generate.reset();
+                onShowPlaces?.();
+              },
+              t('plan.places.backToList'),
+              true,
+            )
+          : failure(errorText, () => (lastRequest ? start(lastRequest) : openWizard()), t('plan.error.retry'), true)}
       <TextButton variant="ghost" label={t('plan.error.cancel')} onPress={() => generate.reset()} />
     </View>
   );
@@ -198,11 +256,11 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
         tripId={trip.id}
         destination={destination}
         backActive={focused}
+        requiredPlaceIds={wizardPlaces}
         onCancel={() => setWizard(false)}
         onSubmit={(request) => {
           setWizard(false);
-          setLastRequest(request);
-          generate.mutate(request);
+          start(request);
         }}
       />
     );
@@ -226,6 +284,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
             unnamed={numbered}
             cityName={(iata) => findAirport(iata)?.city ?? iata}
             resolvePeople={resolvePeople}
+            isViewer={(ref) => (ref === 'owner' ? owner : !!me && members.some((m) => m.id === ref && m.userId === me.id))}
             canRegenerate={canGenerate && !cutOff}
             onRegenerate={() => setConfirmReplace(true)}
             isPro={isPro}
@@ -297,12 +356,15 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   };
 
   // A list already read stays through a failed refresh; only a first load that failed is said.
-  const proposalsEntry = !(owner && showsPlan && !cutOff) ? null : proposals.length > 0 ? (
+  const proposalsEntry = !(owner && !cutOff && !wizard && !generate.isPending && (showsPlan || plan.data === null)) ? null : proposals.length > 0 ? (
     <TextButton variant="secondary" icon={Users} label={t('plan.requests.entry', { n: proposals.length })} onPress={() => setReviewing(true)} />
   ) : changes.isError && !changes.data ? (
     failure(t('plan.requests.loadError'), () => void changes.refetch())
   ) : null;
 
+  // With PRO and places selected (or not known yet) the bar is the only way to a first plan, so none are left behind (D15).
+  // Without PRO the free first plan stays open and the places keep waiting. `isLoading` is false for a read that is not running.
+  const mayHoldPlaces = owner && isPro && !offline && (changes.isLoading || selectedPlaces(changes.data ?? [], [], picks).length > 0);
   const noPlan = !plan.data && (offline || (!plan.isError && !plan.isPending));
   return (
     <View testID="plan-side" style={{ flex: 1 }}>
@@ -323,9 +385,9 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           )}
         </View>
       )}
-      {owner && !!destination && noPlan && !wizard && !generate.isPending && !generate.isError && (
+      {owner && !!destination && noPlan && !mayHoldPlaces && !wizard && !generate.isPending && !generate.isError && (
         <View testID="plan-side-action-slot" style={{ paddingTop: spacing[4] }}>
-          <AIButton label={t('plan.side.emptyAction')} disabled={!canGenerate} onPress={openWizard} />
+          <AIButton label={t('plan.side.emptyAction')} disabled={!canGenerate} onPress={() => openWizard()} />
         </View>
       )}
       {replanFrom && (
@@ -365,7 +427,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           onUpgrade={upgrade}
         />
       )}
-      {reviewing && plan.data && (
+      {reviewing && plan.data !== undefined && (
         <ChangeRequestsSheet
           tripId={trip.id}
           requests={proposals}
@@ -387,7 +449,11 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
       <ConfirmDialog
         visible={confirmReplace}
         title={t('plan.side.replaceTitle')}
-        message={t('plan.side.replaceMessage')}
+        message={
+          plan.data?.days.some((d) => d.items.some((i) => i.addedBy))
+            ? `${t('plan.side.replaceMessage')} ${t('plan.places.replaceAdded')}`
+            : t('plan.side.replaceMessage')
+        }
         destructive
         confirmLabel={t('plan.side.replaceConfirm')}
         cancelLabel={t('plan.side.replaceCancel')}
