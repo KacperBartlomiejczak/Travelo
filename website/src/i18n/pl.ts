@@ -34,7 +34,9 @@ export const pl = {
     flights: {
       t: 'Loty prosto z biletu',
       d: 'Wgraj PDF, zdjęcie albo kod z karty pokładowej, a aplikacja uzupełni loty. Przesiadki wyliczy z godzin w strefach czasowych lotnisk.',
-      alt: 'Ekran kreatora wyjazdu z lotami w aplikacji Travelo',
+      alt: 'Ekran szczegółów wyjazdu z kartą lotów i przesiadką w aplikacji Travelo',
+      altImport: 'Ekran importu biletu w kreatorze wyjazdu w aplikacji Travelo',
+      chips: { pdf: 'PDF', photo: 'Zdjęcie', pass: 'Karta pokładowa' },
     },
     budget: {
       t: 'Budżet i wydatki offline',
@@ -44,12 +46,13 @@ export const pl = {
     discover: {
       t: 'Miejsca dla Ciebie',
       d: 'Prawdziwe miejsca z Map Google dobrane do Twoich zainteresowań, z krótkim uzasadnieniem i linkiem do Map.',
-      alt: 'Ekran odkrywania miejsc w aplikacji Travelo',
+      alt: 'Ekran odkrywania miejsc: wybór miasta i przycisk wyszukiwania w aplikacji Travelo',
     },
     plan: {
       t: 'Plan dnia z prawdziwych miejsc',
       d: 'AI układa plan każdego dnia na rano, popołudnie i wieczór, tylko z miejsc, które naprawdę istnieją. Nie pasuje reszta dnia? Przebuduj ją w PRO.',
-      alt: 'Ekran planu dnia w aplikacji Travelo',
+      alt: 'Ekran planu dnia z propozycją AI, Zamek Ambras w Innsbrucku, w aplikacji Travelo',
+      chips: { morning: 'Rano', afternoon: 'Popołudnie' },
       badge: 'AI',
     },
     friends: { t: 'Znajomi bez kont', d: 'Dodajesz ich po imieniu i zainteresowaniach. Znajomi z kodem widzą podróż i dopisują swoje wydatki.' },

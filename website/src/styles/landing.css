@@ -1,4 +1,4 @@
-/* Landing design: header, hero, highlight strip, closing card, footer.
+/* Landing design: header, hero, highlight strip, closing card, footer, and the page-load motion of the first screen.
    Ported from the design (landing.css); every value comes from tokens.css.
    Mobile first (390), then 768 and 1200. Media queries use vw where the design used cqw. */
 
@@ -25,6 +25,7 @@
 .icon-btn::after { background: var(--neutral-100); }
 .icon-btn:active { transform: scale(0.97); }
 .btn svg { transition: transform var(--dur-fast) var(--ease-out); }
+.links a:active, .foot a:active, .ulink:active, .brand:active .logo__name { color: var(--brand-forest); }
 
 /* Top bar */
 .bar { display: flex; align-items: center; justify-content: space-between; height: var(--bar-height); position: relative; z-index: 5; }
@@ -43,7 +44,8 @@
 .hero { display: block; }
 .hero-copy { padding-top: var(--space-7); display: flex; flex-direction: column; gap: var(--space-7); }
 .h-hero { margin: 0; font: 800 var(--text-hero-mobile) / var(--lh-none) var(--font-display); letter-spacing: -0.05em; color: var(--color-text); }
-.h-hero > span { display: block; white-space: nowrap; }
+.h-hero > span { display: block; white-space: nowrap; clip-path: inset(-1em -1em -0.165em); }
+.h-hero > span > span { display: block; }
 .h-hero em { font-style: normal; color: var(--brand-pine); }
 .h-badge { display: inline-flex; vertical-align: 0.09em; margin-left: 0.16em; width: 0.74em; height: 0.74em; border-radius: var(--radius-pill); background: var(--brand-mint); color: var(--brand-forest); align-items: center; justify-content: center; }
 .h-badge svg { width: 0.36em; height: 0.36em; }
@@ -198,7 +200,56 @@
   .dashes button:hover i { background: var(--color-icon); }
 }
 
-/* Reduced motion: nothing travels or scales; the highlight tiles only fade */
+/* Hero phone: it settles towards you. The outer box (resting scale and tilt) stays still, so the hover edge never flickers */
+.phone-move { transition: transform var(--dur-emphasis) var(--ease-settle); }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lp-phone:hover .phone-move { transform: translateY(calc(var(--space-2-5) * -1)) rotate(var(--lift-r)); }
+}
+
+/* Page load: pure CSS, 730 ms from the first letter to the last avatar.
+   0 / 70 / 140 headline lines, 40 photo, 120 phone, 200 CTA row, 340 / 400 / 460 tiles, 440 badge, 480 / 515 / 550 avatars.
+   Every rule says where a piece comes from and its normal style is the finished page, so nothing stays hidden if this fails.
+   Travel is short on a phone and opens up from 768 px. The rows inside the phone are one screenshot and ride with it. */
+:root { --lift-r: 0deg; --from-line: var(--space-3); --from-line-o: 0; --from-cta: var(--space-2); --from-phone: var(--space-3-5); --from-phone-r: 0deg; --from-tile: var(--space-2); }
+@media (min-width: 768px) {
+  :root { --lift-r: 1deg; --from-line: 105%; --from-line-o: 1; --from-cta: var(--space-2-5); --from-phone: var(--travel-phone); --from-phone-r: 3.5deg; --from-tile: var(--space-3); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .h-hero > span > span { animation: lp-line var(--dur-slow) var(--ease-settle) backwards; }
+  .h-hero > span:nth-child(2) > span { animation-delay: 70ms; }
+  .h-hero > span:nth-child(3) > span { animation-delay: 140ms; }
+  .h-badge { animation: lp-pop var(--dur-standard) var(--ease-settle) 440ms backwards; }
+  .cta-row { animation: lp-rise var(--dur-standard) var(--ease-settle) 200ms backwards; }
+  /* the frame fades in place and the picture settles inside it */
+  .stage-photo { animation: lp-fade var(--dur-slow) var(--ease-settle) 40ms backwards; }
+  .stage-photo > img { animation: lp-near var(--dur-slow) var(--ease-settle) 40ms backwards; }
+  /* translate, rotate and scale stay separate from transform, which belongs to the hover */
+  .phone-move { animation: lp-phone var(--dur-slow) var(--ease-settle) 120ms backwards; }
+  /* a tile fades with its hairlines in place; what is inside rises */
+  .strip > .tile { --at: 340ms; animation: lp-fade var(--dur-standard) var(--ease-settle) var(--at) backwards; }
+  .strip > .tile-2 { --at: 400ms; }
+  .strip > .tile-3 { --at: 460ms; }
+  .strip > .tile > * { animation: lp-lift var(--dur-standard) var(--ease-settle) var(--at) backwards; }
+  /* the avatars open like a hand of cards, out from under the first one */
+  .avs .av { --fan: 0; animation: lp-fan var(--dur-fast) var(--ease-settle) 480ms backwards; }
+  .avs .av:nth-child(2) { --fan: calc(var(--space-3-5) * -1); animation-delay: 515ms; }
+  .avs .av:nth-child(3) { --fan: calc(var(--space-7) * -1); animation-delay: 550ms; }
+}
+@keyframes lp-line { from { opacity: var(--from-line-o); transform: translateY(var(--from-line)); } }
+@keyframes lp-pop { from { opacity: 0; transform: scale(0.85); } }
+@keyframes lp-rise { from { opacity: 0; transform: translateY(var(--from-cta)); } }
+@keyframes lp-near { from { transform: scale(1.04); } }
+@keyframes lp-phone { from { opacity: 0; translate: 0 var(--from-phone); rotate: var(--from-phone-r); scale: 0.97; } }
+@keyframes lp-lift { from { transform: translateY(var(--from-tile)); } }
+@keyframes lp-fan { from { opacity: 0; transform: translateX(var(--fan)); } }
+@keyframes lp-fade { from { opacity: 0; } }
+
+/* Scroll entrances live in useReveal. "wait" is set only below the fold of a page that really scrolls and never under reduced motion */
+[data-rv='wait'] { opacity: 0; }
+.strip > .tile[data-rv], .strip > .tile[data-rv] > *, .strip > .tile[data-rv] .av { animation: none; }
+
+/* Reduced motion: nothing travels or scales; the highlight tiles only fade, and the page fades in at once */
 @media (prefers-reduced-motion: reduce) {
   .btn:active, .icon-btn:active, .foot-lang button:active, .cta:hover svg { transform: none; }
+  body { animation: lp-fade var(--dur-fast) linear; }
 }

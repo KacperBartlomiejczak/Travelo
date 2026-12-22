@@ -10,19 +10,21 @@ import { Hero } from './sections/Hero';
 import { Pro } from './sections/Pro';
 import { Strip } from './sections/Strip';
 import { Suggestions } from './sections/Suggestions';
+import { useReveal } from './useReveal';
 
 export function App() {
   const [lang, setLang] = useLang();
   const dict = dicts[lang];
+  useReveal();
   return (
     <>
       <Header dict={dict} />
       <main id="main">
-        <Hero dict={dict} />
+        <Hero lang={lang} dict={dict} />
         <Strip dict={dict} />
         <Friends dict={dict} />
         <Suggestions dict={dict} />
-        <Features dict={dict} />
+        <Features lang={lang} dict={dict} />
         <Pro lang={lang} dict={dict} />
         <Faq lang={lang} dict={dict} />
         <Closing dict={dict} />

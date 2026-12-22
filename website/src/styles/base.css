@@ -28,16 +28,15 @@ svg {
   outline-offset: var(--border-width-thick);
 }
 
+/* Reduced motion: fades stay but never longer than 120 ms; every rule that travels, scales, rotates or draws
+   is either gated by prefers-reduced-motion: no-preference or switched off in its own file. */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
+  :root {
+    --dur-fast: 120ms;
+    --dur-standard: 120ms;
   }
 
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html {
+    scroll-behavior: auto;
   }
 }

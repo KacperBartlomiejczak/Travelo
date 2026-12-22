@@ -165,9 +165,12 @@
   --dur-instant: 100ms;
   --dur-fast: 160ms;
   --dur-standard: 220ms;
+  --dur-emphasis: 320ms;
+  --dur-slow: 420ms;
 
   /* Easing */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   /* Fonts */
   --font-display: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -219,6 +222,13 @@
   /* Feature tiles: the app screenshot crop */
   --bento-screen-width: 280px;
   --bento-media-height: 300px;
+  --bento-text-min: 260px;
+  --bento-pair-width: 232px;
+  --bento-plan-width: 320px;
+  --bento-plan-height: 536px;
+
+  /* Page load: how far the phone travels on a tablet and up (it is drawn at about .7 scale, so about 22px on screen) */
+  --travel-phone: 31px;
 
   /* Borders */
   --border-width: 1px;

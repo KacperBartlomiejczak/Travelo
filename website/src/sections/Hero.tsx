@@ -4,8 +4,9 @@ import { STORES, heroCta } from '../config';
 import { splitHeadline } from '../headline';
 import { SHOTS } from '../screenshots';
 import type { Dict } from '../i18n/pl';
+import type { Lang } from '../i18n/pickLang';
 
-export function Hero({ dict }: { dict: Dict }) {
+export function Hero({ lang, dict }: { lang: Lang; dict: Dict }) {
   const h = dict.home.hero;
   const cta = heroCta(STORES);
   const external = cta.key === 'get';
@@ -16,13 +17,16 @@ export function Hero({ dict }: { dict: Dict }) {
         <h1 className="h-hero">
           {lines.map((line, i) => (
             <Fragment key={i}>
+              {/* the outer span is the mask of the line, the inner one rises through it */}
               <span>
-                {splitHeadline(line).map((p, j) => (p.em ? <em key={j}>{p.text}</em> : p.text))}
-                {i === lines.length - 1 && (
-                  <i className="h-badge" aria-hidden="true">
-                    <Icon name="check" size={24} strokeWidth={3} />
-                  </i>
-                )}
+                <span>
+                  {splitHeadline(line).map((p, j) => (p.em ? <em key={j}>{p.text}</em> : p.text))}
+                  {i === lines.length - 1 && (
+                    <i className="h-badge" aria-hidden="true">
+                      <Icon name="check" size={24} strokeWidth={3} />
+                    </i>
+                  )}
+                </span>
               </span>
               {/* a real space between the block lines, so the accessible name reads "grupa, jeden" */}
               {i < lines.length - 1 && ' '}
@@ -52,7 +56,7 @@ export function Hero({ dict }: { dict: Dict }) {
             <span className="phone-key phone-key--power" aria-hidden="true" />
             <div className="phone-body">
               <div className="phone-screen">
-                <img {...SHOTS.home} alt={dict.hero.screenshotAlt} loading="eager" decoding="async" />
+                <img {...SHOTS[lang].home} alt={dict.hero.screenshotAlt} loading="eager" decoding="async" />
               </div>
             </div>
           </div>

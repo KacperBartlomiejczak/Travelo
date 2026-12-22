@@ -36,7 +36,9 @@ export const en: Dict = {
     flights: {
       t: 'Flights straight from the ticket',
       d: 'Upload a PDF, a photo or a boarding pass barcode and the app fills in the flights. Layovers are worked out from local times at each airport.',
-      alt: 'Trip wizard flights screen in the Travelo app',
+      alt: 'Trip details screen with the flights card and a layover in the Travelo app',
+      altImport: 'Ticket import screen of the trip wizard in the Travelo app',
+      chips: { pdf: 'PDF', photo: 'Photo', pass: 'Boarding pass' },
     },
     budget: {
       t: 'Budget and expenses, offline',
@@ -46,12 +48,13 @@ export const en: Dict = {
     discover: {
       t: 'Places that fit your interests',
       d: 'Real places from Google Maps matched to your interests, each with a short reason and a Google Maps link.',
-      alt: 'Place discovery screen in the Travelo app',
+      alt: 'Place discovery screen: city field and the search button in the Travelo app',
     },
     plan: {
       t: 'A day plan built from real places',
       d: 'AI builds a plan for each day, split into morning, afternoon and evening, using only places that actually exist. The rest of a day does not work? Rebuild it with PRO.',
-      alt: 'Day plan screen in the Travelo app',
+      alt: 'Day plan screen with an AI suggestion, Ambras Castle in Innsbruck, in the Travelo app',
+      chips: { morning: 'Morning', afternoon: 'Afternoon' },
       badge: 'AI',
     },
     friends: { t: 'Friends without accounts', d: 'Add them by name and interests. Friends with a code see the trip and add their own expenses.' },

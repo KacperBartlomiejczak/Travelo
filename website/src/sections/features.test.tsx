@@ -16,7 +16,7 @@ const shotOf = (s: { src: string; width: number; height: number }, alt: string) 
 describe.each(['pl', 'en'] as Lang[])('Features (%s)', (lang) => {
   const dict = dicts[lang];
   const f = dict.features;
-  const html = renderToStaticMarkup(<Features dict={dict} />);
+  const html = renderToStaticMarkup(<Features lang={lang} dict={dict} />);
 
   it('is the #features section with one h2 and the intro', () => {
     expect(html).toContain('id="features"');
@@ -31,14 +31,20 @@ describe.each(['pl', 'en'] as Lang[])('Features (%s)', (lang) => {
     expect(headings).toEqual(tiles.map((t) => esc(t === f.plan ? `${t.t} ${f.plan.badge}` : t.t)));
     for (const t of tiles) expect(html).toContain(esc(t.d));
   });
-  it('shows the five screenshots with size and alt from the data', () => {
+  it('shows the six screenshots of the current language with size and alt from the data', () => {
+    const shots = SHOTS[lang];
     expect(imgs(html)).toEqual([
-      shotOf(SHOTS.wizardFlights, f.flights.alt),
-      shotOf(SHOTS.expenses, f.budget.alt),
-      shotOf(SHOTS.discover, f.discover.alt),
-      shotOf(SHOTS.plan, f.plan.alt),
-      shotOf(SHOTS.sidePanel, f.trips.alt),
+      shotOf(shots.import, f.flights.altImport),
+      shotOf(shots.flights, f.flights.alt),
+      shotOf(shots.expenses, f.budget.alt),
+      shotOf(shots.discover, f.discover.alt),
+      shotOf(shots.plan, f.plan.alt),
+      shotOf(shots.sidePanel, f.trips.alt),
     ]);
+  });
+  it('puts a row of chips under the text of the two wide tiles, reusing "evening"', () => {
+    const chips = [f.flights.chips.pdf, f.flights.chips.photo, f.flights.chips.pass, f.plan.chips.morning, f.plan.chips.afternoon, dict.home.suggestions.evening];
+    for (const c of chips) expect(html).toContain(`<li class="chip">${esc(c)}</li>`);
   });
   it('labels the day plan with the AI badge inside the heading', () => {
     expect(html).toContain(esc(f.plan.badge));
