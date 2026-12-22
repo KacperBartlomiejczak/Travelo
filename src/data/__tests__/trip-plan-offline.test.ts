@@ -37,8 +37,8 @@ afterEach(() => jest.useRealTimers());
 
 describe('readTripPlan', () => {
   it('returns the server plan and keeps a copy', async () => {
-    await expect(readTripPlan(async () => plan, local, TRIP_ID)).resolves.toEqual(plan);
-    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual(plan);
+    await expect(readTripPlan(async () => plan, local, TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
   });
 
   it('forgets the copy when the server has no plan', async () => {
@@ -49,7 +49,7 @@ describe('readTripPlan', () => {
 
   it('offline returns the copy, marked as one', async () => {
     await store.cachePlan(plan, '2026-11-14T10:00:00Z');
-    await expect(readTripPlan(offline, local, TRIP_ID)).resolves.toStrictEqual({ ...plan, fromCopy: true });
+    await expect(readTripPlan(offline, local, TRIP_ID)).resolves.toStrictEqual({ ...plan, savedAt: '2026-11-14T10:00:00Z', fromCopy: true });
   });
 
   it('offline without a copy, or with an unreadable store, throws the offline error', async () => {
@@ -65,9 +65,9 @@ describe('readTripPlan', () => {
   });
 
   it('a broken store does not break an online read', async () => {
-    await expect(readTripPlan(async () => plan, broken, TRIP_ID)).resolves.toEqual(plan);
+    await expect(readTripPlan(async () => plan, broken, TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
     const failingWrite = async () => ({ ...store, cachePlan: broken, forgetPlan: broken }) as unknown as LocalStore;
-    await expect(readTripPlan(async () => plan, failingWrite, TRIP_ID)).resolves.toEqual(plan);
+    await expect(readTripPlan(async () => plan, failingWrite, TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
     await expect(readTripPlan(async () => null, failingWrite, TRIP_ID)).resolves.toBeNull();
   });
 
@@ -92,15 +92,45 @@ describe('readTripPlan', () => {
       local,
       TRIP_ID,
     );
-    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual(newer);
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual({ ...newer, savedAt: expect.any(String) });
+  });
+});
+
+describe('when the shown plan was saved', () => {
+  const SAVED = '2026-11-14T10:00:00.000Z';
+  const NOW = '2026-12-22T14:30:00.000Z';
+  beforeEach(() => jest.useFakeTimers({ now: new Date(NOW) }));
+
+  it('a copy gives the time it was written, not now', async () => {
+    await store.cachePlan(plan, SAVED);
+    await expect(readTripPlan(offline, local, TRIP_ID)).resolves.toStrictEqual({ ...plan, savedAt: SAVED, fromCopy: true });
+  });
+
+  it('a server plan gives its arrival time, the same one its copy keeps', async () => {
+    const slowStore = async () => {
+      jest.setSystemTime(new Date('2026-12-22T15:00:00Z'));
+      return store;
+    };
+    await expect(readTripPlan(async () => plan, slowStore, TRIP_ID)).resolves.toStrictEqual({ ...plan, savedAt: NOW });
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toStrictEqual({ ...plan, savedAt: NOW });
+  });
+
+  it('a kept plan gives its time, also when the store fails', async () => {
+    await expect(keepTripPlan(local, plan, currentUserEpoch())).resolves.toStrictEqual({ ...plan, savedAt: NOW });
+    await expect(keepTripPlan(broken, plan, currentUserEpoch())).resolves.toStrictEqual({ ...plan, savedAt: NOW });
+  });
+
+  it.each(['x', '2026-11-14T10:00:00'])('an unreadable time (%s) keeps the plan without one', async (cachedAt) => {
+    await store.cachePlan(plan, cachedAt);
+    await expect(readTripPlan(offline, local, TRIP_ID)).resolves.toStrictEqual({ ...plan, fromCopy: true });
   });
 });
 
 describe('keepTripPlan', () => {
   it('writes the copy and never fails on a broken store', async () => {
     await keepTripPlan(local, plan, currentUserEpoch());
-    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual(plan);
-    await expect(keepTripPlan(broken, plan, currentUserEpoch())).resolves.toBeUndefined();
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
+    await expect(keepTripPlan(broken, plan, currentUserEpoch())).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
   });
 
   it('refuses a stale epoch', async () => {

@@ -41,12 +41,20 @@ describe('trip plan copy', () => {
     const { local } = await store();
     await local.cachePlan(plan, CACHED_AT);
     await local.cachePlan(otherPlan, CACHED_AT);
-    await expect(local.cachedPlan(TRIP_ID)).resolves.toEqual(plan);
-    await expect(local.cachedPlan(OTHER_TRIP_ID)).resolves.toEqual(otherPlan);
+    await expect(local.cachedPlan(TRIP_ID)).resolves.toEqual({ ...plan, savedAt: CACHED_AT });
+    await expect(local.cachedPlan(OTHER_TRIP_ID)).resolves.toEqual({ ...otherPlan, savedAt: CACHED_AT });
 
     const newer = planOf(TRIP_ID, 'place-c');
     await local.cachePlan(newer, CACHED_AT);
-    await expect(local.cachedPlan(TRIP_ID)).resolves.toEqual(newer);
+    await expect(local.cachedPlan(TRIP_ID)).resolves.toEqual({ ...newer, savedAt: CACHED_AT });
+  });
+
+  it('keeps savedAt and fromCopy out of the stored JSON', async () => {
+    const { db, local } = await store();
+    await local.cachePlan({ ...plan, savedAt: CACHED_AT, fromCopy: true } as TripPlan, CACHED_AT);
+    await expect(db.getFirstAsync('select plan_json from trip_plan_cache', [])).resolves.toEqual({ plan_json: expect.any(String) });
+    const row = await db.getFirstAsync<{ plan_json: string }>('select plan_json from trip_plan_cache', []);
+    expect(JSON.parse(row!.plan_json)).toStrictEqual(plan);
   });
 
   it.each(['not json', '{"tripId":"old-shape"}'])('reads %s as no copy', async (json) => {
@@ -80,7 +88,7 @@ describe('trip plan copy', () => {
     await local.cachePlan(otherPlan, CACHED_AT);
     await local.forgetPlan(TRIP_ID);
     await expect(local.cachedPlan(TRIP_ID)).resolves.toBeNull();
-    await expect(local.cachedPlan(OTHER_TRIP_ID)).resolves.toEqual(otherPlan);
+    await expect(local.cachedPlan(OTHER_TRIP_ID)).resolves.toEqual({ ...otherPlan, savedAt: CACHED_AT });
   });
 });
 
@@ -164,7 +172,7 @@ describe('plan copy and the other clean-ups', () => {
     ];
     await local.cacheList(list, CACHED_AT);
     await expect(local.cachedPlan(TRIP_ID)).resolves.toBeNull();
-    await expect(local.cachedPlan(OTHER_TRIP_ID)).resolves.toEqual(otherPlan);
+    await expect(local.cachedPlan(OTHER_TRIP_ID)).resolves.toEqual({ ...otherPlan, savedAt: CACHED_AT });
     await expect(rows(db, 'place_location_cache')).resolves.toHaveLength(1);
   });
 
@@ -172,7 +180,7 @@ describe('plan copy and the other clean-ups', () => {
     const { db, local } = await filled();
     await local.forgetTrip(TRIP_ID);
     await expect(local.cachedPlan(TRIP_ID)).resolves.toBeNull();
-    await expect(local.cachedPlan(OTHER_TRIP_ID)).resolves.toEqual(otherPlan);
+    await expect(local.cachedPlan(OTHER_TRIP_ID)).resolves.toEqual({ ...otherPlan, savedAt: CACHED_AT });
     await expect(rows(db, 'place_location_cache')).resolves.toHaveLength(1);
   });
 
@@ -194,6 +202,6 @@ describe('plan copy and the other clean-ups', () => {
 
     await local.cachePlan(plan, CACHED_AT, currentUserEpoch());
     await local.forgetPlan(TRIP_ID, epoch);
-    await expect(local.cachedPlan(TRIP_ID)).resolves.toEqual(plan);
+    await expect(local.cachedPlan(TRIP_ID)).resolves.toEqual({ ...plan, savedAt: CACHED_AT });
   });
 });

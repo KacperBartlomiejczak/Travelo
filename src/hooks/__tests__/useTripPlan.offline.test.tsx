@@ -70,12 +70,12 @@ describe('plan offline', () => {
   it('returns the copy after a restart, even with the query client offline', async () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValueOnce(plan).mockRejectedValue(offlineError);
     const first = await renderHook(() => useTripPlan(TRIP_ID), { wrapper: setup().wrapper });
-    await waitFor(() => expect(first.result.current.data).toEqual(plan));
+    await waitFor(() => expect(first.result.current.data).toEqual({ ...plan, savedAt: expect.any(String) }));
     await first.unmount();
 
     onlineManager.setOnline(false);
     const { result } = await renderHook(() => useTripPlan(TRIP_ID), { wrapper: setup().wrapper });
-    await waitFor(() => expect(result.current.data).toStrictEqual({ ...plan, fromCopy: true }));
+    await waitFor(() => expect(result.current.data).toStrictEqual({ ...plan, savedAt: expect.any(String), fromCopy: true }));
   });
 
   it('reads the server again after a reconnect, for the plan and for names that failed', async () => {
@@ -90,7 +90,7 @@ describe('plan offline', () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     jest.mocked(fetchAppPlaceDetails).mockResolvedValue({ p1: place('p1') });
     await act(async () => setNetwork({ isConnected: true }));
-    await waitFor(() => expect(result.current.plan.data).toStrictEqual(plan));
+    await waitFor(() => expect(result.current.plan.data).toStrictEqual({ ...plan, savedAt: expect.any(String) }));
     await waitFor(() => expect(result.current.details.data).toEqual({ p1: place('p1') }));
   });
 
@@ -99,7 +99,7 @@ describe('plan offline', () => {
     jest.mocked(fetchAppPlaceDetails).mockResolvedValue({});
     const { result } = await renderHook(() => useGenerateTripPlan(TRIP_ID), { wrapper: setup().wrapper });
     await act(async () => void (await result.current.mutateAsync(request)));
-    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual(plan);
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
     await expect(stored()).resolves.toEqual({ p1: location });
   });
 
@@ -135,7 +135,7 @@ describe('plan offline', () => {
     await expect(stored()).resolves.toEqual({ p2: location });
     await expect(store.cachedPlan(TRIP_ID)).resolves.toBeNull();
     await act(async () => void (await result.current.apply.mutateAsync({ action: 'apply', tripId: TRIP_ID, draftId: TRIP_ID })));
-    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual(plan);
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toEqual({ ...plan, savedAt: expect.any(String) });
   });
 
   it('stores only the coordinates that just arrived, not older merged ones', async () => {
@@ -160,7 +160,7 @@ describe('plan offline guards', () => {
     jest.mocked(applyAppDayReplan).mockResolvedValue(plan);
     const { result } = await renderHook(() => useReplanDay(TRIP_ID), { wrapper: setup().wrapper });
     await act(async () => void (await expect(result.current.propose.mutateAsync({ locale: 'pl' } as ReplanDayPropose)).resolves.toEqual(proposal)));
-    await act(async () => void (await expect(result.current.apply.mutateAsync({ action: 'apply', tripId: TRIP_ID, draftId: TRIP_ID })).resolves.toEqual(plan)));
+    await act(async () => void (await expect(result.current.apply.mutateAsync({ action: 'apply', tripId: TRIP_ID, draftId: TRIP_ID })).resolves.toEqual({ ...plan, savedAt: expect.any(String) })));
   });
 
   it('place details work with a broken store', async () => {
@@ -177,7 +177,42 @@ describe('plan offline guards', () => {
     const { result } = await renderHook(() => useTripPlan(TRIP_ID), { wrapper: setup().wrapper });
     await waitFor(() => expect(result.current.data?.fromCopy).toBe(true));
     expect(cachePlan).not.toHaveBeenCalled();
-    await expect(store.cachedPlan(TRIP_ID)).resolves.toStrictEqual(plan);
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toStrictEqual({ ...plan, savedAt: '2026-11-14T10:00:00Z' });
+  });
+});
+
+describe('when the shown plan was saved', () => {
+  const NOW = '2026-12-22T14:30:00.000Z';
+  beforeEach(() => jest.useFakeTimers({ now: new Date(NOW), advanceTimers: true }));
+  afterEach(() => jest.useRealTimers());
+
+  const savedAt = (client: QueryClient) => client.getQueryData<{ savedAt?: string }>(['trip-plan', TRIP_ID])?.savedAt?.slice(0, 16);
+
+  it('generation puts its time in the cache', async () => {
+    jest.mocked(generateAppTripPlan).mockResolvedValue({ plan, places: [], remainingToday: 2 });
+    jest.mocked(fetchAppPlaceDetails).mockResolvedValue({});
+    const { client, wrapper } = setup();
+    const { result } = await renderHook(() => useGenerateTripPlan(TRIP_ID), { wrapper });
+    await act(async () => void (await result.current.mutateAsync(request)));
+    await waitFor(() => expect(savedAt(client)).toBe(NOW.slice(0, 16)));
+  });
+
+  it('a recovered generation gives its time', async () => {
+    const late = { ...plan, createdAt: NOW };
+    jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanTimeoutError('timed out'));
+    jest.mocked(fetchAppTripPlan).mockResolvedValue(late);
+    const { client, wrapper } = setup();
+    const { result } = await renderHook(() => useGenerateTripPlan(TRIP_ID), { wrapper });
+    await act(async () => void (await result.current.mutateAsync(request)));
+    expect(savedAt(client)).toBe(NOW.slice(0, 16));
+  });
+
+  it('a day replan puts its time in the cache', async () => {
+    jest.mocked(applyAppDayReplan).mockResolvedValue(plan);
+    const { client, wrapper } = setup();
+    const { result } = await renderHook(() => useReplanDay(TRIP_ID), { wrapper });
+    await act(async () => void (await result.current.apply.mutateAsync({ action: 'apply', tripId: TRIP_ID, draftId: TRIP_ID })));
+    expect(savedAt(client)).toBe(NOW.slice(0, 16));
   });
 });
 

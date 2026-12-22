@@ -94,6 +94,9 @@ export function startNewUserEpoch(): void {
 
 export type BudgetAttempt = { syncStatus: Exclude<SyncStatus, 'synced'>; error?: string; at: string };
 
+/** `savedAt`: when this answer of the server arrived (and its copy was written); absent when that time cannot be read. */
+export type SavedTripPlan = TripPlan & { savedAt?: string };
+
 /** Google Maps Platform terms: coordinates of a place may be kept for at most 30 consecutive days. */
 export const PLACE_LOCATION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -212,11 +215,13 @@ export function createLocalStore(db: LocalDb) {
     },
 
     /** The plan copy of one trip, or null when there is none or it cannot be read any more. */
-    async cachedPlan(tripId: string): Promise<TripPlan | null> {
-      const row = await db.getFirstAsync<{ plan_json: string }>('select plan_json from trip_plan_cache where trip_id = ?', [tripId]);
+    async cachedPlan(tripId: string): Promise<SavedTripPlan | null> {
+      const row = await db.getFirstAsync<{ plan_json: string; cached_at: string }>('select plan_json, cached_at from trip_plan_cache where trip_id = ?', [tripId]);
       if (!row) return null;
       try {
-        return TripPlanSchema.parse(JSON.parse(row.plan_json));
+        const plan = TripPlanSchema.parse(JSON.parse(row.plan_json));
+        const savedAt = IsoDateTimeSchema.safeParse(row.cached_at);
+        return savedAt.success ? { ...plan, savedAt: savedAt.data } : plan;
       } catch {
         return null;
       }

@@ -32,8 +32,7 @@ export function useReplanDay(tripId: string) {
     mutationFn: async (input: ReplanDayApply) => {
       const epoch = currentUserEpoch();
       const plan = await applyAppDayReplan(input);
-      await keepTripPlan(appLocalStore, plan, epoch);
-      return plan;
+      return keepTripPlan(appLocalStore, plan, epoch);
     },
     onSuccess: async (plan) => {
       await queryClient.cancelQueries({ queryKey: tripPlanKey(tripId) });

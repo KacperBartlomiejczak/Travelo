@@ -60,10 +60,10 @@ export function useGenerateTripPlan(tripId: string) {
       const epoch = currentUserEpoch();
       try {
         const result = await generateAppTripPlan(request);
-        await keepTripPlan(appLocalStore, result.plan, epoch);
+        const saved = await keepTripPlan(appLocalStore, result.plan, epoch);
         await keepPlaceLocations(appLocalStore, result.places, epoch);
         void queryClient.invalidateQueries({ queryKey: PLACE_LOCATIONS_KEY });
-        return result;
+        return { ...result, plan: saved };
       } catch (error) {
         if (!(error instanceof TripPlanTimeoutError)) throw error;
         const plan = await recoverSavedPlan(request.tripId, (candidate) => {
@@ -71,8 +71,7 @@ export function useGenerateTripPlan(tripId: string) {
           return version >= startedAt && version > previousVersion && version >= cachedVersion();
         });
         if (!plan) throw error;
-        await keepTripPlan(appLocalStore, plan, epoch);
-        return { plan };
+        return { plan: await keepTripPlan(appLocalStore, plan, epoch) };
       }
     },
     onSuccess: async (result, request) => {

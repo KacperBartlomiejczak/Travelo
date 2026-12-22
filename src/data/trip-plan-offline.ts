@@ -1,13 +1,13 @@
 import type { PlaceDetails, PlaceLocation, TripPlan } from '@/schemas';
 
-import { currentUserEpoch, type LocalStore } from './local-store';
+import { currentUserEpoch, type LocalStore, type SavedTripPlan } from './local-store';
 import { TripPlanCallError } from './trip-plan';
 
 /** Opens the SQLite store (`appLocalStore` in the app). */
 type OpenStore = () => Promise<LocalStore>;
 
 /** `fromCopy` marks a plan read from the phone because the server could not be reached. */
-export type ReadTripPlan = TripPlan & { fromCopy?: true };
+export type ReadTripPlan = SavedTripPlan & { fromCopy?: true };
 
 /** The copy is a convenience: a failing store (open, read or write) never fails the server call around it. */
 async function quietly<T>(task: () => Promise<T>): Promise<T | undefined> {
@@ -34,19 +34,25 @@ export async function readTripPlan(fetch: () => Promise<TripPlan | null>, local:
     if (!copy) throw error;
     return { ...copy, fromCopy: true };
   }
+  const savedAt = new Date().toISOString();
   await quietly(async () => {
     const store = await local();
     if (saves.get(tripId) !== savesBefore) return;
-    if (plan) await store.cachePlan(plan, new Date().toISOString(), epoch);
+    if (plan) await store.cachePlan(plan, savedAt, epoch);
     else await store.forgetPlan(tripId, epoch);
   });
-  return plan;
+  return plan && { ...plan, savedAt };
 }
 
-/** Copies a plan the server just saved (generation, day replan). `epoch` is captured before the call that returned it. */
-export async function keepTripPlan(local: OpenStore, plan: TripPlan, epoch: number): Promise<void> {
+/**
+ * Copies a plan the server just saved (generation, day replan) and returns it with its `savedAt`, for the query cache.
+ * `epoch` is captured before the call that returned it.
+ */
+export async function keepTripPlan(local: OpenStore, plan: TripPlan, epoch: number): Promise<SavedTripPlan> {
+  const savedAt = new Date().toISOString();
   saves.set(plan.tripId, (saves.get(plan.tripId) ?? 0) + 1);
-  await quietly(async () => (await local()).cachePlan(plan, new Date().toISOString(), epoch));
+  await quietly(async () => (await local()).cachePlan(plan, savedAt, epoch));
+  return { ...plan, savedAt };
 }
 
 /**

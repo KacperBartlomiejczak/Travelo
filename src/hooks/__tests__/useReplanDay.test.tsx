@@ -56,7 +56,7 @@ describe('useReplanDay', () => {
       await result.current.apply.mutateAsync(APPLY);
     });
     expect(applyAppDayReplan).toHaveBeenCalledWith(APPLY);
-    expect(queryClient.getQueryData(tripPlanKey(TRIP_ID))).toEqual(NEW_PLAN);
+    expect(queryClient.getQueryData(tripPlanKey(TRIP_ID))).toEqual({ ...NEW_PLAN, savedAt: expect.any(String) });
   });
 });
 
