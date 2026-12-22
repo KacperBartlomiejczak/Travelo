@@ -21,6 +21,7 @@ import {
 import { ensureSession } from './auth';
 import type { Database } from './database.types';
 import { FriendCodeLimitError, ServerUnreachableError } from './errors';
+import { phoneIsOffline, withinOfflineLimit } from './network';
 import { currentUserEpoch, type LocalStore } from './local-store';
 import { prepareAvatar } from './photo-files';
 import { UsernameMismatchError, UsernameTakenError, type MyProfile, type ProfileRepository } from './profile-repository';
@@ -191,14 +192,18 @@ export function createSupabaseProfileRepository({
     async myProfile() {
       const epoch = currentUserEpoch();
       const local = await localStore;
+      const noNetwork = () => new ServerUnreachableError('The phone has no network');
       let userId: string;
       try {
-        userId = await signedIn();
+        const id = await withinOfflineLimit(signedIn, null);
+        if (id === null) return cached(local, null, noNetwork());
+        userId = id;
       } catch (error) {
         if (error instanceof ServerUnreachableError) return cached(local, null, error);
         throw error;
       }
       try {
+        if (await phoneIsOffline()) throw noNetwork();
         const profile = await fetchProfile(local, epoch, userId);
         return profile ? { profile, fromCache: false } : null;
       } catch (error) {

@@ -576,8 +576,8 @@ describe('Added stop card', () => {
 
   it('keeps the caption offline, with a numbered title', async () => {
     jest.mocked(fetchAppPlaceDetails).mockRejectedValue(new TripPlanCallError('offline', 'x'));
-    setNetwork({ isConnected: false, isInternetReachable: false });
     await show('owner');
+    await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
     expect(screen.getByText('Miejsce 1')).toBeOnTheScreen();
     expect(screen.getByText('Dodane przez Ciebie')).toBeOnTheScreen();
   });

@@ -7,6 +7,7 @@ import type { ProfileRow } from '@/data/profile-rows';
 import { createSupabaseProfileRepository } from '@/data/supabase-profile-repository';
 import { ShownProfileSchema, type Profile } from '@/schemas';
 import { fakeSignedUrl, fakeSupabase, NETWORK_FAILURE, SIGNED_IN_USER_ID, STORAGE_NETWORK_FAILURE } from '@/test/fake-supabase';
+import { setNetwork } from '@/test/mock-network';
 import { openTestDb } from '@/test/node-sqlite';
 
 const NOW = new Date('2026-10-18T10:00:00.000Z');
@@ -228,6 +229,58 @@ describe('myProfile', () => {
       offlineSession(supabase);
       await expect(repository.myProfile()).rejects.toBeInstanceOf(ServerUnreachableError);
       expect(supabase.queries).toEqual([]);
+    });
+
+    describe('the phone says it has no network', () => {
+      const OTHER_ID = '1c0f8d5f-7b54-4d5c-8b66-3a7f1f8f2b02';
+      afterEach(() => jest.useRealTimers());
+
+      async function offline(copy = profileOf()) {
+        const context = await setup();
+        await context.local.cacheProfile(copy, '2026-10-17T10:00:00.000Z');
+        setNetwork({ isConnected: false });
+        return context;
+      }
+
+      it('gives the copy at once, without asking the server', async () => {
+        const { supabase, repository } = await offline();
+        await expect(repository.myProfile()).resolves.toEqual({ profile: profileOf(), fromCache: true });
+        expect(supabase.queries).toEqual([]);
+      });
+
+      it('never shows the copy of another user', async () => {
+        const { supabase, repository } = await offline(profileOf({ id: OTHER_ID }));
+        await expect(repository.myProfile()).rejects.toBeInstanceOf(ServerUnreachableError);
+        expect(supabase.queries).toEqual([]);
+      });
+
+      it('a session read that hangs is given up after about 1 s: the copy', async () => {
+        jest.useFakeTimers();
+        const { supabase, repository } = await offline();
+        supabase.auth.getSession.mockImplementation(() => new Promise<never>(() => {}));
+        let answer: unknown;
+        void repository.myProfile().then((value) => (answer = value));
+        await jest.advanceTimersByTimeAsync(1_000);
+        expect(answer).toEqual({ profile: profileOf(), fromCache: true });
+        expect(jest.getTimerCount()).toBe(0);
+      });
+
+      it('online, a slow session read has no time limit', async () => {
+        jest.useFakeTimers();
+        const { supabase, repository } = await offline();
+        setNetwork({ isConnected: true, isInternetReachable: true });
+        supabase.auth.getSession.mockImplementation(() => new Promise<never>(() => {}));
+        const answered = jest.fn();
+        void repository.myProfile().then(answered, answered);
+        await jest.advanceTimersByTimeAsync(60_000);
+        expect(answered).not.toHaveBeenCalled();
+      });
+
+      it('nobody signed in is still nobody, not the copy', async () => {
+        const { supabase, repository } = await offline();
+        supabase.storedSession('none');
+        await expect(repository.myProfile()).rejects.toBeInstanceOf(NotSignedInError);
+      });
     });
 
     it('does not take a damaged copy for a profile', async () => {

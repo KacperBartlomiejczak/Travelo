@@ -14,6 +14,7 @@ import { AppProviders } from '@/providers/AppProviders';
 import { useSession } from '@/providers/Session';
 import { createFakeSessionSource, type FakeSession } from '@/test/fake-session-source';
 import { fakeSupabase, SIGNED_IN_USER_ID } from '@/test/fake-supabase';
+import { setNetwork } from '@/test/mock-network';
 import { reopenUserEpoch } from '@/test/user-epoch';
 
 const OTHER_USER_ID = '1b2c3d4e-0000-4000-8000-00000000abcd';
@@ -709,5 +710,64 @@ describe('SessionProvider — email()', () => {
     await expect(captured.email()).resolves.toBe('anna@example.com');
     fake.setEmail(null);
     await expect(captured.email()).resolves.toBeNull();
+  });
+});
+
+describe('offline start with a session read that hangs (the real session source, D32)', () => {
+  afterEach(() => jest.useRealTimers());
+
+  async function start() {
+    jest.useFakeTimers();
+    setNetwork({ isConnected: false });
+    const supabase = fakeSupabase();
+    supabase.auth.getSession.mockImplementation(() => new Promise<never>(() => {}));
+    let emit: (event: string, session: { user: { id: string } } | null) => void = () => {};
+    supabase.auth.onAuthStateChange.mockImplementation((callback: unknown) => {
+      emit = callback as typeof emit;
+      return { data: { subscription: { unsubscribe: jest.fn() } } };
+    });
+    const clearUserData = jest.fn(async () => {});
+    const auth = supabase.auth as unknown as Parameters<typeof createSupabaseSessionSource>[0]['auth'];
+    // Never asked here: the server check runs only for a known user.
+    const checkAuth = supabase.auth as unknown as Parameters<typeof createSupabaseSessionSource>[0]['checkAuth'];
+    const source = createSupabaseSessionSource({ auth, checkAuth, clearUserData });
+    await setup({ fake: { ...createFakeSessionSource(signedIn), source } });
+    const wait = (ms: number) => act(() => jest.advanceTimersByTimeAsync(ms));
+    /** Auth events reach the provider one tick later (see `onChange`). */
+    const event = async (name: string, userId: string | null) => {
+      await act(async () => emit(name, userId ? { user: { id: userId } } : null));
+      await wait(1);
+    };
+    return { clearUserData, wait, event };
+  }
+  const user = () => screen.getByTestId('user');
+
+  it('opens after about 1 s with the user unknown; a later refresh fills it in, a later removal signs out and clears', async () => {
+    const { clearUserData, wait, event } = await start();
+    await wait(500);
+    expect(status()).toHaveTextContent('loading');
+    await wait(600);
+    expect(status()).toHaveTextContent('signedIn');
+    expect(user()).toHaveTextContent('null');
+
+    await event('TOKEN_REFRESHED', SIGNED_IN_USER_ID);
+    expect(user()).toHaveTextContent(SIGNED_IN_USER_ID);
+    expect(clearUserData).not.toHaveBeenCalled();
+
+    await event('SIGNED_OUT', null);
+    expect(status()).toHaveTextContent('signedOut');
+    expect(clearUserData).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['SIGNED_OUT', null, 'signedOut', '-'],
+    ['SIGNED_IN', OTHER_USER_ID, 'signedIn', OTHER_USER_ID],
+  ])('%s during the wait wins over the late answer', async (name, userId, state, shown) => {
+    const { wait, event } = await start();
+    await wait(100);
+    await event(name, userId);
+    await wait(2_000);
+    expect(status()).toHaveTextContent(state);
+    expect(user()).toHaveTextContent(shown);
   });
 });

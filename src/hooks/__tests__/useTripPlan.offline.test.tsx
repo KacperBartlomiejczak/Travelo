@@ -68,6 +68,20 @@ afterEach(() => {
 });
 
 describe('plan offline', () => {
+  it('a cold start without a network shows the copy without asking the server, and a reconnect replaces it', async () => {
+    await store.cachePlan(plan, '2026-11-14T10:00:00Z');
+    const newer = { ...plan, createdAt: '2026-11-15T10:00:00+00:00' };
+    jest.mocked(fetchAppTripPlan).mockReturnValue(new Promise(() => {}));
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    const { result } = await renderHook(() => useTripPlan(TRIP_ID), { wrapper: setup().wrapper });
+    await waitFor(() => expect(result.current.data).toStrictEqual({ ...plan, savedAt: '2026-11-14T10:00:00Z', fromCopy: true }));
+    expect(fetchAppTripPlan).not.toHaveBeenCalled();
+
+    jest.mocked(fetchAppTripPlan).mockResolvedValue(newer);
+    await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
+    await waitFor(() => expect(result.current.data).toStrictEqual({ ...newer, savedAt: expect.any(String) }));
+  });
+
   it('returns the copy after a restart, even with the query client offline', async () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValueOnce(plan).mockRejectedValue(offlineError);
     const first = await renderHook(() => useTripPlan(TRIP_ID), { wrapper: setup().wrapper });

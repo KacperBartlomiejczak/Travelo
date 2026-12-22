@@ -3,6 +3,7 @@ import { isAuthRetryableFetchError, isAuthSessionMissingError, type SupabaseClie
 import { EmailSchema } from '@/schemas/auth';
 
 import { dropAnonymousSession, ensureSession, NotSignedInError, type SessionAuth } from './auth';
+import { withinOfflineLimit } from './network';
 
 /** Who is signed in on this phone. `userId` is null when a session is stored but cannot be read now (no connection to refresh its token). */
 export type SessionSnapshot = { status: 'signedOut' } | { status: 'signedIn'; userId: string | null };
@@ -48,19 +49,22 @@ type Deps = {
 
 /** The session on the app's Supabase client. */
 export function createSupabaseSessionSource({ auth, checkAuth, clearUserData }: Deps): SessionSource {
+  async function readSession(): Promise<SessionSnapshot> {
+    try {
+      if (await dropAnonymousSession(auth)) return { status: 'signedOut' };
+      return { status: 'signedIn', userId: await ensureSession(auth) };
+    } catch (error) {
+      if (error instanceof NotSignedInError) return { status: 'signedOut' };
+      // No session can be read without a connection only when one is stored: with none, nothing is refreshed and nothing fails.
+      // The user stays signed in; the profile comes from the copy on the phone, which D14 guarantees is theirs.
+      if (isAuthRetryableFetchError(error)) return { status: 'signedIn', userId: null };
+      throw error;
+    }
+  }
+
   return {
-    async current() {
-      try {
-        if (await dropAnonymousSession(auth)) return { status: 'signedOut' };
-        return { status: 'signedIn', userId: await ensureSession(auth) };
-      } catch (error) {
-        if (error instanceof NotSignedInError) return { status: 'signedOut' };
-        // No session can be read without a connection only when one is stored: with none, nothing is refreshed and nothing fails.
-        // The user stays signed in; the profile comes from the copy on the phone, which D14 guarantees is theirs.
-        if (isAuthRetryableFetchError(error)) return { status: 'signedIn', userId: null };
-        throw error;
-      }
-    },
+    // A read given up offline is a stored session waiting for its refresh: the same answer as when that refresh fails.
+    current: () => withinOfflineLimit<SessionSnapshot, SessionSnapshot>(readSession, { status: 'signedIn', userId: null }),
 
     async checkStoredSession() {
       try {

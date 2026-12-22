@@ -1,12 +1,13 @@
 import type { PlaceDetails, PlaceLocation, TripPlan } from '@/schemas';
 
 import { currentUserEpoch, type LocalStore, type SavedTripPlan } from './local-store';
+import { phoneIsOffline } from './network';
 import { TripPlanCallError } from './trip-plan';
 
 /** Opens the SQLite store (`appLocalStore` in the app). */
 type OpenStore = () => Promise<LocalStore>;
 
-/** `fromCopy` marks a plan read from the phone because the server could not be reached. */
+/** `fromCopy` marks a plan read from the phone because there was no network or the server could not be reached. */
 export type ReadTripPlan = SavedTripPlan & { fromCopy?: true };
 
 /** The copy is a convenience: a failing store (open, read or write) never fails the server call around it. */
@@ -21,12 +22,14 @@ async function quietly<T>(task: () => Promise<T>): Promise<T | undefined> {
 // How many plans generation or replan saved per trip: a read that started before the last save must not write over it.
 const saves = new Map<string, number>();
 
-/** The plan from the server, keeping a copy on the phone; the copy only when the server cannot be reached. */
+/** The plan from the server, keeping a copy on the phone; the copy only when the phone has no network or the server cannot be reached. */
 export async function readTripPlan(fetch: () => Promise<TripPlan | null>, local: OpenStore, tripId: string): Promise<ReadTripPlan | null> {
   const epoch = currentUserEpoch();
   const savesBefore = saves.get(tripId);
   let plan: TripPlan | null;
   try {
+    // Not asked at all without a network: the client would first retry the token refresh and the query for many seconds.
+    if (await phoneIsOffline()) throw new TripPlanCallError('offline', 'the phone has no network');
     plan = await fetch();
   } catch (error) {
     if (!(error instanceof TripPlanCallError) || error.kind !== 'offline') throw error;

@@ -155,9 +155,10 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
   });
 
   it('offline: banner and the saved plan, no AI button under it', async () => {
-    setNetwork({ isConnected: false, isInternetReachable: false });
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open();
+    await screen.findByText('Alfama');
+    await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
     await waitFor(() => expect(screen.getByTestId('offline-banner')).toBeTruthy());
     expect(await screen.findByText('Alfama')).toBeTruthy();
     expect(screen.queryByText('Plan wymaga internetu.')).toBeNull();

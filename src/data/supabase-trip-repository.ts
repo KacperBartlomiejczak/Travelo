@@ -32,6 +32,7 @@ import { syncBudgetChanges, type SyncResult } from './budget-sync';
 import type { Database } from './database.types';
 import { FriendAlreadyAddedError, FriendCodeLimitError, OwnFriendCodeError, ServerUnreachableError } from './errors';
 import { currentUserEpoch, type LocalStore } from './local-store';
+import { phoneIsOffline } from './network';
 import { preparePhoto } from './photo-files';
 import { appendSegments, buildTrip, type TripRepository } from './trip-repository';
 import { listItemFromRow, overviewFromRows, photoFromRow, sortSegments, toCreateTripArgs, toPhotoRow, toSegmentRow } from './trip-rows';
@@ -129,6 +130,14 @@ export function createSupabaseTripRepository({
    */
   function storageFailure(error: { message: string; status: number | undefined }): Error {
     return error.status === undefined ? new ServerUnreachableError(error.message) : new Error(error.message);
+  }
+
+  /**
+   * For reads with a copy on the phone: without a network they go to it at once, instead of first waiting out the token refresh
+   * and the query retries. The session is not read then either; signing out clears the copies.
+   */
+  async function requireNetwork(): Promise<void> {
+    if (await phoneIsOffline()) throw new ServerUnreachableError('The phone has no network');
   }
 
   /** Every trip, soonest start first; the device keeps the list as its copy (trips-drawer D3). */
@@ -355,6 +364,7 @@ export function createSupabaseTripRepository({
       const epoch = currentUserEpoch();
       const local = await localStore;
       try {
+        await requireNetwork();
         return await fetchList(local, epoch);
       } catch (error) {
         if (!(error instanceof ServerUnreachableError)) throw error;
@@ -370,6 +380,7 @@ export function createSupabaseTripRepository({
       let overview: TripOverview | null;
       let fromCache = false;
       try {
+        await requireNetwork();
         overview = await fetchCurrent(local, epoch);
       } catch (error) {
         if (!(error instanceof ServerUnreachableError)) throw error;
@@ -484,6 +495,7 @@ export function createSupabaseTripRepository({
       const epoch = currentUserEpoch();
       const local = await localStore;
       try {
+        await requireNetwork();
         return await fetchPhotos(local, epoch, tripId);
       } catch (error) {
         if (!(error instanceof ServerUnreachableError)) throw error;

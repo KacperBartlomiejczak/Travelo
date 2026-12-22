@@ -3,6 +3,7 @@ import { createLocalStore, currentUserEpoch, type LocalStore } from '@/data/loca
 import { TripPlanCallError, type TripPlanErrorKind } from '@/data/trip-plan';
 import { keepPlaceLocations, keepChangedTripPlan, keepTripPlan, readTripPlan, storedPlaceLocations } from '@/data/trip-plan-offline';
 import type { PlaceDetails, TripPlan } from '@/schemas';
+import { expoNetworkMock, setNetwork } from '@/test/mock-network';
 import { openTestDb } from '@/test/node-sqlite';
 
 const TRIP_ID = '00000000-0000-4000-8000-0000000000a1';
@@ -34,6 +35,35 @@ beforeEach(async () => {
   store = createLocalStore(db);
 });
 afterEach(() => jest.useRealTimers());
+
+describe('readTripPlan and the phone network', () => {
+  const never = () => new Promise<TripPlan | null>(() => {});
+
+  it.each([{ isConnected: false }, { isConnected: true, isInternetReachable: false }])('%o: the copy at once, the server is not asked', async (state) => {
+    await store.cachePlan(plan, '2026-11-14T10:00:00Z');
+    setNetwork(state);
+    const fetch = jest.fn(never);
+    await expect(readTripPlan(fetch, local, TRIP_ID)).resolves.toStrictEqual({ ...plan, savedAt: '2026-11-14T10:00:00Z', fromCopy: true });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('no network and no copy: the offline error at once', async () => {
+    setNetwork({ isConnected: false });
+    await expect(readTripPlan(never, local, TRIP_ID)).rejects.toMatchObject({ kind: 'offline' });
+  });
+
+  it('an unknown state asks the server first', async () => {
+    await store.cachePlan(plan, '2026-11-14T10:00:00Z');
+    setNetwork({});
+    await expect(readTripPlan(async () => newer, local, TRIP_ID)).resolves.toEqual({ ...newer, savedAt: expect.any(String) });
+  });
+
+  it('a state that cannot be asked for asks the server first', async () => {
+    await store.cachePlan(plan, '2026-11-14T10:00:00Z');
+    expoNetworkMock.getNetworkStateAsync.mockRejectedValueOnce(new Error('unavailable'));
+    await expect(readTripPlan(async () => newer, local, TRIP_ID)).resolves.toEqual({ ...newer, savedAt: expect.any(String) });
+  });
+});
 
 describe('readTripPlan', () => {
   it('returns the server plan and keeps a copy', async () => {
