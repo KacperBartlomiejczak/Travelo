@@ -52,14 +52,22 @@ type Props = {
   /** Closed by the user, or by itself after the last proposal; then with the message to show. */
   onClose: (message?: string) => void;
   onUpgrade: () => void;
+  /** The paywall could not be opened; shown above the open proposal's actions. */
+  paywallError?: string | null;
 };
 
 // The organizer's list of friends' proposals (plan-offline step 10). Mounted only while open.
-export function ChangeRequestsSheet({ tripId, requests, members, plan, places, locale, isOffline, locked, resolvePeople, onClose, onUpgrade }: Props) {
+export function ChangeRequestsSheet({ tripId, requests, members, plan, places, locale, isOffline, locked, resolvePeople, onClose, onUpgrade, paywallError }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const { accept, reject } = usePlanAdjust(tripId);
   const [picked, setPicked] = useState<string | null>(null);
+  // The proposal whose button asked for the paywall: its error is not another one's.
+  const [upgrading, setUpgrading] = useState<string | null>(null);
+  const upgradeFrom = (requestId: string) => () => {
+    setUpgrading(requestId);
+    onUpgrade();
+  };
   const [working, setWorking] = useState<{ id: string; action: Action } | null>(null);
   const [failed, setFailed] = useState<{ id: string; kind: PlanAdjustErrorKind } | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -210,7 +218,8 @@ export function ChangeRequestsSheet({ tripId, requests, members, plan, places, l
                   failedKind={failed?.id === request.id ? failed.kind : null}
                   errorText={errorText}
                   onAct={(action, outdated) => void act(action, request.id, outdated)}
-                  onUpgrade={onUpgrade}
+                  onUpgrade={upgradeFrom(request.id)}
+                  paywallError={upgrading === request.id ? paywallError : null}
                 />
               ) : null}
               {open && isItemProposal(request) ? (
@@ -226,7 +235,8 @@ export function ChangeRequestsSheet({ tripId, requests, members, plan, places, l
                   failedKind={failed?.id === request.id ? failed.kind : null}
                   errorText={errorText}
                   onAct={(action, outdated) => void act(action, request.id, outdated)}
-                  onUpgrade={onUpgrade}
+                  onUpgrade={upgradeFrom(request.id)}
+                  paywallError={upgrading === request.id ? paywallError : null}
                 />
               ) : null}
             </View>
@@ -309,9 +319,10 @@ type BodyProps = {
   errorText: (kind: PlanAdjustErrorKind) => string | null;
   onAct: (action: Action, outdated: boolean) => void;
   onUpgrade: () => void;
+  paywallError?: string | null;
 };
 
-function ProposalBody({ request, plan, nameOf, locale, resolvePeople, working, isOffline, locked, failedKind, errorText, onAct, onUpgrade }: BodyProps) {
+function ProposalBody({ request, plan, nameOf, locale, resolvePeople, working, isOffline, locked, failedKind, errorText, onAct, onUpgrade, paywallError }: BodyProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const reduceMotion = useReduceMotion() !== false;
@@ -386,6 +397,7 @@ function ProposalBody({ request, plan, nameOf, locale, resolvePeople, working, i
         acceptBlocked={blocked || (!locked && !named)}
         onAct={onAct}
         onUpgrade={onUpgrade}
+        paywallError={paywallError}
       />
     </View>
   );
@@ -403,10 +415,11 @@ type PlaceBodyProps = {
   errorText: (kind: PlanAdjustErrorKind, place?: boolean) => string | null;
   onAct: (action: Action, outdated: boolean) => void;
   onUpgrade: () => void;
+  paywallError?: string | null;
 };
 
 /** A place a friend picked in Discover: it only goes on the list, the plan is recalculated later. */
-function PlaceProposalBody({ placeId, inPlan, locale, working, busy, isOffline, locked, failedKind, errorText, onAct, onUpgrade }: PlaceBodyProps) {
+function PlaceProposalBody({ placeId, inPlan, locale, working, busy, isOffline, locked, failedKind, errorText, onAct, onUpgrade, paywallError }: PlaceBodyProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { open: openUrl, failed: openFailed } = useOpenUrl();
@@ -459,6 +472,7 @@ function PlaceProposalBody({ placeId, inPlan, locale, working, busy, isOffline, 
         acceptBlocked={(failedKind !== null && failedKind !== 'limit_reached' && !RETRYABLE.includes(failedKind)) || (!locked && !place)}
         onAct={onAct}
         onUpgrade={onUpgrade}
+        paywallError={paywallError}
       />
     </View>
   );
@@ -481,10 +495,11 @@ type DecisionProps = {
   acceptBlocked: boolean;
   onAct: (action: Action, outdated: boolean) => void;
   onUpgrade: () => void;
+  paywallError?: string | null;
 };
 
 /** The error and the accept / reject actions of one proposal. */
-function Decision({ error, failedKind, isOffline, locked, gone, acceptLabel, rejectLabel, destructive, accepting, rejecting, busy, acceptBlocked, onAct, onUpgrade }: DecisionProps) {
+function Decision({ error, failedKind, isOffline, locked, gone, acceptLabel, rejectLabel, destructive, accepting, rejecting, busy, acceptBlocked, onAct, onUpgrade, paywallError }: DecisionProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   // The paywall accepts nothing, so it does not wait for the names.
@@ -508,6 +523,7 @@ function Decision({ error, failedKind, isOffline, locked, gone, acceptLabel, rej
   return (
     <>
       {error ? <ErrorLine message={error} /> : null}
+      {paywallError ? <ErrorLine message={paywallError} /> : null}
       {failedKind === 'pro_required' ? (
         <View style={{ alignItems: 'flex-start' }}>
           <TextButton variant="secondary" label={t('plan.replan.seePro')} onPress={onUpgrade} />

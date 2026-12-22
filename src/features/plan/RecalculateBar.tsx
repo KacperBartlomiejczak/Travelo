@@ -90,7 +90,10 @@ export function RecalculateBar({ tripId, ownerId, destination, members, picks, o
                   label={barLabel}
                   accessibilityLabel={t('plan.adjust.proLabel', { label: barLabel })}
                   disabled={cutOff}
-                  onPress={() => void presentPaywall()}
+                  onPress={() => {
+                    setPaywallError(null);
+                    void presentPaywall();
+                  }}
                 />
               </View>
               {/* The button label already says "PRO feature"; keep the badge out of the reading order. */}

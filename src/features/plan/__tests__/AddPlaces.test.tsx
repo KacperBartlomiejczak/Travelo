@@ -46,10 +46,11 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   default: () => ({ width: 750, height: 1334, scale: 2, fontScale: mockFontScale }),
 }));
 let mockPro = true;
+let mockConfirmed = true;
 jest.mock('@/providers/Purchases', () => ({
   ...jest.requireActual('@/providers/Purchases'),
   useIsPro: () => mockPro,
-  useIsProIdentityConfirmed: () => true,
+  useIsProIdentityConfirmed: () => mockConfirmed,
 }));
 
 const OLA = '00000000-0000-4000-8000-0000000000c1';
@@ -156,6 +157,7 @@ beforeEach(async () => {
   setNetwork({ isConnected: true, isInternetReachable: true });
   await i18n.changeLanguage('pl');
   mockPro = true;
+  mockConfirmed = true;
   mockFontScale = 1;
   server = [];
   saved = planOf();
@@ -233,6 +235,25 @@ describe('Discover card, organizer', () => {
     await press(`${add('d1')}, funkcja PRO`);
     expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
     expect(query(BAR)).toBeNull();
+  });
+
+  it('without a confirmed purchase identity says so on the card, and forgets it once the paywall opens', async () => {
+    mockPro = false;
+    mockConfirmed = false;
+    await open();
+    await goDiscover();
+    const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+    await press(`${add('d1')}, funkcja PRO`);
+    expect(screen.getByText(error)).toBeOnTheScreen();
+    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
+    mockConfirmed = true;
+    // A network blip renders the card again, so it sees the confirmed identity.
+    await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
+    await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
+    await settle();
+    await press(`${add('d1')}, funkcja PRO`);
+    expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(error)).toBeNull();
   });
 
   it('is disabled and explained offline', async () => {
@@ -538,7 +559,7 @@ describe('Added stop card', () => {
     expect(screen.queryByText(/propozycj.* AI/)).toBeNull();
     expect(button(`Otwórz w Mapach Google, ${nameOf('d1')}`)).toBeOnTheScreen();
     expect(button(new RegExp(`^Dostosuj: ${nameOf('d1')}`))).toBeOnTheScreen();
-    expect(button('Dostosuj dzień 1')).toHaveStyle({ paddingLeft: 0 });
+    expect(within(screen.getByTestId('day-action-group')).getByRole('button', { name: 'Dostosuj dzień 1' })).toBeOnTheScreen();
     await act(async () => void (await i18n.changeLanguage('en')));
     await settle();
     expect(screen.getByText(en)).toBeOnTheScreen();

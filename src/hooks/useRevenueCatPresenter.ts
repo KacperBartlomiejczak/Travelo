@@ -6,7 +6,10 @@ import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsProIdentityConfirmed } from '@/providers/Purchases';
 
-/** Opens RevenueCat screens (paywall, customer center); a failure is reported as translated text via `onError`. */
+/**
+ * Opens RevenueCat screens (paywall, customer center). A screen that fails or cannot be opened is reported as translated
+ * text via `onError`.
+ */
 export function useRevenueCatPresenter(onError: (message: string) => void) {
   const { t } = useTranslation();
   const offline = useIsOffline();
@@ -16,7 +19,11 @@ export function useRevenueCatPresenter(onError: (message: string) => void) {
 
   // Only once the SDK user is the session user, so a purchase cannot be credited to another account.
   async function present(open: () => Promise<boolean>, errorKey: string) {
-    if (!confirmed || offline || presenting.current) return;
+    if (presenting.current) return;
+    if (!confirmed || offline) {
+      onError(t(errorKey));
+      return;
+    }
     presenting.current = true;
     let failed = false;
     try {

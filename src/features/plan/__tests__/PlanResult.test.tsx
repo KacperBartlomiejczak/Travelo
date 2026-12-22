@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 
@@ -431,6 +431,95 @@ describe('replan entry (day-replan step 8a)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' }));
     expect(onUpgrade).toHaveBeenCalledTimes(1);
     expect(onOpenReplan).not.toHaveBeenCalled();
+  });
+
+  describe('day actions group', () => {
+    const group = () => screen.getByTestId('day-action-group');
+    const names = () => within(group()).getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    const renderDay = async ({ today = '2026-11-20', isPro = false, isOffline = false, adjust = true, replan = true } = {}) => {
+      const onOpen = jest.fn();
+      const onUpgrade = jest.fn();
+      await render(
+        <PlanResult
+          plan={plan}
+          places={places}
+          cityName={cityName}
+          resolvePeople={resolvePeople}
+          today={today}
+          onRegenerate={jest.fn()}
+          canRegenerate
+          isPro={isPro}
+          isOffline={isOffline}
+          onOpenReplan={replan ? jest.fn() : undefined}
+          onUpgrade={onUpgrade}
+          adjust={adjust ? { onOpen, locked: !isPro } : undefined}
+        />,
+      );
+      return { onOpen, onUpgrade };
+    };
+
+    it('holds two full-width rows on one surface, each at least 48 dp, with the badge inside', async () => {
+      const { onOpen, onUpgrade } = await renderDay();
+      expect(names()).toEqual(['Dostosuj dzień 1, funkcja PRO', 'Przebuduj resztę dnia, funkcja PRO']);
+      expect(group()).toHaveStyle({ backgroundColor: colors.light.surfaceSecondary, borderRadius: tokens.components.card.radius });
+      expect(within(group()).getAllByTestId('day-action-divider')).toHaveLength(1);
+      for (const row of within(group()).getAllByTestId('day-action-row')) {
+        expect(row).toHaveStyle({ minHeight: tokens.components.listRow.minHeight });
+        expect(within(row).getByTestId('pro-badge', { includeHiddenElements: true })).toBeTruthy();
+      }
+      expect(screen.queryByTestId('pro-badge')).toBeNull();
+      expect(within(group()).getByText('Dostosuj dzień')).toHaveStyle({ color: colors.light.textPrimary });
+      await fireEvent.press(within(group()).getByRole('button', { name: /^Dostosuj/ }));
+      expect(onOpen).toHaveBeenCalledWith({ kind: 'day', date: '2026-11-20' });
+      await fireEvent.press(within(group()).getByRole('button', { name: /^Przebuduj/ }));
+      expect(onUpgrade).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives each row one trailing slot: the badge, or else the Settings arrow', async () => {
+      await renderDay();
+      expect(screen.queryByTestId('day-action-arrow', { includeHiddenElements: true })).toBeNull();
+      await screen.unmount();
+      await renderDay({ isPro: true });
+      expect(within(group()).getAllByTestId('day-action-arrow', { includeHiddenElements: true })).toHaveLength(2);
+      expect(screen.queryByTestId('day-action-arrow')).toBeNull();
+      expect(within(group()).getAllByTestId('day-action-arrow', { includeHiddenElements: true })[0]).toHaveStyle({
+        width: tokens.spacing[8],
+        height: tokens.spacing[8],
+        borderRadius: tokens.radii.pill,
+        backgroundColor: colors.light.surface,
+      });
+    });
+
+    it('lines "Start over" up with the text above it', async () => {
+      await renderDay();
+      expect(screen.getByRole('button', { name: i18n.t('plan.result.regenerate') })).toHaveStyle({ paddingLeft: 0 });
+    });
+
+    it('has no badge with PRO', async () => {
+      await renderDay({ isPro: true });
+      expect(names()).toEqual(['Dostosuj dzień 1', 'Przebuduj resztę dnia']);
+      expect(within(group()).queryByTestId('pro-badge', { includeHiddenElements: true })).toBeNull();
+    });
+
+    it.each([
+      ['another day', { today: '2026-01-01' }, 'Dostosuj dzień 1, funkcja PRO'],
+      ['no adjust', { adjust: false }, 'Przebuduj resztę dnia, funkcja PRO'],
+    ])('is a single row without a divider: %s', async (_, options, name) => {
+      await renderDay(options);
+      expect(names()).toEqual([name]);
+      expect(within(group()).queryByTestId('day-action-divider')).toBeNull();
+    });
+
+    it('draws nothing without an action', async () => {
+      await renderDay({ adjust: false, replan: false });
+      expect(screen.queryByTestId('day-action-group')).toBeNull();
+    });
+
+    it('disables the replan row offline without PRO', async () => {
+      await renderDay({ isOffline: true });
+      expect(names()).toEqual(['Przebuduj resztę dnia, funkcja PRO']);
+      expect(within(group()).getByRole('button')).toBeDisabled();
+    });
   });
 
   it('not PRO and offline: the button is disabled, like the PRO banner in Settings', async () => {

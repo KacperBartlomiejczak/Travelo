@@ -31,7 +31,7 @@ import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { adjustStatuses } from './AdjustEntry';
-import { AdjustPlanSheet } from './AdjustPlanSheet';
+import { AdjustPlanSheet, useAnnounce } from './AdjustPlanSheet';
 import { ChangeRequestsSheet } from './ChangeRequestsSheet';
 import { PlanGenerating } from './PlanGenerating';
 import { PlanResult } from './PlanResult';
@@ -99,7 +99,10 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const isPro = useIsPro();
   const replan = useReplanDay(trip.id);
   const [snackbar, setSnackbar] = useState<string | null>(null);
-  const { presentPaywall } = useRevenueCatPresenter(setSnackbar);
+  // The paywall's error shows in the open sheet: the snackbar would be behind it.
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const { presentPaywall } = useRevenueCatPresenter((text) => (sheetOpen ? setSheetError(text) : setSnackbar(text)));
+  useAnnounce(sheetError);
   // Slots and date are fixed when the sheet opens (D2), so a clock tick mid-flow does not change the request.
   const [replanFrom, setReplanFrom] = useState<{ date: string; slots: PlanSlot[] } | null>(null);
   // A friend sees statuses on the plan; the organizer gets the pending proposals in a sheet.
@@ -117,6 +120,8 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     wasFocused.current = focused;
   }, [focused, refetchChanges]);
   const [adjusting, setAdjusting] = useState<Exclude<PlanChangeTarget, { kind: 'place' }> | null>(null);
+  const sheetOpen = !!replanFrom || !!adjusting || reviewing;
+  if (!sheetOpen && sheetError) setSheetError(null);
   const destination = findAirport(trip.destination);
   const canGenerate = owner && !offline && !!destination;
   const hideHeader = generate.isPending || (wizard && !!destination);
@@ -168,7 +173,10 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
       myUserId: me?.id ?? null,
       myPhotoUri: me?.avatarUrl,
     });
-  const upgrade = () => void presentPaywall();
+  const upgrade = () => {
+    setSheetError(null);
+    void presentPaywall();
+  };
   // `mutateAsync` also settles after this screen is gone (trip switched), so used picks are still cleared.
   const start = (request: GenerateTripPlanRequest) => {
     setLastRequest(request);
@@ -402,6 +410,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           isOffline={cutOff}
           errorCode={replanError}
           applyError={replan.apply.isError}
+          paywallError={sheetError}
           onPropose={({ reasons, otherText }) =>
             replan.propose.mutate({ action: 'propose', tripId: trip.id, date: replanFrom.date, fromSlot: replanFrom.slots[0]!, reasons, otherText, locale })
           }
@@ -419,6 +428,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           owner={owner}
           isOffline={cutOff}
           resolvePeople={resolvePeople}
+          paywallError={sheetError}
           onClose={() => setAdjusting(null)}
           onDone={(text) => {
             setAdjusting(null);
@@ -438,6 +448,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           isOffline={cutOff}
           locked={!isPro}
           resolvePeople={resolvePeople}
+          paywallError={sheetError}
           onClose={(text) => {
             setReviewing(false);
             if (text) setSnackbar(text);

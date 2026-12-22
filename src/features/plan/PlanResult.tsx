@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react-native';
+import { RotateCcw, SlidersHorizontal } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
@@ -15,13 +15,13 @@ import { initialOf } from '@/lib/initial-of';
 import { placeMapsUrl } from '@/lib/maps-url';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
-import { ProBadge } from '@/features/profile/ProBadge';
 import { PlanSlotSchema, type PlaceDetails, type PlaceLocation, type PlanChangeTarget, type PlanPersonRef, type StoredLayover, type TripPlan } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { AddedStopCard } from './AddedStopCard';
 import { AdjustEntry, AdjustStatusLine, targetKey, type AdjustStatus } from './AdjustEntry';
+import { DayActions, type DayAction } from './DayActions';
 import { matchLines } from './matchLines';
 import { PickedFor } from './PickedFor';
 import { PlanDayPicker } from './PlanDayPicker';
@@ -142,17 +142,40 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   const dayListStyle = useAnimatedStyle(() => ({ opacity: dayOpacity.value }));
 
   const adjustShown = !!adjust && !isOffline && !unnamed;
-  const adjustEntry = (target: Exclude<PlanChangeTarget, { kind: 'place' }>, label: string) =>
+  const adjustEntry = (target: Extract<PlanChangeTarget, { kind: 'slot' | 'item' }>, label: string) =>
     adjust && adjustShown ? (
       <AdjustEntry
         label={label}
-        place={target.kind === 'item' ? 'card' : target.kind}
+        place={target.kind === 'item' ? 'card' : 'slot'}
         status={adjust.statuses?.get(targetKey(target))}
         locked={adjust.locked}
         onPress={() => adjust.onOpen(target)}
       />
     ) : null;
   const adjustStatus = (target: PlanChangeTarget) => (adjustShown ? <AdjustStatusLine status={adjust?.statuses?.get(targetKey(target))} /> : null);
+
+  const dayActions: DayAction[] = [];
+  const dayTarget = { kind: 'day', date: day.date } as const;
+  if (adjust && adjustShown && items.length > 0 && adjust.statuses?.get(targetKey(dayTarget)) !== 'pending') {
+    const label = t('plan.adjust.openDay', { n: index + 1 });
+    dayActions.push({
+      icon: SlidersHorizontal,
+      label: t('plan.adjust.openDayShort'),
+      accessibilityLabel: adjust.locked ? t('plan.adjust.proLabel', { label }) : label,
+      onPress: () => adjust.onOpen(dayTarget),
+      pro: adjust.locked,
+    });
+  }
+  if (onOpenReplan && day.date === todayDate && day.cityIata) {
+    dayActions.push({
+      icon: RotateCcw,
+      label: t('plan.replan.open'),
+      accessibilityLabel: isPro ? undefined : t('plan.replan.openPro'),
+      onPress: isPro ? onOpenReplan : () => onUpgrade?.(),
+      disabled: !isPro && isOffline,
+      pro: !isPro,
+    });
+  }
 
   const handleSelectDay = (next: number) => {
     if (next !== index) setHasSwitchedDay(true);
@@ -175,7 +198,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
         <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiHint')}</Text>
         {canRegenerate ? (
           <View style={{ alignSelf: 'flex-start' }}>
-            <TextButton variant="ghost" label={t('plan.result.regenerate')} onPress={onRegenerate} />
+            <TextButton variant="ghost" label={t('plan.result.regenerate')} onPress={onRegenerate} flushLeft />
           </View>
         ) : null}
       </View>
@@ -189,27 +212,8 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
         {aiItems.length + layoverCount > 0 || items.length === 0 ? (
           <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: aiItems.length + layoverCount })}</Text>
         ) : null}
-        <View testID="day-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing[2] }}>
-          {items.length > 0 ? adjustEntry({ kind: 'day', date: day.date }, t('plan.adjust.openDay', { n: index + 1 })) : null}
-          {onOpenReplan && day.date === todayDate && day.cityIata ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: spacing[2] }}>
-              <TextButton
-                variant="ghost"
-                icon={RotateCcw}
-                label={t('plan.replan.open')}
-                accessibilityLabel={isPro ? undefined : t('plan.replan.openPro')}
-                onPress={isPro ? onOpenReplan : () => onUpgrade?.()}
-                flushLeft
-                disabled={!isPro && isOffline}
-              />
-              {isPro ? null : (
-                // The button label already says "PRO feature"; keep the badge out of the reading order.
-                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <ProBadge force />
-                </View>
-              )}
-            </View>
-          ) : null}
+        <View testID="day-actions">
+          <DayActions actions={dayActions} />
         </View>
         {onOpenReplan && day.date === todayDate && !day.cityIata ? (
           <Text style={[typography.scale.caption, secondary, { marginTop: spacing[1] }]}>{t('plan.replan.unavailableNearbyCity')}</Text>

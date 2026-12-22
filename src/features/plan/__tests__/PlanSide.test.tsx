@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, AccessibilityInfo } from 'react-native';
 
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 
@@ -585,7 +585,24 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     it('does not open the paywall before the PRO identity is confirmed', async () => {
       mockConfirmed = false;
       await openReplan();
+      expect(await screen.findByText('Nie udało się otworzyć oferty. Spróbuj ponownie.')).toBeTruthy();
       expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
+    });
+
+    it('shows that message again on a press after the snackbar has hidden itself', async () => {
+      mockConfirmed = false;
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+      announce.mockClear();
+      await openReplan();
+      const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+      const said = () => announce.mock.calls.filter(([text]) => text === error).length;
+      expect(await screen.findByText(error)).toBeTruthy();
+      await act(async () => void (await jest.advanceTimersByTimeAsync(tokens.components.snackbar.duration)));
+      expect(said()).toBe(1);
+      // The snackbar announces only a new message, so a second announcement means it had reset.
+      await fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' }));
+      expect(said()).toBe(2);
+      announce.mockRestore();
     });
 
     it('a linked friend sees no replan button', async () => {

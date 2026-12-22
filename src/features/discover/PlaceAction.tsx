@@ -123,7 +123,10 @@ export function PlaceAction({ tripId, ownerId, members, place, picks, onPick, on
         { action: 'propose', tripId, target: { kind: 'place', placeId: place.placeId }, locale: i18n.language.startsWith('pl') ? 'pl' : 'en' },
         { onSettled: () => (busy.current = false) },
       );
-    } else if (locked) void presentPaywall();
+    } else if (locked) {
+      setPaywallError(null);
+      void presentPaywall();
+    }
     else if (entry) onUnpick(place.placeId);
     else if (selected.length >= MAX_SELECTED) setFull(true);
     else onPick({ ...place, at: Date.now() });

@@ -41,6 +41,7 @@ jest.mock('@/data/app-plan-adjust', () => ({
 }));
 // A tiny store, so a purchase re-renders the screen like the real provider does.
 let mockPro = true;
+let mockConfirmed = true;
 const mockProListeners = new Set<() => void>();
 jest.mock('@/providers/Purchases', () => ({
   ...jest.requireActual('@/providers/Purchases'),
@@ -49,7 +50,7 @@ jest.mock('@/providers/Purchases', () => ({
       (listener: () => void) => (mockProListeners.add(listener), () => mockProListeners.delete(listener)),
       () => mockPro,
     ),
-  useIsProIdentityConfirmed: () => true,
+  useIsProIdentityConfirmed: () => mockConfirmed,
 }));
 const setPro = (value: boolean) => {
   mockPro = value;
@@ -600,6 +601,32 @@ describe('Organizer without PRO', () => {
     expect(badges()).toHaveLength(0);
     await press(OLA_ALFAMA);
     expect(badges()).toHaveLength(1);
+  });
+
+  it('says inside the sheet that the offer cannot be opened', async () => {
+    mockConfirmed = false;
+    await open();
+    await openSheet();
+    await press('Zamień, funkcja PRO');
+    expect(await sheet().findByText('Nie udało się otworzyć oferty. Spróbuj ponownie.')).toBeOnTheScreen();
+    // Not in the snackbar, which the open sheet covers.
+    expect(screen.queryByTestId('snackbar')).toBeNull();
+    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
+    mockConfirmed = true;
+  });
+
+  it("does not carry one proposal's paywall error to another", async () => {
+    mockConfirmed = false;
+    server = [second(), first()];
+    await open();
+    await openSheet();
+    await press(OLA_ALFAMA);
+    await press('Zamień, funkcja PRO');
+    const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+    expect(await sheet().findByText(error)).toBeOnTheScreen();
+    await press(OLA_CHIADO);
+    expect(sheet().queryByText(error)).toBeNull();
+    mockConfirmed = true;
   });
 
   it('rejects without PRO', async () => {

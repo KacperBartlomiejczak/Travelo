@@ -4,7 +4,6 @@ import { Text, View } from 'react-native';
 
 import { IconButton } from '@/components/IconButton';
 import { TextButton } from '@/components/TextButton';
-import { ProBadge } from '@/features/profile/ProBadge';
 import type { PlanChangeRequest, PlanChangeTarget, TripPlan } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -42,8 +41,8 @@ export function AdjustStatusLine({ status }: { status?: AdjustStatus }) {
 
 type Props = {
   label: string;
-  /** Under the day heading a text button, at a slot heading a quiet icon, on a card a text button with the status beside it. */
-  place: 'day' | 'slot' | 'card';
+  /** At a slot heading a quiet icon, on a card a text button with the status beside it (the day's entry is in `DayActions`). */
+  place: 'slot' | 'card';
   status?: AdjustStatus;
   /** The organizer without PRO: the action leads to the paywall. */
   locked: boolean;
@@ -52,7 +51,7 @@ type Props = {
 
 export function AdjustEntry({ label, place, status, locked, onPress }: Props) {
   const { t } = useTranslation();
-  // The heading entries leave their status to `AdjustStatusLine`.
+  // The slot heading leaves its status to `AdjustStatusLine`.
   if (status === 'pending') return place === 'card' ? <AdjustStatusLine status={status} /> : null;
   const accessibilityLabel = locked ? t('plan.adjust.proLabel', { label }) : label;
   return (
@@ -61,21 +60,8 @@ export function AdjustEntry({ label, place, status, locked, onPress }: Props) {
       {place === 'slot' ? (
         <IconButton icon={SlidersHorizontal} label={accessibilityLabel} onPress={onPress} />
       ) : (
-        <TextButton
-          variant="ghost"
-          icon={place === 'day' ? SlidersHorizontal : undefined}
-          label={t(place === 'day' ? 'plan.adjust.openDayShort' : 'plan.adjust.open')}
-          accessibilityLabel={accessibilityLabel}
-          onPress={onPress}
-          flushLeft={place === 'day'}
-        />
+        <TextButton variant="ghost" label={t('plan.adjust.open')} accessibilityLabel={accessibilityLabel} onPress={onPress} />
       )}
-      {locked && place === 'day' ? (
-        // The button label already says "PRO feature"; keep the badge out of the reading order.
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <ProBadge force />
-        </View>
-      ) : null}
     </View>
   );
 }

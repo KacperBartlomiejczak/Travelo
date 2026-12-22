@@ -253,3 +253,9 @@ describe('ReplanDaySheet avatar label (plan-offline step 4c)', () => {
     expect(screen.getAllByText('Wybrane dla', { includeHiddenElements: true })).toHaveLength(2);
   });
 });
+
+it('shows a paywall error under "See PRO" like the other sheets', async () => {
+  await setup({ errorCode: 'pro_required', paywallError: 'Nie udało się otworzyć oferty.' });
+  expect(screen.getByText('Nie udało się otworzyć oferty.')).toBeOnTheScreen();
+  expect(screen.getByTestId('adjust-error-icon', { includeHiddenElements: true })).toBeTruthy();
+});

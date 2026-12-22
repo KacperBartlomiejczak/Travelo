@@ -1,4 +1,3 @@
-import { CircleAlert } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Platform, ScrollView, Text, View } from 'react-native';
@@ -15,13 +14,16 @@ import { usePlanAdjust } from '@/hooks/usePlanAdjust';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { PlanAdjustReasonSchema, type PlaceDetails, type PlanAdjustReason, type PlanChangeTarget, type PlanPersonRef, type TripPlan } from '@/schemas';
-import { semantic, tokens } from '@/theme/tokens';
+import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { targetPlaceIds } from './AdjustEntry';
+import { ErrorLine } from './ErrorLine';
 import { ChangePreview, ProposalCards, useSheetMotion } from './proposalParts';
 
-const { spacing, typography, motion, iconography } = tokens;
+const { spacing, typography, motion } = tokens;
+
+export { ErrorLine };
 
 export const ERROR_KEY = {
   offline: 'offline',
@@ -48,18 +50,6 @@ export function useAnnounce(message: string | null) {
   }, [message]);
 }
 
-export function ErrorLine({ message }: { message: string }) {
-  const theme = useTheme();
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[1] }}>
-      <CircleAlert testID="adjust-error-icon" size={iconography.size.xs} strokeWidth={iconography.strokeWidth} color={semantic.error[theme.mode]} aria-hidden />
-      <Text accessibilityLiveRegion="polite" style={[typography.scale.caption, { color: semantic.error[theme.mode], flexShrink: 1 }]}>
-        {message}
-      </Text>
-    </View>
-  );
-}
-
 type Props = {
   tripId: string;
   target: Exclude<PlanChangeTarget, { kind: 'place' }>;
@@ -73,10 +63,12 @@ type Props = {
   /** The proposal was sent or applied; the message confirms it. */
   onDone: (message: string) => void;
   onUpgrade: () => void;
+  /** The paywall could not be opened; shown under its button. */
+  paywallError?: string | null;
 };
 
 // "Adjust" sheet (plan-offline step 9). Mounted only while open, so closing it discards the draft.
-export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, isOffline, resolvePeople, onClose, onDone, onUpgrade }: Props) {
+export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, isOffline, resolvePeople, onClose, onDone, onUpgrade, paywallError }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { propose, send, accept } = usePlanAdjust(tripId);
@@ -155,8 +147,9 @@ export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, i
   const errorLine = (message: string | null) => (message ? <ErrorLine message={message} /> : null);
   const seePro = (kind: PlanAdjustErrorKind | null) =>
     kind === 'pro_required' && owner ? (
-      <View style={{ alignItems: 'flex-start' }}>
+      <View style={{ alignItems: 'flex-start', gap: spacing[1] }}>
         <TextButton variant="secondary" label={t('plan.replan.seePro')} onPress={onUpgrade} />
+        {errorLine(paywallError ?? null)}
       </View>
     ) : null;
   return (

@@ -661,7 +661,7 @@ describe('Adjust day button', () => {
   const today = () => new Intl.DateTimeFormat('en-CA').format(new Date());
   const todayPlan = (): TripPlan => ({ ...plan, days: [{ ...plan.days[0]!, date: today() }] });
 
-  it('is a text button under the heading, not an icon in it', async () => {
+  it('is a row under the heading, not an icon in it', async () => {
     await open();
     const actions = within(screen.getByTestId('day-actions'));
     expect(actions.getByText('Dostosuj dzień')).toBeOnTheScreen();
@@ -674,12 +674,11 @@ describe('Adjust day button', () => {
     expect(button('Adjust day 1')).toBeOnTheScreen();
   });
 
-  it("sits next to the replan button on today's day, both able to wrap", async () => {
+  it("shares one group with the replan button on today's day, one under the other", async () => {
     await open({ p: todayPlan() });
-    const row = screen.getByTestId('day-actions');
-    expect(within(row).getByRole('button', { name: 'Dostosuj dzień 1' })).toBeOnTheScreen();
-    expect(within(row).getByRole('button', { name: 'Przebuduj resztę dnia' })).toBeOnTheScreen();
-    expect(StyleSheet.flatten(row.props.style)).toEqual(expect.objectContaining({ flexDirection: 'row', flexWrap: 'wrap' }));
+    const group = within(screen.getByTestId('day-action-group'));
+    expect(group.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual(['Dostosuj dzień 1', 'Przebuduj resztę dnia']);
+    expect(StyleSheet.flatten(screen.getByTestId('day-action-group').props.style).flexDirection).toBeUndefined();
   });
 
   it.each([
