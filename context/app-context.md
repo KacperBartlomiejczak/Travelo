@@ -40,7 +40,7 @@ Platforms: iOS and Android (Expo / React Native). Languages: Polish (`pl`) and E
 7. **Trip photos** — photo strip under the hero, full-screen viewer, upload to private Supabase Storage.
 8. **Offline budget** — the daily budgets can be changed without internet and syncs later.
 9. **Offline reading** — the trip list and every trip opened on the phone are kept in SQLite.
-10. **Pill navigation** — a floating bottom pill with four screens (one placeholder); „Miejsca” removed (places-legal-navbar D3).
+10. **Pill navigation** — a floating bottom pill with four screens; „Miejsca” removed (places-legal-navbar D3).
 11. **Confirm dialog** — in-app dialog used when leaving the wizard with entered data.
 12. **Trip covers** (`prompts/trip-covers/`) — every trip has a cover: one of five bundled photos (Auckland by default) or a photo from the gallery, uploaded to Storage.
 13. **Profile tab** (`prompts/profile-tab/`) — the last pill item is "Profil" (route `/profile`, title "Profil użytkownika", `CircleUser` icon); since profile-screen it is the profile screen (title "Profil").
@@ -51,10 +51,12 @@ Platforms: iOS and Android (Expo / React Native). Languages: Polish (`pl`) and E
 17. **Expenses** (`prompts/expenses/`, done 2026-11-02). The "Wydatki" screen has a trip bar (opens the side panel), budget left for the group or "Ja" with today's amount and carryover from earlier days, a bar per person split by category, a timeline by day, and adding by the button in the empty state, then a floating button. One person per expense, the trip's base currency only, offline. The organizer edits anyone's expenses; a linked friend adds and edits only their own.
 18. **Discover places** (`prompts/places-legal-navbar/`, stream C, 2026-11-07) — from the home screen's empty state, "Odkryj miejsca" opens `/discover`, and with a trip the Plan tab's „Odkryj” switch shows it inside the tab (`prompts/plan-discover-switch/`): pick a city (airport search; in the Plan tab it starts on the trip's destination airport and loads by itself, `prompts/trip-recommendations/`), interests come from the profile, get up to 10 real places from Google Places with a short AI reason why they fit its Google rating, and up to 3 swipeable photos with the author's credit (`prompts/places-photo-carousel/`), open each in Google Maps. 5 searches per user per day; needs internet.
 
-19. **PRO subscription** (`prompts/revenuecat/`, 2026-11-11) — RevenueCat: monthly or yearly PRO (`travelo_pro`) bought from the Settings banner through the RevenueCat paywall, managed in Customer Center; the PRO badge shows the real status, also offline. After a purchase a "Witaj w Travelo PRO" thank-you screen opens (`prompts/premium-welcome-screen/`). PRO unlocks "Przebuduj resztę dnia" (`prompts/day-replan/`, checked server-side through RevenueCat). RevenueCat has Test Store, Play Store and App Store (`com.baxton.travelo`, no keys or products yet) apps. The terms describe PRO in general terms (`prompts/legal-launch/` D2). Purchase, Customer Center and offline checked on the Android emulator (2026-11-11); account switching and the identity fixes (D6, D7) not checked on a device yet.
+19. **PRO subscription** (`prompts/revenuecat/`, 2026-11-11) — RevenueCat: monthly or yearly PRO (`travelo_pro`) bought from the Settings banner through the RevenueCat paywall, managed in Customer Center; the PRO badge shows the real status, also offline. After a purchase a "Witaj w Travelo PRO" thank-you screen opens (`prompts/premium-welcome-screen/`). PRO unlocks "Przebuduj resztę dnia" (`prompts/day-replan/`), "Dostosuj" and adding places from Discover to the plan (`prompts/plan-offline/`), all checked server-side through RevenueCat. RevenueCat has Test Store, Play Store and App Store (`com.baxton.travelo`, no keys or products yet) apps. The terms describe PRO in general terms (`prompts/legal-launch/` D2). Purchase, Customer Center and offline checked on the Android emulator (2026-11-11); account switching and the identity fixes (D6, D7) not checked on a device yet.
 
 ### In progress (plans in `prompts/`)
-- **AI trip plan** (`prompts/ai-trip-plan/`, 2026-11-13…) — in the Plan tab the organizer fills in one question form (only this city or nearby within 50–300 km, own cities from the airport list, preference chips), then a plain day-by-day plan from real Google places is generated for everyone's interests, saved per trip (one plan, replaced after a confirmation) and readable by linked friends. Built and tested in the app; the two Edge Functions and the migration are not deployed yet; device check pending. The result is shown as a one-day timeline with a day picker and friends' avatars (`prompts/plan-timeline/`).
+- **AI trip plan** (`prompts/ai-trip-plan/`, 2026-11-13…) — in the Plan tab the organizer fills in one question form (only this city or nearby within 50–300 km, own cities from the airport list, preference chips), then a plain day-by-day plan from real Google places is generated for everyone's interests, saved per trip (one plan, replaced after a confirmation) and readable by linked friends. The Edge Functions and the migration are deployed. The result is shown as a one-day timeline with a day picker and friends' avatars (`prompts/plan-timeline/`).
+
+- **Plan offline, "Dostosuj" and places from Discover** (`prompts/plan-offline/`, 2026-12-22) — a plan opened before is readable without internet (place names only until the app restarts, then numbered cards). Each AI card says why it fits, e.g. „3 z 4 osób lubi jedzenie”. On a trip whose organizer has PRO, the organizer and linked friends can change a place, a part of the day or a day („Dostosuj”), and add places from Discover; friends propose, the organizer accepts, then „Przelicz plan” builds the plan again with the chosen places. „Ułóż od zera” starts over and drops added places.
 
 ### Not started (MVP)
 - **AI day plans, later parts** — plan cards, cost ranges, group splits, locked activities (the plain plan is in progress above).
@@ -91,12 +93,12 @@ Root Stack (a gate decides which group exists)
 │   └── (tabs)             Floating pill with four screens
 │       ├── /              Podróż    — the current trip (home screen)
 │       ├── /expenses      Wydatki   — budget, who spent what, timeline, add expense
-│       ├── /plan          Plan      — placeholder without a trip; with a trip a „Plan” (AI trip plan) / „Odkryj” (Discover) switch
+│       ├── /plan          Plan      — empty state without a trip; with a trip a „Plan” (AI trip plan) / „Odkryj” (Discover) switch
 │       └── /profile       Profil    — photo, nick, travel stats; gear → /settings
 ├── /trips/new/*           Create-trip wizard (nested Stack, 4 steps)
 └── /trips/[tripId]/photos Full-screen photo viewer
 ```
-The pill is not shown in the wizard or in the photo viewer. The placeholder screen "Plan" shows only a title and "Ten ekran pojawi się wkrótce."; when there is a current trip, the title is replaced by a „Plan” / „Odkryj” switch: „Plan” shows the AI trip plan (`prompts/ai-trip-plan/`), „Odkryj” shows Discover places inside the tab (`prompts/plan-discover-switch/`) (a deliberate exception to design-context §10.13, §10.19 and §12 until their features exist).
+The pill is not shown in the wizard or in the photo viewer. Without a trip the screen "Plan" shows loading, an error or an empty state with „Utwórz podróż”; when there is a current trip, the title is replaced by a „Plan” / „Odkryj” switch: „Plan” shows the AI trip plan (`prompts/ai-trip-plan/`), „Odkryj” shows Discover places inside the tab (`prompts/plan-discover-switch/`) (a deliberate exception to design-context §10.13, §10.19 and §12 until their features exist).
 
 ### 3.2 Home screen — "Podróż" (`/`)
 Shows the **current trip**: the one chosen in the side panel (remembered on the phone), else the **default trip** (the soonest upcoming or ongoing one, else the most recently ended). Always dark.
@@ -224,12 +226,13 @@ Key facts:
 | Chosen (current) trip | SQLite only, never sent to Supabase | **Yes** |
 | Photo list | SQLite copy | Yes (read-only; signed URLs expire after 1 h, images stay in the image cache) |
 | Own profile | Supabase `profiles`, SQLite copy | Read: **yes** (read-only copy). Creating it needs internet |
+| AI trip plan | Supabase, SQLite copy (no place names; coordinates ≤ 30 days) | Read: **yes** (read-only copy). Generating and changing: no |
 | Sign-in | Supabase Auth | **No** — a signed-in user stays signed in offline |
 | Sign-out | Supabase Auth, then the phone's data is erased | **No** — the button is disabled offline |
 | Profile stats | Computed on the phone from the trip list copy | **Yes** |
 | **Expenses** | SQLite, the local row is its own outbox entry, synced to Supabase | **Yes** (decided; see below) |
 
-**Offline scope (MVP decision):** expenses and changes to a trip's daily budgets work offline. Everything else is server-first. Read-only copies cover the trip list (with each trip's destination and flight routes, for the profile stats — profile-screen D11), every trip opened on the phone, and the user's own profile (auth-onboarding D9). Extending offline to other entities is a new decision for Kacper.
+**Offline scope (MVP decision):** expenses and changes to a trip's daily budgets work offline. Everything else is server-first. Read-only copies cover the trip list (with each trip's destination and flight routes, for the profile stats — profile-screen D11), every trip opened on the phone, the user's own profile (auth-onboarding D9), and the AI trip plan (plan-offline). Extending offline to other entities is a new decision for Kacper.
 
 **Budget sync:** `setBudget` writes a `pending` row to `trip_budget_changes` in SQLite with no network. A sync worker sends it with `rpc('set_trip_budget')` (organizer + friends in one call, last write wins by `budget_updated_at`). Unreachable → stays `pending` and retries with backoff (1 s × 2ⁿ, max 5 min); refused → `failed` and visible. It runs on start, on reconnect, on app foreground, after each save and on a timer.
 
@@ -295,7 +298,7 @@ Gemini model: `gemini-3.8-flash` from the `GEMINI_MODEL` secret (never hardcoded
 ## 9. Known gaps (short list)
 
 The full list is in `docs/architecture/known-limitations.md`. The ones that matter for product decisions:
-- The Plan tab is a placeholder only without a current trip.
+- The Plan tab shows an empty state without a current trip.
 - Photos not yet sent are lost if the app closes.
 - Sign-in:
   - Sign in with Apple is needed before an iOS release;

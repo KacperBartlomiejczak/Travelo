@@ -17,6 +17,8 @@ type PrimaryButtonProps = {
   loading?: boolean;
   /** 'dialog' is 48 dp (D23) so dialog actions share one height; default is the 52 dp primary button. */
   size?: 'default' | 'dialog';
+  /** For screen readers when the visible label needs context, e.g. "Zamień, funkcja PRO". */
+  accessibilityLabel?: string;
 };
 
 const { button } = tokens.components;
@@ -24,7 +26,7 @@ const { focusRing } = tokens;
 
 // Primary button, DESIGN §8.1: 52 dp, primary fill, primaryPressed while pressed, surfaceSecondary + textTertiary when
 // disabled, 2 dp `info` focus ring, loading = LoaderCircle in the icon's place with the label kept.
-export function PrimaryButton({ label, onPress, icon: Icon, disabled = false, loading = false, size = 'default' }: PrimaryButtonProps) {
+export function PrimaryButton({ label, onPress, icon: Icon, disabled = false, loading = false, size = 'default', accessibilityLabel }: PrimaryButtonProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const { style: motionStyle, ...pressHandlers } = usePressScale();
@@ -34,7 +36,7 @@ export function PrimaryButton({ label, onPress, icon: Icon, disabled = false, lo
     <Animated.View testID="primary-button-motion" style={motionStyle}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={accessibilityLabel ?? label}
         accessibilityState={{ disabled, busy: loading }}
         disabled={disabled || loading}
         onPress={onPress}

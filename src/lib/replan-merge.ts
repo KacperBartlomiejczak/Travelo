@@ -1,6 +1,6 @@
 import type { PlanSlot, StoredPlanDay, StoredPlanItem } from '../schemas/trip-plan.ts';
 
-const SLOT_ORDER: Record<PlanSlot, number> = { morning: 0, afternoon: 1, evening: 2 };
+export const SLOT_ORDER: Record<PlanSlot, number> = { morning: 0, afternoon: 1, evening: 2 };
 
 // Keeps the day's items before fromSlot and replaces the rest with the replanned items.
 export function mergeReplannedDay(

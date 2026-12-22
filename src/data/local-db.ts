@@ -70,6 +70,18 @@ const MIGRATIONS = [
   // holds the migrated amounts); old trip copies fail to parse and are read again from the server.
   `delete from trip_budget_changes;
    alter table trip_budget_changes add column members_json text not null default '[]';`,
+  // plan-offline: the phone's copy of each trip's plan (placeIds, no Google content) and place coordinates, kept at most 30 days.
+  `create table trip_plan_cache (
+     trip_id text primary key not null,
+     plan_json text not null,
+     cached_at text not null
+   );
+   create table place_location_cache (
+     place_id text primary key not null,
+     latitude real not null,
+     longitude real not null,
+     cached_at text not null
+   );`,
 ];
 
 export async function migrateLocalDb(db: LocalDb): Promise<void> {
@@ -86,7 +98,8 @@ export async function migrateLocalDb(db: LocalDb): Promise<void> {
 
 /**
  * The app's SQLite database (budget changes and trip copies, trips-supabase D1, D6; the chosen trip, trips-drawer D2, D3;
- * photo list copies, trip-photos D8; the own profile copy, auth-onboarding D9).
+ * photo list copies, trip-photos D8; the own profile copy, auth-onboarding D9; expenses; trip plan copies and place
+ * coordinates, plan-offline). Never Google place names, addresses or links (Google Maps Platform terms).
  */
 export async function openLocalDb(): Promise<LocalDb> {
   const db = await openDatabaseAsync('travelo.db');

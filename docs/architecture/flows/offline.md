@@ -12,3 +12,5 @@
 
 ## What is implemented
 The trip budget and expenses work offline; see [trip-budget.md](features/trip-budget.md) and [expenses.md](features/expenses.md).
+
+The AI trip plan is readable offline from a read-only copy (`trip_plan_cache`, `place_location_cache`; coordinates at most 30 days, names never stored); see [ai-trip-plan.md](features/ai-trip-plan.md). Generating and changing it need internet.

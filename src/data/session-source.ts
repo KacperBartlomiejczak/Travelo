@@ -3,6 +3,7 @@ import { isAuthRetryableFetchError, isAuthSessionMissingError, type SupabaseClie
 import { EmailSchema } from '@/schemas/auth';
 
 import { dropAnonymousSession, ensureSession, NotSignedInError, type SessionAuth } from './auth';
+import { withinOfflineLimit } from './network';
 
 /** Who is signed in on this phone. `userId` is null when a session is stored but cannot be read now (no connection to refresh its token). */
 export type SessionSnapshot = { status: 'signedOut' } | { status: 'signedIn'; userId: string | null };
@@ -32,7 +33,8 @@ export interface SessionSource {
   clearUserData(): Promise<void>;
   /**
    * Signs the user out on this phone only (profile-screen A7). Does not clear anything itself: the sign-out reaches `onChange` as `signedOut`,
-   * and the provider clears the phone's user data on that path (auth-onboarding D14). Rejects with the error Supabase returns.
+   * and the provider clears the phone's user data on that path (auth-onboarding D14). Rejects with the error Supabase returns; the
+   * stored session may or may not have survived it.
    */
   signOut(): Promise<void>;
   /** The signed-in account's e-mail, from the stored session (works offline). Null: no session, anonymous, unreadable or not a valid address. Never rejects. */
@@ -48,19 +50,22 @@ type Deps = {
 
 /** The session on the app's Supabase client. */
 export function createSupabaseSessionSource({ auth, checkAuth, clearUserData }: Deps): SessionSource {
+  async function readSession(): Promise<SessionSnapshot> {
+    try {
+      if (await dropAnonymousSession(auth)) return { status: 'signedOut' };
+      return { status: 'signedIn', userId: await ensureSession(auth) };
+    } catch (error) {
+      if (error instanceof NotSignedInError) return { status: 'signedOut' };
+      // No session can be read without a connection only when one is stored: with none, nothing is refreshed and nothing fails.
+      // The user stays signed in; the profile comes from the copy on the phone, which D14 guarantees is theirs.
+      if (isAuthRetryableFetchError(error)) return { status: 'signedIn', userId: null };
+      throw error;
+    }
+  }
+
   return {
-    async current() {
-      try {
-        if (await dropAnonymousSession(auth)) return { status: 'signedOut' };
-        return { status: 'signedIn', userId: await ensureSession(auth) };
-      } catch (error) {
-        if (error instanceof NotSignedInError) return { status: 'signedOut' };
-        // No session can be read without a connection only when one is stored: with none, nothing is refreshed and nothing fails.
-        // The user stays signed in; the profile comes from the copy on the phone, which D14 guarantees is theirs.
-        if (isAuthRetryableFetchError(error)) return { status: 'signedIn', userId: null };
-        throw error;
-      }
-    },
+    // A read given up offline is a stored session waiting for its refresh: the same answer as when that refresh fails.
+    current: () => withinOfflineLimit<SessionSnapshot, SessionSnapshot>(readSession, { status: 'signedIn', userId: null }),
 
     async checkStoredSession() {
       try {
@@ -110,7 +115,8 @@ export function createSupabaseSessionSource({ auth, checkAuth, clearUserData }: 
     async signOut() {
       // `scope: 'local'` ends only this phone's session (A7). On success auth-js removes the stored session and fires SIGNED_OUT, which
       // `onChange` hands on; the clear of the phone's user data happens on that path, not here. On a failed request (no connection, a server
-      // error) it ALSO removes the stored session before returning the error, so the app can end up signed out although this rejects.
+      // error) it ALSO removes the stored session before returning the error, so the app can end up signed out although this rejects. But
+      // when the stored token is expired and its refresh fails (the failure is cached up to 60 s), it returns that error and removes nothing.
       const { error } = await auth.signOut({ scope: 'local' });
       if (error) throw error;
     },

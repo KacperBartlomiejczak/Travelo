@@ -11,6 +11,7 @@ const google = {
   formattedAddress: 'Rua 1',
   googleMapsUri: 'https://maps.google.com/?cid=1',
   websiteUri: 'https://castle.example.com/',
+  location: { latitude: 38.7, longitude: -9.1 },
 };
 
 function setup(response: Response) {
@@ -46,12 +47,13 @@ describe('place-details ports', () => {
       address: 'Rua 1',
       googleMapsUri: 'https://maps.google.com/?cid=1',
       websiteUri: 'https://castle.example.com/',
+      location: { latitude: 38.7, longitude: -9.1 },
     });
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://places.googleapis.com/v1/places/ChIJ1?languageCode=pl');
     expect(init?.headers).toEqual({
       'X-Goog-Api-Key': 'places-key',
-      'X-Goog-FieldMask': 'id,displayName,formattedAddress,googleMapsUri,websiteUri',
+      'X-Goog-FieldMask': 'id,displayName,formattedAddress,googleMapsUri,websiteUri,location',
     });
     expect(init?.signal).toBeInstanceOf(AbortSignal);
   });
@@ -68,6 +70,14 @@ describe('place-details ports', () => {
   ])('maps an %s websiteUri to null and keeps the place', async (_label, websiteUri) => {
     const place = await setup(ok({ ...google, websiteUri })).ports.placeDetails('ChIJ1', 'en');
     expect(place).toMatchObject({ placeId: 'ChIJ1', websiteUri: null });
+  });
+
+  it.each([
+    ['absent', undefined],
+    ['out of range', { latitude: 91, longitude: 0 }],
+  ])('maps an %s location to null and keeps the place', async (_label, location) => {
+    const place = await setup(ok({ ...google, location })).ports.placeDetails('ChIJ1', 'en');
+    expect(place).toMatchObject({ placeId: 'ChIJ1', location: null });
   });
 
   it.each([404, 400, 503])('throws an upstream error carrying status %i on a non-OK response', async (status) => {

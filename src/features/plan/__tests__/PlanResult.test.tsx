@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Linking, StyleSheet } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 
@@ -45,8 +45,8 @@ const plan: TripPlan = {
   ],
 };
 const places: Record<string, PlaceDetails> = {
-  a: { placeId: 'a', name: 'Park Guell', address: 'Carrer d’Olot', googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null },
-  b: { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
+  a: { placeId: 'a', name: 'Park Guell', address: 'Carrer d’Olot', googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null, location: null },
+  b: { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null, location: null },
 };
 const manyItems: TripPlan = {
   ...plan,
@@ -164,8 +164,8 @@ describe('PlanResult', () => {
 
   it('shows the people of each card as an avatar group', async () => {
     await setup();
-    expect(screen.getByLabelText('Uczestnicy: Kasia, Ola')).toBeOnTheScreen();
-    expect(screen.getAllByLabelText('Uczestnicy: Kasia')).toHaveLength(2);
+    expect(screen.getByLabelText('Wybrane dla: Kasia, Ola')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('Wybrane dla: Kasia')).toHaveLength(2);
     expect(screen.getByText('O', { includeHiddenElements: true })).toBeTruthy();
   });
 
@@ -199,7 +199,7 @@ describe('PlanResult', () => {
     });
     const withCity: Record<string, PlaceDetails> = {
       ...places,
-      c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9', websiteUri: null },
+      c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9', websiteUri: null, location: null },
     };
 
     it('uses the name from the place details', async () => {
@@ -242,13 +242,13 @@ describe('PlanResult', () => {
 
   it('calls back on regenerate when allowed', async () => {
     const { onRegenerate } = await setup();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ułóż ponownie' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ułóż od zera' }));
     expect(onRegenerate).toHaveBeenCalledTimes(1);
   });
 
   it('hides regenerate when not allowed', async () => {
     await setup(false);
-    expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ułóż od zera' })).toBeNull();
   });
 
   it('does not let a rejected openURL escape', async () => {
@@ -337,7 +337,7 @@ describe('PlanResult', () => {
     expect(screen.getByText('3 AI suggestions to review')).toBeOnTheScreen();
     expect(screen.getByText('Morning')).toBeOnTheScreen();
     expect(screen.getByText('Place unavailable')).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Generate again' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Start over' })).toBeOnTheScreen();
   });
 });
 
@@ -353,7 +353,7 @@ describe('PlanResult scroll under the Plan tab fade (D55)', () => {
 describe('replan entry (day-replan step 8a)', () => {
   const nearbyCityPlaces: Record<string, PlaceDetails> = {
     ...places,
-    c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9', websiteUri: null },
+    c1: { placeId: 'c1', name: 'Sitges', address: null, googleMapsUri: 'https://maps.google.com/?cid=9', websiteUri: null, location: null },
   };
   const nearbyCityPlan: TripPlan = {
     ...plan,
@@ -433,6 +433,95 @@ describe('replan entry (day-replan step 8a)', () => {
     expect(onOpenReplan).not.toHaveBeenCalled();
   });
 
+  describe('day actions group', () => {
+    const group = () => screen.getByTestId('day-action-group');
+    const names = () => within(group()).getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    const renderDay = async ({ today = '2026-11-20', isPro = false, isOffline = false, adjust = true, replan = true } = {}) => {
+      const onOpen = jest.fn();
+      const onUpgrade = jest.fn();
+      await render(
+        <PlanResult
+          plan={plan}
+          places={places}
+          cityName={cityName}
+          resolvePeople={resolvePeople}
+          today={today}
+          onRegenerate={jest.fn()}
+          canRegenerate
+          isPro={isPro}
+          isOffline={isOffline}
+          onOpenReplan={replan ? jest.fn() : undefined}
+          onUpgrade={onUpgrade}
+          adjust={adjust ? { onOpen, locked: !isPro } : undefined}
+        />,
+      );
+      return { onOpen, onUpgrade };
+    };
+
+    it('holds two full-width rows on one surface, each at least 48 dp, with the badge inside', async () => {
+      const { onOpen, onUpgrade } = await renderDay();
+      expect(names()).toEqual(['Dostosuj dzień 1, funkcja PRO', 'Przebuduj resztę dnia, funkcja PRO']);
+      expect(group()).toHaveStyle({ backgroundColor: colors.light.surfaceSecondary, borderRadius: tokens.components.card.radius });
+      expect(within(group()).getAllByTestId('day-action-divider')).toHaveLength(1);
+      for (const row of within(group()).getAllByTestId('day-action-row')) {
+        expect(row).toHaveStyle({ minHeight: tokens.components.listRow.minHeight });
+        expect(within(row).getByTestId('pro-badge', { includeHiddenElements: true })).toBeTruthy();
+      }
+      expect(screen.queryByTestId('pro-badge')).toBeNull();
+      expect(within(group()).getByText('Dostosuj dzień')).toHaveStyle({ color: colors.light.textPrimary });
+      await fireEvent.press(within(group()).getByRole('button', { name: /^Dostosuj/ }));
+      expect(onOpen).toHaveBeenCalledWith({ kind: 'day', date: '2026-11-20' });
+      await fireEvent.press(within(group()).getByRole('button', { name: /^Przebuduj/ }));
+      expect(onUpgrade).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives each row one trailing slot: the badge, or else the Settings arrow', async () => {
+      await renderDay();
+      expect(screen.queryByTestId('day-action-arrow', { includeHiddenElements: true })).toBeNull();
+      await screen.unmount();
+      await renderDay({ isPro: true });
+      expect(within(group()).getAllByTestId('day-action-arrow', { includeHiddenElements: true })).toHaveLength(2);
+      expect(screen.queryByTestId('day-action-arrow')).toBeNull();
+      expect(within(group()).getAllByTestId('day-action-arrow', { includeHiddenElements: true })[0]).toHaveStyle({
+        width: tokens.spacing[8],
+        height: tokens.spacing[8],
+        borderRadius: tokens.radii.pill,
+        backgroundColor: colors.light.surface,
+      });
+    });
+
+    it('lines "Start over" up with the text above it', async () => {
+      await renderDay();
+      expect(screen.getByRole('button', { name: i18n.t('plan.result.regenerate') })).toHaveStyle({ paddingLeft: 0 });
+    });
+
+    it('has no badge with PRO', async () => {
+      await renderDay({ isPro: true });
+      expect(names()).toEqual(['Dostosuj dzień 1', 'Przebuduj resztę dnia']);
+      expect(within(group()).queryByTestId('pro-badge', { includeHiddenElements: true })).toBeNull();
+    });
+
+    it.each([
+      ['another day', { today: '2026-01-01' }, 'Dostosuj dzień 1, funkcja PRO'],
+      ['no adjust', { adjust: false }, 'Przebuduj resztę dnia, funkcja PRO'],
+    ])('is a single row without a divider: %s', async (_, options, name) => {
+      await renderDay(options);
+      expect(names()).toEqual([name]);
+      expect(within(group()).queryByTestId('day-action-divider')).toBeNull();
+    });
+
+    it('draws nothing without an action', async () => {
+      await renderDay({ adjust: false, replan: false });
+      expect(screen.queryByTestId('day-action-group')).toBeNull();
+    });
+
+    it('disables the replan row offline without PRO', async () => {
+      await renderDay({ isOffline: true });
+      expect(names()).toEqual(['Przebuduj resztę dnia, funkcja PRO']);
+      expect(within(group()).getByRole('button')).toBeDisabled();
+    });
+  });
+
   it('not PRO and offline: the button is disabled, like the PRO banner in Settings', async () => {
     const { onUpgrade } = await renderReplan(false, '2026-11-20', true);
     const button = screen.getByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' });
@@ -445,5 +534,45 @@ describe('replan entry (day-replan step 8a)', () => {
     const { onOpenReplan } = await renderReplan(true, '2026-11-20', true);
     fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia' }));
     expect(onOpenReplan).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PlanResult match line (plan-offline step 4c)', () => {
+  const match = { group: 'food' as const, count: 3, total: 4 };
+  const withItem = (extra: { reason?: string; match?: typeof match }): TripPlan => ({
+    ...plan,
+    days: [{ ...plan.days[1], items: [{ ...plan.days[1].items[0], ...extra }] }],
+  });
+
+  it('shows the line above the AI reason', async () => {
+    await setup(true, '2026-01-01', withItem({ match }));
+    const texts = screen.getAllByText(/^(3 z 4 osób lubi jedzenie|Again)$/).map((n) => n.props.children);
+    expect(texts).toEqual(['3 z 4 osób lubi jedzenie', 'Again']);
+  });
+
+  it.each(['', 'Great for P1.'])('keeps the line when the reason is not shown (%j)', async (reason) => {
+    await setup(true, '2026-01-01', withItem({ match, reason }));
+    expect(screen.getByText('3 z 4 osób lubi jedzenie')).toBeOnTheScreen();
+  });
+
+  it('has no line for an older plan without the field', async () => {
+    await setup(true, '2026-01-01', withItem({}));
+    expect(screen.getByText('Again')).toBeOnTheScreen();
+    expect(screen.queryByText(/lubi|Lubisz/)).toBeNull();
+  });
+
+  it('shows the line on a numbered offline card', async () => {
+    await render(
+      <PlanResult plan={withItem({ match })} places={{}} unnamed cityName={cityName} resolvePeople={resolvePeople} today="2026-01-01" onRegenerate={jest.fn()} canRegenerate />,
+    );
+    expect(screen.getByText(i18n.t('plan.result.placeNumber', { n: 1 }))).toBeOnTheScreen();
+    expect(screen.getByText('3 z 4 osób lubi jedzenie')).toBeOnTheScreen();
+  });
+});
+
+describe('PlanResult avatar label (plan-offline step 4c)', () => {
+  it('labels the avatars of each day card', async () => {
+    await setup();
+    expect(screen.getAllByText('Wybrane dla', { includeHiddenElements: true })).toHaveLength(3);
   });
 });

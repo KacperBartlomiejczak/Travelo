@@ -187,6 +187,81 @@
     "close": "Zamknij"
   },
   "plan": {
+    "requests": {
+      "entry": "Propozycje znajomych ({{n}})",
+      "title": "Propozycje znajomych",
+      "friend": "Znajomy",
+      "keep": "Zostaw bez zmian",
+      "kept": "Zostaje bez zmian.",
+      "changed": "Plan w międzyczasie się zmienił.",
+      "namesLoading": "Wczytywanie nazw miejsc",
+      "namesError": "Nie udało się wczytać nazw miejsc. Bez nich nie można zamienić.",
+      "outdated": "Plan zmienił się po wysłaniu tej propozycji, więc nie można jej już wprowadzić.",
+      "remove": "Usuń propozycję",
+      "removed": "Propozycja usunięta.",
+      "loadError": "Nie udało się wczytać propozycji znajomych.",
+      "rowLabel": "{{name}}, {{what}}, {{reason}}",
+      "what": {
+        "item": "{{day}}, {{slot}}: {{place}}",
+        "slot": "{{day}}, {{slot}}"
+      },
+      "newPlace": "Nowe miejsce do planu",
+      "addToList": "Dodaj do wybranych",
+      "placeAccepted": "Miejsce czeka na ułożenie planu.",
+      "dontAdd": "Nie dodawaj",
+      "declined": "Propozycja odrzucona.",
+      "placeNameError": "Nie udało się wczytać nazwy miejsca. Bez niej nie można go dodać."
+    },
+    "adjust": {
+      "open": "Dostosuj",
+      "openLabel": "Dostosuj: {{name}}",
+      "openDay": "Dostosuj dzień {{n}}",
+      "openDayShort": "Dostosuj dzień",
+      "proLabel": "{{label}}, funkcja PRO",
+      "day": "Dzień {{n}}",
+      "preparing": "Przygotowuję propozycję. To może potrwać do minuty.",
+      "notYetFriend": "Plan zmieni się dopiero, gdy organizator to zaakceptuje.",
+      "notYetOwner": "Plan jeszcze się nie zmienił.",
+      "question": "Co jest nie tak?",
+      "reason": {
+        "not_for_me": "Nie dla nas",
+        "been_there": "Byliśmy tam",
+        "too_expensive": "Za drogo",
+        "too_far": "Za daleko",
+        "too_packed": "Za dużo naraz"
+      },
+      "instead": "Zamiast",
+      "newSuggestion": "Nowa propozycja",
+      "removed_one": "Zniknie z planu",
+      "removed_few": "Znikną z planu",
+      "removed_many": "Znikną z planu",
+      "removed_other": "Znikną z planu",
+      "staying_one": "Zostaje",
+      "staying_few": "Zostają",
+      "staying_many": "Zostają",
+      "staying_other": "Zostają",
+      "back": "Inny powód",
+      "send": "Wyślij do organizatora",
+      "remove": "Usuń z planu",
+      "sent": "Wysłano. Organizator zdecyduje o zmianie.",
+      "changed": "Plan zmieniony.",
+      "waiting": "Czeka na organizatora",
+      "kept": "Organizator zostawił to bez zmian",
+      "error": {
+        "limit": "Wykorzystano 3 propozycje na dziś. Spróbuj jutro.",
+        "noPlaces": "Nie znaleźliśmy innego miejsca w okolicy.",
+        "changed": "Plan w międzyczasie się zmienił. Otwórz Dostosuj jeszcze raz.",
+        "alreadyPending": "Na decyzję czeka już inna propozycja tej zmiany.",
+        "offline": "Potrzebujesz internetu, aby dostosować plan.",
+        "failed": "Nie udało się przygotować propozycji.",
+        "save": "Nie udało się zapisać zmiany. Spróbuj ponownie.",
+        "forbidden": "Nie masz dostępu do tej wycieczki.",
+        "unauthorized": "Zaloguj się ponownie, aby dostosować plan.",
+        "proRequired": "Organizator potrzebuje PRO, aby zmieniać plan.",
+        "proOwner": "Dostosowanie planu wymaga PRO.",
+        "alreadyInPlan": "To miejsce jest już w planie."
+      }
+    },
     "replan": {
       "open": "Przebuduj resztę dnia",
       "openPro": "Przebuduj resztę dnia, funkcja PRO",
@@ -266,9 +341,11 @@
       "freeDay": "Dzień wolny — odpocznij albo odkrywaj na własną rękę.",
       "cityUnknown": "Miasto niedostępne",
       "unavailable": "Miejsce niedostępne",
+      "placeNumber": "Miejsce {{n}}",
+      "namesOffline": "Nazwy miejsc wrócą po połączeniu.",
       "openMaps": "Otwórz w Mapach Google",
       "openMapsLabel": "Otwórz w Mapach Google, {{place}}",
-      "regenerate": "Ułóż ponownie",
+      "regenerate": "Ułóż od zera",
       "slot": {
         "morning": "Rano",
         "afternoon": "Popołudnie",
@@ -290,6 +367,10 @@
       "detailsLimit": "Dzisiejszy limit wczytywania miejsc został wykorzystany. Plan jest zapisany, wróć jutro.",
       "retry": "Spróbuj ponownie",
       "needsInternet": "Plan wymaga internetu.",
+      "offlineSaved": "Jesteś offline. Ostatni zapisany plan jest dostępny na tym urządzeniu.",
+      "unreachableSaved": "Nie udało się połączyć. Widzisz plan zapisany na tym urządzeniu.",
+      "savedToday": "Zapisano dziś, {{time}}",
+      "savedOn": "Zapisano {{date}}",
       "emptyTitle": "Nie masz jeszcze planu podróży",
       "emptyDescription": "AI ułoży plan dzień po dniu na podstawie zainteresowań grupy i wybranego zakresu.",
       "emptyAction": "Ułóż plan z AI",
@@ -307,12 +388,73 @@
       "retry": "Spróbuj ponownie",
       "cancel": "Anuluj"
     },
-    "match": "{{interest}} · {{count}} z {{total}}",
+    "pickedFor": "Wybrane dla",
+    "match": {
+      "solo": "Lubisz {{interest}}",
+      "likes_one": "{{count}} z {{total}} osób lubi {{interest}}",
+      "likes_few": "{{count}} z {{total}} osób lubi {{interest}}",
+      "likes_many": "{{count}} z {{total}} osób lubi {{interest}}",
+      "likes_other": "{{count}} z {{total}} osób lubi {{interest}}",
+      "interest": {
+        "fun": "rozrywkę",
+        "nature": "naturę",
+        "culture": "kulturę",
+        "food": "jedzenie",
+        "active": "aktywny wypoczynek",
+        "relax": "relaks, zakupy albo fotografię"
+      }
+    },
     "layover": {
       "title": "Przesiadka · {{city}}",
       "window": "{{date}}, {{from}}–{{to}}",
       "windowSpan": "{{startDate}}, {{start}} – {{endDate}}, {{end}}",
       "visaNote": "Sprawdź wizę i zasady tranzytu przed wyjściem z lotniska."
+    },
+    "places": {
+      "add": "Dodaj do planu",
+      "addLabel": "Dodaj do planu: {{name}}",
+      "propose": "Zaproponuj do planu",
+      "proposeLabel": "Zaproponuj do planu: {{name}}",
+      "selected": "Wybrane",
+      "inPlan": "Jest w planie",
+      "full": "Wybrano już {{max}} miejsc. Odznacz jedno albo ułóż plan.",
+      "offline": "Potrzebujesz internetu, aby dodawać miejsca do planu.",
+      "pro": "Dodawanie miejsc do planu to funkcja PRO.",
+      "bar": "Przelicz plan ({{n}})",
+      "title": "Wybrane miejsca",
+      "noAirport": "Nie rozpoznajemy lotniska tej wycieczki, więc nie możemy ułożyć planu.",
+      "tickOne": "Zaznacz co najmniej jedno miejsce.",
+      "own": "Twój wybór",
+      "by": "Propozycja: {{name}}",
+      "remove": "Usuń",
+      "removeLabel": "Usuń z wybranych: {{name}}",
+      "unlistLabel": "Usuń z wybranych: {{name}}",
+      "removeError": "Nie udało się usunąć miejsca z wybranych. Spróbuj ponownie.",
+      "overflow": "Naraz można przeliczyć najwyżej {{max}} miejsc.",
+      "warning": "Plan zostanie ułożony od nowa i zastąpi obecny. Dodane miejsca i zaakceptowane zmiany zostaną. Zużyjesz 1 z {{max}} dzisiejszych planów, a przeliczenie może potrwać do 2 minut.",
+      "warningFirst": "Wybrane miejsca trafią do pierwszego planu. Zużyjesz 1 z {{max}} dzisiejszych planów, a układanie może potrwać do 2 minut.",
+      "submit": "Przelicz plan",
+      "chosen": "Wybrane miejsca: {{n}}",
+      "done": "Plan przeliczony.",
+      "doesNotFit": "Nie udało się dodać wszystkich wybranych miejsc. Odznacz część z nich, na przykład najdalsze.",
+      "backToList": "Wróć do wybranych miejsc",
+      "addedBy": "Dodane przez: {{name}}",
+      "addedByYou": "Dodane przez Ciebie",
+      "replaceAdded": "Dodane miejsca też znikną.",
+      "error": {
+        "limit": "Na decyzję czeka już {{max}} Twoich miejsc.",
+        "alreadyPending": "To miejsce już czeka na decyzję albo na ułożenie planu."
+      },
+      "later": "Odznaczone miejsca zostaną na później.",
+      "accepted": "Przyjęte, czeka na ułożenie planu",
+      "next": "Dalej",
+      "settingsFirst": "Najpierw wybierzesz ustawienia planu.",
+      "barFirst": "Ułóż plan z miejscami ({{n}})",
+      "ready": "Plan gotowy.",
+      "removeTitle": "Usunąć to miejsce z wybranych?",
+      "removeMessage": "Propozycja od: {{name}} zostanie odrzucona. Tego nie da się cofnąć.",
+      "addedByFriend": "Dodane przez: Znajomy",
+      "listFull": "Na ułożenie planu czeka już {{max}} miejsc. Ułóż plan albo usuń jedno z wybranych."
     }
   },
   "ai": {
@@ -657,6 +799,7 @@
     "terms": "Regulamin",
     "signOut": "Wyloguj się",
     "signOutOffline": "Połącz się z internetem, żeby się wylogować.",
+    "signOutFailed": "Nie udało się wylogować. Spróbuj ponownie.",
     "deleteAccount": "Usuń konto",
     "deleteAccountOffline": "Połącz się z internetem, żeby usunąć konto.",
     "deleteAccountNeedsProfile": "Aby usunąć konto, najpierw wczytaj profil.",
@@ -776,12 +919,12 @@
   "a11y": {
     "addExpense": "Dodaj wydatek",
     "avatar": "{{name}}",
-    "avatarGroup": "Uczestnicy: {{names}}"
+    "avatarGroup": "Wybrane dla: {{names}}"
   },
   "legal": {
     "privacy": {
       "title": "Polityka prywatności aplikacji Travelo",
-      "updated": "Wersja z 21 grudnia 2026 r.",
+      "updated": "Wersja z 22 grudnia 2026 r.",
       "sections": [
         {
           "heading": "",
@@ -823,7 +966,7 @@
           "paragraphs": [
             "• Nazwa podróży, zdjęcie okładki, loty (lotniska, daty i godziny, opcjonalnie numer lotu), dzienny budżet i waluta.",
             "• Znajomi bez konta: imię (lub inne oznaczenie) i zainteresowania osób, które dodajesz do podróży. Te osoby nie mają konta w Aplikacji. Dodawaj je tylko wtedy, gdy wiedzą, że korzystasz z ich danych do zaplanowania wspólnej podróży.",
-            "• Znajomi z kontem: jeśli dodasz osobę po jej kodzie znajomego, widzi ona podróż (bez możliwości jej zmiany) i może dodawać własne wydatki. Ty widzisz jej nick i zainteresowania."
+            "• Znajomi z kontem: jeśli dodasz osobę po jej kodzie znajomego, widzi ona podróż (bez możliwości jej zmiany) i może dodawać własne wydatki oraz proponować zmiany w planie (patrz 2.6). Ty widzisz jej nick i zainteresowania."
           ]
         },
         {
@@ -845,15 +988,17 @@
           "paragraphs": [
             "• Gdy korzystasz z „Odkrywaj miejsca”, wysyłamy do Google tylko nazwę miasta i listę zainteresowań. Nie wysyłamy Twojego nicku, e-maila, zdjęć, imion znajomych ani lokalizacji urządzenia.",
             "• Gdy tworzysz plan podróży („Plan”), nasz serwer wysyła do Google Places położenie miast z podróży (miasto docelowe, wybrane miasta w okolicy i lotniska przesiadek) oraz zainteresowania podróżnych, a do Google Gemini: daty podróży, godziny przylotu i wylotu, czas przesiadek, miasta, wybrane preferencje (np. tempo zwiedzania), listę znalezionych miejsc oraz zainteresowania każdej osoby oznaczonej tylko symbolem (P1, P2…). Gemini może sam zlecić naszemu serwerowi dodatkowe wyszukiwania w Google Places. Nie wysyłamy imion, nicków, e-maili, nazwy podróży, zdjęć ani wydatków.",
-            "• Zapisany plan zawiera: daty, miasta (kod lotniska albo identyfikator miasta w Google), przesiadki (lotnisko i godziny), identyfikatory miejsc Google, porę dnia, krótkie uzasadnienie od AI, informację, dla kogo z podróżnych jest dane miejsce (organizator albo identyfikator znajomego, bez imion), oraz nazwę użytego modelu AI. Nie zapisujemy nazw, adresów ani linków miejsc — Aplikacja pobiera je z Google przy wyświetlaniu planu. Plan widzą osoby z dostępem do podróży.",
+            "• Zapisany plan zawiera: daty, miasta (kod lotniska albo identyfikator miasta w Google), przesiadki (lotnisko i godziny), identyfikatory miejsc Google, porę dnia, krótkie uzasadnienie od AI, informację, dla kogo z podróżnych jest dane miejsce (organizator albo identyfikator znajomego, bez imion), ilu podróżnych ma zainteresowanie pasujące do miejsca, kto dodał miejsce ręcznie, Twoje ustawienia planu oraz nazwę użytego modelu AI. Nie zapisujemy nazw, adresów ani linków miejsc jako osobnych danych — Aplikacja pobiera je z Google przy wyświetlaniu planu. Nazwa miejsca może się czasem pojawić w krótkim uzasadnieniu od AI. Plan widzą osoby z dostępem do podróży.",
             "• „Przebuduj resztę dnia” (funkcja PRO) korzysta z Google Places i wysyła do Google Gemini identyfikatory miejsc z planu tego dnia, nowe propozycje z Google (z nazwami), zainteresowania osób oznaczonych symbolami (P1, P2…), wybrane powody (np. zła pogoda, upał, zamknięte miejsce, zmęczenie) oraz — jeśli wybierzesz „Inne” — tekst, który wpiszesz. Nie wpisuj tam danych osobowych. Propozycja zmiany jest zapisywana, dopóki jej nie zatwierdzisz albo nie poprosisz o nową; wpisanego tekstu nie zapisujemy. Zanim zaczniemy, nasz serwer sprawdza w RevenueCat, czy masz aktywne PRO.",
+            "• „Dostosuj” i dodawanie miejsc z „Odkryj” do planu (funkcje PRO organizatora podróży). Przy „Dostosuj” nasz serwer wysyła do Google Places położenie, wokół którego szuka, rodzaje miejsc pasujące do zainteresowań podróżnych i identyfikatory miejsc z planu, a do Google Gemini: datę i porę dnia, nowe propozycje z Google (z nazwami) albo miejsca z planu (identyfikatory i krótkie uzasadnienia), zainteresowania osób oznaczonych symbolami (P1, P2…) i powód wybrany z gotowej listy. Przy przeliczaniu planu z wybranymi miejscami wysyłamy to samo co przy tworzeniu planu oraz identyfikatory i nazwy tych miejsc. Nie wysyłamy imion ani nicków. Serwer sprawdza w RevenueCat, czy organizator podróży ma aktywne PRO, także gdy zmianę proponuje znajomy.",
+            "• Propozycje zmian w planie zapisujemy: kto je złożył, czego dotyczą, powód z listy, zmieniane i proponowane miejsca (identyfikatory, krótkie uzasadnienie od AI i dla kogo są), datę i decyzję. Widzi je osoba, która je złożyła, a po wysłaniu także organizator podróży.",
             "• Zapisujemy liczniki użyć funkcji AI w danym dniu (dzienne limity na konto), żeby chronić usługę przed nadużyciem."
           ]
         },
         {
           "heading": "2.7 Dane tylko na telefonie",
           "paragraphs": [
-            "Aplikacja trzyma na telefonie kopię Twoich podróży, profilu i wydatków, żeby działała bez internetu, a także wybór motywu i języka. Przy wylogowaniu i usunięciu konta kopia danych jest kasowana z telefonu (motyw i język zostają).",
+            "Aplikacja trzyma na telefonie kopię Twoich podróży, planów, profilu i wydatków, żeby działała bez internetu, a także wybór motywu i języka. Kopia planu nie zawiera osobno zapisanych nazw miejsc. Współrzędnych miejsc z planu używamy najwyżej 30 dni; starsze Aplikacja kasuje z telefonu przy następnym otwarciu. Przy wylogowaniu i usunięciu konta kopia danych jest kasowana z telefonu (motyw i język zostają).",
             "Aplikacja nie używa narzędzi reklamowych ani analityki marketingowej i nie śledzi Twojej lokalizacji. Do wykrywania błędów i mierzenia wydajności Aplikacji używamy Sentry (patrz 2.9)."
           ]
         },
@@ -892,7 +1037,7 @@
             "Założenie i prowadzenie konta, logowanie, profil — art. 6 ust. 1 lit. b — wykonanie umowy (regulaminu)",
             "Planowanie podróży, zdjęcia, wydatki, synchronizacja między telefonem a serwerem — art. 6 ust. 1 lit. b — wykonanie umowy",
             "Przetwarzanie danych znajomych bez konta, które wpisujesz — art. 6 ust. 1 lit. f — prawnie uzasadniony interes: umożliwienie Ci zaplanowania wspólnej podróży",
-            "Odkrywanie miejsc, plan podróży i „Przebuduj resztę dnia” (AI) — art. 6 ust. 1 lit. b — wykonanie umowy",
+            "Odkrywanie miejsc, plan podróży, „Przebuduj resztę dnia” i „Dostosuj” (AI), propozycje zmian w planie — art. 6 ust. 1 lit. b — wykonanie umowy",
             "Import biletu lotniczego (odczyt danych lotu z pliku) — art. 6 ust. 1 lit. b — wykonanie umowy",
             "Bezpieczeństwo, logi, limit zapytań AI, zapobieganie nadużyciom — art. 6 ust. 1 lit. f — prawnie uzasadniony interes: bezpieczeństwo usługi",
             "Obsługa subskrypcji PRO: zakup, odnowienia, sprawdzanie dostępu (RevenueCat) — art. 6 ust. 1 lit. b — wykonanie umowy",
@@ -928,7 +1073,7 @@
             "• Dane konta, profilu, podróży, zdjęć i wydatków — do usunięcia konta (albo wcześniejszego usunięcia przez Ciebie danej podróży, zdjęcia czy wydatku).",
             "• Po usunięciu konta dane są kasowane od razu z bazy i magazynu plików. Kopie zapasowe dostawcy mogą je zawierać jeszcze przez ograniczony czas wynikający z cyklu kopii, po czym są nadpisywane.",
             "• Wyjątek: w cudzych podróżach, do których należysz, Twój nick i Twoje wydatki zostają jako „znajomy bez konta”, bo są częścią podróży innej osoby.",
-            "• Plan podróży — do jego zastąpienia nowym planem, usunięcia podróży albo usunięcia konta; propozycja z „Przebuduj resztę dnia” — do jej zatwierdzenia albo zastąpienia nową.",
+            "• Plan podróży — do jego zastąpienia nowym planem, usunięcia podróży albo usunięcia konta; propozycja z „Przebuduj resztę dnia” — do jej zatwierdzenia albo zastąpienia nową; propozycje zmian w planie — do usunięcia podróży albo konta osoby, która je złożyła.",
             "• Liczniki użyć funkcji AI — przez dobę, której dotyczą, i krótko potem.",
             "• Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.",
             "• Raporty błędów i dane o wydajności (Sentry) — nie dłużej niż 90 dni.",

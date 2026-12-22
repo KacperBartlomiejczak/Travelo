@@ -1,6 +1,6 @@
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { CircleAlert, Info } from 'lucide-react-native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { useIsOffline } from '@/providers/BudgetSync';
 import {
   RecommendPlacesRequestSchema,
   type Airport,
+  type PlaceRecommendation,
   type RecommendPlacesRequest,
   type RecommendPlacesResponse,
 } from '@/schemas';
@@ -39,6 +40,8 @@ export function DiscoverScreen({
   bottomInset,
   destination,
   embedded = false,
+  placeAction,
+  placesNote,
 }: {
   fetcher?: (request: RecommendPlacesRequest) => Promise<RecommendPlacesResponse>;
   bottomInset?: number;
@@ -46,6 +49,9 @@ export function DiscoverScreen({
   destination?: string;
   /** True when hosted inside the Plan tab, which already renders the "Discover" header above the switch. */
   embedded?: boolean;
+  /** The plan action of a result card, and one explanation above the list (plan-offline step 10c). */
+  placeAction?: (place: PlaceRecommendation) => ReactNode;
+  placesNote?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -127,8 +133,9 @@ export function DiscoverScreen({
         <Text style={[scale.body, { color: theme.textPrimary }]}>{t('discover.empty')}</Text>
       ) : (
         <View style={{ gap: spacing[3] }}>
+          {placesNote}
           {data.places.map((place, i) => (
-            <PlaceCard key={place.placeId} place={place} index={i} total={data.places.length} />
+            <PlaceCard key={place.placeId} place={place} index={i} total={data.places.length} action={placeAction?.(place)} />
           ))}
           {note(t('discover.attribution'))}
         </View>
@@ -184,24 +191,23 @@ export function DiscoverScreen({
           {...keyboardScrollProps}
           contentContainerStyle={[
             styles.column,
-            { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[4], paddingBottom: spacing[4], gap: spacing[6] },
+            {
+              maxWidth: tokens.layout.maxContentWidth,
+              paddingHorizontal: side,
+              paddingTop: spacing[4],
+              // The padding KAV adds already covers the bottom inset while the keyboard is open.
+              paddingBottom: (keyboardVisible ? 0 : (bottomInset ?? insets.bottom)) + spacing[4],
+              gap: spacing[6],
+            },
           ]}
         >
           <Text style={[scale.body, { color: theme.textSecondary }]}>{t('discover.hint')}</Text>
           {offline && <OfflineBanner text={t('discover.offline')} />}
           <AirportField label={t('discover.city')} iata={airport?.iata ?? ''} onSelect={setManual} />
+          {/* plan-offline D24: the search scrolls with the content, so the list never jumps when the recalculation bar appears. */}
+          <View style={{ gap: spacing[3] }}>{footer}</View>
           {results}
         </ScrollView>
-        <View
-          testID="discover-screen-footer"
-          style={[
-            styles.column,
-            { maxWidth: tokens.layout.maxContentWidth, paddingHorizontal: side, paddingTop: spacing[3], // The padding KAV adds already covers the bottom inset while the keyboard is open.
-            paddingBottom: (keyboardVisible ? 0 : (bottomInset ?? insets.bottom)) + spacing[4], gap: spacing[3] },
-          ]}
-        >
-          {footer}
-        </View>
       </KeyboardAvoidingView>
     );
   }

@@ -6,6 +6,7 @@ import { CITY_FIELD_MASK, NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../.
 import type { Airport } from '../../../src/schemas/airport.ts';
 import { GeminiContentSchema } from '../../../src/schemas/gemini.ts';
 import { InterestTagSchema } from '../../../src/schemas/interests.ts';
+import { GooglePlaceDetailsSchema } from '../../../src/schemas/place.ts';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../src/schemas/trip-plan.ts';
 import { PLACES_TIMEOUT_MS, type GeneratePlanPorts, type PlanTrip } from './handler.ts';
 
@@ -25,9 +26,15 @@ export interface PortsConfig {
   fetch: typeof fetch;
   env: { placesApiKey: string; geminiApiKey: string; geminiModel: string };
   airports: readonly Airport[];
+  /** adjust-plan has a tighter time budget. */
+  nearbyTimeoutMs?: number;
 }
 
 const { $schema: _pickMarker, ...cityPickJsonSchema } = z.toJSONSchema(CityPickSchema);
+
+// Pro SKU at most: what verifying a required place and showing it need.
+const DETAILS_FIELD_MASK = 'id,displayName,types,location,formattedAddress,googleMapsUri';
+const RequiredPlaceSchema = GooglePlaceDetailsSchema.extend({ types: z.array(z.string()).default([]) });
 
 const interests = z.array(InterestTagSchema);
 const TripRowSchema = z.object({
@@ -50,6 +57,10 @@ const SegmentRowsSchema = z.array(
   }),
 );
 const ProfileRowSchema = z.object({ interests });
+// A Google API error: an `API_KEY_*` reason in `details[]` names a cause on our side.
+const PlacesErrorSchema = z.object({
+  error: z.object({ details: z.array(z.object({ reason: z.string().optional() })).optional() }),
+});
 // Gemini HTTP envelopes: only the fields read here; content itself is parsed by GeminiContentSchema.
 const GeminiEnvelopeSchema = z.object({ candidates: z.array(z.object({ content: z.unknown() })).optional() });
 const GeminiErrorSchema = z.object({
@@ -106,12 +117,13 @@ export interface GenerateWithToolsInput {
   timeoutMs: number;
 }
 
-export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch'> & {
+// The Pro check, the saved plan and the change requests are added in required-ports.ts.
+export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch' | 'isPro' | 'loadPlan' | 'listRequests' | 'friendMemberIds'> & {
   // Optional fieldMask keeps replan-day (1-arg call) compatible alongside generate-trip-plan (explicit mask).
   nearbySearch(body: unknown, fieldMask?: string): Promise<unknown>;
 };
 
-export function createPorts({ admin, fetch, env, airports }: PortsConfig): CreatedPlanPorts {
+export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLACES_TIMEOUT_MS }: PortsConfig): CreatedPlanPorts {
   return {
     model: env.geminiModel,
     airports,
@@ -197,10 +209,30 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Creat
           'X-Goog-FieldMask': fieldMask,
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+        signal: AbortSignal.timeout(nearbyTimeoutMs),
       });
       if (!res.ok) throw new Error(`Nearby Search failed: ${res.status}`);
       return res.json();
+    },
+    async placeDetails(placeId, locale) {
+      // The id comes from the client and goes into a URL that carries the API key.
+      if (!/^[A-Za-z0-9_-]+$/.test(placeId)) return null;
+      const res = await fetch(`https://places.googleapis.com/v1/places/${placeId}?languageCode=${locale}`, {
+        headers: { 'X-Goog-Api-Key': env.placesApiKey, 'X-Goog-FieldMask': DETAILS_FIELD_MASK },
+        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+      });
+      if (res.status === 404) return null; // Google knows no such place
+      if (res.status === 400) {
+        // So does a 400, unless our key is at fault: that, or a body that is not JSON, throws, so the run is refunded.
+        const failure = PlacesErrorSchema.safeParse(await res.json());
+        if (!failure.data?.error.details?.some((d) => d.reason?.startsWith('API_KEY_'))) return null;
+      }
+      if (!res.ok) throw new Error(`Place Details failed: ${res.status}`);
+      // A body that is not JSON throws; an answer we cannot use is an unavailable place, which counts (D30).
+      const answer = RequiredPlaceSchema.safeParse(await res.json());
+      if (!answer.success) return null;
+      const { displayName, types, location, formattedAddress, googleMapsUri } = answer.data;
+      return location ? { name: displayName.text, types, location, address: formattedAddress, googleMapsUri } : null;
     },
     async textSearch(body) {
       const res = await fetch('https://places.googleapis.com/v1/places:searchText', {
@@ -257,14 +289,32 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Creat
         },
         input,
       ),
-    async savePlan(plan) {
-      const { error } = await admin
+    async savePlan(plan, expectedVersion) {
+      const row = {
+        trip_id: plan.tripId,
+        days: plan.days,
+        model: plan.model,
+        created_at: plan.createdAt,
+        ...(plan.settings !== undefined && { settings: plan.settings }),
+      };
+      if (expectedVersion === undefined || expectedVersion === null) {
+        const plans = admin.from('trip_plans');
+        const { error } = await (expectedVersion === null ? plans.insert(row) : plans.upsert(row, { onConflict: 'trip_id' }));
+        if (error?.code === '23503') return 'gone'; // the trip was deleted
+        if (expectedVersion === null && error?.code === '23505') return 'conflict'; // another run saved a plan meanwhile
+        if (error) throw error;
+        return 'saved';
+      }
+      // The same version check as replan-day's savePlanDays.
+      const { data, error } = await admin
         .from('trip_plans')
-        .upsert(
-          { trip_id: plan.tripId, days: plan.days, model: plan.model, created_at: plan.createdAt },
-          { onConflict: 'trip_id' },
-        );
+        .update(row)
+        .eq('trip_id', plan.tripId)
+        .eq('created_at', expectedVersion)
+        .select('trip_id')
+        .maybeSingle();
       if (error) throw error;
+      return data ? 'saved' : 'conflict';
     },
   };
 }

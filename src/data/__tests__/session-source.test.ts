@@ -3,6 +3,7 @@ import { AuthApiError, AuthRetryableFetchError, AuthSessionMissingError, AuthUnk
 import type { SessionChange } from '@/data/session-source';
 import { createSupabaseSessionSource } from '@/data/session-source';
 import { fakeSupabase, SIGNED_IN_USER_ID } from '@/test/fake-supabase';
+import { setNetwork } from '@/test/mock-network';
 
 type Listener = (event: string, session: { user: { id: string; is_anonymous?: boolean } } | null) => void;
 
@@ -76,6 +77,56 @@ describe('current()', () => {
     const error = new Error('storage broken');
     auth.signOut.mockResolvedValueOnce({ error });
     await expect(source.current()).rejects.toBe(error);
+  });
+});
+
+describe('current() without a network', () => {
+  afterEach(() => jest.useRealTimers());
+
+  /** A session read that waits for a token refresh; `fail` ends it the way auth-js does after its retries. */
+  function hanging() {
+    jest.useFakeTimers();
+    const context = setup();
+    let fail: (error: Error) => void = () => {};
+    context.auth.getSession.mockImplementation(() => new Promise<never>((_, reject) => (fail = reject)));
+    let answer: unknown;
+    void context.source.current().then((value) => (answer = value));
+    return { ...context, answer: () => answer, fail: (error: Error) => fail(error) };
+  }
+
+  it('waits about 1 s, then signed in with the user unknown; a late failure changes nothing', async () => {
+    setNetwork({ isConnected: false });
+    const { answer, fail, auth } = hanging();
+    await jest.advanceTimersByTimeAsync(999);
+    expect(answer()).toBeUndefined();
+    await jest.advanceTimersByTimeAsync(1);
+    expect(answer()).toEqual({ status: 'signedIn', userId: null });
+    fail(new Error('late'));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it.each([{ isConnected: true, isInternetReachable: true }, {}])('%o: no time limit', async (network) => {
+    setNetwork(network);
+    const { answer } = hanging();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(answer()).toBeUndefined();
+  });
+
+  it('a session that answers at once names the user, and leaves no timer behind', async () => {
+    jest.useFakeTimers();
+    setNetwork({ isConnected: false });
+    const { source } = setup();
+    await expect(source.current()).resolves.toEqual({ status: 'signedIn', userId: SIGNED_IN_USER_ID });
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('no stored session is signed out, not an unknown user', async () => {
+    setNetwork({ isConnected: false });
+    const { source, storedSession } = setup();
+    storedSession('none');
+    await expect(source.current()).resolves.toEqual({ status: 'signedOut' });
   });
 });
 

@@ -3,7 +3,7 @@
 Entry: the onboarding screen after the first sign-in.
 
 - **Profile** (`createSupabaseProfileRepository`):
-  - `myProfile()`: reads the own row (no row → `null`, copy cleared), signs the avatar URL (a failure there is not fatal), writes the SQLite copy. Unreachable → the copy, which D14 guarantees is the signed-in user's. The repository checks `copy.id === userId` only when the session is readable; with `userId === null` (an offline start) the copy is used unchecked (`supabase-profile-repository.ts:136-139`).
+  - `myProfile()`: reads the own row (no row → `null`, copy cleared), signs the avatar URL (a failure there is not fatal), writes the SQLite copy. Unreachable → the copy, which D14 guarantees is the signed-in user's; when the phone reports no network, the copy is read without asking the server (plan-offline D32). The repository checks `copy.id === userId` only when the session is readable; with `userId === null` (an offline start) the copy is used unchecked (`supabase-profile-repository.ts:136-139`).
   - `createProfile(input)`:
     1. Zod first (`ProfileSetupInputSchema`, `src/schemas/profile.ts:54`);
     2. `prepareAvatar` (≤ 512 px, JPEG 0.8, no EXIF) and an upload to `avatars/<userId>/<avatarId>.jpg` (`upsert: false`);

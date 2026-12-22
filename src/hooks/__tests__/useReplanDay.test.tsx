@@ -56,8 +56,18 @@ describe('useReplanDay', () => {
       await result.current.apply.mutateAsync(APPLY);
     });
     expect(applyAppDayReplan).toHaveBeenCalledWith(APPLY);
-    expect(queryClient.getQueryData(tripPlanKey(TRIP_ID))).toEqual(NEW_PLAN);
+    expect(queryClient.getQueryData(tripPlanKey(TRIP_ID))).toEqual({ ...NEW_PLAN, savedAt: expect.any(String) });
   });
+});
+
+it('apply keeps the settings of the plan it updates (the answer has none)', async () => {
+  const settings = { scope: { kind: 'city_only' }, extraCities: [], preferences: [] };
+  queryClient.setQueryData(tripPlanKey(TRIP_ID), { ...OLD_PLAN, settings });
+  const { result } = await renderHook(() => useReplanDay(TRIP_ID), { wrapper });
+  await act(async () => {
+    await result.current.apply.mutateAsync(APPLY);
+  });
+  expect(queryClient.getQueryData(tripPlanKey(TRIP_ID))).toMatchObject({ ...NEW_PLAN, settings });
 });
 
 describe('replanErrorCode', () => {
@@ -71,4 +81,20 @@ describe('replanErrorCode', () => {
   ] as const)('%s → %s', (kind, code) => {
     expect(replanErrorCode(kind)).toBe(code);
   });
+});
+
+it('a plan read that was running does not write over the replanned day', async () => {
+  let answer!: (plan: TripPlan) => void;
+  const reading = queryClient
+    .fetchQuery({ queryKey: tripPlanKey(TRIP_ID), queryFn: () => new Promise<TripPlan>((resolve) => (answer = resolve)), staleTime: 0 })
+    .catch(() => {});
+  const { result } = await renderHook(() => useReplanDay(TRIP_ID), { wrapper });
+  await act(async () => {
+    await result.current.apply.mutateAsync(APPLY);
+  });
+  await act(async () => {
+    answer(OLD_PLAN);
+    await reading;
+  });
+  expect(queryClient.getQueryData(tripPlanKey(TRIP_ID))).toMatchObject(NEW_PLAN);
 });

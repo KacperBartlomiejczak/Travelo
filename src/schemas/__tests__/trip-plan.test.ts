@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GeneratedReplanSchema } from '../day-replan';
 import {
   CityPickSchema,
   GenerateTripPlanRequestSchema,
@@ -22,6 +23,7 @@ import {
   PlanSlotSchema,
   PlaceCategorySchema,
   StoredPlanItemSchema,
+  PlanMatchSchema,
   TripPlanErrorSchema,
   TripPlanSchema,
   MAX_TOOL_RESULTS,
@@ -29,6 +31,8 @@ import {
   SearchPlacesResultSchema,
   searchPlacesParametersJsonSchema,
   planResponseJsonSchema,
+  MAX_REQUIRED_PLACES,
+  PlanSettingsSchema,
 } from '../trip-plan';
 
 const tripId = '11111111-1111-4111-8111-111111111111';
@@ -212,7 +216,17 @@ describe('place details', () => {
   });
   it('parses a missing websiteUri to null (older deployed function)', () => {
     expect(place).not.toHaveProperty('websiteUri');
-    expect(PlaceDetailsSchema.parse(place)).toEqual({ ...place, websiteUri: null });
+    expect(PlaceDetailsSchema.parse(place)).toEqual({ ...place, websiteUri: null, location: null });
+  });
+  it.each([{ latitude: 38.7, longitude: -9.1 }, null])('keeps location %p', (location) => {
+    expect(PlaceDetailsSchema.parse({ ...place, location }).location).toEqual(location);
+  });
+  it('parses a missing location to null (older deployed function)', () => {
+    expect(place).not.toHaveProperty('location');
+    expect(PlaceDetailsSchema.parse(place).location).toBeNull();
+  });
+  it.each([{ latitude: 90.1, longitude: 0 }, { latitude: 0, longitude: 180.1 }, { latitude: 0 }])('rejects location %p', (location) => {
+    expect(PlaceDetailsSchema.safeParse({ ...place, location }).success).toBe(false);
   });
   it.each(['javascript:alert(1)', 'ftp://example.com', 'https:example.com', 'nope', '', 1])('rejects websiteUri %p', (websiteUri) => {
     expect(PlaceDetailsSchema.safeParse({ ...place, websiteUri }).success).toBe(false);
@@ -375,5 +389,121 @@ describe('layover blocks', () => {
     expect(ok([{ ...block, items: [] }])).toBe(false);
     expect(ok([{ ...block, items: Array(4).fill(stored) }])).toBe(false);
     expect(ok([{ ...block, start: '2026-12-01T00:00' }])).toBe(false);
+  });
+});
+
+describe('plan match', () => {
+  const stored = { ...item, forPeople: ['owner'] };
+  const match = { group: 'food', count: 3, total: 4 };
+
+  it('PlanMatchSchema takes 1 <= count <= total', () => {
+    expect(PlanMatchSchema.safeParse(match).success).toBe(true);
+    expect(PlanMatchSchema.safeParse({ ...match, count: 4 }).success).toBe(true);
+    expect(PlanMatchSchema.safeParse({ ...match, count: 5 }).success).toBe(false);
+    expect(PlanMatchSchema.safeParse({ ...match, count: 0 }).success).toBe(false);
+  });
+
+  it('a stored item keeps match; an old one gets no match key', () => {
+    expect(StoredPlanItemSchema.parse({ ...stored, match })).toStrictEqual({ ...stored, match });
+    expect(StoredPlanItemSchema.parse(stored)).toStrictEqual(stored);
+  });
+
+  it.each([{ ...match, group: 'newer_group' }, { ...match, count: 9 }, 'junk', null])(
+    'a malformed match %j drops only the match',
+    (bad) => {
+      const days = [{ date: '2026-11-02', cityIata: 'BCN', items: [{ ...stored, match: bad }] }];
+      const parsed = TripPlanSchema.parse({ ...plan, days });
+      expect(parsed.days[0]!.items[0]).toEqual(stored);
+      expect(parsed.days[0]!.items[0]!.match).toBeUndefined();
+    },
+  );
+
+  it('the model schemas have no match', () => {
+    expect(JSON.stringify(planResponseJsonSchema(['BCN']))).not.toContain('"match"');
+    expect(JSON.stringify(z.toJSONSchema(GeneratedReplanSchema))).not.toContain('"match"');
+  });
+});
+
+describe('requiredPlaceIds (places from Discover)', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `place-${i}`);
+  const parse = (requiredPlaceIds: unknown) => GenerateTripPlanRequestSchema.safeParse({ ...request, requiredPlaceIds });
+
+  it('defaults to none, so requests from older apps stay valid', () => {
+    expect(GenerateTripPlanRequestSchema.parse(request).requiredPlaceIds).toEqual([]);
+    expect(parse([]).success).toBe(true);
+  });
+
+  it('takes up to 10 unique ids of 1 to 300 characters', () => {
+    expect(MAX_REQUIRED_PLACES).toBe(10);
+    expect(parse(ids(10)).data?.requiredPlaceIds).toEqual(ids(10));
+    expect(parse(['x'.repeat(300)]).success).toBe(true);
+  });
+
+  it.each([[ids(11)], [['a', 'a']], [['']], [['x'.repeat(301)]], ['abc']])('rejects %j', (bad) => {
+    expect(parse(bad).success).toBe(false);
+  });
+});
+
+describe('PlanSettingsSchema', () => {
+  const settings = { scope: { kind: 'nearby', radiusKm: 100 }, extraCities: ['MAD'], preferences: ['more_food'] };
+
+  it('keeps only scope, extraCities and preferences of a request', () => {
+    expect(PlanSettingsSchema.parse({ ...settings, tripId, locale: 'pl', requiredPlaceIds: ['a'] })).toStrictEqual(settings);
+  });
+
+  it.each([
+    { extraCities: ['MAD', 'MAD'] },
+    { extraCities: ['BCN', 'MAD', 'VLC'] },
+    { extraCities: ['Madrid'] },
+    { preferences: ['pace_relaxed', 'pace_intense'] },
+    { preferences: ['more_food', 'more_food'] },
+    { scope: { kind: 'nearby', radiusKm: 150 } },
+  ])('rejects %j, like the generate request', (patch) => {
+    expect(PlanSettingsSchema.safeParse({ ...settings, ...patch }).success).toBe(false);
+    expect(GenerateTripPlanRequestSchema.safeParse({ ...request, ...patch }).success).toBe(false);
+  });
+
+  it('is kept on a plan; null is a plan without them', () => {
+    expect(TripPlanSchema.parse({ ...plan, settings })).toStrictEqual({ ...plan, settings });
+    expect(TripPlanSchema.parse({ ...plan, settings: null })).toStrictEqual({ ...plan, settings: null });
+  });
+
+  it('adds no key to an old plan', () => {
+    const parsed = TripPlanSchema.parse(plan);
+    expect(parsed).toStrictEqual(plan);
+    expect(Object.keys(parsed)).toEqual(Object.keys(plan));
+  });
+
+  it.each(['junk', {}, { ...settings, extraCities: ['MAD', 'MAD'] }])('unreadable settings %j drop only the settings', (bad) => {
+    const parsed = TripPlanSchema.parse({ ...plan, settings: bad });
+    expect(parsed.settings).toBeUndefined();
+    expect(parsed).toEqual(plan);
+  });
+});
+
+describe('addedBy (who added a place from Discover)', () => {
+  const stored = { ...item, forPeople: ['owner'] };
+  const layover = { airportIata: 'DOH', start: '2026-11-02T10:00:00+03:00', end: '2026-11-02T20:00:00+03:00', direction: 'outbound' };
+  const layoverItem = { placeId: 'abc', reason: 'Nice', forPeople: ['owner'] };
+
+  it.each(['owner', memberId])('keeps %s on day and layover items', (addedBy) => {
+    expect(StoredPlanItemSchema.parse({ ...stored, addedBy })).toStrictEqual({ ...stored, addedBy });
+    const parsed = StoredLayoverSchema.parse({ ...layover, items: [{ ...layoverItem, addedBy }] });
+    expect(parsed.items[0]!.addedBy).toBe(addedBy);
+  });
+
+  it('absent means chosen by AI, with no key added', () => {
+    expect(StoredPlanItemSchema.parse(stored)).toStrictEqual(stored);
+  });
+
+  it.each(['P1', 'somebody', null, 7])('an unreadable addedBy %j drops only that field', (addedBy) => {
+    const parsed = TripPlanSchema.parse({ ...plan, days: [{ date: '2026-11-02', cityIata: 'BCN', items: [{ ...stored, addedBy }] }] });
+    expect(parsed.days[0]!.items[0]!.addedBy).toBeUndefined();
+    expect(parsed.days[0]!.items[0]).toEqual(stored);
+  });
+
+  it('the schemas sent to Gemini know nothing of the new fields', () => {
+    const sent = JSON.stringify([planResponseJsonSchema(['BCN']), z.toJSONSchema(GeneratedReplanSchema), searchPlacesParametersJsonSchema(['BCN'])]);
+    for (const key of ['addedBy', 'settings', 'requiredPlaceIds']) expect(sent).not.toContain(key);
   });
 });

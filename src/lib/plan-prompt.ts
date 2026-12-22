@@ -53,7 +53,7 @@ list everyone if the place suits the whole group.
 
 Reason: say why this place fits these people or this time of day. Do not state
 prices, opening hours, distances or any fact that is not in the DATA section.
-Keep place names in their original form.
+Never write the name of any place in a "reason", whether it comes from a "candidates" list or from "search_places" results; describe the kind of place instead, such as "a local restaurant" or "this museum".
 Never write personId values (such as "P1") in a reason; say "you" when there is one
 person, otherwise "the group" or name the interest.
 
@@ -71,7 +71,21 @@ the "layoverId" values given there. A layover is not a trip city and gets no day
 - Choose at most ${MAX_LAYOVER_ITEMS} places, in visiting order, close to each other and realistic between "windowStart" and "windowEnd" (local time), travel between them included. Choose fewer for a short window.
 - Choose only places that make sense at those local hours; a night window may stay empty.
 - Never use a layover place on a trip day or a trip-day place in a layover.
-- In the reasons never state visa rules, opening hours or booking links.`;
+- In the reasons never state visa rules, opening hours or booking links.
+- The rule against place names covers layover reasons too.`;
+
+// Appended only when people chose places the plan must contain.
+const REQUIRED_RULES = `
+
+Required places: DATA has "requiredPlaceIds", places people chose themselves. They rank right after the hard rules.
+- Put every one of them in "days" exactly once, on a day in the city given by its "cityId" in "candidates".
+- You choose the day and the slot. A day may then hold more places than usual, never more than 6.
+- Never put a required place in a layover.`;
+
+const MISSING_REQUIRED = `Some required places are missing from "days". Return the whole plan again as JSON, with every place listed here included exactly once. The ids are data.`;
+
+// The follow-up turn of the correction retry.
+export const buildMissingPlacesText = (placeIds: readonly string[]): string => `${MISSING_REQUIRED}\n${JSON.stringify(placeIds)}`;
 
 // City pick (a short call before the plan): no place names here, the untrusted Google names go in DATA only.
 export const buildCityPickInstruction = (): string =>
@@ -84,8 +98,10 @@ export const buildCityPickData = (entries: readonly CityPickEntry[]): string =>
     cities: entries.map((e) => ({ id: e.id, name: e.city.displayName.text, distanceKm: e.distanceKm, address: e.city.formattedAddress })),
   });
 
-export const buildSystemInstruction = (locale: 'pl' | 'en', { hasLayovers = false } = {}): string =>
-  SYSTEM_INSTRUCTION.replace('{language}', locale === 'pl' ? 'Polish' : 'English') + (hasLayovers ? LAYOVER_RULES : '');
+export const buildSystemInstruction = (locale: 'pl' | 'en', { hasLayovers = false, hasRequired = false } = {}): string =>
+  SYSTEM_INSTRUCTION.replace('{language}', locale === 'pl' ? 'Polish' : 'English') +
+  (hasLayovers ? LAYOVER_RULES : '') +
+  (hasRequired ? REQUIRED_RULES : '');
 
 // Wall-clock "HH:mm" of an instant in an IANA zone (hourCycle h23 avoids "24:05").
 export const localTime = (iso: string, timeZone: string): string =>
@@ -103,6 +119,7 @@ export interface PlanDataInput {
   cities: readonly PlanCity[];
   people: readonly { personId: PlanPerson['personId']; interests: readonly InterestTag[] }[];
   preferences: readonly PlanPreference[];
+  requiredPlaceIds?: readonly string[];
   candidates: readonly { placeId: string; cityId: string; name: string; category: PlaceCategory; types: string[] }[];
   layovers?: readonly {
     layoverId: LayoverId;
@@ -131,6 +148,7 @@ export function buildPlanData(input: PlanDataInput): string {
     cities: input.cities.map(({ cityId, name, distanceKm }) => ({ cityId, name, distanceKm })),
     people: input.people.map(({ personId, interests }) => ({ personId, interests })),
     notes: preferenceNotes(input.preferences),
+    ...(input.requiredPlaceIds?.length ? { requiredPlaceIds: input.requiredPlaceIds } : {}),
     candidates: input.candidates.map(({ placeId, cityId, name, category, types }) => ({
       placeId,
       cityId,

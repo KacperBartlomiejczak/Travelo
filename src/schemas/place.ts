@@ -9,14 +9,15 @@ import { InterestTagSchema } from './interests.ts';
 
 const LatitudeSchema = z.number().min(-90).max(90);
 const LongitudeSchema = z.number().min(-180).max(180);
-const LocationSchema = z.object({ latitude: LatitudeSchema, longitude: LongitudeSchema });
+export const PlaceLocationSchema = z.object({ latitude: LatitudeSchema, longitude: LongitudeSchema });
+export type PlaceLocation = z.infer<typeof PlaceLocationSchema>;
 const LocalizedTextSchema = z.object({ text: z.string().min(1), languageCode: z.string().optional() });
 
 // Raw Text Search (New) city result; unknown keys (and nextPageToken) are stripped. Google returns `{}` when nothing matches.
 export const GoogleCitySchema = z.object({
   id: z.string().min(1),
   displayName: LocalizedTextSchema,
-  location: LocationSchema,
+  location: PlaceLocationSchema,
   types: z.array(z.string()).default([]),
   formattedAddress: z.string().optional(),
   googleMapsUri: z.url(),
@@ -60,7 +61,7 @@ export const GooglePlaceSchema = z.object({
   id: z.string().min(1),
   displayName: LocalizedTextSchema,
   formattedAddress: z.string().optional(),
-  location: LocationSchema,
+  location: PlaceLocationSchema,
   types: z.array(z.string()).default([]),
   googleMapsUri: z.url(),
   primaryType: z.string().optional(),
@@ -95,6 +96,7 @@ export const GooglePlaceDetailsSchema = z.object({
   googleMapsUri: z.url(),
   // A malformed value from Google drops only that field, never the place.
   websiteUri: WebsiteUriSchema.optional().catch(undefined),
+  location: PlaceLocationSchema.optional().catch(undefined),
 });
 export type GooglePlaceDetails = z.infer<typeof GooglePlaceDetailsSchema>;
 
@@ -132,7 +134,7 @@ export const PlaceSchema = z.object({
   typeLabel: z.string().optional(),
   address: z.string().optional(),
   types: z.array(z.string()),
-  location: LocationSchema,
+  location: PlaceLocationSchema,
   googleMapsUri: z.url(),
   rating: RatingSchema.optional(),
   ratingCount: RatingCountSchema.optional(),

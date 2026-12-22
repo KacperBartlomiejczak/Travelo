@@ -14,8 +14,8 @@ describe('local database', () => {
   it('creates the cache, budget change, list copy, chosen trip, photo copy and own profile copy tables and records the version', async () => {
     const db = openTestDb();
     await migrateLocalDb(db);
-    expect(await tables(db)).toEqual(['expenses', 'my_profile_cache', 'selected_trip', 'trip_budget_changes', 'trip_list_cache', 'trip_overview_cache', 'trip_photos_cache']);
-    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 6 });
+    expect(await tables(db)).toEqual(['expenses', 'my_profile_cache', 'place_location_cache', 'selected_trip', 'trip_budget_changes', 'trip_list_cache', 'trip_overview_cache', 'trip_photos_cache', 'trip_plan_cache']);
+    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 7 });
   });
 
   it('runs each migration once (opening again keeps the data)', async () => {
@@ -44,8 +44,8 @@ describe('local database', () => {
 
     await migrateLocalDb(db);
 
-    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 6 });
-    expect(await tables(db)).toEqual(['expenses', 'my_profile_cache', 'selected_trip', 'trip_budget_changes', 'trip_list_cache', 'trip_overview_cache', 'trip_photos_cache']);
+    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 7 });
+    expect(await tables(db)).toEqual(['expenses', 'my_profile_cache', 'place_location_cache', 'selected_trip', 'trip_budget_changes', 'trip_list_cache', 'trip_overview_cache', 'trip_photos_cache', 'trip_plan_cache']);
     expect(await db.getAllAsync('select trip_id from trip_overview_cache', [])).toEqual([{ trip_id: 't' }]);
     // Old-shape queued changes are dropped (daily-budget: the server already holds the migrated amounts).
     expect(await db.getAllAsync('select trip_id from trip_budget_changes', [])).toEqual([]);
@@ -73,8 +73,8 @@ describe('local database', () => {
 
     await migrateLocalDb(db);
 
-    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 6 });
-    expect(await tables(db)).toEqual(['expenses', 'my_profile_cache', 'selected_trip', 'trip_budget_changes', 'trip_list_cache', 'trip_overview_cache', 'trip_photos_cache']);
+    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 7 });
+    expect(await tables(db)).toEqual(['expenses', 'my_profile_cache', 'place_location_cache', 'selected_trip', 'trip_budget_changes', 'trip_list_cache', 'trip_overview_cache', 'trip_photos_cache', 'trip_plan_cache']);
     expect(await db.getAllAsync('select trip_id from trip_overview_cache', [])).toEqual([{ trip_id: 't' }]);
     // Old-shape queued changes are dropped (daily-budget: the server already holds the migrated amounts).
     expect(await db.getAllAsync('select trip_id from trip_budget_changes', [])).toEqual([]);
@@ -107,7 +107,7 @@ describe('local database', () => {
 
     await migrateLocalDb(db);
 
-    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 6 });
+    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 7 });
     expect(await db.getAllAsync('select trip_id from trip_overview_cache', [])).toEqual([{ trip_id: 't' }]);
     // Old-shape queued changes are dropped (daily-budget: the server already holds the migrated amounts).
     expect(await db.getAllAsync('select trip_id from trip_budget_changes', [])).toEqual([]);
@@ -115,6 +115,23 @@ describe('local database', () => {
     expect(await db.getAllAsync('select trip_id from selected_trip', [])).toEqual([{ trip_id: 't' }]);
     expect(await db.getAllAsync('select trip_id, photos_json from trip_photos_cache', [])).toEqual([{ trip_id: 't', photos_json: '[]' }]);
     expect(await db.getAllAsync('select * from my_profile_cache', [])).toEqual([]);
+  });
+
+  it('upgrades a version 6 database to version 7 and keeps its rows (plan-offline)', async () => {
+    const db = openTestDb();
+    await migrateLocalDb(db);
+    // Version 6 is the latest schema without the two plan-offline tables.
+    await db.execAsync('drop table if exists trip_plan_cache; drop table if exists place_location_cache; pragma user_version = 6;');
+    await db.runAsync("insert into trip_overview_cache (trip_id, overview_json, cached_at) values ('t', '{}', 'now')", []);
+    await db.runAsync("insert into selected_trip (id, trip_id) values (1, 't')", []);
+
+    await migrateLocalDb(db);
+
+    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 7 });
+    expect(await db.getAllAsync('select trip_id from trip_overview_cache', [])).toEqual([{ trip_id: 't' }]);
+    expect(await db.getAllAsync('select trip_id from selected_trip', [])).toEqual([{ trip_id: 't' }]);
+    expect(await db.getAllAsync('select * from trip_plan_cache', [])).toEqual([]);
+    expect(await db.getAllAsync('select * from place_location_cache', [])).toEqual([]);
   });
 
   it('keeps one row in the own profile copy', async () => {
@@ -129,7 +146,7 @@ describe('local database', () => {
     await migrateLocalDb(db);
     await db.runAsync("insert into trip_photos_cache (trip_id, photos_json, cached_at) values ('t', '[]', 'now')", []);
     await migrateLocalDb(db);
-    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 6 });
+    expect(await db.getFirstAsync('pragma user_version', [])).toEqual({ user_version: 7 });
     expect(await db.getAllAsync('select trip_id, photos_json from trip_photos_cache', [])).toEqual([{ trip_id: 't', photos_json: '[]' }]);
   });
 

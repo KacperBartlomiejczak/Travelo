@@ -18,7 +18,7 @@ const plan = {
   createdAt: '2026-11-14T10:00:00+00:00',
   days: [{ date: '2026-12-01', cityIata: 'LIS', items: [{ placeId: 'p1', slot: 'morning' as const, reason: 'r', forPeople: ['owner'] }] }],
 };
-const place = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null };
+const place = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null, location: null };
 const response: GenerateTripPlanResponse = { plan, places: [place], remainingToday: 2 };
 const request: GenerateTripPlanRequest = { tripId: TRIP_ID, scope: { kind: 'city_only' }, extraCities: [], preferences: [], locale: 'pl' };
 
@@ -58,7 +58,7 @@ describe('trip plan hooks', () => {
     await waitFor(() => expect(result.current.plan.data).toBeNull());
     jest.mocked(fetchAppPlaceDetails).mockClear().mockResolvedValue({ p1: { ...place, websiteUri: 'https://example.com/' } });
     await act(async () => void (await result.current.gen.mutateAsync(request)));
-    await waitFor(() => expect(result.current.plan.data).toEqual(plan));
+    await waitFor(() => expect(result.current.plan.data).toEqual({ ...plan, savedAt: expect.any(String) }));
     await waitFor(() => expect(result.current.details.data).toEqual({ p1: { ...place, websiteUri: 'https://example.com/' } }));
     expect(fetchAppPlaceDetails).toHaveBeenCalledTimes(1);
   });
@@ -93,7 +93,7 @@ describe('trip plan hooks', () => {
       if (alreadyCached) client.setQueryData(tripPlanKey(TRIP_ID), saved);
       await act(async () => jest.advanceTimersByTimeAsync(3_001));
       expect(result.current.gen.isSuccess).toBe(true);
-      expect(client.getQueryData(tripPlanKey(TRIP_ID))).toEqual(saved);
+      expect(client.getQueryData(tripPlanKey(TRIP_ID))).toEqual({ ...saved, savedAt: expect.any(String) });
       expect(generateAppTripPlan).toHaveBeenCalledTimes(1);
       expect(generateAppTripPlan).toHaveBeenCalledWith(request);
 
@@ -141,6 +141,6 @@ describe('trip plan hooks', () => {
     await act(async () => resolveRead(null));
     // Observers are notified on a macrotask; let it flush before asserting the plan was not replaced.
     await act(async () => void (await new Promise((r) => setTimeout(r, 10))));
-    expect(result.current.plan.data).toEqual(plan);
+    expect(result.current.plan.data).toEqual({ ...plan, savedAt: expect.any(String) });
   });
 });

@@ -1,8 +1,12 @@
 import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { appLocalStore } from '@/data/app-local-store';
 import { fetchAppTripPlan, generateAppTripPlan } from '@/data/app-trip-plan';
+import { currentUserEpoch } from '@/data/local-store';
 import { TripPlanTimeoutError } from '@/data/trip-plan';
+import { keepPlaceLocations, keepTripPlan } from '@/data/trip-plan-offline';
 import { placeDetailsKey, planPlaceIds } from '@/hooks/usePlaceDetails';
+import { PLACE_LOCATIONS_KEY } from '@/hooks/usePlaceLocations';
 import { tripPlanKey } from '@/hooks/useTripPlan';
 import type { GenerateTripPlanRequest, PlaceDetails, TripPlan } from '@/schemas';
 
@@ -53,8 +57,13 @@ export function useGenerateTripPlan(tripId: string) {
         return plan ? Date.parse(plan.createdAt) : -Infinity;
       };
       const previousVersion = cachedVersion();
+      const epoch = currentUserEpoch();
       try {
-        return await generateAppTripPlan(request);
+        const result = await generateAppTripPlan(request);
+        const saved = await keepTripPlan(appLocalStore, result.plan, epoch);
+        await keepPlaceLocations(appLocalStore, result.places, epoch);
+        void queryClient.invalidateQueries({ queryKey: PLACE_LOCATIONS_KEY });
+        return { ...result, plan: saved };
       } catch (error) {
         if (!(error instanceof TripPlanTimeoutError)) throw error;
         const plan = await recoverSavedPlan(request.tripId, (candidate) => {
@@ -62,7 +71,7 @@ export function useGenerateTripPlan(tripId: string) {
           return version >= startedAt && version > previousVersion && version >= cachedVersion();
         });
         if (!plan) throw error;
-        return { plan };
+        return { plan: await keepTripPlan(appLocalStore, plan, epoch) };
       }
     },
     onSuccess: async (result, request) => {

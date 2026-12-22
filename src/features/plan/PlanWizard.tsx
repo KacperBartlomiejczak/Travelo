@@ -27,6 +27,8 @@ type Props = {
   onCancel: () => void;
   /** False while the Plan screen is not focused, so system Back is left to other screens. */
   backActive?: boolean;
+  /** Places picked for this plan (plan-offline D15). */
+  requiredPlaceIds?: string[];
 };
 
 type ScopeChoice = 'city_only' | 'nearby';
@@ -93,7 +95,7 @@ function CityTag({ airport, onRemove }: { airport: Airport; onRemove: () => void
 }
 
 // The AI plan form (ai-trip-plan D2, D4-D7; alpine-redesign D31): left-aligned form from top, all sections under each other, no steps and no transitions.
-export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive = true }: Props) {
+export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive = true, requiredPlaceIds = [] }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const [scope, setScope] = useState<ScopeChoice>('city_only');
@@ -137,6 +139,7 @@ export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive
       extraCities: cities.map((c) => c.iata),
       preferences,
       locale: i18n.language.startsWith('pl') ? 'pl' : 'en',
+      ...(requiredPlaceIds.length > 0 ? { requiredPlaceIds } : {}),
     });
     if (request.success) onSubmit(request.data);
   }
@@ -220,6 +223,7 @@ export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive
             ))}
           </View>
         </View>
+        {requiredPlaceIds.length > 0 && hint(t('plan.places.chosen', { n: requiredPlaceIds.length }))}
         <AIButton label={t('plan.wizard.submit')} onPress={submit} />
       </ScrollView>
     </View>

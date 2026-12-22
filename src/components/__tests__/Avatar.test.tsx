@@ -105,7 +105,7 @@ describe('AvatarGroup (AvatarStack)', () => {
   it('is one element listing every name', async () => {
     await render(<AvatarGroup people={[1, 2, 3, 4, 5].map(person)} testID="g" />);
     expect(screen.getByTestId('g').props.accessibilityLabel).toBe(
-      'Uczestnicy: Person 1, Person 2, Person 3, Person 4, Person 5',
+      'Wybrane dla: Person 1, Person 2, Person 3, Person 4, Person 5',
     );
     expect(screen.queryByRole('image')).toBeNull();
   });

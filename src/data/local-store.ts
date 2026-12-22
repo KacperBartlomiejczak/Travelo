@@ -1,17 +1,22 @@
 import {
+  IsoDateTimeSchema,
   LocalTripBudgetChangeSchema,
+  PlaceLocationSchema,
   ProfileSchema,
   SelectedTripSchema,
   TripListSchema,
   TripOverviewSchema,
   TripPhotoListSchema,
+  TripPlanSchema,
   type LocalTripBudgetChange,
+  type PlaceLocation,
   type Profile,
   type SyncStatus,
   type TripBudgetChange,
   type TripList,
   type TripOverview,
   type TripPhotoList,
+  type TripPlan,
 } from '@/schemas';
 
 import type { LocalDb } from './local-db';
@@ -89,10 +94,21 @@ export function startNewUserEpoch(): void {
 
 export type BudgetAttempt = { syncStatus: Exclude<SyncStatus, 'synced'>; error?: string; at: string };
 
+/** `savedAt`: when this answer of the server arrived (and its copy was written); absent when that time cannot be read. */
+export type SavedTripPlan = TripPlan & { savedAt?: string };
+
+/** Google Maps Platform terms: coordinates of a place may be kept for at most 30 consecutive days. */
+export const PLACE_LOCATION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+// Coordinate times are stored as normalised UTC, so comparing the strings compares the instants.
+const toUtc = (iso: string) => new Date(IsoDateTimeSchema.parse(iso)).toISOString();
+/** Coordinates cached before this moment are expired at `now`. */
+const locationCutoff = (now: string) => new Date(Date.parse(toUtc(now)) - PLACE_LOCATION_MAX_AGE_MS).toISOString();
+
 /**
  * What the device keeps in SQLite: copies of the trip list and of each trip opened here, the chosen trip
  * (trips-drawer D2, D3), the photo list of each trip (trip-photos D8), the signed-in user's own profile (auth-onboarding D9),
- * and budget changes not yet synced (trips-supabase D1).
+ * budget changes not yet synced (trips-supabase D1), and the plan of each trip with its place coordinates (plan-offline).
  */
 export function createLocalStore(db: LocalDb) {
   // The queue: a task starts when the one before it has finished, whether that succeeded or failed.
@@ -148,6 +164,7 @@ export function createLocalStore(db: LocalDb) {
       );
       await db.runAsync(`delete from trip_overview_cache where trip_id not in (${listedIds})`, [json]);
       await db.runAsync(`delete from trip_photos_cache where trip_id not in (${listedIds})`, [json]);
+      await db.runAsync(`delete from trip_plan_cache where trip_id not in (${listedIds})`, [json]);
       await db.runAsync(`delete from selected_trip where trip_id not in (${listedIds})`, [json]);
     },
 
@@ -186,6 +203,73 @@ export function createLocalStore(db: LocalDb) {
       }
     },
 
+    /** Keeps (or replaces) the copy of one trip's plan. The schema strips unknown keys, so no Google names or addresses get in. */
+    async cachePlan(plan: TripPlan, cachedAt: string, epoch?: number): Promise<void> {
+      if (!current(epoch)) return;
+      const parsed = TripPlanSchema.parse(plan);
+      await db.runAsync(
+        `insert into trip_plan_cache (trip_id, plan_json, cached_at) values (?, ?, ?)
+         on conflict (trip_id) do update set plan_json = excluded.plan_json, cached_at = excluded.cached_at`,
+        [parsed.tripId, JSON.stringify(parsed), cachedAt],
+      );
+    },
+
+    /** The plan copy of one trip, or null when there is none or it cannot be read any more. */
+    async cachedPlan(tripId: string): Promise<SavedTripPlan | null> {
+      const row = await db.getFirstAsync<{ plan_json: string; cached_at: string }>('select plan_json, cached_at from trip_plan_cache where trip_id = ?', [tripId]);
+      if (!row) return null;
+      try {
+        const plan = TripPlanSchema.parse(JSON.parse(row.plan_json));
+        const savedAt = IsoDateTimeSchema.safeParse(row.cached_at);
+        return savedAt.success ? { ...plan, savedAt: savedAt.data } : plan;
+      } catch {
+        return null;
+      }
+    },
+
+    /** The server says the trip has no plan: forgets the copy. */
+    async forgetPlan(tripId: string, epoch?: number): Promise<void> {
+      if (!current(epoch)) return;
+      await db.runAsync('delete from trip_plan_cache where trip_id = ?', [tripId]);
+    },
+
+    /**
+     * Keeps coordinates by placeId. `cachedAt` is the moment they came from Google, never the moment they are copied again:
+     * it starts their 30 days.
+     */
+    async cachePlaceLocations(locations: Record<string, PlaceLocation>, cachedAt: string, epoch?: number): Promise<void> {
+      if (!current(epoch)) return;
+      const at = toUtc(cachedAt);
+      const entries = Object.entries(locations).map(([placeId, location]) => [placeId, PlaceLocationSchema.parse(location)] as const);
+      for (const [placeId, { latitude, longitude }] of entries) {
+        await db.runAsync(
+          `insert into place_location_cache (place_id, latitude, longitude, cached_at) values (?, ?, ?, ?)
+           on conflict (place_id) do update set latitude = excluded.latitude, longitude = excluded.longitude, cached_at = excluded.cached_at`,
+          [placeId, latitude, longitude, at],
+        );
+      }
+    },
+
+    /** The coordinates of those places that are stored and at most 30 days old at `now`. */
+    async cachedPlaceLocations(placeIds: string[], now: string): Promise<Record<string, PlaceLocation>> {
+      const rows = await db.getAllAsync<{ place_id: string; latitude: number; longitude: number }>(
+        `select place_id, latitude, longitude from place_location_cache
+         where place_id in (select value from json_each(?)) and cached_at >= ?`,
+        [JSON.stringify(placeIds), locationCutoff(now)],
+      );
+      return Object.fromEntries(
+        rows.flatMap((row) => {
+          const location = PlaceLocationSchema.safeParse(row);
+          return location.success ? [[row.place_id, location.data]] : [];
+        }),
+      );
+    },
+
+    /** Deletes the coordinates whose 30 days are over (run when the store is opened). */
+    async purgeExpiredPlaceLocations(now: string): Promise<void> {
+      await db.runAsync('delete from place_location_cache where cached_at < ?', [locationCutoff(now)]);
+    },
+
     /** Remembers the trip the organizer chose (trips-drawer D2); a newer choice replaces the older one. */
     async selectTrip(tripId: string, epoch?: number): Promise<void> {
       const selected = SelectedTripSchema.parse({ tripId });
@@ -217,6 +301,8 @@ export function createLocalStore(db: LocalDb) {
       try {
         await db.runAsync('delete from trip_overview_cache where trip_id = ?', [tripId]);
         await db.runAsync('delete from trip_photos_cache where trip_id = ?', [tripId]);
+        // Coordinates stay until they expire: trips can share places.
+        await db.runAsync('delete from trip_plan_cache where trip_id = ?', [tripId]);
         await db.runAsync('delete from selected_trip where trip_id = ?', [tripId]);
         await db.runAsync('delete from trip_budget_changes where trip_id = ?', [tripId]);
         // Expenses too, pending ones included: the trip is gone, so they could only fail to sync for ever.
@@ -263,7 +349,8 @@ export function createLocalStore(db: LocalDb) {
 
     /**
      * The phone forgets everything it kept for the previous user, in one transaction (auth-onboarding D2): trip copies, the list
-     * copy, the chosen trip, budget changes waiting to sync, photo list copies and the own profile copy.
+     * copy, the chosen trip, budget changes waiting to sync, photo list copies, the own profile copy, expenses, plan copies and
+     * place coordinates.
      */
     async clearUserData(): Promise<void> {
       try {
@@ -275,6 +362,8 @@ export function createLocalStore(db: LocalDb) {
         await db.runAsync('delete from trip_photos_cache', []);
         await db.runAsync('delete from my_profile_cache', []);
         await db.runAsync('delete from expenses', []);
+        await db.runAsync('delete from trip_plan_cache', []);
+        await db.runAsync('delete from place_location_cache', []);
         await db.runAsync('commit', []);
       } catch (error) {
         // Failed: the epoch stays closed, so nothing of the previous user can be written until a retry succeeds.

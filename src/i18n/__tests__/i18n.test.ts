@@ -2,6 +2,8 @@ import { getLocales } from 'expo-localization';
 import type { i18n as I18n } from 'i18next';
 
 import { readLanguagePreference } from '@/data/preferences';
+import { matchLines } from '@/features/plan/matchLines';
+import type { PlanMatch } from '@/schemas';
 import en from '../locales/en.json';
 import pl from '../locales/pl.json';
 
@@ -137,7 +139,6 @@ describe('i18n alpine-redesign wave-3 copy (D27)', () => {
     ['profile.friendCodeReady', 'Ready · friends who enter it get read-only access.', 'Gotowy · znajomi, którzy go wpiszą, dostaną dostęp tylko do odczytu.'],
     ['ai.suggestion', 'AI suggestion', 'Propozycja AI'],
     ['timeline.next', 'Next', 'Następny'],
-    ['plan.match', '{{interest}} · {{count}} of {{total}}', '{{interest}} · {{count}} z {{total}}'],
     ['tripPhotos.galleryHint', 'Choose from your gallery', 'Wybierz z galerii'],
     ['tripMenu.editDetailsCaption', 'Rename the trip or pick a new cover', 'Zmień nazwę albo wybierz nową okładkę'],
     ['tripMenu.budgetCaptionShared', 'Now {{amount}} per day per person', 'Teraz {{amount}} dziennie na osobę'],
@@ -278,5 +279,55 @@ describe('i18n alpine-redesign wave-6 copy (D47)', () => {
   it.each(copy)('has %s in both locales', (key, enCopy, plCopy) => {
     expect(loadI18nFor('en-US', 'en').t(key, { skipInterpolation: true })).toBe(enCopy);
     expect(loadI18nFor('pl-PL', 'pl').t(key, { skipInterpolation: true })).toBe(plCopy);
+  });
+});
+
+describe('i18n plan match line (plan-offline step 4c)', () => {
+  const groups: [PlanMatch['group'], string, string][] = [
+    ['fun', 'rozrywkę', 'entertainment'],
+    ['nature', 'naturę', 'nature'],
+    ['culture', 'kulturę', 'culture'],
+    ['food', 'jedzenie', 'food'],
+    ['active', 'aktywny wypoczynek', 'being active'],
+    ['relax', 'relaks, zakupy albo fotografię', 'relaxing, shopping or taking photos'],
+  ];
+  const line = (language: 'pl' | 'en', match?: PlanMatch) =>
+    matchLines(loadI18nFor(`${language}-${language.toUpperCase()}`, language).t, match);
+
+  it.each(groups)('names the %s group in pl and en', (group, plX, enX) => {
+    expect(line('pl', { group, count: 3, total: 4 })).toEqual([`3 z 4 osób lubi ${plX}`]);
+    expect(line('en', { group, count: 3, total: 4 })).toEqual([`3 of 4 people like ${enX}`]);
+  });
+
+  it.each([
+    [1, 4, '1 z 4 osób lubi jedzenie', '1 of 4 people likes food'],
+    [2, 2, '2 z 2 osób lubi jedzenie', '2 of 2 people like food'],
+    [5, 5, '5 z 5 osób lubi jedzenie', '5 of 5 people like food'],
+    [22, 25, '22 z 25 osób lubi jedzenie', '22 of 25 people like food'],
+    [1, 1, 'Lubisz jedzenie', 'You like food'],
+  ])('words %i of %i', (count, total, plCopy, enCopy) => {
+    expect(line('pl', { group: 'food', count, total })).toEqual([plCopy]);
+    expect(line('en', { group: 'food', count, total })).toEqual([enCopy]);
+  });
+
+  it.each(groups)('names the %s group on a solo trip', (group, plX, enX) => {
+    expect(line('pl', { group, count: 1, total: 1 })).toEqual([`Lubisz ${plX}`]);
+    expect(line('en', { group, count: 1, total: 1 })).toEqual([`You like ${enX}`]);
+  });
+
+  it('labels the avatars in pl and en', () => {
+    expect(loadI18nFor('pl-PL', 'pl').t('plan.pickedFor')).toBe('Wybrane dla');
+    expect(loadI18nFor('en-US', 'en').t('plan.pickedFor')).toBe('Picked for');
+  });
+
+  it('gives no line without a match', () => {
+    expect(line('pl')).toBeUndefined();
+  });
+});
+
+describe('i18n avatar group label (plan-offline step 4c)', () => {
+  it('says who a place was picked for, in pl and en', () => {
+    expect(loadI18nFor('pl-PL', 'pl').t('a11y.avatarGroup', { names: 'Ola' })).toBe('Wybrane dla: Ola');
+    expect(loadI18nFor('en-US', 'en').t('a11y.avatarGroup', { names: 'Ola' })).toBe('Picked for: Ola');
   });
 });

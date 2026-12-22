@@ -23,6 +23,17 @@ const input: PlanDataInput = {
 const data = () => JSON.parse(buildPlanData(input).split('\n').slice(1).join('\n')) as Record<string, unknown>;
 
 describe('buildSystemInstruction', () => {
+  it('forbids place names in reasons, layover reasons included', () => {
+    for (const hasLayovers of [false, true]) {
+      const text = buildSystemInstruction('en', { hasLayovers });
+      expect(text).toContain(
+        'Never write the name of any place in a "reason", whether it comes from a "candidates" list or from "search_places" results; describe the kind of place instead, such as "a local restaurant" or "this museum".',
+      );
+      expect(text).not.toContain('Keep place names');
+    }
+    expect(buildSystemInstruction('en', { hasLayovers: true })).toContain('The rule against place names covers layover reasons too.');
+  });
+
   it('fills the language and leaves no placeholder', () => {
     expect(buildSystemInstruction('pl')).toContain('in Polish, at most 150 characters');
     expect(buildSystemInstruction('en')).toContain('in English, at most 150 characters');

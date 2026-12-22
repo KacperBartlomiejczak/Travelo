@@ -1,4 +1,4 @@
-import { applyDayReplan, fetchPlaceDetails, fetchTripPlan, generateTripPlan, proposeDayReplan, TripPlanCallError, TripPlanTimeoutError } from '@/data/trip-plan';
+import { applyDayReplan, fetchPlaceDetails, fetchTripPlan, generateTripPlan, proposeDayReplan, TripPlanCallError, TripPlanPlaceUnavailableError, TripPlanTimeoutError } from '@/data/trip-plan';
 import type { GenerateTripPlanRequest, ReplanDayApply, ReplanDayPropose } from '@/schemas';
 import { fakeSupabase, NETWORK_FAILURE } from '@/test/fake-supabase';
 
@@ -12,7 +12,7 @@ const PLAN = {
   model: 'gemini-x',
   createdAt: '2026-11-01T10:00:00+00:00',
 };
-const place = (id: string) => ({ placeId: id, name: `Name ${id}`, address: null, googleMapsUri: `https://maps.google.com/?cid=${id}`, websiteUri: null });
+const place = (id: string) => ({ placeId: id, name: `Name ${id}`, address: null, googleMapsUri: `https://maps.google.com/?cid=${id}`, websiteUri: null, location: null });
 
 const kindOf = async (promise: Promise<unknown>) => {
   const error = await promise.then(
@@ -30,7 +30,7 @@ describe('generateTripPlan', () => {
     const response = { plan: PLAN, places: [place('p1')], remainingToday: 2 };
     s.invoke.mockResolvedValueOnce({ data: response, error: null });
     await expect(generateTripPlan(s.client, REQUEST)).resolves.toEqual(response);
-    expect(s.invoke.mock.calls).toEqual([['generate-trip-plan', { body: REQUEST }]]);
+    expect(s.invoke.mock.calls).toEqual([['generate-trip-plan', { body: { ...REQUEST, requiredPlaceIds: [] } }]]);
   });
 
   it('an invalid request fails before any call', async () => {
@@ -80,6 +80,15 @@ describe('generateTripPlan', () => {
   });
 });
 
+describe('generateTripPlan with required places', () => {
+  it('an unavailable place is its own error', async () => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: null, error: httpError(422, 'place_unavailable') });
+    await expect(generateTripPlan(s.client, { ...REQUEST, requiredPlaceIds: ['p1'] })).rejects.toBeInstanceOf(TripPlanPlaceUnavailableError);
+    expect(s.invoke.mock.calls[0]?.[1]).toEqual({ body: { ...REQUEST, requiredPlaceIds: ['p1'] } });
+  });
+});
+
 describe('fetchTripPlan', () => {
   it('reads trip_plans by trip_id and maps the row', async () => {
     const s = fakeSupabase();
@@ -95,6 +104,16 @@ describe('fetchTripPlan', () => {
     await expect(fetchTripPlan(s.client, TRIP_ID, signal)).resolves.toBeNull();
     expect(s.queries[0]?.ops).toContainEqual(['abortSignal', [signal]]);
     expect(s.queries[0]?.ops).toContainEqual(['retry', [false]]);
+  });
+
+  it('reads the saved wizard settings, null for an old plan', async () => {
+    const s = fakeSupabase();
+    const row = { trip_id: TRIP_ID, days: PLAN.days, model: PLAN.model, created_at: PLAN.createdAt };
+    const settings = { scope: { kind: 'city_only' }, extraCities: [], preferences: ['more_food'] };
+    s.respond('trip_plans', { data: { ...row, settings } }, { data: { ...row, settings: null } });
+    await expect(fetchTripPlan(s.client, TRIP_ID)).resolves.toMatchObject({ settings });
+    await expect(fetchTripPlan(s.client, TRIP_ID)).resolves.toMatchObject({ settings: null });
+    expect(s.queries[0]?.ops).toContainEqual(['select', ['trip_id, days, model, created_at, settings']]);
   });
 
   it('no row is null', async () => {

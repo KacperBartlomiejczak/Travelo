@@ -77,6 +77,11 @@ select test_helpers.ok(
 select test_helpers.ok(
   public.consume_ai_quota('00000000-0000-4000-a000-00000000000b', 5) = 2,
   'place_details does not affect the places counter');
+-- plan_adjust kind: its own counter (plan-offline, step 6; D7).
+select test_helpers.ok(
+  (select array_agg(public.consume_ai_quota('00000000-0000-4000-a000-00000000000b', 3, 'plan_adjust') order by n)
+   from generate_series(1, 4) as n) = array[2, 1, 0, null]::int[],
+  'plan_adjust kind counts down to the limit and then returns null');
 select test_helpers.throws(
   $q$select public.consume_ai_quota('00000000-0000-4000-a000-00000000000b', 5, 'bogus')$q$,
   '23514', 'an unknown kind violates the check constraint');

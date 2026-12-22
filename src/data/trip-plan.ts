@@ -1,6 +1,7 @@
 import { FunctionsFetchError, FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  AdjustPlanErrorSchema,
   GenerateTripPlanRequestSchema,
   GenerateTripPlanResponseSchema,
   PlaceDetailsRequestSchema,
@@ -9,7 +10,6 @@ import {
   ReplanDayApplySchema,
   ReplanDayProposeResponseSchema,
   ReplanDayProposeSchema,
-  TripPlanErrorSchema,
   TripPlanSchema,
   type GenerateTripPlanRequest,
   type GenerateTripPlanResponse,
@@ -42,19 +42,36 @@ export class TripPlanTimeoutError extends TripPlanCallError {
   }
 }
 
+/**
+ * A required place is unknown, too far from the trip or does not fit (`generate-trip-plan` only). `failed` to every
+ * screen that does not ask for this class.
+ */
+export class TripPlanPlaceUnavailableError extends TripPlanCallError {
+  constructor(message: string) {
+    super('failed', message);
+  }
+}
+
 const PLACE_DETAILS_CHUNK = 40;
 
 /** The error code the Edge Function put in its body, or null when there is none or it is unreadable. */
 async function serverCode(response: Response): Promise<string | null> {
   try {
-    const body = TripPlanErrorSchema.safeParse(await response.json());
+    // The adjust-plan codes are a superset of the trip-plan ones.
+    const body = AdjustPlanErrorSchema.safeParse(await response.json());
     return body.success ? body.data.error : null;
   } catch {
     return null;
   }
 }
 
-async function invoke(supabase: SupabaseClient<Database>, name: string, body: object): Promise<unknown> {
+/** Calls an Edge Function and throws `TripPlanCallError`; `ownError` answers first for codes only one function has. */
+export async function invoke(
+  supabase: SupabaseClient<Database>,
+  name: string,
+  body: object,
+  ownError?: (status: number, code: string | null, message: string) => Error | null,
+): Promise<unknown> {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (!error) return data;
   // `FunctionsFetchError` wraps the original fetch error: an AbortError is the withTimeout limit (server reachable but slow), not offline.
@@ -66,8 +83,11 @@ async function invoke(supabase: SupabaseClient<Database>, name: string, body: ob
   if (error instanceof FunctionsHttpError) {
     const code = await serverCode(error.context);
     const status = error.context.status;
+    const own = ownError?.(status, code, error.message);
+    if (own) throw own;
     if (status === 429 && code === 'limit_reached') throw new TripPlanCallError('limit_reached', error.message);
     if (status === 422 && code === 'no_places') throw new TripPlanCallError('no_places', error.message);
+    if (status === 422 && code === 'place_unavailable') throw new TripPlanPlaceUnavailableError(error.message);
     if (status === 403 && code === 'pro_required') throw new TripPlanCallError('pro_required', error.message);
     if (status === 404) throw new TripPlanCallError('not_found', error.message);
     if (status === 403 && code === 'forbidden') throw new TripPlanCallError('forbidden', error.message);
@@ -105,12 +125,18 @@ export async function applyDayReplan(supabase: SupabaseClient<Database>, input: 
 
 /** The saved plan of a trip, or null when none was generated yet. */
 export async function fetchTripPlan(supabase: SupabaseClient<Database>, tripId: string, signal?: AbortSignal): Promise<TripPlan | null> {
-  const query = supabase.from('trip_plans').select('trip_id, days, model, created_at').eq('trip_id', tripId);
+  const query = supabase.from('trip_plans').select('trip_id, days, model, created_at, settings').eq('trip_id', tripId);
   if (signal) query.abortSignal(signal).retry(false);
   const { data, error, status } = await query.maybeSingle();
   if (error) throw new TripPlanCallError(status === 0 ? 'offline' : 'failed', error.message);
   if (!data) return null;
-  const plan = TripPlanSchema.safeParse({ tripId: data.trip_id, days: data.days, model: data.model, createdAt: data.created_at });
+  const plan = TripPlanSchema.safeParse({
+    tripId: data.trip_id,
+    days: data.days,
+    model: data.model,
+    createdAt: data.created_at,
+    settings: data.settings,
+  });
   if (!plan.success) throw new TripPlanCallError('failed', plan.error.message);
   return plan.data;
 }

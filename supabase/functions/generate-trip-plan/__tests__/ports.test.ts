@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../../src/schemas/trip-plan';
 import { CITY_FIELD_MASK, PLAN_NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../../../../src/lib/place-types';
 import { CITY_PICK_TIMEOUT_MS, createPorts, GEMINI_TIMEOUT_MS, generateJsonWithGemini, PLACES_TIMEOUT_MS } from '../ports';
+import { createGeneratePorts } from '../required-ports';
 
 const env = { placesApiKey: 'places-key', geminiApiKey: 'gemini-key', geminiModel: 'gemini-env-model' };
 const airports = [] as const;
+// Casts here are partial fakes: only what the port under test reads is provided.
 const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json }) as Response;
 const bad = (status: number, json: unknown = {}) => ({ ok: false, status, json: async () => json }) as Response;
 
@@ -177,7 +179,7 @@ describe('generate-trip-plan ports', () => {
   it('throws when the upsert fails', async () => {
     const admin = { from: () => ({ upsert: async () => ({ error: new Error('x') }) }) };
     await expect(
-      setup(ok({}), admin).ports.savePlan({ tripId: 't', days: [], model: 'm', createdAt: 'x' } as never),
+      setup(ok({}), admin).ports.savePlan({ tripId: 't', days: [], model: 'm', createdAt: 'x' }),
     ).rejects.toBeDefined();
   });
 
@@ -315,5 +317,164 @@ describe('generate-trip-plan ports', () => {
       await expect(setup(bad(503, null)).ports.generateWithTools(input)).rejects.toThrow('Gemini failed: 503');
       await expect(setup(ok(null)).ports.generateWithTools(input)).rejects.toThrow();
     });
+  });
+});
+
+describe('generate-trip-plan ports: required places', () => {
+  const details = {
+    id: 'ChIJ-new-id',
+    displayName: { text: 'Museu' },
+    types: ['museum'],
+    location: { latitude: 1, longitude: 2 },
+    formattedAddress: 'Rua 1',
+    googleMapsUri: 'https://maps.google.com/?cid=1',
+  };
+
+  it('reads Place Details with a small field mask', async () => {
+    const { ports, fetchMock } = setup(ok(details));
+    expect(await ports.placeDetails('ChIJ-a_1', 'pl')).toEqual({
+      name: 'Museu',
+      types: ['museum'],
+      location: details.location,
+      address: 'Rua 1',
+      googleMapsUri: details.googleMapsUri,
+    });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://places.googleapis.com/v1/places/ChIJ-a_1?languageCode=pl');
+    expect(init.headers).toEqual({
+      'X-Goog-Api-Key': 'places-key',
+      'X-Goog-FieldMask': 'id,displayName,types,location,formattedAddress,googleMapsUri',
+    });
+    expect(init.signal).toBeDefined();
+  });
+
+  const badRequest = { code: 400, status: 'INVALID_ARGUMENT', message: 'bad' };
+
+  it.each([
+    ['404', bad(404)],
+    ['400 without details', bad(400, { error: badRequest })],
+    ['400 with details but no reason', bad(400, { error: { ...badRequest, details: [{ fieldViolations: [] }] } })],
+    // Any other reason stays an unknown place: a refund here would make invented ids free (D23).
+    ['400 with another reason', bad(400, { error: { ...badRequest, details: [{ reason: 'INVALID_PLACE_ID' }] } })],
+    ['400 without an error object', bad(400, {})],
+  ])('a %s answer is an unknown place', async (_name, response) => {
+    expect(await setup(response).ports.placeDetails('ChIJ-a', 'en')).toBeNull();
+  });
+
+  // A bad key is our outage: the handler refunds a throw.
+  it('throws on a 400 for a bad API key', async () => {
+    const details = [{ '@type': 'type.googleapis.com/google.rpc.ErrorInfo', reason: 'API_KEY_INVALID' }];
+    await expect(setup(bad(400, { error: { ...badRequest, details } })).ports.placeDetails('ChIJ-a', 'en')).rejects.toBeDefined();
+  });
+
+  it('throws on a 400 whose body is not JSON', async () => {
+    const notJson = { ok: false, status: 400, json: async () => JSON.parse('<html>') } as unknown as Response;
+    await expect(setup(notJson).ports.placeDetails('ChIJ-a', 'en')).rejects.toThrow(SyntaxError);
+  });
+
+  it('a place without a location is unavailable', async () => {
+    expect(await setup(ok({ ...details, location: undefined })).ports.placeDetails('ChIJ-a', 'en')).toBeNull();
+  });
+
+  it('never calls Google with an id that could change the URL', async () => {
+    const { ports, fetchMock } = setup(ok(details));
+    for (const id of ['..', 'a/b', 'a?key=1']) expect(await ports.placeDetails(id, 'en')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no name', { ...details, displayName: undefined }],
+    ['no maps link', { ...details, googleMapsUri: undefined }],
+    ['no body fields', null],
+  ])('a 200 answer with %s is unavailable', async (_name, body) => {
+    expect(await setup(ok(body)).ports.placeDetails('ChIJ-a', 'en')).toBeNull();
+  });
+
+  it('throws on another error', async () => {
+    await expect(setup(bad(500)).ports.placeDetails('ChIJ-a', 'en')).rejects.toBeDefined();
+  });
+
+  it('throws when the body is not JSON', async () => {
+    const notJson = { ok: true, status: 200, json: async () => JSON.parse('<html>') } as unknown as Response;
+    await expect(setup(notJson).ports.placeDetails('ChIJ-a', 'en')).rejects.toThrow(SyntaxError);
+  });
+
+  it('saves the settings with the plan', async () => {
+    const upsert = jest.fn(async (_row: unknown, _opts: unknown) => ({ error: null }));
+    const settings = { scope: { kind: 'city_only' as const }, extraCities: [], preferences: [] };
+    await setup(ok({}), { from: () => ({ upsert }) }).ports.savePlan({ tripId: 't', days: [], model: 'm', createdAt: 'x', settings });
+    expect(upsert.mock.calls[0]![0]).toMatchObject({ settings });
+  });
+});
+
+describe('generate-trip-plan ports: save over an expected version', () => {
+  const plan = { tripId: 't', days: [], model: 'm', createdAt: 'new' };
+  const table = (result: { data: unknown; error: Error | null }) => {
+    const maybeSingle = jest.fn(async () => result);
+    const select = jest.fn((_cols: string) => ({ maybeSingle }));
+    const eqVersion = jest.fn((_col: string, _val: string) => ({ select }));
+    const eqTrip = jest.fn((_col: string, _val: string) => ({ eq: eqVersion }));
+    const update = jest.fn((_row: unknown) => ({ eq: eqTrip }));
+    return { admin: { from: () => ({ update }) }, update, eqTrip, eqVersion };
+  };
+
+  it('updates only the row that still has that version', async () => {
+    const t = table({ data: { trip_id: 't' }, error: null });
+    await setup(ok({}), t.admin).ports.savePlan(plan, 'old');
+    expect(t.update).toHaveBeenCalledWith({ trip_id: 't', days: [], model: 'm', created_at: 'new' });
+    expect(t.eqTrip).toHaveBeenCalledWith('trip_id', 't');
+    expect(t.eqVersion).toHaveBeenCalledWith('created_at', 'old');
+  });
+
+  it('reports a conflict when no row has that version (changed or gone)', async () => {
+    await expect(setup(ok({}), table({ data: null, error: null }).admin).ports.savePlan(plan, 'old')).resolves.toBe('conflict');
+  });
+
+  it('throws when the database fails', async () => {
+    const t = table({ data: null, error: new Error('x') });
+    await expect(setup(ok({}), t.admin).ports.savePlan(plan, 'old')).rejects.toBeDefined();
+  });
+
+  it('a first save reports the trip as gone on a foreign key violation, throws on any other error', async () => {
+    const save = (error: unknown) => setup(ok({}), { from: () => ({ upsert: async () => ({ error }) }) }).ports.savePlan(plan);
+    await expect(save(null)).resolves.toBe('saved');
+    await expect(save({ code: '23503' })).resolves.toBe('gone');
+    await expect(save({ code: '08006' })).rejects.toBeDefined();
+  });
+});
+
+describe('generate-trip-plan ports: save when there was no plan', () => {
+  const plan = { tripId: 't', days: [], model: 'm', createdAt: 'new' };
+  const save = (error: unknown) => {
+    const insert = jest.fn(async (_row: unknown) => ({ error }));
+    // No upsert here: it would overwrite a plan another run saved meanwhile.
+    return { insert, result: setup(ok({}), { from: () => ({ insert }) }).ports.savePlan(plan, null) };
+  };
+
+  it('inserts only', async () => {
+    const { insert, result } = save(null);
+    await expect(result).resolves.toBe('saved');
+    expect(insert).toHaveBeenCalledWith({ trip_id: 't', days: [], model: 'm', created_at: 'new' });
+  });
+
+  it('reports a plan saved meanwhile as a conflict and a deleted trip as gone, throws on any other error', async () => {
+    await expect(save({ code: '23505' }).result).resolves.toBe('conflict');
+    await expect(save({ code: '23503' }).result).resolves.toBe('gone');
+    await expect(save({ code: '08006' }).result).rejects.toBeDefined();
+  });
+});
+
+describe('createGeneratePorts', () => {
+  it('adds the Pro check, the saved plan and the change requests to the plan ports', () => {
+    const ports = createGeneratePorts({
+      admin: {} as SupabaseClient,
+      fetch: jest.fn() as unknown as typeof fetch,
+      env: { ...env, revenueCatSecretKey: 'rc' },
+      airports,
+    });
+    for (const name of ['isPro', 'loadPlan', 'listRequests', 'friendMemberIds', 'placeDetails', 'textSearch', 'savePlan'] as const) {
+      expect(ports[name]).toEqual(expect.any(Function));
+    }
+    expect(ports.model).toBe('gemini-env-model');
   });
 });

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { processColor, StyleSheet } from 'react-native';
+import { AccessibilityInfo, processColor, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { createInMemoryProfileRepository, type ProfileRepository } from '@/data/profile-repository';
@@ -617,5 +617,81 @@ describe('Settings press motion, arrow contrast & focus rings (step 2c)', () => 
     expect(banner).toHaveStyle({ outlineWidth: tokens.focusRing.width, outlineColor: semantic.info.light });
     await fireEvent(banner, 'blur');
     expect(banner).not.toHaveStyle({ outlineWidth: tokens.focusRing.width });
+  });
+});
+
+describe('Settings sign-out that fails', () => {
+  const FAILED = { pl: 'Nie udało się wylogować. Spróbuj ponownie.', en: "Couldn't sign out. Try again." };
+  const BUTTON = { pl: ['Wyloguj się', 'Wyloguj'], en: ['Sign out', 'Sign out'] };
+
+  async function signOut(lang: 'pl' | 'en') {
+    await fireEvent.press(await screen.findByRole('button', { name: BUTTON[lang][0] }));
+    const confirm = await screen.findAllByRole('button', { name: BUTTON[lang][1] });
+    await fireEvent.press(confirm[confirm.length - 1]);
+  }
+
+  it.each(['pl', 'en'] as const)('says so in %s, to screen readers too, and can be tried again while the session survives', async (lang) => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await i18n.changeLanguage(lang);
+    session.signOut.mockRejectedValue(new Error('network request failed'));
+    await renderSettings();
+    await signOut(lang);
+    expect(await screen.findByText(FAILED[lang])).toBeTruthy();
+    expect(announce).toHaveBeenCalledWith(FAILED[lang]);
+    expect(screen.getByRole('button', { name: BUTTON[lang][0] }).props.accessibilityState).toMatchObject({ disabled: false });
+    expect(session.clearUserData).not.toHaveBeenCalled();
+    announce.mockRestore();
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  async function failWithFakeTimers() {
+    session.signOut.mockRejectedValue(new Error('network request failed'));
+    await renderSettings();
+    await screen.findByRole('button', { name: BUTTON.pl[0] });
+    jest.useFakeTimers();
+    await signOut('pl');
+    await act(() => jest.advanceTimersByTimeAsync(0));
+    expect(screen.getByText(FAILED.pl)).toBeTruthy();
+  }
+  const passSnackbar = () => act(() => jest.advanceTimersByTimeAsync(tokens.components.snackbar.duration));
+
+  it('hides the error after the snackbar duration', async () => {
+    await failWithFakeTimers();
+    await passSnackbar();
+    await passSnackbar();
+    expect(screen.queryByText(FAILED.pl)).toBeNull();
+  });
+
+  it('keeps a message that arrives behind the error and shows it next', async () => {
+    const PAYWALL = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+    purchasesUiMock.presentPaywall.mockRejectedValue(new Error('boom'));
+    await failWithFakeTimers();
+    await fireEvent.press(screen.getByRole('button', { name: /^Przejdź na PRO/ }));
+    await act(() => jest.advanceTimersByTimeAsync(0));
+    expect(screen.queryByText(PAYWALL)).toBeNull();
+    await passSnackbar();
+    expect(screen.getByText(PAYWALL)).toBeTruthy();
+    await passSnackbar();
+    await passSnackbar();
+    expect(screen.queryByText(PAYWALL)).toBeNull();
+  });
+
+  it('says nothing when the request fails after the session has ended', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    session.holdClear();
+    // As the real source does: the listener hears of the removed session one timer later, the rejection comes first.
+    session.signOut.mockImplementation(async () => {
+      setTimeout(() => session.emit({ type: 'signedOut' }), 0);
+      throw new Error('network request failed');
+    });
+    await renderSettings();
+    await signOut('pl');
+    await waitFor(() => expect(session.clearUserData).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.queryByText(FAILED.pl)).toBeNull();
+    expect(announce).not.toHaveBeenCalledWith(FAILED.pl);
+    announce.mockRestore();
   });
 });

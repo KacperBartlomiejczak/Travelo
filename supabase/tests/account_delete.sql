@@ -69,12 +69,22 @@ insert into public.expenses (id, trip_id, member_id, name, amount_minor, currenc
   ('30000000-0000-4000-8000-0000000000e4', '10000000-0000-4000-8000-0000000000e1', '20000000-0000-4000-8000-0000000000e3', 'Kasia live', 100, 'THB', 'food', '2026-11-04', now(), now(), null),
   ('30000000-0000-4000-8000-0000000000e5', '10000000-0000-4000-8000-0000000000e2', '20000000-0000-4000-8000-0000000000e4', 'Sam live', 100, 'THB', 'food', '2026-11-04', now(), now(), null);
 
+-- Plan change requests (plan-offline, step 6): the friend's and the organizer's in e1, a stranger's in e2.
+insert into public.plan_change_requests (trip_id, requested_by, target, reason, status) values
+  ('10000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-a000-0000000000f1', '{"kind":"day","date":"2026-11-04"}', 'too_far', 'pending'),
+  ('10000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-a000-0000000000a1', '{"kind":"day","date":"2026-11-05"}', 'too_far', 'draft'),
+  ('10000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-a000-0000000000b1', '{"kind":"day","date":"2026-11-04"}', 'too_far', 'draft');
+
 -- ---------------------------------------------------------------------------
 -- D11: a linked friend deletes their account. The trip, the member row (now without an account) and the expenses stay.
 -- ---------------------------------------------------------------------------
 delete from auth.users where id = '00000000-0000-4000-a000-0000000000f1';
 select test_helpers.ok((select count(*) from public.profiles where id = '00000000-0000-4000-a000-0000000000f1') = 0,
   'the friend''s profile is gone');
+select test_helpers.ok(
+  (select count(*) from public.plan_change_requests where trip_id = '10000000-0000-4000-8000-0000000000e1') = 1
+    and not exists (select 1 from public.plan_change_requests where requested_by = '00000000-0000-4000-a000-0000000000f1'),
+  'the friend''s plan change requests are gone, the organizer''s stay');
 select test_helpers.ok(
   (select count(*) from public.trips where id = '10000000-0000-4000-8000-0000000000e1') = 1
     and (select count(*) from public.trip_members where trip_id = '10000000-0000-4000-8000-0000000000e1') = 3
@@ -108,6 +118,10 @@ select test_helpers.ok(
     and (select count(*) from public.expenses where trip_id = '10000000-0000-4000-8000-0000000000e1') = 0
     and (select count(*) from public.profiles where id = '00000000-0000-4000-a000-0000000000a1') = 0,
   'the organizer''s trips, members, flights, photos, expenses (live and soft-deleted, members'') and profile are gone');
+select test_helpers.ok(
+  not exists (select 1 from public.plan_change_requests where trip_id = '10000000-0000-4000-8000-0000000000e1')
+    and (select count(*) from public.plan_change_requests where trip_id = '10000000-0000-4000-8000-0000000000e2') = 1,
+  'the organizer''s plan change requests are gone, the stranger''s stay');
 select test_helpers.ok(
   (select count(*) from public.trips where id = '10000000-0000-4000-8000-0000000000e2') = 1
     and (select count(*) from public.trip_members where trip_id = '10000000-0000-4000-8000-0000000000e2') = 2

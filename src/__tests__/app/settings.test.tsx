@@ -374,7 +374,7 @@ describe('Settings — the result of signing out (D16)', () => {
     expect(screen.queryByText(/nie udało|błąd|network request failed/i)).toBeNull();
   });
 
-  it('a rejection, still signed in: no error, and the button is enabled again to retry', async () => {
+  it('a rejection, still signed in: an error without technical detail, and the button is enabled again to retry', async () => {
     const session = useFakeAppSession();
     await openSettings();
     session.signOut.mockRejectedValueOnce(new Error('stored session unreadable'));
@@ -382,8 +382,8 @@ describe('Settings — the result of signing out (D16)', () => {
     await fireEvent.press(confirmButton());
     await waitFor(() => expect(session.signOut).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(signOutButton()).toBeEnabled());
-    expect(screen.queryByText(/nie udało|błąd|spróbuj|stored session unreadable/i)).toBeNull();
-    expect(screen.queryByRole('alert')).toBeNull();
+    expect(await screen.findByText('Nie udało się wylogować. Spróbuj ponownie.')).toBeTruthy();
+    expect(screen.queryByText(/stored session unreadable/i)).toBeNull();
     expect(screen.queryByText(WELCOME)).toBeNull();
 
     // And the retry works.

@@ -4,14 +4,15 @@ import { createContext, useCallback, useContext, useEffect, useRef, type ReactNo
 import { AppState } from 'react-native';
 
 import type { ExpenseSync } from '@/data/expense-sync';
+import { isOffline } from '@/data/network';
 import type { TripRepository } from '@/data/trip-repository';
 
 const RequestSyncContext = createContext<() => void>(() => {});
 
-/** Unknown counts as online: only a reported loss of connection is offline. */
+/** `isOffline` as a hook: it follows the network changes. */
 export function useIsOffline(): boolean {
   const network = useNetworkState();
-  return network.isConnected === false || network.isInternetReachable === false;
+  return isOffline(network);
 }
 
 /** Starts sending budget changes and expenses now (e.g. right after one was saved). */
