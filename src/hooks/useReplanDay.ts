@@ -4,11 +4,11 @@ import { appLocalStore } from '@/data/app-local-store';
 import { applyAppDayReplan, proposeAppDayReplan } from '@/data/app-trip-plan';
 import { currentUserEpoch } from '@/data/local-store';
 import type { TripPlanErrorKind } from '@/data/trip-plan';
-import { keepPlaceLocations, keepTripPlan } from '@/data/trip-plan-offline';
+import { keepChangedTripPlan, keepPlaceLocations } from '@/data/trip-plan-offline';
 import { placeDetailsKey } from '@/hooks/usePlaceDetails';
 import { PLACE_LOCATIONS_KEY } from '@/hooks/usePlaceLocations';
 import { tripPlanKey } from '@/hooks/useTripPlan';
-import type { PlaceDetails, ReplanDayApply, ReplanDayPropose } from '@/schemas';
+import type { PlaceDetails, ReplanDayApply, ReplanDayPropose, TripPlan } from '@/schemas';
 
 /** Rest-of-day replan: propose returns a draft (trip plan untouched), apply swaps it in and caches the new plan. */
 export function useReplanDay(tripId: string) {
@@ -32,7 +32,7 @@ export function useReplanDay(tripId: string) {
     mutationFn: async (input: ReplanDayApply) => {
       const epoch = currentUserEpoch();
       const plan = await applyAppDayReplan(input);
-      return keepTripPlan(appLocalStore, plan, epoch);
+      return keepChangedTripPlan(appLocalStore, plan, epoch, queryClient.getQueryData<TripPlan | null>(tripPlanKey(tripId)));
     },
     onSuccess: async (plan) => {
       await queryClient.cancelQueries({ queryKey: tripPlanKey(tripId) });

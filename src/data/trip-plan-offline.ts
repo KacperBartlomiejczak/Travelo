@@ -56,6 +56,20 @@ export async function keepTripPlan(local: OpenStore, plan: TripPlan, epoch: numb
 }
 
 /**
+ * `keepTripPlan` for a change of a saved plan (day replan, accepted proposal): the answer carries no `settings`, so those of
+ * `previous` (the plan in memory), else of the phone's copy, stay.
+ */
+export async function keepChangedTripPlan(local: OpenStore, plan: TripPlan, epoch: number, previous?: TripPlan | null): Promise<SavedTripPlan> {
+  const settings =
+    plan.settings !== undefined
+      ? plan.settings
+      : previous?.settings !== undefined
+        ? previous.settings
+        : (await quietly(async () => (await local()).cachedPlan(plan.tripId)))?.settings;
+  return keepTripPlan(local, settings === undefined ? plan : { ...plan, settings }, epoch);
+}
+
+/**
  * Keeps the coordinates of places that have JUST arrived from the server: their 30 days start now, so never pass places read
  * from SQLite or from a query cache. Only coordinates are stored (Google terms).
  */

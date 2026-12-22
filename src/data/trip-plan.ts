@@ -1,6 +1,7 @@
 import { FunctionsFetchError, FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
 
 import {
+  AdjustPlanErrorSchema,
   GenerateTripPlanRequestSchema,
   GenerateTripPlanResponseSchema,
   PlaceDetailsRequestSchema,
@@ -9,7 +10,6 @@ import {
   ReplanDayApplySchema,
   ReplanDayProposeResponseSchema,
   ReplanDayProposeSchema,
-  TripPlanErrorSchema,
   TripPlanSchema,
   type GenerateTripPlanRequest,
   type GenerateTripPlanResponse,
@@ -47,14 +47,21 @@ const PLACE_DETAILS_CHUNK = 40;
 /** The error code the Edge Function put in its body, or null when there is none or it is unreadable. */
 async function serverCode(response: Response): Promise<string | null> {
   try {
-    const body = TripPlanErrorSchema.safeParse(await response.json());
+    // The adjust-plan codes are a superset of the trip-plan ones.
+    const body = AdjustPlanErrorSchema.safeParse(await response.json());
     return body.success ? body.data.error : null;
   } catch {
     return null;
   }
 }
 
-async function invoke(supabase: SupabaseClient<Database>, name: string, body: object): Promise<unknown> {
+/** Calls an Edge Function and throws `TripPlanCallError`; `ownError` answers first for codes only one function has. */
+export async function invoke(
+  supabase: SupabaseClient<Database>,
+  name: string,
+  body: object,
+  ownError?: (status: number, code: string | null, message: string) => Error | null,
+): Promise<unknown> {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (!error) return data;
   // `FunctionsFetchError` wraps the original fetch error: an AbortError is the withTimeout limit (server reachable but slow), not offline.
@@ -66,6 +73,8 @@ async function invoke(supabase: SupabaseClient<Database>, name: string, body: ob
   if (error instanceof FunctionsHttpError) {
     const code = await serverCode(error.context);
     const status = error.context.status;
+    const own = ownError?.(status, code, error.message);
+    if (own) throw own;
     if (status === 429 && code === 'limit_reached') throw new TripPlanCallError('limit_reached', error.message);
     if (status === 422 && code === 'no_places') throw new TripPlanCallError('no_places', error.message);
     if (status === 403 && code === 'pro_required') throw new TripPlanCallError('pro_required', error.message);

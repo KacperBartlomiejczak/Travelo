@@ -60,6 +60,16 @@ describe('useReplanDay', () => {
   });
 });
 
+it('apply keeps the settings of the plan it updates (the answer has none)', async () => {
+  const settings = { scope: { kind: 'city_only' }, extraCities: [], preferences: [] };
+  queryClient.setQueryData(tripPlanKey(TRIP_ID), { ...OLD_PLAN, settings });
+  const { result } = await renderHook(() => useReplanDay(TRIP_ID), { wrapper });
+  await act(async () => {
+    await result.current.apply.mutateAsync(APPLY);
+  });
+  expect(queryClient.getQueryData(tripPlanKey(TRIP_ID))).toMatchObject({ ...NEW_PLAN, settings });
+});
+
 describe('replanErrorCode', () => {
   it.each([
     ['limit_reached', 'quota'],
