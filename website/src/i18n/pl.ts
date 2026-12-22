@@ -5,7 +5,6 @@ export const pl = {
       'Zaplanuj wyjazd ze znajomymi w jednej aplikacji: loty z przesiadkami, budżet offline, miejsca i plan dnia. Tylko organizator potrzebuje aplikacji.',
   },
   nav: {
-    how: 'Jak to działa',
     features: 'Funkcje',
     pro: 'PRO',
     faq: 'FAQ',
@@ -47,21 +46,6 @@ export const pl = {
     contact: 'Kontakt',
     rights: 'Wszelkie prawa zastrzeżone.',
     tagline: 'Planer wyjazdów dla organizatora.',
-  },
-  how: {
-    title: "Jak to działa",
-    one: {
-      t: "Stwórz wyjazd",
-      d: "Podaj cel, daty i loty. Przesiadki i strefy czasowe aplikacja liczy sama.",
-    },
-    two: {
-      t: "Dodaj znajomych",
-      d: "Wpisz imiona i zainteresowania. Znajomi nie muszą instalować aplikacji ani zakładać kont.",
-    },
-    three: {
-      t: "Planuj i pilnuj budżetu",
-      d: "Wybierz miejsca, ułóż plan dnia i zapisuj wydatki, także bez internetu.",
-    },
   },
   features: {
     title: "Wszystko, czego potrzebuje organizator",

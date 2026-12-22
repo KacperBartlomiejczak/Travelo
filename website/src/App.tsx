@@ -5,10 +5,11 @@ import { Faq } from './sections/Faq';
 import { Features } from './sections/Features';
 import { Footer } from './sections/Footer';
 import { Header } from './sections/Header';
+import { Friends } from './sections/Friends';
 import { Hero } from './sections/Hero';
-import { HowItWorks } from './sections/HowItWorks';
 import { Pro } from './sections/Pro';
 import { Strip } from './sections/Strip';
+import { Suggestions } from './sections/Suggestions';
 
 export function App() {
   const [lang, setLang] = useLang();
@@ -19,7 +20,8 @@ export function App() {
       <main id="main">
         <Hero dict={dict} />
         <Strip dict={dict} />
-        <HowItWorks dict={dict} />
+        <Friends dict={dict} />
+        <Suggestions dict={dict} />
         <Features dict={dict} />
         <Pro lang={lang} dict={dict} />
         <Faq lang={lang} dict={dict} />

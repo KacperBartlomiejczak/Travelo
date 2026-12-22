@@ -61,8 +61,24 @@
   --interest-adventure-border: #e8dca9;
   --hero-scrim: linear-gradient(180deg, rgba(10, 30, 22, 0) 0%, rgba(10, 30, 22, 0.12) 28%, rgba(10, 30, 22, 0.55) 62%, rgba(10, 30, 22, 0.88) 100%);
 
+  /* Demos (friends, suggestions): AI surfaces, sizes, shadow, timing */
+  --ai-teal: #36b6a1;
+  --ai-violet: #8585d9;
+  --ai-signature: linear-gradient(90deg, var(--brand-emerald) 0%, var(--ai-teal) 48%, var(--ai-violet) 100%);
+  --ai-surface: linear-gradient(90deg, #e5f2eb 0%, #e7f5f1 52%, #f0effa 100%);
+  --shadow-2: 0 5px 14px rgba(16, 37, 27, 0.1);
+  --icon-xs: 14px;
+  --avatar-md: 40px;
+  --avatar-sm: 28px;
+  --take-basis: 88px;
+  --dur-ai-pulse: 1400ms;
+  --lh-h3: 1.625rem;
+
   /* Landing: missing steps of the spacing scale (N x 4px) */
   --space-0-5: 2px;
+  --space-4-5: 18px;
+  --space-14: 56px;
+  --space-24: 96px;
   --space-1-5: 6px;
   --space-2-5: 10px;
   --space-3-5: 14px;
@@ -85,6 +101,7 @@
   --text-section: 2rem;
   --text-section-md: 2.625rem;
   --text-section-lg: 3.5rem;
+  --text-section-split: 2.375rem;
   --text-tile-lg: 1.625rem;
   --text-stat: clamp(1.5rem, 8vw, 2.125rem);
   --text-hero-mobile: clamp(2.125rem, 12.6vw, 5.25rem);

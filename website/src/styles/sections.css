@@ -1,4 +1,5 @@
 @import './landing.css';
+@import './demos.css';
 
 .container { max-width: var(--container-max); margin: 0 auto; padding: 0 var(--space-5); }
 @media (max-width: 359px) { .container { padding: 0 var(--space-4); } }
@@ -24,16 +25,8 @@ a { color: inherit; }
 .section--subtle { background: var(--color-bg); border-block: var(--border-width) solid var(--color-border); }
 .section__title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--text-heading); line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
 .section__lead { margin: var(--space-4) 0 0; max-width: 40em; color: var(--color-text-secondary); font-size: var(--text-xl); line-height: 1.6; }
-#how, #features, #pro, #faq { scroll-margin-top: var(--scroll-offset); }
+#features, #pro, #faq { scroll-margin-top: var(--scroll-offset); }
 @media (min-width: 900px) { .section { padding: var(--section-pad-lg) 0; } }
-
-/* How it works */
-.steps { display: grid; gap: var(--space-8); margin: var(--space-12) 0 0; padding: 0; list-style: none; }
-.step { padding-top: var(--space-5); border-top: var(--border-width) solid var(--color-border); }
-.step__num { color: var(--color-primary); font-family: var(--font-display); font-weight: 800; font-size: var(--text-md); letter-spacing: 0.08em; }
-.step__title { margin: var(--space-2) 0 0; font-family: var(--font-display); font-weight: 700; font-size: var(--text-3xl); letter-spacing: -0.01em; }
-.step__text { margin: var(--space-3) 0 0; color: var(--color-text-secondary); line-height: 1.6; }
-@media (min-width: 768px) { .steps { grid-template-columns: repeat(3, 1fr); gap: var(--space-10); } }
 
 /* Features: bento grid */
 .section__title--center, .section__lead--center { text-align: center; margin-inline: auto; }

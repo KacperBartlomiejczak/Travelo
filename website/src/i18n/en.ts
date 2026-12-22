@@ -7,7 +7,6 @@ export const en: Dict = {
       'Plan a trip with friends in one app: flights with layovers, an offline budget, places and a day plan. Only the organizer needs the app.',
   },
   nav: {
-    how: 'How it works',
     features: 'Features',
     pro: 'PRO',
     faq: 'FAQ',
@@ -49,21 +48,6 @@ export const en: Dict = {
     contact: 'Contact',
     rights: 'All rights reserved.',
     tagline: 'The trip planner for the organizer.',
-  },
-  how: {
-    title: "How it works",
-    one: {
-      t: "Create the trip",
-      d: "Add the destination, dates and flights. The app works out layovers and time zones.",
-    },
-    two: {
-      t: "Add your friends",
-      d: "Enter names and interests. Friends don't need to install the app or create an account.",
-    },
-    three: {
-      t: "Plan and track",
-      d: "Pick places, build the day plan and log expenses, even offline.",
-    },
   },
   features: {
     title: "Everything the organizer needs",
