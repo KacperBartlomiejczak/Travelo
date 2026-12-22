@@ -7,9 +7,7 @@ export const en: Dict = {
       'Plan a trip with friends in one app: flights with layovers, an offline budget, places and a day plan. Only the organizer needs the app.',
   },
   nav: {
-    features: 'Features',
     pro: 'PRO',
-    faq: 'FAQ',
     cta: 'Get the app',
     langLabel: 'Language',
     friends: 'Friends',
@@ -24,20 +22,6 @@ export const en: Dict = {
   },
   hero: {
     eyebrow: 'Group trip planner',
-    title: 'Plan the trip with your friends. Only you need the app.',
-    lead: "Flights with layovers, an offline budget and expenses, places that fit your group's interests and a plan for every day. Add friends by name, no accounts needed.",
-    badgesNote: 'The app is coming to the stores soon.',
-    cards: {
-      friendsTitle: '4 people, no accounts',
-      interests: { a: 'museums', b: 'food', c: 'nature' },
-      aiTitle: 'AI day plan',
-      aiText: 'Only real places',
-      flightRoute: 'WAW → CGK',
-      layover: 'Layover 2 h 10 min',
-      budgetLabel: 'Budget left',
-      budgetValue: '5 400 PLN',
-      offline: 'Works offline',
-    },
     screenshotAlt: 'Trip details screen in the Travelo app',
   },
   stores: { comingSoon: 'Coming soon', googlePlay: 'Google Play', appStore: 'App Store' },
@@ -46,36 +30,6 @@ export const en: Dict = {
     terms: 'Terms of service',
     deleteAccount: 'Delete your account',
     contact: 'Contact',
-    rights: 'All rights reserved.',
-    tagline: 'The trip planner for the organizer.',
-  },
-  features: {
-    title: "Everything the organizer needs",
-    intro: "One app instead of a spreadsheet, notes and five group chats.",
-    flights: {
-      t: "Flights straight from the ticket",
-      d: "Upload a PDF, a photo or a boarding pass barcode and the app fills in the flights. Layovers are worked out from local times at each airport.",
-      alt: "Trip wizard flights screen in the Travelo app",
-    },
-    budget: {
-      t: "Budget and expenses, offline",
-      d: "Set a daily budget in the local currency, PLN, EUR or USD. Log expenses without signal; they sync when you're back online.",
-      alt: "Budget and expenses screen in the Travelo app",
-    },
-    discover: {
-      t: "Places for the whole group",
-      d: "Suggestions from Google Maps matched to your friends' interests: museums, food, nature, nightlife.",
-      alt: "Place discovery screen in the Travelo app",
-    },
-    plan: {
-      t: "A day plan built from real places",
-      d: "AI builds a timed plan for each day using only places that actually exist. One day doesn't work? Rebuild it with PRO.",
-      alt: "Day plan screen in the Travelo app",
-      badge: "AI",
-    },
-    friends: { t: "Friends without accounts", d: "Add them by name and interests. A friend with a Travelo account can follow the plan with a code." },
-    trips: { t: "All your trips at hand", d: "Upcoming and past trips in the side panel.", alt: "Side panel with the trip list in the Travelo app" },
-    photos: { t: "Private trip photos", d: "A cover and a photo gallery, with GPS location stripped from files." },
   },
   pro: {
     title: "Travelo PRO",
@@ -107,7 +61,7 @@ export const en: Dict = {
     },
     q2: {
       q: "Does the app work offline?",
-      a: "The budget and expenses work offline and sync later. A plan you opened before can be read offline, even after the app restarts, but without place names. Discover, building a plan and ticket import need a connection.",
+      a: "The budget and expenses work offline and sync later. A plan you opened before can be read offline, even after the app restarts, but without place names. Discovering places, building a plan and importing a ticket file need the internet; scanning a boarding pass works without it.",
     },
     q3: {
       q: "Where do the places in the plan come from?",
@@ -235,10 +189,12 @@ export const en: Dict = {
       budgetCard: {
         t: 'One budget for the group',
         d: 'See what is left of the budget, who spent what, and a list for each day.',
+        alt: 'Budget and expenses screen in the Travelo app',
       },
       placesCard: {
         t: 'Places that fit your interests',
         d: 'Real places from Google Maps matched to your interests, each with a short reason and a Google Maps link.',
+        alt: 'Place discovery screen in the Travelo app',
       },
     },
     onTheGo: {
@@ -252,6 +208,7 @@ export const en: Dict = {
       importCard: {
         t: 'Upload a ticket, check the flights',
         d: 'The app reads the flights from a PDF, a photo or a boarding pass barcode and fills in the form. You just check it.',
+        alt: 'Trip wizard flights screen in the Travelo app',
       },
       offlineCard: {
         expense: 'Cable car tickets',
@@ -267,6 +224,6 @@ export const en: Dict = {
       lead: 'Add your first trip and keep the plan in one place.',
       aria: 'Get Travelo',
     },
-    footer: { privacy: 'Privacy', legal: 'Legal' },
+    footer: { legal: 'Legal' },
   },
 };

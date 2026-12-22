@@ -1,0 +1,105 @@
+/* Budget and places, the street corner, PRO and FAQ: the second half of the page.
+   Mobile first (390), then 768 and 1200. Every value comes from tokens.css.
+   No entrance or scroll animation; motion is state only (chevron turn). */
+
+/* Cards of the new design: flat, radius-lg, a divider above the caption */
+.feat { box-shadow: none; border-radius: var(--radius-lg); padding: var(--space-5); display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; }
+.cap { display: flex; flex-direction: column; gap: var(--space-1); margin-top: auto; padding-top: var(--space-5); border-top: var(--border-width) solid var(--color-divider); }
+.card-h { margin: 0; font: 700 var(--text-2xl) / var(--lh-h3) var(--font-display); letter-spacing: -0.012em; text-wrap: balance; }
+.card-p { margin: 0; font: 400 var(--text-base) / var(--lh-body) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
+.h-sec--narrow { max-width: 17ch; }
+
+/* A real screenshot, cropped to the top of the screen on a tinted stage */
+.shot { display: flex; justify-content: center; padding: var(--space-6) var(--space-6) 0; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-subtle); overflow: hidden; }
+.shot-screen { width: min(100%, var(--shot-width)); aspect-ratio: var(--shot-ratio); border: var(--border-width) solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--color-surface); box-shadow: var(--shadow-1); overflow: hidden; }
+.shot-screen img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+
+/* Budget and places */
+.duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-8); }
+
+/* On the go */
+.street { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-8); }
+.dir-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-2); font: 600 var(--text-md) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); }
+.glance { display: grid; grid-template-columns: auto minmax(var(--space-8), 1fr) auto; gap: var(--space-3); align-items: center; margin-top: auto; }
+.glance > div { display: flex; flex-direction: column; gap: var(--space-2); }
+.glance-end { align-items: flex-end; }
+.big-time { font: 700 var(--text-time) / var(--lh-none) var(--font-body); letter-spacing: -0.05em; }
+.airport { font: 700 var(--text-4xl) / var(--lh-h2) var(--font-display); letter-spacing: -0.017em; }
+.dir-line { display: flex; align-items: center; gap: var(--space-1); width: 100%; }
+.dir-line > i { flex: 1; border-top: var(--border-width-thick) dashed var(--color-border); }
+.dir-plane { flex: none; color: var(--color-primary); transform: rotate(45deg); }
+.lay { display: flex; align-items: center; gap: var(--space-1); font: 600 var(--text-md) / var(--lh-sm) var(--font-body); color: var(--color-info); }
+.street-wide .lay { margin-bottom: auto; }
+.offline-demo { display: flex; flex-direction: column; gap: var(--space-2); flex: 1; }
+.exp { display: flex; align-items: center; gap: var(--space-3); min-height: var(--space-16); padding-block: var(--space-3); }
+.ico { display: flex; align-items: center; justify-content: center; flex: none; width: var(--avatar-md); height: var(--avatar-md); border-radius: var(--radius-pill); background: var(--interest-adventure-bg); color: var(--interest-adventure-fg); }
+.exp-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.exp-name { font: 600 var(--text-md) / var(--lh-sm) var(--font-body); }
+.pending { display: flex; align-items: center; gap: var(--space-1); }
+.pending .icon { color: var(--color-warning); }
+.offline { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap-target); padding: var(--space-2-5) var(--space-4); margin-top: var(--space-1); border-radius: var(--radius-sm); background: var(--color-info-bg); color: var(--color-info); }
+
+/* PRO: two plans, one highlighted by a thicker border and a text badge */
+.tiers { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-8); }
+.tier { position: relative; box-shadow: none; border-radius: var(--radius-lg); padding: var(--space-6); }
+.tier--best { border: var(--border-width-strong) solid var(--color-primary); }
+.tier-name { margin: 0; font: 600 var(--text-md) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); }
+.tier-price { margin: var(--space-3) 0 0; font: 800 var(--text-price) / var(--lh-heading) var(--font-display); letter-spacing: -0.02em; }
+.tier-unit { margin-left: var(--space-2); font: 500 var(--text-base) / var(--lh-body) var(--font-body); letter-spacing: 0; color: var(--color-text-secondary); }
+.tier-note { margin: var(--space-2) 0 0; font: 400 var(--text-md) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); }
+.tier-badge { position: absolute; top: var(--space-5); right: var(--space-5); padding: var(--space-1) var(--space-3); border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-pill); color: var(--color-primary); font: 700 var(--text-2xs) / var(--lh-label) var(--font-body); }
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); margin-top: var(--space-10); }
+.cmp-title { margin: 0 0 var(--space-3); font: 700 var(--text-xl) / var(--lh-body) var(--font-display); }
+.cmp-list { margin: 0; padding: 0; list-style: none; }
+.cmp-item { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: var(--border-width) solid var(--color-divider); font: 400 var(--text-base) / var(--lh-body) var(--font-body); }
+.cmp-check { margin-top: var(--check-offset); color: var(--color-primary); }
+.pro-fine { margin: var(--space-8) 0 0; max-width: 46ch; font: 400 var(--text-sm) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
+
+/* FAQ: native details in one exclusive group */
+.faq__list { margin-top: var(--space-8); max-width: var(--faq-max-width); border-top: var(--border-width) solid var(--color-border); }
+.faq__item { border-bottom: var(--border-width) solid var(--color-border); }
+.faq__q { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--faq-row-height); padding: var(--space-3) 0; border-radius: var(--radius-xs); font: 700 var(--text-lg) / var(--lh-body) var(--font-display); cursor: pointer; list-style: none; }
+.faq__q::-webkit-details-marker { display: none; }
+.faq__chevron { flex: none; color: var(--color-text-secondary); transition: transform var(--dur-standard) var(--ease-out); }
+.faq__item[open] .faq__chevron { transform: rotate(180deg); }
+.faq__a { margin: 0; padding: 0 0 var(--space-5); max-width: 46ch; font: 400 var(--text-base) / var(--lh-body) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
+.faq__a a { color: var(--brand-pine); font-weight: 600; text-decoration: underline; text-underline-offset: var(--link-underline-offset); text-decoration-thickness: var(--border-width); }
+
+/* Very small phones */
+@media (max-width: 359px) {
+  .feat { padding: var(--space-4); }
+  .glance { gap: var(--space-2); }
+}
+
+/* Tablet */
+@media (min-width: 768px) {
+  .duo { grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); }
+  .street { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .street-wide { grid-column: 1 / -1; }
+  .big-time { font-size: var(--text-time-md); }
+  .glance { gap: var(--space-6); }
+  .tiers, .cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cmp { gap: var(--space-16); }
+}
+
+/* Desktop */
+@media (min-width: 1200px) {
+  .duo { grid-template-columns: minmax(0, 1.13fr) minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-14); }
+  .street { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--space-4); margin-top: var(--space-14); }
+  .street-wide { grid-column: 1; grid-row: 1 / span 2; }
+  .feat { padding: var(--space-7); gap: var(--space-6); }
+  .big-time { font-size: var(--text-time-lg); }
+  .tiers, .cmp { margin-top: var(--space-12); }
+  .faq__list { margin-top: var(--space-12); }
+}
+
+/* Hover only on real pointers */
+@media (hover: hover) and (pointer: fine) {
+  .faq__q:hover { color: var(--brand-pine); }
+  .faq__a a:hover { text-decoration-thickness: var(--border-width-thick); }
+}
+
+/* Reduced motion: the chevron jumps instead of turning */
+@media (prefers-reduced-motion: reduce) {
+  .faq__chevron { transition: none; }
+}

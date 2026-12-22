@@ -194,7 +194,7 @@ Bez zmian: strona nadal nie ma danych z zewnątrz. Imię w demie zostaje w pami�
 - [ ] **12a. [frontend] Mapa zrzutów** (`SHOTS` na język, JPEG w `public/screenshots/{pl,en}/`). Test 1. Po akceptacji zrzutów przez Kacpra.
 - [x] **12. [frontend] Nagłówek, hero, pasek, karta końcowa, stopka.** Bez animacji wejścia (D17).
 - [x] **13. [frontend] Znajomi i propozycje** z dwoma demami. Testy 3 i 4.
-- [ ] **14. [frontend] Budżet i miejsca, w biegu, PRO, FAQ**, usunięcie starych sekcji.
+- [x] **14. [frontend] Budżet i miejsca, w biegu, PRO, FAQ**, usunięcie starych sekcji.
 - [ ] **15. ui-critic → końcowy verifier z CodeRabbit → aktualizacja opisu PR #121 i dokumentacji.** Merge i wdrożenie na Cloudflare robi Kacper.
 - [ ] **16. [frontend] Animacje jak na canvasie** (D17): wejście strony i odsłanianie przy scrollu. Start na znak Kacpra.
 
@@ -244,3 +244,5 @@ Każdy krok: verifier PASS → commit → push. Subagenci po kolei, nie równole
 - 2026-12-22: krok 13 zrobiony. Red: `demo/friends`, `demo/rebuild` (brak modułów), potem `mapsUrl`; green 44/44; typecheck ✓, build ✓. Sekcje `#friends` i `#suggestions` z demami, `HowItWorks` usunięte. Pierwszy verifier: FAIL (płynna zmiana ramki pola) → poprawione, drugi: PASS. Sprawdzone w przeglądarce: 1440 / 768 / 390 / 320 px, oba dema. Odstępstwa: tylko wieczór (rano i popołudnie nie mają zatwierdzonych tekstów), poniżej 1200 px trzy z sześciu grup zainteresowań (jak w projekcie). `plan.jpg` trafi w kroku 12a w puste miejsce po prawej w „Propozycjach”.
 - 2026-12-22: do kroku 14: martwa reguła `[data-n='0']` w `demos.css`; odstęp pod kartą przebudowy na telefonie (karta dotyka linii następnej sekcji).
 - 2026-12-22: krok 10, trzecia próba w toku (zgoda Kacpra na „Nie przeszkadzać” i zrzuty). Błąd daty na Androidzie: propozycja osobnej sesji i gałęzi, start na znak Kacpra.
+- 2026-12-22: krok 14 zrobiony. Red: `planDay` bez pliku, pro3/pro4, `details name="faq"`, brak `BudgetPlaces`, stare klucze słowników; green 68/68; typecheck ✓, build ✓. Sekcje `#budget`, `#street`, PRO (2 karty) i FAQ w nowym stylu; `Features`, stare klucze, tokeny, `plan.png` i `side-panel.png` ze strony usunięte. Pierwszy verifier: FAIL (FAQ: „import biletu potrzebuje internetu”, a skan karty pokładowej działa offline) → poprawione, drugi: PASS. „148 EUR” zostaje: to wydatek z podróży demo, nie cena. Sprawdzone w przeglądarce: 1440 / 1200 / 768 / 390 / 320 px.
+- 2026-12-22: fakty ze starej strony, których nowa nie mówi (do decyzji Kacpra, czy wracają): budżet na dzień w PLN/EUR/USD, wyjazdy w panelu bocznym, okładka i galeria bez lokalizacji GPS w zdjęciach.

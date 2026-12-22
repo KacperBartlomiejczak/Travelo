@@ -1,12 +1,21 @@
+import { Icon } from '../components/Icon';
 import { formatPrice, PRICES } from '../config';
 import type { Dict } from '../i18n/pl';
 import type { Lang } from '../i18n/pickLang';
 
-function Check() {
+function List({ title, items }: { title: string; items: string[] }) {
   return (
-    <svg className="compare__check" width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-      <path d="M3.5 9.5l3.5 3.5 7.5-8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
+    <div>
+      <h3 className="cmp-title">{title}</h3>
+      <ul className="cmp-list">
+        {items.map((t) => (
+          <li key={t} className="cmp-item">
+            <Icon name="check" size={18} className="cmp-check" />
+            <span>{t}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -14,52 +23,38 @@ export function Pro({ lang, dict }: { lang: Lang; dict: Dict }) {
   const p = dict.pro;
   const { currency, monthly, yearly } = PRICES[lang];
   const free = [p.free1, p.free2, p.free3, p.free4, p.free5];
-  const pro = [p.pro1, p.pro2];
-  const list = (items: string[]) => (
-    <ul className="compare__list">
-      {items.map((t) => (
-        <li key={t} className="compare__item">
-          <Check />
-          <span>{t}</span>
-        </li>
-      ))}
-    </ul>
-  );
+  const pro = [p.pro1, p.pro2, p.pro3, p.pro4];
   return (
-    <section id="pro" className="section section--subtle">
-      <div className="container">
-        <h2 className="section__title">{p.title}</h2>
-        <p className="section__lead">{p.lead}</p>
-        <div className="plans">
-          <div className="plan">
-            <p className="plan__label">{p.monthly}</p>
-            <p className="plan__price">
-              {formatPrice(monthly, currency, lang)}
-              <span className="plan__unit">{p.perMonth}</span>
-            </p>
-          </div>
-          <div className="plan plan--best">
-            <span className="plan__badge">{p.best}</span>
-            <p className="plan__label">{p.yearly}</p>
-            <p className="plan__price">
-              {formatPrice(yearly, currency, lang)}
-              <span className="plan__unit">{p.perYear}</span>
-            </p>
-            <p className="plan__note">{p.yearlyNote}</p>
-          </div>
-        </div>
-        <div className="compare">
-          <div>
-            <h3 className="compare__title">{p.freeTitle}</h3>
-            {list(free)}
-          </div>
-          <div>
-            <h3 className="compare__title">{p.proTitle}</h3>
-            {list(pro)}
-          </div>
-        </div>
-        <p className="pro__fine">{p.fine}</p>
+    <section id="pro" className="wrap sec" aria-labelledby="pro-title">
+      <div className="sec-head">
+        <h2 id="pro-title" className="h-sec">
+          {p.title}
+        </h2>
+        <p className="lead">{p.lead}</p>
       </div>
+      <div className="tiers">
+        <article className="card tier">
+          <h3 className="tier-name">{p.monthly}</h3>
+          <p className="tier-price num">
+            {formatPrice(monthly, currency, lang)}
+            <span className="tier-unit">{p.perMonth}</span>
+          </p>
+        </article>
+        <article className="card tier tier--best">
+          <span className="tier-badge">{p.best}</span>
+          <h3 className="tier-name">{p.yearly}</h3>
+          <p className="tier-price num">
+            {formatPrice(yearly, currency, lang)}
+            <span className="tier-unit">{p.perYear}</span>
+          </p>
+          <p className="tier-note">{p.yearlyNote}</p>
+        </article>
+      </div>
+      <div className="cmp">
+        <List title={p.freeTitle} items={free} />
+        <List title={p.proTitle} items={pro} />
+      </div>
+      <p className="pro-fine">{p.fine}</p>
     </section>
   );
 }

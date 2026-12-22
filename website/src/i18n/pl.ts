@@ -5,9 +5,7 @@ export const pl = {
       'Zaplanuj wyjazd ze znajomymi w jednej aplikacji: loty z przesiadkami, budżet offline, miejsca i plan dnia. Tylko organizator potrzebuje aplikacji.',
   },
   nav: {
-    features: 'Funkcje',
     pro: 'PRO',
-    faq: 'FAQ',
     cta: 'Pobierz',
     langLabel: 'Język',
     friends: 'Znajomi',
@@ -22,20 +20,6 @@ export const pl = {
   },
   hero: {
     eyebrow: 'Planer wyjazdów grupowych',
-    title: 'Zaplanuj wyjazd ze znajomymi. Aplikacja jest tylko u Ciebie.',
-    lead: 'Loty z przesiadkami, budżet i wydatki offline, miejsca dopasowane do zainteresowań grupy i plan każdego dnia. Znajomych dodajesz po imieniu, bez zakładania kont.',
-    badgesNote: 'Aplikacja wkrótce w sklepach.',
-    cards: {
-      friendsTitle: '4 osoby, bez kont',
-      interests: { a: 'muzea', b: 'jedzenie', c: 'natura' },
-      aiTitle: 'Plan dnia od AI',
-      aiText: 'Tylko prawdziwe miejsca',
-      flightRoute: 'WAW → CGK',
-      layover: 'Przesiadka 2 h 10 min',
-      budgetLabel: 'Zostało z budżetu',
-      budgetValue: '5 400 PLN',
-      offline: 'Działa offline',
-    },
     screenshotAlt: 'Ekran szczegółów wyjazdu w aplikacji Travelo',
   },
   stores: { comingSoon: 'Wkrótce', googlePlay: 'Google Play', appStore: 'App Store' },
@@ -44,36 +28,6 @@ export const pl = {
     terms: 'Regulamin',
     deleteAccount: 'Usuwanie konta',
     contact: 'Kontakt',
-    rights: 'Wszelkie prawa zastrzeżone.',
-    tagline: 'Planer wyjazdów dla organizatora.',
-  },
-  features: {
-    title: "Wszystko, czego potrzebuje organizator",
-    intro: "Jedna aplikacja zamiast arkusza, notatek i pięciu czatów.",
-    flights: {
-      t: "Loty prosto z biletu",
-      d: "Wgraj PDF, zdjęcie albo kod z karty pokładowej, a aplikacja uzupełni loty. Przesiadki wyliczy z godzin w strefach czasowych lotnisk.",
-      alt: "Ekran kreatora wyjazdu z lotami w aplikacji Travelo",
-    },
-    budget: {
-      t: "Budżet i wydatki offline",
-      d: "Ustal dzienny budżet w walucie kraju, PLN, EUR lub USD. Wydatki zapisujesz bez zasięgu, a synchronizują się, gdy wróci internet.",
-      alt: "Ekran budżetu i wydatków w aplikacji Travelo",
-    },
-    discover: {
-      t: "Miejsca dla całej grupy",
-      d: "Propozycje z Google Maps dobrane do zainteresowań znajomych: muzea, jedzenie, natura, nocne życie.",
-      alt: "Ekran odkrywania miejsc w aplikacji Travelo",
-    },
-    plan: {
-      t: "Plan dnia z prawdziwych miejsc",
-      d: "AI układa plan każdego dnia z godzinami, tylko z miejsc, które naprawdę istnieją. Nie pasuje jeden dzień? Przebuduj go w PRO.",
-      alt: "Ekran planu dnia w aplikacji Travelo",
-      badge: "AI",
-    },
-    friends: { t: "Znajomi bez kont", d: "Dodajesz ich po imieniu i zainteresowaniach. Znajomy z kontem Travelo może śledzić plan po kodzie." },
-    trips: { t: "Wszystkie wyjazdy pod ręką", d: "Nadchodzące i minione wyjazdy w panelu bocznym.", alt: "Panel boczny z listą wyjazdów w aplikacji Travelo" },
-    photos: { t: "Prywatne zdjęcia z wyjazdu", d: "Okładka i galeria zdjęć, bez lokalizacji GPS w plikach." },
   },
   pro: {
     title: "Travelo PRO",
@@ -105,7 +59,7 @@ export const pl = {
     },
     q2: {
       q: "Czy aplikacja działa bez internetu?",
-      a: "Budżet i wydatki działają offline i synchronizują się później. Plan, który wcześniej otworzysz, przeczytasz offline, także po ponownym uruchomieniu aplikacji, ale bez nazw miejsc. Odkrywanie miejsc, budowanie planu i import biletu potrzebują internetu.",
+      a: "Budżet i wydatki działają offline i synchronizują się później. Plan, który wcześniej otworzysz, przeczytasz offline, także po ponownym uruchomieniu aplikacji, ale bez nazw miejsc. Odkrywanie miejsc, budowanie planu i import biletu z pliku potrzebują internetu, a skan karty pokładowej działa bez niego.",
     },
     q3: {
       q: "Skąd pochodzą miejsca w planie?",
@@ -233,10 +187,12 @@ export const pl = {
       budgetCard: {
         t: 'Jeden budżet dla grupy',
         d: 'Zobacz, ile zostało z budżetu, kto ile wydał i jak wygląda każdy dzień.',
+        alt: 'Ekran budżetu i wydatków w aplikacji Travelo',
       },
       placesCard: {
         t: 'Miejsca dla Ciebie',
         d: 'Prawdziwe miejsca z Map Google dobrane do Twoich zainteresowań, z krótkim uzasadnieniem i linkiem do Map.',
+        alt: 'Ekran odkrywania miejsc w aplikacji Travelo',
       },
     },
     onTheGo: {
@@ -250,6 +206,7 @@ export const pl = {
       importCard: {
         t: 'Wgraj bilet, sprawdź loty',
         d: 'Aplikacja czyta loty z PDF-a, zdjęcia albo kodu z karty pokładowej i uzupełnia formularz. Ty tylko sprawdzasz.',
+        alt: 'Ekran kreatora wyjazdu z lotami w aplikacji Travelo',
       },
       offlineCard: {
         expense: 'Bilety na kolejkę',
@@ -265,7 +222,7 @@ export const pl = {
       lead: 'Dodaj pierwszą podróż i trzymaj plan w jednym miejscu.',
       aria: 'Pobierz Travelo',
     },
-    footer: { privacy: 'Prywatność', legal: 'Informacje prawne' },
+    footer: { legal: 'Informacje prawne' },
   },
 };
 

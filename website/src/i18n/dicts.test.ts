@@ -30,4 +30,15 @@ describe('dicts', () => {
     expect(dicts.pl.home.cta).toEqual({ see: 'Zobacz, jak to działa', get: 'Pobierz aplikację' });
     expect(dicts.en.home.cta).toEqual({ see: 'See how it works', get: 'Get the app' });
   });
+  it('keeps nothing of the old page', () => {
+    const keys = pl.map(([k]) => k);
+    const gone = [/^features\./, /^hero\.(title|lead|badgesNote|cards)/, /^nav\.(features|faq)$/, /^footer\.(rights|tagline)$/, /^home\.footer\.privacy$/];
+    for (const re of gone) expect(keys.filter((k) => re.test(k)), String(re)).toEqual([]);
+  });
+  it('keeps the screenshot alt texts where the screenshots are used', () => {
+    const keys = pl.map(([k]) => k);
+    for (const k of ['home.budget.budgetCard.alt', 'home.budget.placesCard.alt', 'home.onTheGo.importCard.alt']) {
+      expect(keys, k).toContain(k);
+    }
+  });
 });
