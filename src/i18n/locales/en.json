@@ -187,6 +187,49 @@
     "close": "Close"
   },
   "plan": {
+    "adjust": {
+      "open": "Adjust",
+      "openLabel": "Adjust: {{name}}",
+      "openDay": "Adjust day {{n}}",
+      "openDayShort": "Adjust day",
+      "proLabel": "{{label}}, PRO feature",
+      "day": "Day {{n}}",
+      "preparing": "Preparing a suggestion. This can take up to a minute.",
+      "notYetFriend": "The itinerary changes only after the organizer accepts.",
+      "notYetOwner": "The itinerary hasn't changed yet.",
+      "question": "What's not working?",
+      "reason": {
+        "not_for_me": "Not for us",
+        "been_there": "Been there",
+        "too_expensive": "Too expensive",
+        "too_far": "Too far",
+        "too_packed": "Too much at once"
+      },
+      "instead": "Instead of",
+      "newSuggestion": "New suggestion",
+      "removed": "Will be removed",
+      "staying": "Staying",
+      "back": "Different reason",
+      "send": "Send to organizer",
+      "remove": "Remove from plan",
+      "sent": "Sent. The organizer will decide.",
+      "changed": "Itinerary updated.",
+      "waiting": "Waiting for organizer",
+      "kept": "The organizer kept this as is",
+      "error": {
+        "limit": "You've used today's 3 suggestions. Try again tomorrow.",
+        "noPlaces": "We couldn't find another place nearby.",
+        "changed": "The itinerary has changed. Open Adjust again.",
+        "alreadyPending": "Another suggestion for this is already waiting.",
+        "offline": "You need internet to adjust the itinerary.",
+        "failed": "Couldn't prepare a suggestion.",
+        "save": "Couldn't save the change. Try again.",
+        "forbidden": "You don't have access to this trip.",
+        "unauthorized": "Sign in again to adjust the itinerary.",
+        "proRequired": "The organizer needs PRO to change the itinerary.",
+        "proOwner": "Adjusting the itinerary needs PRO."
+      }
+    },
     "replan": {
       "open": "Rebuild the rest of today",
       "openPro": "Rebuild the rest of today, PRO feature",

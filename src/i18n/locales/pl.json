@@ -187,6 +187,49 @@
     "close": "Zamknij"
   },
   "plan": {
+    "adjust": {
+      "open": "Dostosuj",
+      "openLabel": "Dostosuj: {{name}}",
+      "openDay": "Dostosuj dzień {{n}}",
+      "openDayShort": "Dostosuj dzień",
+      "proLabel": "{{label}}, funkcja PRO",
+      "day": "Dzień {{n}}",
+      "preparing": "Przygotowuję propozycję. To może potrwać do minuty.",
+      "notYetFriend": "Plan zmieni się dopiero, gdy organizator to zaakceptuje.",
+      "notYetOwner": "Plan jeszcze się nie zmienił.",
+      "question": "Co jest nie tak?",
+      "reason": {
+        "not_for_me": "Nie dla nas",
+        "been_there": "Byliśmy tam",
+        "too_expensive": "Za drogo",
+        "too_far": "Za daleko",
+        "too_packed": "Za dużo naraz"
+      },
+      "instead": "Zamiast",
+      "newSuggestion": "Nowa propozycja",
+      "removed": "Znikną z planu",
+      "staying": "Zostają",
+      "back": "Inny powód",
+      "send": "Wyślij do organizatora",
+      "remove": "Usuń z planu",
+      "sent": "Wysłano. Organizator zdecyduje o zmianie.",
+      "changed": "Plan zmieniony.",
+      "waiting": "Czeka na organizatora",
+      "kept": "Organizator zostawił to bez zmian",
+      "error": {
+        "limit": "Wykorzystano 3 propozycje na dziś. Spróbuj jutro.",
+        "noPlaces": "Nie znaleźliśmy innego miejsca w okolicy.",
+        "changed": "Plan w międzyczasie się zmienił. Otwórz Dostosuj jeszcze raz.",
+        "alreadyPending": "Na decyzję czeka już inna propozycja tej zmiany.",
+        "offline": "Potrzebujesz internetu, aby dostosować plan.",
+        "failed": "Nie udało się przygotować propozycji.",
+        "save": "Nie udało się zapisać zmiany. Spróbuj ponownie.",
+        "forbidden": "Nie masz dostępu do tej wycieczki.",
+        "unauthorized": "Zaloguj się ponownie, aby dostosować plan.",
+        "proRequired": "Organizator potrzebuje PRO, aby zmieniać plan.",
+        "proOwner": "Dostosowanie planu wymaga PRO."
+      }
+    },
     "replan": {
       "open": "Przebuduj resztę dnia",
       "openPro": "Przebuduj resztę dnia, funkcja PRO",

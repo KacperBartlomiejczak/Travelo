@@ -1,27 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
-import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, Keyframe, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 
 import { AIButton } from '@/components/AIButton';
-import { AISuggestionCard } from '@/components/AISuggestionCard';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextButton } from '@/components/TextButton';
 import { TextField } from '@/components/TextField';
-import { TimelineRow } from '@/components/TimelineRow';
 import { useOpenUrl } from '@/hooks/useOpenUrl';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
-import { initialOf } from '@/lib/initial-of';
 import type { PlanPersonView } from '@/lib/plan-people-view';
-import { mentionsPersonId } from '@/lib/plan-validate';
 import { DayReplanReasonSchema, REPLAN_OTHER_MAX_LENGTH, type DayReplanReason, type PlaceDetails, type PlanPersonRef, type PlanSlot, type ReplanDayPropose, type StoredPlanItem } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { matchLines } from './matchLines';
-import { PickedFor } from './PickedFor';
+import { ProposalCards, useSheetMotion } from './proposalParts';
 
 export type ReplanProposal = Pick<ReplanDayPropose, 'reasons' | 'otherText'>;
 
@@ -46,7 +41,6 @@ type Props = {
 const { spacing, typography, motion } = tokens;
 const REASONS = DayReplanReasonSchema.options;
 const ERROR_KEY = { quota: 'quota', no_places: 'noPlaces', generic: 'generic' } as const;
-const rise = { 0: { opacity: 0, transform: [{ translateY: spacing[2] }] }, 100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(...motion.easing.easeOut) } };
 
 // Day replan sheet (day-replan plan, interaction design 2–6). Presentational: the caller owns the propose/apply calls.
 export function ReplanDaySheet({ visible, onClose, slots, status, items = [], places = [], resolvePeople, isOffline, errorCode, applyError = false, onPropose, onApply, onUpgrade }: Props) {
@@ -66,23 +60,7 @@ export function ReplanDaySheet({ visible, onClose, slots, status, items = [], pl
   const propose = () => onPropose(other ? { reasons, otherText: trimmed } : { reasons });
   const toggle = (r: DayReplanReason) => setReasons((cur) => (cur.includes(r) ? cur.filter((x) => x !== r) : [...cur, r]));
 
-  // aiPulse on the form while the AI works (DESIGN §7); none under reduced motion.
-  const pulse = useSharedValue(1);
-  useEffect(() => {
-    if (!loading || reduceMotion) return;
-    pulse.value = withRepeat(withTiming(motion.aiPulseMinOpacity, { duration: motion.duration.aiPulse / 2 }), -1, true);
-    return () => {
-      cancelAnimation(pulse);
-      pulse.value = 1;
-    };
-  }, [loading, reduceMotion, pulse]);
-  const pulseStyle = useAnimatedStyle(() => ({ opacity: pulse.value }));
-
-  const enter = (duration: number, delay?: number) =>
-    reduceMotion ? FadeIn.duration(Math.min(duration, motion.reducedMaxDuration)) : delay ? new Keyframe(rise).duration(duration).delay(delay) : new Keyframe(rise).duration(duration);
-  const exit = FadeOut.duration(reduceMotion ? Math.min(motion.duration.fast, motion.reducedMaxDuration) : motion.duration.fast);
-  // shortcut: one token stagger (45 ms) instead of the plan's non-uniform 30–60 ms; no such token or useStaggerEntrance exists yet.
-  const stagger = (i: number) => Math.min(i, motion.planGenerated.maxStaggeredCards - 1) * motion.planGenerated.cardStagger;
+  const { pulseStyle, enter, exit } = useSheetMotion(loading, reduceMotion);
 
   // "rano, popołudnie i wieczór" / "morning, afternoon and evening"; one slot is just its name.
   const names = slots.map((s) => t(`plan.replan.slotName.${s}`));
@@ -98,34 +76,15 @@ export function ReplanDaySheet({ visible, onClose, slots, status, items = [], pl
             <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary }]}>
               {t('plan.replan.previewTitle')}
             </Text>
-            <View>
-              {items.map((item, i) => {
-                const place = places.find((p) => p.placeId === item.placeId);
-                const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
-                const firstOfSlot = i === 0 || items[i - 1].slot !== item.slot;
-                return (
-                  <View key={`${item.placeId}-${i}`}>
-                    {firstOfSlot ? (
-                      <Text style={[typography.scale.label, secondary, { paddingTop: i === 0 ? spacing[1] : spacing[3], paddingBottom: spacing[2] }]}>
-                        {t(`plan.result.slot.${item.slot}`)}
-                      </Text>
-                    ) : null}
-                    <Animated.View testID={`replan-item-${i}`} entering={enter(motion.duration.standard, reduceMotion ? undefined : stagger(i))}>
-                      <TimelineRow variant="ai" isLast={i === items.length - 1}>
-                        <AISuggestionCard
-                          title={place?.name ?? t('plan.result.unavailable')}
-                          reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
-                          address={place?.address ?? undefined}
-                          matches={matchLines(t, item.match)}
-                          onOpenMaps={place ? () => openUrl(place.googleMapsUri) : undefined}
-                        />
-                        <PickedFor people={people} />
-                      </TimelineRow>
-                    </Animated.View>
-                  </View>
-                );
-              })}
-            </View>
+            <ProposalCards
+              testIDPrefix="replan-item"
+              items={items}
+              places={places}
+              resolvePeople={resolvePeople}
+              onOpenUrl={openUrl}
+              enter={enter}
+              reduceMotion={reduceMotion}
+            />
             {openFailed ? <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('plan.result.openFailed')}</Text> : null}
             {applyError ? <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('plan.replan.error.apply')}</Text> : null}
             {isOffline ? <Text style={[typography.scale.caption, secondary]}>{t('plan.replan.error.offline')}</Text> : null}

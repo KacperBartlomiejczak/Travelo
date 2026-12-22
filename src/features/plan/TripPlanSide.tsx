@@ -16,6 +16,7 @@ import { useGenerateTripPlan } from '@/hooks/useGenerateTripPlan';
 import { planPlaceIds, usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlaceLocations } from '@/hooks/usePlaceLocations';
 import { replanErrorCode, useReplanDay } from '@/hooks/useReplanDay';
+import { usePlanChangeRequests } from '@/hooks/usePlanChangeRequests';
 import { useIsTripOwner, useMyProfile } from '@/hooks/useProfile';
 import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useTripPlan } from '@/hooks/useTripPlan';
@@ -25,10 +26,12 @@ import { slotsFrom } from '@/lib/replan-slots';
 import { deviceToday } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro } from '@/providers/Purchases';
-import { PLANS_PER_DAY, type GenerateTripPlanRequest, type PlanPersonRef, type PlanSlot, type TripMember, type TripSummary } from '@/schemas';
+import { PLANS_PER_DAY, type GenerateTripPlanRequest, type PlanChangeTarget, type PlanPersonRef, type PlanSlot, type TripMember, type TripSummary } from '@/schemas';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { adjustStatuses } from './AdjustEntry';
+import { AdjustPlanSheet } from './AdjustPlanSheet';
 import { PlanGenerating } from './PlanGenerating';
 import { PlanResult } from './PlanResult';
 import { PlanWizard } from './PlanWizard';
@@ -87,6 +90,9 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const { presentPaywall } = useRevenueCatPresenter(setSnackbar);
   // Slots and date are fixed when the sheet opens (D2), so a clock tick mid-flow does not change the request.
   const [replanFrom, setReplanFrom] = useState<{ date: string; slots: PlanSlot[] } | null>(null);
+  // Only a friend sees statuses here; the organizer's list of proposals is its own screen part (step 10).
+  const changeRequests = usePlanChangeRequests(trip.id).data;
+  const [adjusting, setAdjusting] = useState<Exclude<PlanChangeTarget, { kind: 'place' }> | null>(null);
   const destination = findAirport(trip.destination);
   const canGenerate = owner && !offline && !!destination;
   const hideHeader = generate.isPending || (wizard && !!destination);
@@ -214,6 +220,11 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
             onOpenReplan={owner ? openReplan : undefined}
             onUpgrade={upgrade}
             isOffline={cutOff}
+            adjust={{
+              locked: owner && !isPro,
+              statuses: owner ? undefined : adjustStatuses(changeRequests ?? []),
+              onOpen: (target) => (owner && !isPro ? upgrade() : setAdjusting(target)),
+            }}
           />
         : skeleton;
   } else {
@@ -313,6 +324,24 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
             replan.propose.mutate({ action: 'propose', tripId: trip.id, date: replanFrom.date, fromSlot: replanFrom.slots[0]!, reasons, otherText, locale })
           }
           onApply={() => replan.propose.data && replan.apply.mutate({ action: 'apply', tripId: trip.id, draftId: replan.propose.data.draftId }, { onSuccess: closeReplan })}
+          onUpgrade={upgrade}
+        />
+      )}
+      {adjusting && plan.data && (
+        <AdjustPlanSheet
+          tripId={trip.id}
+          target={adjusting}
+          plan={plan.data}
+          places={details.data ?? {}}
+          locale={locale}
+          owner={owner}
+          isOffline={cutOff}
+          resolvePeople={resolvePeople}
+          onClose={() => setAdjusting(null)}
+          onDone={(text) => {
+            setAdjusting(null);
+            setSnackbar(text);
+          }}
           onUpgrade={upgrade}
         />
       )}

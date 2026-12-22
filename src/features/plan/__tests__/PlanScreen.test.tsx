@@ -29,6 +29,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
+jest.mock('@/data/app-plan-adjust', () => ({ fetchAppPlanChangeRequests: jest.fn(() => Promise.resolve([])) }));
 jest.mock('@/data/app-trip-plan', () => ({
   generateAppTripPlan: jest.fn(),
   fetchAppTripPlan: jest.fn().mockResolvedValue(null),

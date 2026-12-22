@@ -26,6 +26,7 @@ let mockPro = false;
 jest.mock('@/providers/Purchases', () => ({ ...jest.requireActual('@/providers/Purchases'), useIsPro: () => mockPro, useIsProIdentityConfirmed: () => true }));
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
 jest.mock('@/data/app-local-store', () => ({ appLocalStore: jest.fn() }));
+jest.mock('@/data/app-plan-adjust', () => ({ fetchAppPlanChangeRequests: jest.fn(() => Promise.resolve([])) }));
 jest.mock('@/data/app-trip-plan', () => ({
   generateAppTripPlan: jest.fn(),
   fetchAppTripPlan: jest.fn(),

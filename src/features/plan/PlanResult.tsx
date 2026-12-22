@@ -16,10 +16,11 @@ import { placeMapsUrl } from '@/lib/maps-url';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
 import { ProBadge } from '@/features/profile/ProBadge';
-import { PlanSlotSchema, type PlaceDetails, type PlaceLocation, type PlanPersonRef, type StoredLayover, type TripPlan } from '@/schemas';
+import { PlanSlotSchema, type PlaceDetails, type PlaceLocation, type PlanChangeTarget, type PlanPersonRef, type StoredLayover, type TripPlan } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { AdjustEntry, AdjustStatusLine, targetKey, type AdjustStatus } from './AdjustEntry';
 import { matchLines } from './matchLines';
 import { PickedFor } from './PickedFor';
 import { PlanDayPicker } from './PlanDayPicker';
@@ -45,6 +46,12 @@ type Props = {
   onUpgrade?: () => void;
   /** Offline disables the upgrade path only; PRO still opens the sheet, which has its own offline state. */
   isOffline?: boolean;
+  /** "Adjust" entries (plan-offline step 9); not rendered without it, offline or on numbered cards. */
+  adjust?: {
+    onOpen: (target: Exclude<PlanChangeTarget, { kind: 'place' }>) => void;
+    locked: boolean;
+    statuses?: ReadonlyMap<string, AdjustStatus>;
+  };
 };
 
 const { spacing, typography, motion } = tokens;
@@ -57,9 +64,9 @@ const localToday = () => {
 };
 
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
-// rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add/Adjust yet (Part B). Cards stagger in once
+// rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add yet (Part B). Cards stagger in once
 // on initial reveal with easeOutStrong; switching days runs a fast 160 ms opacity crossfade instead of re-staggering.
-export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today, isPro = false, onOpenReplan, onUpgrade, isOffline = false, locations = {}, unnamed = false }: Props) {
+export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today, isPro = false, onOpenReplan, onUpgrade, isOffline = false, locations = {}, unnamed = false, adjust }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const reduceMotion = useReduceMotion() !== false;
@@ -123,6 +130,19 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   }, [index, reduceMotion, dayOpacity]);
   const dayListStyle = useAnimatedStyle(() => ({ opacity: dayOpacity.value }));
 
+  const adjustShown = !!adjust && !isOffline && !unnamed;
+  const adjustEntry = (target: Exclude<PlanChangeTarget, { kind: 'place' }>, label: string) =>
+    adjust && adjustShown ? (
+      <AdjustEntry
+        label={label}
+        place={target.kind === 'item' ? 'card' : target.kind}
+        status={adjust.statuses?.get(targetKey(target))}
+        locked={adjust.locked}
+        onPress={() => adjust.onOpen(target)}
+      />
+    ) : null;
+  const adjustStatus = (target: PlanChangeTarget) => (adjustShown ? <AdjustStatusLine status={adjust?.statuses?.get(targetKey(target))} /> : null);
+
   const handleSelectDay = (next: number) => {
     if (next !== index) setHasSwitchedDay(true);
     setPicked(next);
@@ -154,10 +174,12 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
         <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
           {[t('plan.result.dayHeader', { n: index + 1, weekday, date }), city].filter(Boolean).join(' · ')}
         </Text>
+        {items.length > 0 ? adjustStatus({ kind: 'day', date: day.date }) : null}
         <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length + layoverCount })}</Text>
-        {onOpenReplan && day.date === todayDate ? (
-          Boolean(day.cityIata) ? (
-            <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing[2] }}>
+        <View testID="day-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing[2] }}>
+          {items.length > 0 ? adjustEntry({ kind: 'day', date: day.date }, t('plan.adjust.openDay', { n: index + 1 })) : null}
+          {onOpenReplan && day.date === todayDate && day.cityIata ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexShrink: 1, gap: spacing[2] }}>
               <TextButton
                 variant="ghost"
                 icon={RotateCcw}
@@ -173,9 +195,10 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                 </View>
               )}
             </View>
-          ) : (
-            <Text style={[typography.scale.caption, secondary, { marginTop: spacing[1] }]}>{t('plan.replan.unavailableNearbyCity')}</Text>
-          )
+          ) : null}
+        </View>
+        {onOpenReplan && day.date === todayDate && !day.cityIata ? (
+          <Text style={[typography.scale.caption, secondary, { marginTop: spacing[1] }]}>{t('plan.replan.unavailableNearbyCity')}</Text>
         ) : null}
       </View>
       <Animated.View testID="plan-result-day-list" style={[{ gap: tokens.layout.sectionGap }, dayListStyle]}>
@@ -190,17 +213,23 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
               const maps = placeMapsUrl(item.placeId, place, locations[item.placeId]);
               const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
               const firstOfSlot = i === 0 || items[i - 1].slot !== item.slot;
+              const title = unnamed ? t('plan.result.placeNumber', { n: beforeCount + i + 1 }) : (place?.name ?? t('plan.result.unavailable'));
               return (
                 <View key={`${index}-${i}`}>
                   {firstOfSlot ? (
-                    <Text style={[typography.scale.label, secondary, { paddingTop: i === 0 ? spacing[1] : spacing[3], paddingBottom: spacing[2] }]}>
-                      {t(`plan.result.slot.${item.slot}`)}
-                    </Text>
+                    <View style={{ paddingTop: i === 0 ? spacing[1] : spacing[3], paddingBottom: spacing[2] }}>
+                      <View testID="slot-heading-row" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
+                        <Text style={[typography.scale.label, secondary]}>{t(`plan.result.slot.${item.slot}`)}</Text>
+                        {adjustEntry({ kind: 'slot', date: day.date, slot: item.slot }, t('plan.adjust.openLabel', { name: t(`plan.replan.slotName.${item.slot}`) }))}
+                      </View>
+                      {adjustStatus({ kind: 'slot', date: day.date, slot: item.slot })}
+                    </View>
                   ) : null}
                   <PlanResultItem index={beforeCount + i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
                     <TimelineRow variant="ai" isLast={i === items.length - 1}>
                       <AISuggestionCard
-                        title={unnamed ? t('plan.result.placeNumber', { n: beforeCount + i + 1 }) : (place?.name ?? t('plan.result.unavailable'))}
+                        title={title}
+                        action={adjustEntry({ kind: 'item', date: day.date, slot: item.slot, placeId: item.placeId }, t('plan.adjust.openLabel', { name: title }))}
                         reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                         address={place?.address ?? undefined}
                         matches={matchLines(t, item.match)}
