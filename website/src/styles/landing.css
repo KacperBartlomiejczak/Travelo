@@ -25,7 +25,11 @@
 .icon-btn::after { background: var(--neutral-100); }
 .icon-btn:active { transform: scale(0.97); }
 .btn svg { transition: transform var(--dur-fast) var(--ease-out); }
-.links a:active, .foot a:active, .ulink:active, .brand:active .logo__name { color: var(--brand-forest); }
+.links a, .foot a, .ulink, .faq__q { transition: color var(--dur-fast) var(--ease-out); }
+.menu nav a { transition: background-color var(--dur-fast) var(--ease-out); }
+.menu nav a:active { background: var(--color-primary-soft); }
+.dashes button:active i { background: var(--color-text-secondary); }
+.links a:active, .foot a:active, .faq__q:active, .ulink:active, .brand:active .logo__name { color: var(--brand-forest); }
 
 /* Top bar */
 .bar { display: flex; align-items: center; justify-content: space-between; height: var(--bar-height); position: relative; z-index: 5; }
@@ -53,7 +57,7 @@
 .cta { height: var(--control-lg); padding: 0 var(--space-6); gap: var(--space-3); font-size: var(--text-base); align-self: flex-start; }
 .cta-row p { margin: 0; font: 400 var(--text-base) / var(--lh-body) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
 .stage { position: relative; height: var(--stage-height); margin-top: var(--space-8); }
-.stage-photo { position: absolute; inset: var(--stage-photo-top) 0 0; border-radius: var(--radius-arch-mobile) var(--radius-xl) 0 0; overflow: hidden; background: var(--brand-mint-strong); }
+.stage-photo { position: absolute; inset: var(--stage-photo-top) 0 0; --photo-r: var(--radius-arch-mobile) var(--radius-xl) 0 0; border-radius: var(--photo-r); overflow: hidden; background: var(--brand-mint-strong); }
 .stage-photo img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Phone hardware around a real screenshot (no drawn camera pill: the screenshot has its own status bar) */
@@ -87,7 +91,7 @@
 .ulink { display: inline-flex; align-items: center; min-height: var(--hit-area); border-radius: var(--radius-xs); font: 600 var(--text-md) / var(--lh-sm) var(--font-body); color: var(--brand-pine); text-decoration: underline; text-underline-offset: var(--link-underline-offset); text-decoration-thickness: var(--border-width); }
 .tile-2 { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-2); padding-bottom: var(--space-1); }
 .hls { display: grid; }
-.hl { grid-area: 1 / 1; display: flex; align-items: center; gap: var(--space-4); transition: opacity var(--dur-standard) var(--ease-out), visibility 0s; }
+.hl { grid-area: 1 / 1; display: flex; align-items: center; gap: var(--space-4); transition: opacity var(--dur-standard) var(--ease-out) var(--swap-delay), visibility 0s; }
 .hl[data-on='false'] { opacity: 0; visibility: hidden; transition: opacity var(--dur-instant) var(--ease-out), visibility 0s var(--dur-instant); }
 .hl-i { width: var(--hit-area); height: var(--hit-area); border-radius: var(--radius-pill); background: var(--brand-forest); color: var(--neutral-0); display: flex; align-items: center; justify-content: center; flex: none; }
 .hl p { display: flex; flex-direction: column; gap: var(--space-0-5); margin: 0; }
@@ -95,7 +99,7 @@
 .hl p span { font: 400 var(--text-sm) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); text-wrap: balance; }
 .dashes { display: flex; gap: var(--space-1-5); }
 .dashes button { flex: 1; height: var(--hit-area); display: flex; align-items: center; padding: 0; border: 0; background: none; border-radius: var(--radius-xs); cursor: pointer; }
-.dashes i { display: block; position: relative; width: 100%; height: var(--border-width-thick); border-radius: var(--radius-hairline); background: var(--color-text-tertiary); }
+.dashes i { display: block; position: relative; width: 100%; height: var(--border-width-thick); border-radius: var(--radius-hairline); background: var(--color-text-tertiary); transition: background-color var(--dur-fast) var(--ease-out); }
 .dashes i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--brand-forest); opacity: 0; transition: opacity var(--dur-fast) var(--ease-out); }
 .dashes button[aria-pressed='true'] i::after { opacity: 1; }
 .tile-3 { background: var(--brand-evergreen); color: var(--neutral-0); display: flex; align-items: center; gap: var(--space-5); margin-block: calc(var(--border-width) * -1); }
@@ -124,7 +128,7 @@
 .foot-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
 .foot a, .foot-lang button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--hit-area); min-width: var(--tap-target); border-radius: var(--radius-xs); color: inherit; text-decoration: none; }
 .foot-lang { display: flex; margin-right: calc(var(--space-3) * -1); }
-.foot-lang button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; transition: transform var(--dur-instant) var(--ease-out); }
+.foot-lang button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; transition: transform var(--dur-instant) var(--ease-out), color var(--dur-fast) var(--ease-out); }
 .foot-lang button[aria-pressed='true'] { color: var(--color-text); font-weight: 700; cursor: default; }
 .foot-lang button:active { transform: scale(0.97); }
 .giant { height: 19.5vw; overflow: hidden; text-align: center; font: 800 28.5vw / var(--lh-giant) var(--font-display); letter-spacing: -0.065em; color: var(--neutral-100); user-select: none; white-space: nowrap; }
@@ -152,7 +156,7 @@
   .hero-copy { padding: 0 0 var(--space-10); justify-content: center; gap: var(--space-8); }
   .h-hero { font-size: var(--text-hero-tablet); }
   .stage { height: var(--stage-height-tablet); margin-top: 0; }
-  .stage-photo { inset: var(--stage-photo-top-tablet) 0 0 var(--space-6); border-radius: var(--radius-arch-tablet) var(--radius-2xl) 0 0; }
+  .stage-photo { inset: var(--stage-photo-top-tablet) 0 0 var(--space-6); --photo-r: var(--radius-arch-tablet) var(--radius-2xl) 0 0; }
   .lp-phone { margin-left: var(--phone-shift-tablet); left: 52%; bottom: var(--space-6); transform: rotate(var(--phone-tilt)) scale(var(--phone-scale-tablet)); }
   .strip { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
   .tile + .tile { border-top: 0; border-left: var(--border-width) solid var(--color-border); }
@@ -176,7 +180,7 @@
   .cta { padding: 0 var(--space-8); }
   .cta-row p { max-width: var(--cta-note-max); }
   .stage { height: var(--stage-height); }
-  .stage-photo { inset: var(--stage-photo-top-desktop) 0 0 var(--space-6); border-radius: var(--radius-arch-desktop) var(--radius-2xl) 0 0; }
+  .stage-photo { inset: var(--stage-photo-top-desktop) 0 0 var(--space-6); --photo-r: var(--radius-arch-desktop) var(--radius-2xl) 0 0; }
   .lp-phone { left: 51%; bottom: var(--phone-bottom-desktop); transform: rotate(var(--phone-tilt)) scale(var(--phone-scale-desktop)); }
   .strip { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.78fr) minmax(0, 1.2fr); }
   .tile.tile-3 { grid-column: auto; gap: var(--space-7); margin-top: calc(var(--border-width) * -1); }
@@ -206,47 +210,51 @@
   .lp-phone:hover .phone-move { transform: translateY(calc(var(--space-2-5) * -1)) rotate(var(--lift-r)); }
 }
 
-/* Page load: pure CSS, 730 ms from the first letter to the last avatar.
-   0 / 70 / 140 headline lines, 40 photo, 120 phone, 200 CTA row, 340 / 400 / 460 tiles, 440 badge, 480 / 515 / 550 avatars.
+/* Page load, pure CSS, one gesture over about 1.6 s (ms from the start, then length):
+   0 / 120 / 220 headline lines 1100, 100 photo window 1200, 400 phone 1200, 520 CTA row 700, 900 / 980 / 1040 tiles 600, 1050 badge 300, 1180 its tick 350.
    Every rule says where a piece comes from and its normal style is the finished page, so nothing stays hidden if this fails.
-   Travel is short on a phone and opens up from 768 px. The rows inside the phone are one screenshot and ride with it. */
-:root { --lift-r: 0deg; --from-line: var(--space-3); --from-line-o: 0; --from-cta: var(--space-2); --from-phone: var(--space-3-5); --from-phone-r: 0deg; --from-tile: var(--space-2); }
+   The stage is clipped at its bottom edge only while the phone rises out of it (top and sides stay open, the phone stands above the photo).
+   The entrance waits (data-enter on <html>, see useEntrance) until the pictures and fonts are ready. */
+:root { --lift-r: 0deg; --from-line: var(--space-3); --from-line-o: 0; --from-cta: var(--space-2); --from-phone-r: 0deg; --from-tile: var(--space-2); }
 @media (min-width: 768px) {
-  :root { --lift-r: 1deg; --from-line: 105%; --from-line-o: 1; --from-cta: var(--space-2-5); --from-phone: var(--travel-phone); --from-phone-r: 3.5deg; --from-tile: var(--space-3); }
+  :root { --lift-r: 1deg; --from-line: 105%; --from-line-o: 1; --from-cta: var(--space-4); --from-phone-r: 3.5deg; --from-tile: var(--space-4); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .h-hero > span > span { animation: lp-line var(--dur-slow) var(--ease-settle) backwards; }
-  .h-hero > span:nth-child(2) > span { animation-delay: 70ms; }
-  .h-hero > span:nth-child(3) > span { animation-delay: 140ms; }
-  .h-badge { animation: lp-pop var(--dur-standard) var(--ease-settle) 440ms backwards; }
-  .cta-row { animation: lp-rise var(--dur-standard) var(--ease-settle) 200ms backwards; }
-  /* the frame fades in place and the picture settles inside it */
-  .stage-photo { animation: lp-fade var(--dur-slow) var(--ease-settle) 40ms backwards; }
-  .stage-photo > img { animation: lp-near var(--dur-slow) var(--ease-settle) 40ms backwards; }
-  /* translate, rotate and scale stay separate from transform, which belongs to the hover */
-  .phone-move { animation: lp-phone var(--dur-slow) var(--ease-settle) 120ms backwards; }
+  .h-hero > span > span { animation: lp-line var(--dur-enter-line) var(--ease-enter) backwards; }
+  .h-hero > span:nth-child(2) > span { animation-delay: 120ms; }
+  .h-hero > span:nth-child(3) > span { animation-delay: 220ms; }
+  .h-badge { animation: lp-pop var(--dur-enter-pop) var(--ease-enter) 1050ms backwards; }
+  /* the tick is one stroke: a 24 long dash that starts just before the path, so no dot shows until it is drawn */
+  .h-badge path { stroke-dasharray: 24 48; animation: lp-draw var(--dur-enter-draw) var(--ease-enter) 1180ms backwards; }
+  .cta-row { animation: lp-rise var(--dur-enter-cta) var(--ease-enter) 520ms backwards; }
+  /* the window opens from the bottom up with the same arch as the frame, and the picture settles inside it */
+  .stage-photo { animation: lp-open var(--dur-enter-stage) var(--ease-enter) 100ms backwards; }
+  .stage-photo > img { animation: lp-near var(--dur-enter-stage) var(--ease-enter) 100ms backwards; }
+  /* clip only below, only until the phone has landed; translate, rotate and scale stay separate from transform, which belongs to the hover */
+  .stage { animation: lp-clip calc(400ms + var(--dur-enter-stage)) linear; }
+  .phone-move { animation: lp-phone var(--dur-enter-stage) var(--ease-enter) 400ms backwards; }
   /* a tile fades with its hairlines in place; what is inside rises */
-  .strip > .tile { --at: 340ms; animation: lp-fade var(--dur-standard) var(--ease-settle) var(--at) backwards; }
-  .strip > .tile-2 { --at: 400ms; }
-  .strip > .tile-3 { --at: 460ms; }
-  .strip > .tile > * { animation: lp-lift var(--dur-standard) var(--ease-settle) var(--at) backwards; }
-  /* the avatars open like a hand of cards, out from under the first one */
-  .avs .av { --fan: 0; animation: lp-fan var(--dur-fast) var(--ease-settle) 480ms backwards; }
-  .avs .av:nth-child(2) { --fan: calc(var(--space-3-5) * -1); animation-delay: 515ms; }
-  .avs .av:nth-child(3) { --fan: calc(var(--space-7) * -1); animation-delay: 550ms; }
+  .strip > .tile { --at: 900ms; animation: lp-fade var(--dur-enter-tile) var(--ease-enter) var(--at) backwards; }
+  .strip > .tile-2 { --at: 980ms; }
+  .strip > .tile-3 { --at: 1040ms; }
+  .strip > .tile > * { animation: lp-lift var(--dur-enter-tile) var(--ease-enter) var(--at) backwards; }
+  html[data-enter='hold'] :is(.h-hero > span > span, .h-badge, .h-badge path, .cta-row, .stage, .stage-photo, .stage-photo > img, .phone-move, .strip > .tile, .strip > .tile > *) { animation-play-state: paused; }
 }
 @keyframes lp-line { from { opacity: var(--from-line-o); transform: translateY(var(--from-line)); } }
 @keyframes lp-pop { from { opacity: 0; transform: scale(0.85); } }
+@keyframes lp-draw { from { stroke-dashoffset: 27; } }
 @keyframes lp-rise { from { opacity: 0; transform: translateY(var(--from-cta)); } }
-@keyframes lp-near { from { transform: scale(1.04); } }
-@keyframes lp-phone { from { opacity: 0; translate: 0 var(--from-phone); rotate: var(--from-phone-r); scale: 0.97; } }
+@keyframes lp-open { from { clip-path: inset(100% 0 0 0 round var(--photo-r)); } to { clip-path: inset(0 round var(--photo-r)); } }
+@keyframes lp-near { from { transform: scale(1.12); } }
+/* the bottom edge stays shut while the phone travels, then opens past the reach of its shadow so the shadow grows in instead of popping */
+@keyframes lp-clip { 0%, 80% { clip-path: inset(-100vh -100vw 0); } 100% { clip-path: inset(-100vh -100vw calc(var(--space-24) * -3)); } }
+@keyframes lp-phone { from { translate: 0 calc(100% + var(--space-24)); rotate: var(--from-phone-r); } }
 @keyframes lp-lift { from { transform: translateY(var(--from-tile)); } }
-@keyframes lp-fan { from { opacity: 0; transform: translateX(var(--fan)); } }
 @keyframes lp-fade { from { opacity: 0; } }
 
 /* Scroll entrances live in useReveal. "wait" is set only below the fold of a page that really scrolls and never under reduced motion */
 [data-rv='wait'] { opacity: 0; }
-.strip > .tile[data-rv], .strip > .tile[data-rv] > *, .strip > .tile[data-rv] .av { animation: none; }
+.strip > .tile[data-rv], .strip > .tile[data-rv] > * { animation: none; }
 
 /* Reduced motion: nothing travels or scales; the highlight tiles only fade, and the page fades in at once */
 @media (prefers-reduced-motion: reduce) {

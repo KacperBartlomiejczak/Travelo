@@ -166,11 +166,20 @@
   --dur-fast: 160ms;
   --dur-standard: 220ms;
   --dur-emphasis: 320ms;
-  --dur-slow: 420ms;
+  /* Page load, one gesture: headline, the photo window opens, the phone rises out of it, a tick is drawn */
+  --dur-enter-line: 1100ms;
+  --dur-enter-stage: 1200ms;
+  --dur-enter-cta: 700ms;
+  --dur-enter-tile: 600ms;
+  --dur-enter-pop: 300ms;
+  --dur-enter-draw: 350ms;
 
   /* Easing */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Text swaps: the entering text waits this long so the old one is gone first (0 under reduced motion) */
+  --swap-delay: var(--dur-instant);
+  --ease-enter: cubic-bezier(0.33, 1, 0.68, 1);
 
   /* Fonts */
   --font-display: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -226,9 +235,6 @@
   --bento-pair-width: 232px;
   --bento-plan-width: 320px;
   --bento-plan-height: 536px;
-
-  /* Page load: how far the phone travels on a tablet and up (it is drawn at about .7 scale, so about 22px on screen) */
-  --travel-phone: 31px;
 
   /* Borders */
   --border-width: 1px;

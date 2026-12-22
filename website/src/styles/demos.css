@@ -128,7 +128,7 @@ button.icon-btn { border: 0; padding: 0; background: transparent; cursor: pointe
 .node-ai { width: var(--space-2-5); height: var(--space-2-5); border-radius: var(--radius-pill); border: var(--border-width-thick) solid transparent; background: linear-gradient(var(--color-surface), var(--color-surface)) padding-box, var(--ai-signature) border-box; }
 .tcol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .swap { display: grid; }
-.st { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); transition: opacity var(--dur-standard) var(--ease-out), transform var(--dur-standard) var(--ease-out), visibility 0s; }
+.st { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); transition: opacity var(--dur-standard) var(--ease-out) var(--swap-delay), transform var(--dur-standard) var(--ease-out) var(--swap-delay), visibility 0s; }
 .suggest[data-alt='false'] .st-new, .suggest[data-alt='true'] .st-old { opacity: 0; visibility: hidden; transform: translateY(var(--space-2)); transition: opacity var(--dur-instant) var(--ease-out), transform 0s var(--dur-instant), visibility 0s var(--dur-instant); }
 .ai-card { position: relative; border: var(--border-width) solid transparent; border-radius: var(--radius-md); background: var(--ai-surface) padding-box, var(--ai-signature) border-box; }
 .ai-card::after { content: ''; position: absolute; inset: calc(var(--border-width) * -1); border-radius: inherit; box-shadow: var(--shadow-2); opacity: 0; pointer-events: none; transition: opacity var(--dur-fast) var(--ease-out); }
@@ -142,11 +142,11 @@ button.icon-btn { border: 0; padding: 0; background: transparent; cursor: pointe
 .re-head > .icon { color: var(--color-icon); }
 .re-head > .d-h4 { flex: 1; }
 .stack { display: grid; }
-.stack > * { grid-area: 1 / 1; transition: opacity var(--dur-standard) var(--ease-out), visibility 0s; }
+.stack > * { grid-area: 1 / 1; transition: opacity var(--dur-standard) var(--ease-out) var(--swap-delay), visibility 0s; }
 .stack > [data-on='false'], .re-acts > [data-on='false'] { opacity: 0; visibility: hidden; transition: opacity var(--dur-instant) var(--ease-out), visibility 0s var(--dur-instant); }
 .btn-ai .stack { justify-items: center; }
 .re-acts { display: grid; align-items: center; }
-.re-acts > div { grid-area: 1 / 1; display: flex; gap: var(--space-2); transition: opacity var(--dur-standard) var(--ease-out), visibility 0s; }
+.re-acts > div { grid-area: 1 / 1; display: flex; gap: var(--space-2); transition: opacity var(--dur-standard) var(--ease-out) var(--swap-delay), visibility 0s; }
 .re-acts > div > * { flex: 1; min-width: 0; height: var(--control-md); }
 .suggest[data-thinking='true'] .replan { animation: ai-pulse var(--dur-ai-pulse) ease-in-out infinite; }
 @keyframes ai-pulse { 50% { opacity: 0.88; } }

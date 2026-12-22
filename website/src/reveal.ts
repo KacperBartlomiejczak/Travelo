@@ -8,43 +8,49 @@ export type RevealEnv = {
   reducedMotion: boolean;
   IntersectionObserver: typeof IntersectionObserver | undefined;
   now: () => number;
+  // calls fn when the page size changes (a reflow with no scroll); returns the disconnect
+  observeSize: (fn: () => void) => () => void;
+  setTimer: (fn: () => void, ms: number) => unknown;
+  clearTimer: (id: unknown) => void;
   // calls fn when the user switches reduced motion on after the page loaded
   onReducedMotion: (fn: () => void) => () => void;
-  listen: (type: 'focusin' | 'beforeprint', fn: (e: Event) => void) => () => void;
+  listen: (type: 'focusin' | 'beforeprint' | 'scroll' | 'resize', fn: (e: Event) => void) => () => void;
 };
 
-export type Clock = { last: number; ready: number };
-type Turn = 'chip' | 'stop' | 'plain' | 'panel';
+export type Clock = { last: number; n: number };
 
-const GAP = { chip: 35, stop: 90, plain: 60 };
-const MAX_WAIT = 280;
-const PANEL_LEAD = 160;
-const SETTLE = 'cubic-bezier(0.2, 0.8, 0.2, 1)'; // same curve as --ease-settle; WAAPI cannot read a CSS variable
+// Neighbours take turns with gaps that shrink (120, 90, 70, then 70 again); nobody waits more than 400 ms.
+const GAPS = [120, 90, 70];
+const MAX_WAIT = 400;
+// The same curve as --ease-enter; WAAPI cannot read a CSS variable
+export const ENTER = 'cubic-bezier(0.33, 1, 0.68, 1)';
 const PHONE_MAX = 768;
+const PHONE_RISE_CAP = 20;
+// A piece starts once it is above 80% of the screen height
+// When scrolling stops, whatever is really on screen plays, even below the 80% line
+const QUIET_MS = 150;
+const START_LINE = '0px 0px -20% 0px';
 
-export const newClock = (): Clock => ({ last: -1e4, ready: 0 });
+export const newClock = (): Clock => ({ last: -1e4, n: 0 });
 
-// Neighbours take turns; nobody waits more than 280 ms, so a fast scroll never leaves holes.
-// A panel goes at once and makes its chips wait 160 ms for it to land.
-export function nextTurn(clock: Clock, kind: Turn, now: number): number {
-  if (kind === 'panel') {
-    clock.ready = now + PANEL_LEAD;
-    clock.last = -1e4;
-    return 0;
+export function nextTurn(clock: Clock, now: number): number {
+  const next = clock.last + GAPS[Math.min(clock.n, GAPS.length - 1)]!;
+  if (next <= now) {
+    clock.n = 0;
+    clock.last = now;
+  } else {
+    clock.n += 1;
+    clock.last = Math.min(next, now + MAX_WAIT);
   }
-  const from = Math.max(now, clock.ready);
-  clock.last = Math.min(Math.max(from, clock.last + GAP[kind]), from + MAX_WAIT);
   return clock.last - now;
 }
 
 // Travel in px: shorter on a phone
-export const rise = (px: number, phone: boolean) => (phone ? Math.min(px, px > 12 ? 12 : 8) : px);
+export const rise = (px: number, phone: boolean) => (phone ? Math.min(px, PHONE_RISE_CAP) : px);
 
 // What is held back, mapped to our markup
-const HELD = ['.strip > .tile', '.sec-head > *', '.friends-panel', '.friends-panel .chip-hit', '.trow', '.replan', '.bento', '.tiers', '.cmp', '.faq__list', '.close', '.giant'];
+const HELD = ['.strip > .tile', '.sec-head', '.friends-panel', '.trow', '.replan', '.bento', '.tiers', '.cmp', '.faq__list', '.close', '.giant'];
 const BOXES = '.strip,.friends-panel,.suggest,.sec-head,.bento-grid';
-
-const kindOf = (el: HTMLElement): Turn => (el.matches('.friends-panel') ? 'panel' : el.matches('.chip-hit') ? 'chip' : el.matches('.trow') ? 'stop' : 'plain');
 
 export function armReveal(env: RevealEnv): (() => void) | undefined {
   const IO = env.IntersectionObserver;
@@ -61,31 +67,39 @@ export function armReveal(env: RevealEnv): (() => void) | undefined {
     return true;
   };
 
-  const go = (node: Element | null | undefined, ms: number, from: string, fade: boolean, delay: number, wait = 0) =>
+  const go = (node: Element | null | undefined, ms: number, from: string, fade: boolean, delay: number, wait = 0, prop: 'transform' | 'translate' = 'transform') =>
     node?.animate(
       [
-        { ...(fade && { opacity: 0 }), ...(from && { transform: from }) },
-        { ...(fade && { opacity: 1 }), ...(from && { transform: 'none' }) },
+        { ...(fade && { opacity: 0 }), ...(from && { [prop]: from }) },
+        { ...(fade && { opacity: 1 }), ...(from && { [prop]: prop === 'translate' ? '0 0' : 'none' }) },
       ],
-      { duration: ms, delay: delay + wait, easing: SETTLE, fill: 'backwards' },
+      { duration: ms, delay: delay + wait, easing: ENTER, fill: 'backwards' },
     );
 
   const play = (el: HTMLElement, label: HTMLElement | null, d: number) => {
-    if (el.matches('.chip-hit')) go(el, 220, 'scale(.94)', true, d);
-    else if (el.matches('.close')) go(el, 420, 'scale(.98)', true, d);
-    else if (el.matches('.giant')) go(el.firstElementChild, 420, up(24), true, d);
+    if (el.matches('.close')) {
+      go(el, 900, '', true, d);
+      go(el.querySelector('img'), 900, 'scale(1.06)', false, d);
+    } else if (el.matches('.giant')) go(el.firstElementChild, 700, up(24), true, d);
     else if (el.matches('.tile')) {
-      // The hairlines fade in place; only what is inside the tile rises, and the avatars fan out.
-      go(el, 220, '', true, d);
-      Array.from(el.children).forEach((k) => go(k, 220, up(12), false, d));
-      el.querySelectorAll('.av').forEach((k, i) => go(k, 180, `translateX(${-14 * i}px)`, true, d, 20 + 35 * i));
-    } else if (label) {
+      // The hairlines fade in place; only what is inside the tile rises.
+      go(el, 600, '', true, d);
+      Array.from(el.children).forEach((k) => go(k, 600, up(16), false, d));
+    } else if (el.matches('.bento')) {
+      const media = el.querySelectorAll('.bento-media');
+      if (media.length) {
+        // The frame fades in place; the screenshots rise from the bottom of the tile, which clips them. translate leaves the hover transform alone.
+        go(el, 700, '', true, d);
+        media.forEach((m) => go(m, 800, `0 ${rise(48, phone)}px`, false, d, 0, 'translate'));
+      } else go(el, 700, up(32), true, d);
+    } else if (el.matches('.sec-head')) go(el, 700, up(32), true, d);
+    else if (label) {
       // One stop of the day: its label, the dot on the rail, the card; the AI card settles a beat later.
-      go(label, 320, up(10), true, d);
-      go(el.querySelector('.rail')?.firstElementChild, 160, '', true, d);
-      go(el.querySelector('.tcol'), 320, up(10), true, d);
-      go(el.querySelector('.ai-card'), 420, 'scale(.985)', false, d, 60);
-    } else go(el, 320, up(12), true, d);
+      go(label, 700, up(16), true, d);
+      go(el.querySelector('.rail')?.firstElementChild, 400, '', true, d);
+      go(el.querySelector('.tcol'), 700, up(16), true, d);
+      go(el.querySelector('.ai-card'), 700, 'scale(.985)', false, d, 60);
+    } else go(el, 700, up(24), true, d);
   };
 
   // delay undefined = show at once (jumped past, focused, print)
@@ -108,7 +122,7 @@ export function armReveal(env: RevealEnv): (() => void) | undefined {
     const box = (el.closest(BOXES) as HTMLElement | null) ?? el;
     const clock = clocks.get(box) ?? newClock();
     clocks.set(box, clock);
-    return nextTurn(clock, kindOf(el), now);
+    return nextTurn(clock, now);
   };
 
   // Each piece plays once, as soon as 15% of it (or 96 px of a tall one) is on screen.
@@ -126,7 +140,7 @@ export function armReveal(env: RevealEnv): (() => void) | undefined {
         if (el.getBoundingClientRect().bottom < 0) show(el);
       });
     },
-    { threshold: [0, 0.03, 0.06, 0.09, 0.12, 0.15] },
+    { threshold: [0, 0.03, 0.06, 0.09, 0.12, 0.15], rootMargin: START_LINE },
   );
 
   for (const sel of HELD) {
@@ -137,6 +151,35 @@ export function armReveal(env: RevealEnv): (() => void) | undefined {
     }
   }
 
+  // The last pieces may never reach the 80% line. At the bottom of the page (or on a window taller than the page) everything still waiting plays.
+  const settleAtEnd = () => {
+    const p = env.page();
+    if (p.scrollTop + p.height < p.scrollHeight - 1) return;
+    const now = env.now();
+    // a stop's label plays with its row
+    env.query('[data-rv="wait"]').forEach((el) => !el.matches('.slotname') && show(el, el.getBoundingClientRect().bottom < 0 ? undefined : turn(el, now)));
+  };
+  let quietTimer: unknown;
+  const settleWhenQuiet = () => {
+    quietTimer = undefined;
+    const { height } = env.page();
+    const now = env.now();
+    env.query('[data-rv="wait"]').forEach((el) => {
+      if (el.matches('.slotname')) return;
+      const r = el.getBoundingClientRect();
+      const seen = Math.min(r.bottom, height) - Math.max(r.top, 0);
+      if (r.bottom < 0) show(el);
+      else if (seen > 0 && (seen >= 96 || seen / (r.bottom - r.top) >= 0.15)) show(el, turn(el, now));
+    });
+  };
+  const onMove = () => {
+    settleAtEnd();
+    env.clearTimer(quietTimer);
+    quietTimer = env.setTimer(settleWhenQuiet, QUIET_MS);
+  };
+  // ResizeObserver calls back once as soon as it observes; that first call is not a change
+  let sized = false;
+  const stopSize = env.observeSize(() => (sized ? onMove() : (sized = true)));
   const showAll = () => env.query('[data-rv="wait"]').forEach((el) => show(el));
   const showFocused = (e: Event) => {
     for (let el = e.target as HTMLElement | null; el; el = el.parentElement) show(el);
@@ -144,7 +187,11 @@ export function armReveal(env: RevealEnv): (() => void) | undefined {
   const offs = [
     env.listen('beforeprint', showAll),
     env.listen('focusin', showFocused),
+    env.listen('scroll', onMove),
+    env.listen('resize', onMove),
     env.onReducedMotion(() => {
+      env.clearTimer(quietTimer);
+      stopSize();
       showAll();
       io.disconnect();
     }),
@@ -152,6 +199,8 @@ export function armReveal(env: RevealEnv): (() => void) | undefined {
 
   return () => {
     io.disconnect();
+    env.clearTimer(quietTimer);
+    stopSize();
     offs.forEach((off) => off());
     env.query('[data-rv]').forEach((el) => delete el.dataset.rv);
   };

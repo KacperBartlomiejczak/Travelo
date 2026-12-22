@@ -10,12 +10,16 @@ import { Hero } from './sections/Hero';
 import { Pro } from './sections/Pro';
 import { Strip } from './sections/Strip';
 import { Suggestions } from './sections/Suggestions';
+import { useEntrance } from './useEntrance';
 import { useReveal } from './useReveal';
+import { useSmoothScroll } from './useSmoothScroll';
 
 export function App() {
   const [lang, setLang] = useLang();
   const dict = dicts[lang];
+  useEntrance();
   useReveal();
+  useSmoothScroll();
   return (
     <>
       <Header dict={dict} />

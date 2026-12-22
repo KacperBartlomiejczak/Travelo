@@ -11,3 +11,13 @@
 
 /screenshots/*
   Cache-Control: public, max-age=86400
+
+/covers/*
+  Cache-Control: public, max-age=86400
+
+# Preview and project addresses stay out of search results (the custom domain is not matched)
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

@@ -34,6 +34,7 @@ svg {
   :root {
     --dur-fast: 120ms;
     --dur-standard: 120ms;
+    --swap-delay: 0ms;
   }
 
   html {

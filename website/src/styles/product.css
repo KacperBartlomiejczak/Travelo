@@ -54,13 +54,13 @@
 .faq__item { border-bottom: var(--border-width) solid var(--color-border); }
 .faq__q { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--faq-row-height); padding: var(--space-3) 0; border-radius: var(--radius-xs); font: 700 var(--text-lg) / var(--lh-body) var(--font-display); cursor: pointer; list-style: none; }
 .faq__q::-webkit-details-marker { display: none; }
-.faq__chevron { flex: none; color: var(--color-text-secondary); transition: transform var(--dur-standard) var(--ease-out); }
-.faq__item[open] .faq__chevron { transform: rotate(180deg); }
+.faq__chevron { flex: none; color: var(--color-text-secondary); transition: transform var(--dur-fast) var(--ease-out); }
+.faq__item[open] .faq__chevron { transform: rotate(180deg); transition-duration: var(--dur-standard); }
 .faq__a { margin: 0; padding: 0 0 var(--space-5); max-width: 46ch; font: 400 var(--text-base) / var(--lh-body) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
 @supports (interpolate-size: allow-keywords) and selector(::details-content) {
   .faq__item { interpolate-size: allow-keywords; }
-  .faq__item::details-content { block-size: 0; overflow: clip; transition: block-size var(--dur-standard) var(--ease-out), content-visibility var(--dur-standard) allow-discrete; }
-  .faq__item[open]::details-content { block-size: auto; }
+  .faq__item::details-content { block-size: 0; overflow: clip; transition: block-size var(--dur-fast) var(--ease-out), content-visibility var(--dur-fast) allow-discrete; }
+  .faq__item[open]::details-content { block-size: auto; transition-duration: var(--dur-standard); }
 }
 .faq__a a { color: var(--brand-pine); font-weight: 600; text-decoration: underline; text-underline-offset: var(--link-underline-offset); text-decoration-thickness: var(--border-width); }
 
@@ -114,6 +114,6 @@
 
 /* Reduced motion: the chevron jumps instead of turning and the answer opens at once */
 @media (prefers-reduced-motion: reduce) {
-  .faq__chevron { transition: none; }
-  .faq__item::details-content { transition: none; }
+  .faq__chevron, .faq__item[open] .faq__chevron { transition: none; }
+  .faq__item::details-content, .faq__item[open]::details-content { transition: none; }
 }

@@ -14,6 +14,14 @@ export function useReveal() {
         reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
         IntersectionObserver: window.IntersectionObserver,
         now: () => performance.now(),
+        observeSize: (fn) => {
+          if (typeof ResizeObserver === 'undefined') return () => undefined;
+          const ro = new ResizeObserver(fn);
+          ro.observe(document.documentElement);
+          return () => ro.disconnect();
+        },
+        setTimer: (fn, ms) => window.setTimeout(fn, ms),
+        clearTimer: (id) => window.clearTimeout(id as number),
         onReducedMotion: (fn) => {
           const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
           const on = (e: MediaQueryListEvent) => e.matches && fn();

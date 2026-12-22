@@ -19,14 +19,15 @@ export const LEGAL_BASE = 'https://kacperbartlomiejczak.github.io/Travelo';
 export type LegalDoc = 'privacy-policy' | 'terms' | 'delete-account';
 export const legalUrl = (doc: LegalDoc, lang: Lang) => `${LEGAL_BASE}/${doc}.${lang}.html`;
 
-// Minor units (grosze / euro cents).
+// Minor units (grosze / US cents).
 export const PRICES = {
-  pl: { currency: 'PLN', monthly: 1999, yearly: 9999 },
-  en: { currency: 'EUR', monthly: 499, yearly: 2499 },
+  pl: { currency: 'PLN', monthly: 3000, yearly: 15000 },
+  en: { currency: 'USD', monthly: 799, yearly: 3999 },
 } as const;
 
 export function formatPrice(minor: number, currency: string, lang: Lang): string {
-  return new Intl.NumberFormat(lang === 'pl' ? 'pl-PL' : 'en-IE', { style: 'currency', currency }).format(
-    minor / 100,
-  );
+  // en-US, so dollars read "$7.99" and not "US$7.99"; whole amounts lose their ",00"
+  // shortcut: the TypeScript lib does not know trailingZeroDisplay yet, so the options type is widened by hand; older browsers ignore it and show "30,00 zł". Use plain NumberFormatOptions once the lib has it.
+  const options: Intl.NumberFormatOptions & { trailingZeroDisplay: 'stripIfInteger' } = { style: 'currency', currency, trailingZeroDisplay: 'stripIfInteger' };
+  return new Intl.NumberFormat(lang === 'pl' ? 'pl-PL' : 'en-US', options).format(minor / 100);
 }

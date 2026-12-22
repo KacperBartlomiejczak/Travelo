@@ -11,13 +11,17 @@ describe('legalUrl', () => {
 });
 
 describe('formatPrice', () => {
-  it('formats pl', () => {
-    expect(norm(formatPrice(PRICES.pl.monthly, PRICES.pl.currency, 'pl'))).toBe('19,99 zł');
-    expect(norm(formatPrice(PRICES.pl.yearly, PRICES.pl.currency, 'pl'))).toBe('99,99 zł');
+  it('formats pl and strips empty decimals', () => {
+    expect(norm(formatPrice(PRICES.pl.monthly, PRICES.pl.currency, 'pl'))).toBe('30 zł');
+    expect(norm(formatPrice(PRICES.pl.yearly, PRICES.pl.currency, 'pl'))).toBe('150 zł');
   });
-  it('formats en', () => {
-    expect(norm(formatPrice(PRICES.en.monthly, PRICES.en.currency, 'en'))).toBe('€4.99');
-    expect(norm(formatPrice(PRICES.en.yearly, PRICES.en.currency, 'en'))).toBe('€24.99');
+  it('formats en in dollars without a country prefix, keeping real decimals', () => {
+    expect(norm(formatPrice(PRICES.en.monthly, PRICES.en.currency, 'en'))).toBe('$7.99');
+    expect(norm(formatPrice(PRICES.en.yearly, PRICES.en.currency, 'en'))).toBe('$39.99');
+  });
+  it('keeps the yearly note true: a year costs about 5 months', () => {
+    expect(PRICES.pl.yearly / PRICES.pl.monthly).toBe(5);
+    expect(Math.round(PRICES.en.yearly / PRICES.en.monthly)).toBe(5);
   });
 });
 

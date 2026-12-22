@@ -115,6 +115,7 @@ Instrukcja Cloudflare Pages (trafi do README i PR): Framework preset: None/Vite 
 | D17 | Animacje | Na razie tylko `emil-design-eng`: wciśnięcie, hover, focus, zmiany stanu w demach. Animacje wejścia i scrolla dochodzą później (krok 16), **takie jak na canvasie** |
 | D18 | Opcja „za jedną podróż” (O1) | Teraz miesięczna i roczna; trzecia karta, gdy będzie ją można kupić w aplikacji |
 | D19 | Kafelki z funkcjami | Kacper: poprzednia strona z kafelkami była lepsza. Zostaje nowa strona, a siatka 7 kafelków (`#features`, układ jak przed krokiem 12) wraca w miejsce sekcji „Budżet i miejsca” i „W biegu”. Wracają też fakty: budżet na dzień, wszystkie wyjazdy, zdjęcia bez GPS |
+| D20 | Ceny PRO (2026-12-23, zastępuje D8) | Kacper: 21,99 zł za jedną podróż (najpierw 21,37; zmienione, bo App Store ma gotowe progi cen), 30 zł miesięcznie, 150 zł rocznie; ceny globalne zostawił mi: **$5.99 / $7.99 / $39.99** (USD zamiast EUR, w widełkach z jego tabeli). Rok = 5 miesięcy w obu walutach, więc tekst „Tyle co 5 miesięcy” zostaje prawdziwy. Karta „za jedną podróż” nadal czeka na zakup w aplikacji (D18) |
 
 ### Poprawki względem projektu (sprawdzone w kodzie na `origin/main`)
 
@@ -204,6 +205,50 @@ Bez zmian: strona nadal nie ma danych z zewnątrz. Imię w demie zostaje w pami�
   - Bez ruchu: wiersze wewnątrz telefonu (u nas to zrzut, jedzie z telefonem). Nie dotyczy: pasek budżetu, karuzela miejsc i „Dodaj kolację” z makiety, bo tych elementów nie ma na stronie.
   - FAQ: rozwijanie wysokości 220 ms (jedyny wyjątek od `transform`/`opacity`), bez wsparcia w przeglądarce otwiera się od razu.
 
+#### Etap 3: wejście strony, lepszy ruch, Cloudflare (2026-12-22)
+
+Zlecenie Kacpra: „uzyj skilla /choreograph i dodaj fajne animacje wejscia na strone oraz tez popraw animacje i po tym przeprowadz /emil-design-eng jako veryfikator i przygotuj to wszystko na cloudflare pages”. Zastępuje wartości z makiety z kroku 16 tam, gdzie tabela mówi inaczej.
+
+Co jest dziś nie tak (przeglądarka, animacje zatrzymane w 160 i 300 ms, 1440 px): telefon jest w trakcie półprzezroczysty i prześwituje przez niego zdjęcie; zdjęcie tylko zanika; główne ruchy trwają 420 ms, całość 730 ms; kafelki paska mają trzy warstwy wejścia (ramka, treść, wachlarz awatarów); przy scrollu wszystko robi to samo (12 px, 320 ms, co 60 ms).
+
+Kacper: „Mam wrazenie ze te animacje wchodza za szybko ze ich w ogole nie widac”. Pomiar (1440×900, powolny scroll): każdy element startuje, gdy jego górna krawędź jest na 89–99% wysokości ekranu, czyli przy samym dole, i kończy po 0,2–0,4 s. Do tego krzywe `--ease-settle` i `--ease-out` robią większość drogi na samym początku. Stąd trzy zmiany: późniejszy start, dłuższy czas, łagodniejsza krzywa.
+
+- [x] **17. [frontend] Wejście strony.** Skille: `choreograph`, `animate`. Czysty CSS, bez nowych zależności.
+
+| Element | Rola | Start | Czas | Ruch | Relacja |
+|---|---|---|---|---|---|
+| Nagłówek, 3 linie | Lead | 0 / 120 / 220 ms | 1100 ms | wysuwa się spod maski | nakładają się, odstępy maleją |
+| Zdjęcie Majorki | Support | 100 ms | 1200 ms | okno z łukiem otwiera się od dołu (`clip-path`), zdjęcie w środku 1,12 → 1 | razem ze sobą, nakłada się na nagłówek |
+| Telefon | Support | 400 ms | 1200 ms | wyjeżdża zza dolnej krawędzi zdjęcia, od początku pełny (bez zanikania), obrót 3,5° → spoczynek | nakłada się na zdjęcie; zrzut jedzie z telefonem |
+| CTA i opis | Support | 520 ms | 700 ms | zanikanie + 16 px w górę | nakłada się |
+| Pasek, 3 kafelki | Support | 900 / 980 / 1040 ms | 600 ms | ramka zanika, treść 16 px w górę | nakładają się |
+| Odznaka przy „plan” | Decoration | 1050 ms | 300 ms | koło 0,85 → 1, od 1180 ms rysuje się w nim ptaszek (350 ms) | ląduje, gdy trzecia linia się zatrzymuje |
+| Menu i logo | Static | – | – | – | – |
+
+  Koniec ok. 1,65 s. Krzywa `--ease-enter: cubic-bezier(0.33, 1, 0.68, 1)` (easeOutCubic): droga rozkłada się równiej, więc ruch widać. Poniżej 768 px te same relacje, krótsze drogi. Wszystko klikalne od pierwszej klatki. Start czeka na zdjęcie, zrzut i font, najwyżej 600 ms, żeby animacja nie grała na pustych obrazkach; po tym czasie rusza tak czy inaczej. Testy najpierw: limit czasu, błąd ładowania obrazka, reduced motion.
+- [x] **18. [frontend] Ruch przy scrollu i w demach.** Skille jak wyżej. Testy `reveal.test.ts` najpierw.
+  - Start dopiero, gdy element wejdzie na ok. 80% wysokości ekranu (dziś 89–99%). Na samym dole strony odsłania się wszystko, żeby stopka nigdy nie została niewidoczna: test najpierw.
+  - Nagłówki sekcji: tytuł z opisem jako jeden ruch, 32 px, 700 ms (dziś 12 px, 320 ms, osobno).
+  - Kafelki funkcji: ramka z tekstem zanika, a zrzut w tej samej chwili wysuwa się 48 px od dołu kafelka, 800 ms. Ten sam kierunek co hover.
+  - Karta końcowa: zdjęcie w środku 1,06 → 1 razem z zanikaniem karty.
+  - Odstępy między sąsiadami malejące (120 / 90 / 70 ms) zamiast równych 60, nikt nie czeka dłużej niż 400 ms.
+  - Plan dnia zostaje po kolei, bo tu kolejność coś znaczy (oś dnia).
+  - Usunięte: chipy znajomych po kolei i wachlarz awatarów (kontener już wchodzi). Hovery z kroku 16 zostają.
+- [x] **18a. [frontend] Płynne przewijanie.** Kacper: „Dodatkowo dodaj jeszcze scrollowanie plywajace (…) ze tak szybko przechodzi”.
+  - Kółko myszy i gładzik: strona dopływa do celu i miękko hamuje, zamiast skakać o cały krok. Linki w menu (`#friends` itd.) płyną do sekcji ok. 1,2 s.
+  - Własny mały moduł, bez nowej zależności. Gdyby na gładziku czuć było opór, alternatywą jest biblioteka Lenis (nowa zależność, decyzja Kacpra).
+  - Bez zmian: dotyk na telefonie (system już tak przewija), klawiatura, pasek przewijania, powiększanie `ctrl`/`cmd` + kółko, reduced motion.
+  - Testy najpierw: hamowanie do celu, granice strony, przerwanie przez klawiaturę lub pasek, reduced motion, sprzątanie.
+- [x] **18b. [frontend] Nowe ceny (D20).** `PRICES` w `config.ts`: pl PLN 3000 / 15000, en USD 799 / 3999; pełne kwoty bez „,00”. Testy cen najpierw. Zmiana cen w sklepach i RevenueCat to osobny krok Kacpra; dziś jest tam tylko Test Store z 9,99 i 79,99 USD.
+- [x] **19. [ui-critic] Weryfikacja `emil-design-eng`.** Tabela Before / After / Why dla całej strony, w tym zatrzymane klatki wejścia, przerwanie w połowie, reduced motion, telefon. Poprawki robi frontend, potem verifier.
+- [x] **20. [frontend + orkiestrator] Cloudflare Pages.**
+  - `website/.node-version` (22), żeby Node nie zależał od ustawień w panelu; `PNPM_VERSION=12.11.2` zostaje zmienną w panelu, bo Pages nie czyta jej z repo.
+  - `_headers`: `X-Robots-Tag: noindex` dla adresów `*.pages.dev`, cache dla `/covers/*`.
+  - `preload` zdjęcia hero w `index.html`.
+  - Próba jak na produkcji: `pnpm dlx wrangler pages dev dist` (jednorazowe pobranie narzędzia Cloudflare, bez dodawania do projektu i bez logowania). Sprawdzenie nagłówków, CSP w konsoli, nieznanego adresu.
+  - README: watch path `website/*`, przeniesienie nameserverów `gettravelo.app` z name.com do Cloudflare (warunek domeny bez `www`), przekierowanie `*.pages.dev`.
+  - Projekt w Cloudflare, domenę i merge robi Kacper (konto i logowanie). `main` nie ma jeszcze folderu `website/`, więc produkcja ruszy dopiero po merge PR #121.
+
 Każdy krok: verifier PASS → commit → push. Subagenci po kolei, nie równolegle.
 
 ### Otwarte pytania i ryzyka etapu 2
@@ -258,3 +303,8 @@ Każdy krok: verifier PASS → commit → push. Subagenci po kolei, nie równole
 - 2026-12-22: kroki 16 i 12a zrobione razem (te same pliki). Animacje i hovery z makiety; `useReveal` + `reveal.ts` (WAAPI, bez biblioteki). Zrzuty na język w `public/screenshots/{pl,en}/`; stary ekran główny ze zdjęciem profilowym usunięty na prośbę Kacpra. Duże kafelki wypełnione: dwa ekrany w lotach, większy w planie dnia, etykiety pod tekstem (Kacper: „te wieksze kafelki maja pusto strasznie”). Pierwszy verifier: FAIL (błąd `animate()` mógł zostawić sąsiadów niewidocznych; reduced motion czytane tylko przy starcie) → poprawione, drugi: PASS. Green 107/107, typecheck ✓, build ✓. Przeglądarka: 1440 / 1200 / 1024 / 768 / 390 px, `End`, wejście z `#pro`.
 - Do zrobienia na telefonie (2026-12-23): polski plan dnia, ekran główny z górską okładką, panel boczny na koncie testowym, polskie „Odkryj” (widać „Zostało dziś wyszukiwań: 0”). `side-panel.png` musi zniknąć przed publikacją strony (prywatne wyjazdy, ikona WhatsAppa).
 - Otwarte: stary zrzut ze zdjęciem profilowym jest w historii gałęzi `feature/landing-page` (repo publiczne). Przepisanie historii tylko po wyraźnej zgodzie Kacpra, najlepiej przed merge.
+- 2026-12-22: kroki 16 i 12a wypchnięte do PR #121 za zgodą Kacpra (`687bc038`). Kacper zlecił nowe wejście strony, lepszy ruch, weryfikację `emil-design-eng` i przygotowanie Cloudflare Pages → kroki 17–20, czekają na akceptację.
+- 2026-12-22: Kacper: animacje „wchodza za szybko”, potem „Dodatkowo dodaj jeszcze scrollowanie plywajace” → czasy wydłużone, krok 18a dopisany, start kroków 17–20. Pobranie `wrangler` (krok 20) czeka na osobną zgodę.
+- 2026-12-23: kroki 17, 18, 18a, 18b, 19 i 20 zrobione razem (te same pliki), verifier PASS. Green 177/177; typecheck ✓, build ✓. ui-critic (`emil-design-eng`): PASS z uwagami, poprawki wdrożone. Pierwszy verifier: FAIL (element zatrzymany w dolnych 20% ekranu zostawał niewidoczny) → odsłanianie po 150 ms ciszy; drugi: FAIL (to samo po zmianie wysokości strony bez przewijania, np. FAQ) → `ResizeObserver`; trzeci: PASS. Sprawdzone w przeglądarce: klatki wejścia 1440 / 390 / 320 px, zatrzymania co 173 px na całej stronie, FAQ przy 320 px, ceny pl i en, build pod nagłówkami z `_headers`.
+- 2026-12-23: znane ograniczenia: pasek elementu poniżej 96 px i 15% wysokości czeka na dalsze przewinięcie (celowo); zmiana układu bez zmiany wysokości strony nie odsłania elementu przy dole do następnego przewinięcia. Niesprawdzone: Safari, Firefox, prawdziwy telefon, gładzik, `wrangler` (brak zgody na pobranie).
+- 2026-12-23: przed publikacją strony: ceny D20 muszą zgadzać się ze sklepami i RevenueCat (dziś tylko Test Store z innymi cenami), licencje okładek Majorka i Bali, wymiana `side-panel.png`.
