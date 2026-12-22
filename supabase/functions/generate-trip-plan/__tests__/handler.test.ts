@@ -290,6 +290,24 @@ describe('handleGenerateTripPlan', () => {
     expect(calls.indexOf('consumeQuota')).toBeLessThan(calls.indexOf('nearbySearch'));
   });
 
+  it('adds to each item how many people the place suits, computed from its Google types', async () => {
+    const { ports, seen } = makePorts({
+      loadTrip: async () => ({ ...TRIP, ownerInterests: ['landmarks'], members: [{ id: MEMBER, interests: ['cafes_desserts'] }] }),
+    });
+    const body = GenerateTripPlanResponseSchema.parse((await handleGenerateTripPlan(req(), ports)).body);
+    // The castle is also a tourist_attraction; the specific type decides.
+    expect(body.plan.days[0]!.items[0]!.match).toEqual({ group: 'culture', count: 1, total: 2 });
+    expect(body.plan.days[1]!.items[0]!.match).toEqual({ group: 'food', count: 1, total: 2 });
+    expect(seen.saved).toEqual(body.plan);
+    expect(seen.data).not.toContain('"match"');
+  });
+
+  it('adds no match key when the place suits nobody', async () => {
+    const { ports, seen } = makePorts({ loadTrip: async () => ({ ...TRIP, ownerInterests: [], members: [{ id: MEMBER, interests: [] }] }) });
+    expect((await handleGenerateTripPlan(req(), ports)).status).toBe(200);
+    expect(JSON.stringify(seen.saved)).not.toContain('match');
+  });
+
   it('sends the instructions and the data separately, with no ids of people and the trip times', async () => {
     const { ports, seen } = makePorts();
     await handleGenerateTripPlan(req(), ports);
@@ -735,6 +753,14 @@ describe('search_places tool loop', () => {
     return { ...made, textBodies, responsesOf };
   };
 
+  it('matches a place found through search_places', async () => {
+    const t = setup([ask(search('c1')), answer(WITH_TOOL_PLACE)], {
+      loadTrip: async () => ({ ...TRIP, ownerInterests: ['nightlife'] }),
+    });
+    const body = GenerateTripPlanResponseSchema.parse((await handleGenerateTripPlan(req(), t.ports)).body);
+    expect(body.plan.days[1]!.items[0]).toMatchObject({ placeId: 'ChIJ-tool-fado', match: { group: 'fun', count: 1, total: 2 } });
+  });
+
   const spyConsole = () =>
     (['error', 'warn', 'info', 'log'] as const).map((method) => jest.spyOn(console, method).mockImplementation(() => {}));
   let consoleSpies: ReturnType<typeof spyConsole>;
@@ -1136,7 +1162,7 @@ describe('layover sightseeing', () => {
     expect(t.seen.systemInstruction).toMatch(/layover/i);
 
     expect(body.plan.days[0]!.layovers).toEqual([
-      { airportIata: 'PEK', direction: 'outbound', start: '2026-11-30T23:00:00.000Z', end: '2026-12-01T07:00:00.000Z', items: [{ placeId: 'lay-0', reason: 'Nice.', forPeople: ['owner'] }] },
+      { airportIata: 'PEK', direction: 'outbound', start: '2026-11-30T23:00:00.000Z', end: '2026-12-01T07:00:00.000Z', items: [{ placeId: 'lay-0', reason: 'Nice.', forPeople: ['owner'], match: { group: 'culture', count: 1, total: 2 } }] },
     ]);
     expect(t.seen.saved).toEqual(body.plan);
     expect(body.places.map((p) => p.placeId).sort()).toEqual(['lay-0', 'trip-0']);

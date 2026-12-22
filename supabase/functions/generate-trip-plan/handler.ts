@@ -3,6 +3,7 @@
 import { placeCategory } from '../../../src/lib/plan-categories.ts';
 import { cityPickList, distanceKm, pickNearbyCities, planCandidateCities } from '../../../src/lib/plan-cities.ts';
 import { planLayovers } from '../../../src/lib/plan-layovers.ts';
+import { withPlanMatch } from '../../../src/lib/plan-match.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
 import {
   buildCityPickData,
@@ -533,9 +534,15 @@ export async function handleGenerateTripPlan(
       });
     }
 
+    const matched = <T extends { placeId: string }>(item: T) =>
+      withPlanMatch(item, placesById.get(item.placeId)?.types ?? [], people);
     const plan: TripPlan = {
       tripId: request.tripId,
-      days: validated.days,
+      days: validated.days.map((d) => ({
+        ...d,
+        items: d.items.map(matched),
+        ...(d.layovers && { layovers: d.layovers.map((l) => ({ ...l, items: l.items.map(matched) })) }),
+      })),
       model: ports.model,
       createdAt: new Date().toISOString(),
     };

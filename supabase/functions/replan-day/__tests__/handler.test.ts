@@ -239,7 +239,8 @@ describe('handleReplanDay', () => {
     const res = await handleReplanDay(req(), ports);
     expect(res.status).toBe(200);
     const body = ReplanDayProposeResponseSchema.parse(res.body);
-    const items = [{ placeId: 'ChIJ-lisbon-museum', slot: 'afternoon', reason: 'Indoors.', forPeople: ['owner', MEMBER] }];
+    const items = [{ placeId: 'ChIJ-lisbon-museum', slot: 'afternoon', reason: 'Indoors.', forPeople: ['owner', MEMBER], match: { group: 'culture', count: 1, total: 2 } }];
+    expect(body.items).toEqual(items);
     expect(body).toMatchObject({ draftId: DRAFT_ID, items, remainingToday: 4 });
     expect(body.places.map((p) => p.placeId)).toEqual(['ChIJ-lisbon-museum']);
     // Raw body: links are loaded later through place-details.
@@ -251,6 +252,30 @@ describe('handleReplanDay', () => {
     expect(data.slots).toEqual(['afternoon', 'evening']);
     expect(data.candidates.map((c: { placeId: string }) => c.placeId)).not.toContain('ChIJ-lisbon-castle');
     expect(calls).not.toContain('refundQuota');
+  });
+
+  it('keeps the match of kept items, takes the draft one on apply and never shows it to the model', async () => {
+    const kept = { group: 'food' as const, count: 2, total: 2 };
+    const fresh = { group: 'culture' as const, count: 1, total: 2 };
+    const day = PLAN.days[1]!;
+    const stored: TripPlan = {
+      ...PLAN,
+      days: [PLAN.days[0]!, { ...day, items: day.items.map((i) => ({ ...i, match: kept })) }],
+    };
+    const loadPlan = async () => ({ plan: stored, version: PLAN_VERSION });
+
+    const proposing = makePorts({ loadPlan });
+    expect((await handleReplanDay(req(), proposing.ports)).status).toBe(200);
+    expect(proposing.seen.data).not.toContain('"match"');
+
+    const applying = makePorts({
+      loadPlan,
+      loadDraft: async () => ({ ...DRAFT, items: [{ ...DRAFT.items[0]!, match: fresh }] }),
+    });
+    const res = await handleReplanDay(req({ body: APPLY }), applying.ports);
+    const items = TripPlanSchema.parse(res.body).days[1]!.items;
+    expect(items.map((i) => i.match)).toEqual([kept, fresh]);
+    expect(applying.seen.savedDays).toEqual(TripPlanSchema.parse(res.body).days);
   });
 
   it('never offers or accepts a place already used in a layover block', async () => {

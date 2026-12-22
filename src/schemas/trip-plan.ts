@@ -3,7 +3,7 @@ import { z } from 'zod';
 // Deno resolves relative imports only with an explicit extension (allowImportingTsExtensions is on).
 import { AirportSchema } from './airport.ts';
 import { IataCodeSchema, IsoDateSchema, IsoDateTimeSchema } from './common.ts';
-import { InterestTagSchema } from './interests.ts';
+import { InterestGroupSchema, InterestTagSchema } from './interests.ts';
 import { WebsiteUriSchema, PlaceLocationSchema } from './place.ts';
 
 // AI trip plan (ai-trip-plan plan, step 1). Imported by the Deno Edge Functions too.
@@ -114,11 +114,19 @@ export type GeneratedPlan = z.infer<typeof GeneratedPlanSchema>;
 export const PlanPersonRefSchema = z.union([z.literal('owner'), z.uuid()]);
 export type PlanPersonRef = z.infer<typeof PlanPersonRefSchema>;
 
+// Why the place suits the group: `count` of `total` people like something of `group`. Set by the server, not the model.
+export const PlanMatchSchema = z
+  .object({ group: InterestGroupSchema, count: z.int().min(1), total: z.int().min(1) })
+  .refine((m) => m.count <= m.total, 'count over total');
+export type PlanMatch = z.infer<typeof PlanMatchSchema>;
+
 export const StoredPlanItemSchema = z.object({
   placeId: z.string().min(1),
   slot: PlanSlotSchema,
   reason: z.string().max(200),
   forPeople: z.array(PlanPersonRefSchema).min(1),
+  // A match this version cannot read (a newer group) drops the line, never the plan.
+  match: PlanMatchSchema.optional().catch(undefined),
 });
 export type StoredPlanItem = z.infer<typeof StoredPlanItemSchema>;
 

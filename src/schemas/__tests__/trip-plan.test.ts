@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GeneratedReplanSchema } from '../day-replan';
 import {
   CityPickSchema,
   GenerateTripPlanRequestSchema,
@@ -22,6 +23,7 @@ import {
   PlanSlotSchema,
   PlaceCategorySchema,
   StoredPlanItemSchema,
+  PlanMatchSchema,
   TripPlanErrorSchema,
   TripPlanSchema,
   MAX_TOOL_RESULTS,
@@ -385,5 +387,37 @@ describe('layover blocks', () => {
     expect(ok([{ ...block, items: [] }])).toBe(false);
     expect(ok([{ ...block, items: Array(4).fill(stored) }])).toBe(false);
     expect(ok([{ ...block, start: '2026-12-01T00:00' }])).toBe(false);
+  });
+});
+
+describe('plan match', () => {
+  const stored = { ...item, forPeople: ['owner'] };
+  const match = { group: 'food', count: 3, total: 4 };
+
+  it('PlanMatchSchema takes 1 <= count <= total', () => {
+    expect(PlanMatchSchema.safeParse(match).success).toBe(true);
+    expect(PlanMatchSchema.safeParse({ ...match, count: 4 }).success).toBe(true);
+    expect(PlanMatchSchema.safeParse({ ...match, count: 5 }).success).toBe(false);
+    expect(PlanMatchSchema.safeParse({ ...match, count: 0 }).success).toBe(false);
+  });
+
+  it('a stored item keeps match; an old one gets no match key', () => {
+    expect(StoredPlanItemSchema.parse({ ...stored, match })).toStrictEqual({ ...stored, match });
+    expect(StoredPlanItemSchema.parse(stored)).toStrictEqual(stored);
+  });
+
+  it.each([{ ...match, group: 'newer_group' }, { ...match, count: 9 }, 'junk', null])(
+    'a malformed match %j drops only the match',
+    (bad) => {
+      const days = [{ date: '2026-11-02', cityIata: 'BCN', items: [{ ...stored, match: bad }] }];
+      const parsed = TripPlanSchema.parse({ ...plan, days });
+      expect(parsed.days[0]!.items[0]).toEqual(stored);
+      expect(parsed.days[0]!.items[0]!.match).toBeUndefined();
+    },
+  );
+
+  it('the model schemas have no match', () => {
+    expect(JSON.stringify(planResponseJsonSchema(['BCN']))).not.toContain('"match"');
+    expect(JSON.stringify(z.toJSONSchema(GeneratedReplanSchema))).not.toContain('"match"');
   });
 });

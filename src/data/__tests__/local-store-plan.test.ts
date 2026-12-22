@@ -49,6 +49,14 @@ describe('trip plan copy', () => {
     await expect(local.cachedPlan(TRIP_ID)).resolves.toEqual({ ...newer, savedAt: CACHED_AT });
   });
 
+  it('keeps the match of an item', async () => {
+    const { local } = await store();
+    const match = { group: 'food' as const, count: 3, total: 4 };
+    const matched: TripPlan = { ...plan, days: [{ ...plan.days[0]!, items: [{ ...plan.days[0]!.items[0]!, match }] }] };
+    await local.cachePlan(matched, CACHED_AT);
+    await expect(local.cachedPlan(TRIP_ID)).resolves.toEqual({ ...matched, savedAt: CACHED_AT });
+  });
+
   it('keeps savedAt and fromCopy out of the stored JSON', async () => {
     const { db, local } = await store();
     await local.cachePlan({ ...plan, savedAt: CACHED_AT, fromCopy: true } as TripPlan, CACHED_AT);

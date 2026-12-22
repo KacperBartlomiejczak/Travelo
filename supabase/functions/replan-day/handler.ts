@@ -1,6 +1,7 @@
 // Day replan (day-replan plan, step 4). Same shape as generate-trip-plan: no Deno globals, everything outside goes
 // through `ReplanPorts`, so Jest tests it with fakes. Logs carry event names only: never prompts, names or ids.
 import { placeCategory } from '../../../src/lib/plan-categories.ts';
+import { withPlanMatch } from '../../../src/lib/plan-match.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
 import { buildNearbySearchBody, parseNearbySearch } from '../../../src/lib/place-types.ts';
 import { mergeReplannedDay } from '../../../src/lib/replan-merge.ts';
@@ -235,7 +236,9 @@ async function propose(
       refs,
     });
     if (!validated.ok) return failRefunded(502, 'upstream_failed', 'replan_invalid');
-    const items = validated.items;
+    const items = validated.items.map((item) =>
+      withPlanMatch(item, places.find((p) => p.placeId === item.placeId)?.types ?? [], people),
+    );
 
     // websiteUri is not requested here (Pro SKU); the app loads links through place-details.
     const details: PlaceDetails[] = items.flatMap((item) => {
