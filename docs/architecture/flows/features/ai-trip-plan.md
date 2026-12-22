@@ -1,6 +1,6 @@
 # AI trip plan
 
-Entry: the "Plan" side of the Plan tab's "Plan" / "Discover" switch, shown only with a current trip (`TripPlanSide` in `src/features/plan/`). Without a current trip the Plan tab is a placeholder ("Plan", "This screen is coming soon."; see [pill-navigation.md](pill-navigation.md)). Generating needs internet; a plan opened before is readable offline (see **Offline** below).
+Entry: the "Plan" side of the Plan tab's "Plan" / "Discover" switch, shown only with a current trip (`TripPlanSide` in `src/features/plan/`). Without a current trip the Plan tab shows skeletons, an error with retry, or an empty state with "Create trip". Generating needs internet; a plan opened before is readable offline (see **Offline** below).
 
 Plan and decisions: `prompts/ai-trip-plan/plan.md` (D1–D19), `prompts/plan-offline/plan.md` (offline copy, match line, changes). Changing a saved plan: [plan-adjust.md](plan-adjust.md).
 

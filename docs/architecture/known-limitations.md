@@ -4,6 +4,7 @@
 - Plan changes and Discover places (`prompts/plan-offline/plan.md`, 2026-12-22):
   - Not checked on a device: "Dostosuj", adding places and the recalculation (they need a PRO account), and a real Google + Gemini run of the functions deployed on 2026-12-22.
   - A place accepted from a friend who leaves the trip **before** the recalculation is signed with the organizer's name, because the server stores `owner` then; after the recalculation the app shows "Znajomy" (D26).
+  - A recalculation keeps places added earlier and accepted changes only up to min(20, days × 6); more are dropped without a message.
   - The organizer's own picks from Discover live in memory and are lost when the app restarts.
   - Two waiting proposals from one friend look the same in the list until opened: the place name needs a paid details call per row.
   - Opening a place on the map offline needs the area downloaded in Google Maps.

@@ -29,4 +29,4 @@ Feature flows live in [`features/`](features/), one file per feature that exists
 | Offline rules | [offline.md](offline.md) | — |
 | AI day plan (rules, not built) | [ai-day-plan.md](ai-day-plan.md) | — |
 
-The "Plan" tab without a current trip is a placeholder ("This screen is coming soon.", described in [pill-navigation.md](features/pill-navigation.md)); the "Places" tab was removed (places-legal-navbar D3). Features that are still in progress (for example plan-day-change) are documented only in `prompts/<feature-name>/plan.md` until they ship.
+The "Plan" tab without a current trip shows loading, an error or an empty state with "Create trip"; the "Places" tab was removed (places-legal-navbar D3). Features that are still in progress (for example plan-day-change) are documented only in `prompts/<feature-name>/plan.md` until they ship.

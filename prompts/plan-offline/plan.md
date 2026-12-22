@@ -148,6 +148,8 @@ Status: w trakcie
 - D26 (Kacper, 2026-12-22): miejsce dodane przez osobę, która opuściła wycieczkę, ma podpis „Dodane przez: Znajomy”, a nie organizatora.
 - D27 (Kacper, 2026-12-22): „Ułóż ponownie” zmienia nazwę na „Ułóż od zera” / „Start over”.
 - D28 (Kacper, 2026-12-22): polityka prywatności (pl, en, strona i aplikacja) opisuje „Dostosuj”, propozycje znajomych i kopię planu w telefonie; wersja z 22 grudnia 2026.
+- D29 (Kacper, 2026-12-22): przyjęte miejsce znajomego, które wypadło z planu („Ułóż od zera”, przebudowa dnia), wraca na listę oczekujących; bez zmian w kodzie.
+- D30 (Kacper, 2026-12-22, zawęża D23): gdy AI pominie wybrane miejsce także po poprawce, próba liczy się do limitu; tak samo, gdy Google odda nietypową odpowiedź o wybranym miejscu. Kacper zgodził się na wdrożenie `generate-trip-plan` na hosted Supabase po PASS verifiera.
 
 ### Zrozumienie
 - Na karcie w Odkryj jest „Dodaj do planu”. Można wybrać kilka miejsc, a potem jeden raz kliknąć „Przelicz plan (3)”.
@@ -247,3 +249,4 @@ Status: w trakcie
 - Krok 11: ui-critic runda 2 (z kodu) FAIL: pięć wcześniejszych uwag naprawionych; nowe: 1 major (bez PRO pasek prowadził przez cały arkusz do niezapowiedzianego paywalla; zgodnie z D22 ma być spokojniejszy przycisk z odznaką PRO, który od razu otwiera zakup), 4 minor; poprawki w toku.
 - Krok 11: cve-auditor (Opus low, 10a–10c i cały branch): test na telefonie TAK, PR TAK; brak krytycznych i wysokich. Medium: (1) `generate-trip-plan` oddaje próbę, gdy AI pominie wybrane miejsce, więc drogie przeliczenie można powtarzać (decyzja Kacpra, zawęża D23); (2) `place-details` liczy zapytania, nie miejsca: do 4000 płatnych sprawdzeń dziennie na konto, starsze niż ten branch, zalecany twardy limit w Google Cloud; (3) prywatne zrzuty w `docs/screenshots` nieśledzone przez gita, nie dodawać. Low: nieścisłości w polityce prywatności (poprawione w `docs/legal`, aplikacja w toku), nietypowa odpowiedź Place Details oddaje próbę.
 - Krok 11: poprawki po drugiej rundzie ui-critica i trzy zdania polityki prywatności w aplikacji gotowe (typecheck i lint czyste, testy obszarów 629). Bez ponownego przebiegu ui-critica: wygląd bez PRO i przy dużej czcionce sprawdza tester na telefonie. Verifier końcowy z CodeRabbit w toku.
+- Krok 11: verifier końcowy (Sonnet 5.6, medium) FAIL: 1 z 7312 testów oczekiwał starej daty polityki prywatności (`legal.test.ts`); kod po 10c bez uwag, 8/8 mutacji złapanych; nieścisłości w dokumentacji poprawione. CodeRabbit NIE wykonał przeglądu (cały branch: 152 pliki przy limicie 150; części: „WebSocket closed” i timeout usługi); ponowić przed PR. Zachowanie do potwierdzenia przez Kacpra: przyjęte miejsce znajomego wraca na listę oczekujących, gdy „Ułóż od zera” albo przebudowa dnia usunie je z planu.

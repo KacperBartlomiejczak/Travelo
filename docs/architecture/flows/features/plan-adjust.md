@@ -15,12 +15,12 @@ Entry: "Dostosuj" on an AI card and at a part of the day, "Dostosuj dzień" unde
 1. Organizer: "Dodaj do planu" on a card in the Plan tab's Discover (`PlaceAction`). The pick lives in memory per trip in `PlanScreen` and is gone after an app restart.
 2. Friend: "Zaproponuj do planu" → `propose` with `target.kind = 'place'` → pending at once: no AI, no Google call, no quota, also on a trip without a plan. At most 10 pending per friend.
 3. The organizer accepts it in `ChangeRequestsSheet`; the plan does not change yet, the place waits. "Waiting" always comes from `waitingPlaces()` (`src/lib/plan-waiting-places.ts`), never from the status alone. At most 10 waiting.
-4. `RecalculateBar` ("Przelicz plan (n)", Plan and Discover, organizer only) opens a sheet with all selected places (`selectedPlaces.ts`). At most 10 go into one run (`MAX_REQUIRED_PLACES`), the oldest first. Taking a friend's place off the list rejects the proposal after a confirmation (D25).
+4. `RecalculateBar` ("Przelicz plan (n)", Plan and Discover, organizer only) opens a sheet with all selected places (`selectedPlaces.ts`). Without PRO it is a secondary button with the PRO badge that opens the paywall directly (D22). At most 10 go into one run (`MAX_REQUIRED_PLACES`), the oldest first. Taking a friend's place off the list rejects the proposal after a confirmation (D25).
 5. Submit → `generate-trip-plan` with the plan's saved `settings` and `requiredPlaceIds`. A plan without `settings` (saved before this feature) or no plan → the wizard first (D15).
-6. Success replaces the plan. Accepted changes and places added earlier stay. Any failure keeps the old plan and the selection.
+6. Success replaces the plan. Accepted changes and places added earlier stay. Any failure keeps the old plan and the selection. A friend's accepted place that later leaves the plan ("Ułóż od zera", a day replan) waits again; the organizer's own picks do not come back.
 
 A place added by a person is a solid organizer stop (`AddedStopCard`), not an AI card: no AI badge, reason or match line, and "Dodane przez: …" (D26: "Znajomy" for someone who left the trip).
 
 "Ułóż od zera" ("Start over", D27) is different: it generates from the wizard and drops added places; its dialog says so.
 
-**Needs internet:** yes. Offline the actions are disabled with an explanation; "Dodane przez" stays readable.
+**Needs internet:** yes. Offline "Dostosuj" is hidden, adding and recalculating are disabled with an explanation; "Dodane przez" stays readable.
