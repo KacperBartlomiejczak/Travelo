@@ -54,7 +54,9 @@ Platforms: iOS and Android (Expo / React Native). Languages: Polish (`pl`) and E
 19. **PRO subscription** (`prompts/revenuecat/`, 2026-11-11) — RevenueCat: monthly or yearly PRO (`travelo_pro`) bought from the Settings banner through the RevenueCat paywall, managed in Customer Center; the PRO badge shows the real status, also offline. After a purchase a "Witaj w Travelo PRO" thank-you screen opens (`prompts/premium-welcome-screen/`). PRO unlocks "Przebuduj resztę dnia" (`prompts/day-replan/`, checked server-side through RevenueCat). RevenueCat has Test Store, Play Store and App Store (`com.baxton.travelo`, no keys or products yet) apps. The terms describe PRO in general terms (`prompts/legal-launch/` D2). Purchase, Customer Center and offline checked on the Android emulator (2026-11-11); account switching and the identity fixes (D6, D7) not checked on a device yet.
 
 ### In progress (plans in `prompts/`)
-- **AI trip plan** (`prompts/ai-trip-plan/`, 2026-11-13…) — in the Plan tab the organizer fills in one question form (only this city or nearby within 50–300 km, own cities from the airport list, preference chips), then a plain day-by-day plan from real Google places is generated for everyone's interests, saved per trip (one plan, replaced after a confirmation) and readable by linked friends. Built and tested in the app; the two Edge Functions and the migration are not deployed yet; device check pending. The result is shown as a one-day timeline with a day picker and friends' avatars (`prompts/plan-timeline/`).
+- **AI trip plan** (`prompts/ai-trip-plan/`, 2026-11-13…) — in the Plan tab the organizer fills in one question form (only this city or nearby within 50–300 km, own cities from the airport list, preference chips), then a plain day-by-day plan from real Google places is generated for everyone's interests, saved per trip (one plan, replaced after a confirmation) and readable by linked friends. The Edge Functions and the migration are deployed. The result is shown as a one-day timeline with a day picker and friends' avatars (`prompts/plan-timeline/`).
+
+- **Plan offline, "Dostosuj" and places from Discover** (`prompts/plan-offline/`, 2026-12-22) — a plan opened before is readable without internet (place names only until the app restarts, then numbered cards). Each AI card says why it fits, e.g. „3 z 4 osób lubi jedzenie”. On a trip whose organizer has PRO, the organizer and linked friends can change a place, a part of the day or a day („Dostosuj”), and add places from Discover; friends propose, the organizer accepts, then „Przelicz plan” builds the plan again with the chosen places. „Ułóż od zera” starts over and drops added places.
 
 ### Not started (MVP)
 - **AI day plans, later parts** — plan cards, cost ranges, group splits, locked activities (the plain plan is in progress above).
@@ -224,12 +226,13 @@ Key facts:
 | Chosen (current) trip | SQLite only, never sent to Supabase | **Yes** |
 | Photo list | SQLite copy | Yes (read-only; signed URLs expire after 1 h, images stay in the image cache) |
 | Own profile | Supabase `profiles`, SQLite copy | Read: **yes** (read-only copy). Creating it needs internet |
+| AI trip plan | Supabase, SQLite copy (no place names; coordinates ≤ 30 days) | Read: **yes** (read-only copy). Generating and changing: no |
 | Sign-in | Supabase Auth | **No** — a signed-in user stays signed in offline |
 | Sign-out | Supabase Auth, then the phone's data is erased | **No** — the button is disabled offline |
 | Profile stats | Computed on the phone from the trip list copy | **Yes** |
 | **Expenses** | SQLite, the local row is its own outbox entry, synced to Supabase | **Yes** (decided; see below) |
 
-**Offline scope (MVP decision):** expenses and changes to a trip's daily budgets work offline. Everything else is server-first. Read-only copies cover the trip list (with each trip's destination and flight routes, for the profile stats — profile-screen D11), every trip opened on the phone, and the user's own profile (auth-onboarding D9). Extending offline to other entities is a new decision for Kacper.
+**Offline scope (MVP decision):** expenses and changes to a trip's daily budgets work offline. Everything else is server-first. Read-only copies cover the trip list (with each trip's destination and flight routes, for the profile stats — profile-screen D11), every trip opened on the phone, the user's own profile (auth-onboarding D9), and the AI trip plan (plan-offline). Extending offline to other entities is a new decision for Kacper.
 
 **Budget sync:** `setBudget` writes a `pending` row to `trip_budget_changes` in SQLite with no network. A sync worker sends it with `rpc('set_trip_budget')` (organizer + friends in one call, last write wins by `budget_updated_at`). Unreachable → stays `pending` and retries with backoff (1 s × 2ⁿ, max 5 min); refused → `failed` and visible. It runs on start, on reconnect, on app foreground, after each save and on a timer.
 
