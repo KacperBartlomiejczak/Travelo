@@ -33,11 +33,11 @@ describe('legal schemas', () => {
     expect(keyPaths(pl.legal)).toEqual(keyPaths(en.legal));
   });
 
-  it('carries the privacy 21 Dec / terms 20 Nov 2026 versions and the ticket-import wording in both languages', () => {
+  it('carries the privacy and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
     expect(pl.legal.privacy.updated).toBe('Wersja z 21 grudnia 2026 r.');
-    expect(pl.legal.terms.updated).toBe('Wersja z 20 listopada 2026 r.');
+    expect(pl.legal.terms.updated).toBe('Wersja z 21 grudnia 2026 r.');
     expect(en.legal.privacy.updated).toBe('Version of 21 December 2026');
-    expect(en.legal.terms.updated).toBe('Version of 20 November 2026');
+    expect(en.legal.terms.updated).toBe('Version of 21 December 2026');
     expect(pl.legal.privacy.sections.some((s) => s.heading === '2.8 Import biletu lotniczego')).toBe(true);
     expect(en.legal.privacy.sections.some((s) => s.heading === '2.8 Flight ticket import')).toBe(true);
     const sec = (l: typeof pl, h: string) => l.legal.privacy.sections.find((s) => s.heading.startsWith(h))?.paragraphs ?? [];

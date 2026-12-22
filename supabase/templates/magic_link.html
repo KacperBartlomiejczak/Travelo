@@ -5,72 +5,97 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <meta name="supported-color-schemes" content="light dark" />
-    <title>Your Travelo code</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Manrope:wght@800&display=swap" rel="stylesheet" />
+    <title>Your Travelo sign-in code</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet" />
     <style>
       body { margin: 0; padding: 0; }
+      a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; }
       .code { font-variant-numeric: tabular-nums; }
       @media (max-width: 480px) {
-        .card-pad { padding: 24px 20px !important; }
-        .title { font-size: 26px !important; line-height: 32px !important; }
+        .pad { padding-left: 20px !important; padding-right: 20px !important; }
+        .code { font-size: 34px !important; letter-spacing: 8px !important; padding-left: 8px !important; }
       }
       @media (prefers-color-scheme: dark) {
         .bg { background: #101813 !important; }
         .card { background: #18231D !important; border-color: #3B4B41 !important; }
-        .code-box { background: #173B29 !important; border-color: #3B4B41 !important; }
-        .bar { background: #75C995 !important; }
-        .brand { color: #75C995 !important; }
+        .band { background: #173B29 !important; }
+        .band-t1 { color: #F2F6F2 !important; }
+        .band-t2 { color: #C2CEC4 !important; }
+        .notch { background: #101813 !important; border-color: #3B4B41 !important; }
+        .perf { border-color: #3B4B41 !important; }
         .t1 { color: #F2F6F2 !important; }
         .t2 { color: #C2CEC4 !important; }
         .t3 { color: #AAB8AD !important; }
-        .divider { border-color: #29382F !important; }
+        .accent { color: #75C995 !important; }
       }
     </style>
   </head>
   <body class="bg" style="margin:0;padding:0;background:#F8FAF7;">
-    <div style="display:none;max-height:0;overflow:hidden;opacity:0;">Your code: {{ .Token }} · valid for one hour</div>
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">Your Travelo code is {{ .Token }}. It works once, for one hour.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" style="background:#F8FAF7;">
       <tr>
         <td align="center" style="padding:40px 16px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
+          <!--[if mso]><table role="presentation" width="440" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="card" style="max-width:440px;background:#FFFFFF;border:1px solid #DCE4DD;border-radius:20px;border-collapse:separate;overflow:hidden;">
+            <!-- Band: the brand, like the airline strip on a boarding pass -->
             <tr>
-              <td class="brand" style="padding:0 0 24px 4px;font-family:Manrope,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:26px;line-height:32px;font-weight:800;letter-spacing:-0.4px;color:#174B38;">
-                Travelo
+              <td class="band pad" style="background:#174B38;padding:24px 32px 22px;">
+                <div class="band-t1" style="font-family:Manrope,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:22px;line-height:28px;font-weight:800;letter-spacing:-0.4px;color:#FFFFFF;">Travelo</div>
+                <div class="band-t2" style="margin-top:2px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:18px;font-weight:500;color:#DDEFE5;">Group trip planner</div>
               </td>
             </tr>
             <tr>
-              <td class="card card-pad" style="background:#FFFFFF;border:1px solid #DCE4DD;border-radius:16px;padding:32px;">
-                <div class="bar" style="width:40px;height:4px;border-radius:999px;background:#174B38;font-size:0;line-height:0;">&nbsp;</div>
-                <h1 class="t1 title" style="margin:20px 0 8px;font-family:Manrope,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:30px;line-height:36px;font-weight:800;letter-spacing:-0.5px;color:#18231D;">
-                  Your sign-in code
-                </h1>
-                <p class="t2" style="margin:0 0 24px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#53635A;">
-                  Enter it in the Travelo app to sign in.
-                </p>
+              <td class="pad" style="padding:28px 32px 8px;">
+                <h1 class="t1" style="margin:0 0 8px;font-family:Manrope,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-0.6px;color:#18231D;">Your sign-in code</h1>
+                <p class="t2" style="margin:0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;color:#53635A;">Type it in the Travelo app to finish signing in.</p>
+              </td>
+            </tr>
+            <!-- Perforation with notches: the tear line of a ticket stub -->
+            <tr>
+              <td style="padding:20px 0 0;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
                   <tr>
-                    <td align="center" class="code-box" style="background:#DDEFE5;border:1px solid #C6E2D2;border-radius:12px;padding:20px 16px;">
-                      <span class="code t1" style="font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:36px;line-height:42px;font-weight:700;letter-spacing:8px;color:#18231D;">{{ .Token }}</span>
+                    <!--[if !mso]><!--><td width="12" style="width:12px;"><div class="notch" style="width:24px;height:24px;margin-left:-13px;border-radius:999px;background:#F8FAF7;border:1px solid #DCE4DD;font-size:0;line-height:0;">&nbsp;</div></td><!--<![endif]-->
+                    <td style="padding:0 12px;"><div class="perf" style="border-top:2px dashed #DCE4DD;font-size:0;line-height:0;">&nbsp;</div></td>
+                    <!--[if !mso]><!--><td width="12" style="width:12px;"><div class="notch" style="width:24px;height:24px;margin-right:-13px;border-radius:999px;background:#F8FAF7;border:1px solid #DCE4DD;font-size:0;line-height:0;">&nbsp;</div></td><!--<![endif]-->
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            <!-- Stub: the code is the one bold thing -->
+            <tr>
+              <td align="center" class="pad" style="padding:20px 32px 8px;">
+                <div class="t3" style="font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:18px;font-weight:500;color:#66766B;">One-time code</div>
+                <div style="margin-top:6px;"><span class="code t1" style="display:inline-block;padding-left:12px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:44px;line-height:52px;font-weight:700;letter-spacing:12px;font-variant-numeric:tabular-nums;color:#18231D;">{{ .Token }}</span></div>
+              </td>
+            </tr>
+            <tr>
+              <td class="pad" style="padding:16px 32px 28px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td width="50%" valign="top" style="padding-right:8px;">
+                      <div class="t3" style="font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;font-weight:500;color:#66766B;">Valid for</div>
+                      <div class="t1" style="margin-top:2px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#18231D;">1 hour</div>
+                    </td>
+                    <td width="50%" valign="top" style="padding-left:8px;">
+                      <div class="t3" style="font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;font-weight:500;color:#66766B;">Uses</div>
+                      <div class="t1" style="margin-top:2px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:20px;font-weight:700;color:#18231D;">Once</div>
                     </td>
                   </tr>
                 </table>
-                <p class="t2" style="margin:12px 0 0;text-align:center;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#53635A;">
-                  Valid for one hour · works once
-                </p>
-                <hr class="divider" style="border:none;border-top:1px solid #E6ECE7;margin:28px 0 20px;" />
-                <p class="t2" style="margin:0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#53635A;">
-                  Never share this code with anyone. Did not request it? Ignore this email.
-                </p>
-              </td>
-            </tr>
-            <tr>
-              <td style="padding:32px 4px 0;">
-                <p class="t3" style="margin:0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;font-weight:500;color:#66766B;">
-                  Travelo · group trip planner. This email was sent automatically, please do not reply.
-                </p>
               </td>
             </tr>
           </table>
+          <!--[if mso]></td></tr></table><table role="presentation" width="440" align="center" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:440px;">
+            <tr>
+              <td style="padding:20px 8px 0;">
+                <p class="t2" style="margin:0 0 12px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:20px;color:#53635A;">Never share this code. Travelo will never ask you for it. If you did not try to sign in, you can ignore this email.</p>
+                <p class="t3" style="margin:0;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;font-weight:500;color:#66766B;">Sent automatically by Travelo, gettravelo<span>.</span>app</p>
+              </td>
+            </tr>
+          </table>
+          <!--[if mso]></td></tr></table><![endif]-->
         </td>
       </tr>
     </table>
