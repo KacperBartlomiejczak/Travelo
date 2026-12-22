@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import React from 'react';
-import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { QueryClient } from '@tanstack/react-query';
 import { Linking, processColor, StyleSheet } from 'react-native';
 
@@ -237,14 +237,25 @@ describe('DiscoverScreen footer', () => {
   });
 });
 
-describe('DiscoverScreen embedded footer and the keyboard', () => {
+describe('DiscoverScreen embedded search button (D24)', () => {
   afterEach(() => jest.restoreAllMocks());
 
-  it('drops the safe-area inset from the bottom padding while the keyboard is open, and restores it after', async () => {
-    const { showKeyboard, hideKeyboard } = mockKeyboard();
+  async function openEmbedded() {
     setAppProfileRepository(await repositoryWithProfile());
     await renderRouter({ _layout: Layout, discover: () => <DiscoverScreen embedded fetcher={jest.fn()} /> }, { initialUrl: '/discover' });
-    const padding = () => StyleSheet.flatten(screen.getByTestId('discover-screen-footer').props.style).paddingBottom;
+    await waitFor(() => expect(screen.queryByTestId('discover-loading')).toBeNull());
+  }
+
+  it('scrolls with the content under the city field, with no pinned footer', async () => {
+    await openEmbedded();
+    expect(within(screen.getByTestId('discover-screen-scroll')).getByRole('button', { name: 'Szukaj miejsc' })).toBeTruthy();
+    expect(screen.queryByTestId('discover-screen-footer')).toBeNull();
+  });
+
+  it('keeps the content clear of the bottom inset, except while the keyboard is open', async () => {
+    const { showKeyboard, hideKeyboard } = mockKeyboard();
+    await openEmbedded();
+    const padding = () => StyleSheet.flatten(screen.getByTestId('discover-screen-scroll').props.contentContainerStyle).paddingBottom;
     expect(padding()).toBe(34 + tokens.spacing[4]);
     await showKeyboard();
     expect(padding()).toBe(tokens.spacing[4]);

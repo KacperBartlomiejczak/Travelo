@@ -259,8 +259,8 @@ function IdentityBlock({ loading, profile, email, failed, onRetry }: { loading: 
 // Settings (profile-settings D7): one scrolling list (settings-redesign: cards with rows), then, at the bottom where the thumb is,
 // "Wyloguj się" (profile-screen A4, D5, D8, D16) and under it "Usuń konto" (profile-settings D2, D6, D7). Sign-out asks first (the
 // dialog also warns when budget changes were not sent yet, they are lost on sign-out; a failed check counts as "maybe unsent").
-// Offline the button is disabled with the reason next to it. After "Wyloguj" the gate moves to the welcome screen by itself;
-// there is no error to show, the phone is signed out even when the request failed (see useSignOut).
+// Offline the button is disabled with the reason next to it. After "Wyloguj" the gate moves to the welcome screen by itself; when
+// the sign-out fails and the user is still signed in, the snackbar says so (see useSignOut).
 export function SettingsScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -268,7 +268,7 @@ export function SettingsScreen() {
   const { width } = useWindowDimensions();
   const offline = useIsOffline();
   const repository = useTripRepository();
-  const { signOut, pending } = useSignOut();
+  const { signOut, pending, failed, dismissFailed } = useSignOut();
   const preferences = usePreferences();
   const [checking, setChecking] = useState(false);
   const [dialog, setDialog] = useState({ visible: false, unsent: false });
@@ -414,7 +414,11 @@ export function SettingsScreen() {
         onCancel={() => setDialog((current) => ({ ...current, visible: false }))}
       />
       <DeleteAccountDialog visible={deleting} onClose={() => setDeleting(false)} />
-      <Snackbar message={snackbar} onHide={() => setSnackbar(null)} />
+      <Snackbar
+        message={failed ? t('settings.signOutFailed') : snackbar}
+        // Only the message on screen is cleared: one that arrived behind the sign-out error shows next.
+        onHide={() => (failed ? dismissFailed() : setSnackbar(null))}
+      />
     </View>
   );
 }

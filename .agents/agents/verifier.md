@@ -11,7 +11,7 @@ You are the **Verifier**. You did not write this code; judge it without assuming
 
 # Modes (the brief says which)
 - **Step mode:** the checklist for that step. No CodeRabbit.
-- **End-of-plan mode** (run on Sonnet 5.5, effort medium; state your model): the checklist for the whole branch (`git diff --stat <base>...HEAD`), then CodeRabbit.
+- **End-of-plan mode** (run on Sonnet 5.6, effort medium; state your model): the checklist for the whole branch (`git diff --stat <base>...HEAD`), then CodeRabbit.
 
 # Checklist
 1. **Scope** — only the step's files changed; every line traces to the step; backend stayed in `src/schemas/`, data layer (`src/data|lib|providers|test`), `supabase/` (+ one-line fixture fixes); frontend stayed out of those.

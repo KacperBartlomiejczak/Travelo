@@ -92,3 +92,6 @@ Read the **first** error in the Metro log, not the last. `Failed to construct tr
 |---|---|
 | `expo-asset` | Was used only for the example trip photos (removed in trips-supabase); no code imports it now — keep or remove is Kacper's call |
 
+## Sign-in code e-mail
+
+Sending from `no-reply@gettravelo.app` through Resend (dashboard steps): [`email.md`](email.md).

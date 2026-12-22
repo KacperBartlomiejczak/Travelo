@@ -29,6 +29,7 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
+jest.mock('@/data/app-plan-adjust', () => ({ fetchAppPlanChangeRequests: jest.fn(() => Promise.resolve([])) }));
 jest.mock('@/data/app-trip-plan', () => ({
   generateAppTripPlan: jest.fn(),
   fetchAppTripPlan: jest.fn().mockResolvedValue(null),
@@ -167,10 +168,10 @@ describe('PlanScreen (plan-discover-switch D1-D6)', () => {
     expect(style(screen.getByTestId('plan-content')).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.layout.scrollBottomExtra);
   });
 
-  it('keeps the pinned Discover footer clear of the floating pill', async () => {
+  it('keeps the Discover content clear of the floating pill', async () => {
     await open();
     await fireEvent.press(radio('Odkryj'));
-    expect(style(screen.getByTestId('discover-screen-footer')).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.spacing[4]);
+    expect(StyleSheet.flatten(screen.getByTestId('discover-screen-scroll').props.contentContainerStyle).paddingBottom).toBeGreaterThanOrEqual(clearance + tokens.spacing[4]);
   });
 
   it('shows the h1 "Plan" header above the switch on the Alpine background (4A)', async () => {

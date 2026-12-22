@@ -7,6 +7,7 @@ const listeners = new Set<() => void>();
 
 /** Stand-in for expo-network in tests: the network state is set by the test and read with the same hook. */
 export const expoNetworkMock = {
+  getNetworkStateAsync: jest.fn(async () => state),
   useNetworkState: () =>
     useSyncExternalStore(
       (listener) => {

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { AppState, Text, type AppStateStatus } from 'react-native';
 
 import { createInMemoryTripRepository, type TripRepository } from '@/data/trip-repository';
-import { useCurrentTrip } from '@/hooks/useTrips';
+import { useCurrentTrip, useTripList } from '@/hooks/useTrips';
 import { AppProviders } from '@/providers/AppProviders';
 import { useIsOffline, useRequestBudgetSync } from '@/providers/BudgetSync';
 import { setNetwork } from '@/test/mock-network';
@@ -97,6 +97,26 @@ describe('budget sync triggers', () => {
     await render(<Text>app</Text>, { wrapper: wrapper(repository) });
     await waitFor(() => expect(syncBudgets).toHaveBeenCalledTimes(1));
     expect(screen.getByText('app')).toBeTruthy();
+  });
+});
+
+describe('trips read from the copy without a network', () => {
+  it('are read again by themselves when the network returns', async () => {
+    setNetwork({ isConnected: false });
+    const { repository, current } = repositoryWithSync();
+    function Probe() {
+      useCurrentTrip();
+      useTripList();
+      return null;
+    }
+    const list = jest.spyOn(repository, 'list');
+    await render(<Probe />, { wrapper: wrapper(repository) });
+    await waitFor(() => expect(current).toHaveBeenCalledTimes(1));
+    expect(list).toHaveBeenCalledTimes(1);
+
+    await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
+    await waitFor(() => expect(current).toHaveBeenCalledTimes(2));
+    expect(list).toHaveBeenCalledTimes(2);
   });
 });
 

@@ -162,3 +162,21 @@ describe('replan-day call (day-replan step 12a)', () => {
     await assertion;
   });
 });
+
+describe('adjust-plan call (plan-offline step 8)', () => {
+  const FUNCTION_URL = 'https://example.supabase.co/functions/v1/adjust-plan';
+
+  it('waits up to 60 s and is then aborted (the server needs up to 53 s)', async () => {
+    const request = withTimeout(neverAnswers(), REQUEST_TIMEOUT_MS)(FUNCTION_URL);
+    let settled = false;
+    request.then(
+      () => (settled = true),
+      () => (settled = true),
+    );
+    await jest.advanceTimersByTimeAsync(59_999);
+    expect(settled).toBe(false);
+    const assertion = expect(request).rejects.toMatchObject({ name: 'AbortError' });
+    await jest.advanceTimersByTimeAsync(1);
+    await assertion;
+  });
+});

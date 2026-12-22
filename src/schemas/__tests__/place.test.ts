@@ -307,6 +307,21 @@ describe('GooglePlaceDetailsSchema', () => {
   it.each(['https://www.example.com/tickets', 'http://example.com/'])('keeps websiteUri %p', (websiteUri) => {
     expect(GooglePlaceDetailsSchema.parse({ ...raw, websiteUri }).websiteUri).toBe(websiteUri);
   });
+  it('keeps a valid location', () => {
+    const location = { latitude: -90, longitude: 180 };
+    expect(GooglePlaceDetailsSchema.parse({ ...raw, location }).location).toEqual(location);
+  });
+  it('leaves a missing location undefined', () => {
+    expect(GooglePlaceDetailsSchema.parse(raw).location).toBeUndefined();
+  });
+  it.each([{ latitude: 91, longitude: 0 }, { latitude: 0, longitude: -181 }, { latitude: '1', longitude: 2 }, { latitude: 1 }, 'nope', null])(
+    'drops only a malformed location %p, never the place',
+    (location) => {
+      const parsed = GooglePlaceDetailsSchema.parse({ ...raw, location });
+      expect(parsed).toEqual(raw);
+      expect(parsed.location).toBeUndefined();
+    },
+  );
   it.each(['javascript:alert(1)', 'ftp://example.com', 'nope', '', 1, null])(
     'drops only a malformed websiteUri %p, never the place',
     (websiteUri) => {

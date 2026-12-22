@@ -21,7 +21,12 @@ export function appLocalDb(): Promise<LocalDb> {
  */
 export function appLocalStore(): Promise<LocalStore> {
   if (store) return store;
-  const opening = appLocalDb().then(createLocalStore);
+  const opening = appLocalDb().then((db) => {
+    const opened = createLocalStore(db);
+    // Not awaited: it is the first task on the store's queue, and a failure must not block the store (reads skip expired rows).
+    opened.purgeExpiredPlaceLocations(new Date().toISOString()).catch(() => {});
+    return opened;
+  });
   store = opening;
   opening.catch(() => {
     if (store === opening) store = null;

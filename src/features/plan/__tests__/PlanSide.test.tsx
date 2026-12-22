@@ -1,6 +1,6 @@
 import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, AccessibilityInfo } from 'react-native';
 
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 
@@ -24,6 +24,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
+jest.mock('@/data/app-plan-adjust', () => ({ fetchAppPlanChangeRequests: jest.fn(() => Promise.resolve([])) }));
 jest.mock('@/data/app-trip-plan', () => ({
   generateAppTripPlan: jest.fn(),
   fetchAppTripPlan: jest.fn(),
@@ -72,7 +73,7 @@ const plan: TripPlan = {
   createdAt: '2026-11-14T10:00:00+01:00',
   days: [{ date: '2026-12-01', cityIata: 'LIS', items: [{ placeId: 'p1', slot: 'morning', reason: 'Nice view', forPeople: ['owner'] }] }],
 };
-const place: PlaceDetails = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null };
+const place: PlaceDetails = { placeId: 'p1', name: 'Alfama', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null, location: null };
 
 function Layout() {
   return (
@@ -153,14 +154,15 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(await screen.findByRole('button', { name: 'Ułóż plan z AI' })).toBeTruthy();
   });
 
-  it('offline: banner, disabled generate, message instead of a saved plan', async () => {
-    setNetwork({ isConnected: false, isInternetReachable: false });
+  it('offline: banner and the saved plan, no AI button under it', async () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open();
+    await screen.findByText('Alfama');
+    await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
     await waitFor(() => expect(screen.getByTestId('offline-banner')).toBeTruthy());
-    expect(screen.getByText('Plan wymaga internetu.')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Ułóż plan z AI' })).toBeDisabled();
-    expect(screen.queryByText('Alfama')).toBeNull();
+    expect(await screen.findByText('Alfama')).toBeTruthy();
+    expect(screen.queryByText('Plan wymaga internetu.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ułóż plan z AI' })).toBeNull();
   });
 
   it('offline: banner sits below the plan body and directly above the AI button (P36-a)', async () => {
@@ -265,7 +267,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     } as never);
     setAppProfileRepository(await repositoryWithProfile());
     await renderRouter({ _layout: Layout, plan: PlanScreen }, { initialUrl: '/plan' });
-    expect(await screen.findByLabelText('Uczestnicy: kacper, Ola')).toBeTruthy();
+    expect(await screen.findByLabelText('Wybrane dla: kacper, Ola')).toBeTruthy();
     expect(screen.getByText('Na podstawie zainteresowań podróżnych')).toBeTruthy();
   });
 
@@ -364,7 +366,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open('someone-else');
     expect(await screen.findByText('Alfama')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ułóż od zera' })).toBeNull();
   });
 
   it('shows the city name of a cityPlaceId plan from the place details, and asks for the city id', async () => {
@@ -372,7 +374,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(cityPlan);
     jest.mocked(fetchAppPlaceDetails).mockResolvedValue({
       p1: place,
-      c1: { placeId: 'c1', name: 'Sintra', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
+      c1: { placeId: 'c1', name: 'Sintra', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null, location: null },
     });
     await open();
     expect(await screen.findByRole('header', { name: /· Sintra$/ })).toBeTruthy();
@@ -407,12 +409,12 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
   it('regenerate asks first: cancel keeps the plan, confirm opens the wizard', async () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż ponownie' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
     expect(screen.getByText('Zastąpić obecny plan?')).toBeTruthy();
     await fireEvent.press(button('Anuluj'));
     expect(screen.queryByText('wizard LIS')).toBeNull();
     expect(screen.getByText('Alfama')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Ułóż ponownie' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ułóż od zera' }));
     await fireEvent.press(button('Zastąp'));
     expect(screen.getByText('wizard LIS')).toBeTruthy();
   });
@@ -420,7 +422,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
   it('the replace confirmation is destructive', async () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open();
-    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż ponownie' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
     expect(mockConfirmProps.at(-1)?.destructive).toBe(true);
   });
 
@@ -434,7 +436,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open(LOCAL_PROFILE_ID, 'ZZZ');
     await screen.findByText('Alfama');
-    expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ułóż od zera' })).toBeNull();
   });
 
   it('switching the trip resets a generation error', async () => {
@@ -456,7 +458,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
       jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
       jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanCallError(kind, 'x'));
       await open();
-      await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż ponownie' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
       await fireEvent.press(button('Zastąp'));
       await fireEvent.press(button('stub-submit'));
     };
@@ -545,7 +547,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
   describe('rest-of-day replan (day-replan step 8b)', () => {
     const DRAFT_ID = '00000000-0000-4000-8000-0000000000d1';
     const todayPlan: TripPlan = { ...plan, days: [{ ...plan.days[0]!, date: deviceToday(new Date()) }] };
-    const newPlace: PlaceDetails = { placeId: 'p2', name: 'Oceanário', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null };
+    const newPlace: PlaceDetails = { placeId: 'p2', name: 'Oceanário', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null, location: null };
     const openReplan = async () => {
       jest.mocked(fetchAppTripPlan).mockResolvedValue(todayPlan);
       await open();
@@ -584,7 +586,24 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     it('does not open the paywall before the PRO identity is confirmed', async () => {
       mockConfirmed = false;
       await openReplan();
+      expect(await screen.findByText('Nie udało się otworzyć oferty. Spróbuj ponownie.')).toBeTruthy();
       expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
+    });
+
+    it('shows that message again on a press after the snackbar has hidden itself', async () => {
+      mockConfirmed = false;
+      const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
+      announce.mockClear();
+      await openReplan();
+      const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+      const said = () => announce.mock.calls.filter(([text]) => text === error).length;
+      expect(await screen.findByText(error)).toBeTruthy();
+      await act(async () => void (await jest.advanceTimersByTimeAsync(tokens.components.snackbar.duration)));
+      expect(said()).toBe(1);
+      // The snackbar announces only a new message, so a second announcement means it had reset.
+      await fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' }));
+      expect(said()).toBe(2);
+      announce.mockRestore();
     });
 
     it('a linked friend sees no replan button', async () => {

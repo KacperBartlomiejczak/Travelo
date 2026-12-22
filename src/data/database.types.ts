@@ -62,6 +62,25 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"plan_change_requests": {
+                  Row: {
+                    "created_at": string,"id": string,"reason": string | null,"replaced_place_ids": NonNullable<Json>,"replacement": NonNullable<Json>,"requested_by": string,"status": string,"target": NonNullable<Json>,"trip_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"reason"?: string | null,"replaced_place_ids"?: NonNullable<Json>,"replacement"?: NonNullable<Json>,"requested_by": string,"status": string,"target": NonNullable<Json>,"trip_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"reason"?: string | null,"replaced_place_ids"?: NonNullable<Json>,"replacement"?: NonNullable<Json>,"requested_by"?: string,"status"?: string,"target"?: NonNullable<Json>,"trip_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "plan_change_requests_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: false
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "avatar_id": string | null,"created_at": string,"friend_code": string,"id": string,"interests": (string)[],"updated_at": string,"username": string
@@ -134,13 +153,13 @@ isOneToOne: false
                   ]
                 },"trip_plans": {
                   Row: {
-                    "created_at": string,"days": NonNullable<Json>,"model": string,"trip_id": string
+                    "created_at": string,"days": NonNullable<Json>,"model": string,"settings": Json | null,"trip_id": string
                   }
                   Insert: {
-                    "created_at"?: string,"days": NonNullable<Json>,"model": string,"trip_id": string
+                    "created_at"?: string,"days": NonNullable<Json>,"model": string,"settings"?: Json | null,"trip_id": string
                   }
                   Update: {
-                    "created_at"?: string,"days"?: NonNullable<Json>,"model"?: string,"trip_id"?: string
+                    "created_at"?: string,"days"?: NonNullable<Json>,"model"?: string,"settings"?: Json | null,"trip_id"?: string
                   }
                   Relationships: [
                     {
@@ -170,7 +189,16 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "consume_ai_quota":
+            "accept_place_proposal":
+{ Args: { "p_limit": number,"p_request_id": string,"p_settled": (string)[],"p_trip_id": string }; Returns: string
+                           },
+"accept_plan_change":
+{ Args: { "p_days": Json,"p_expected_version": string,"p_next_created_at": string,"p_request_id": string,"p_trip_id": string }; Returns: string
+                           },
+"add_place_proposal":
+{ Args: { "p_id": string,"p_limit": number,"p_place_id": string,"p_settled": (string)[],"p_trip_id": string,"p_user_id": string }; Returns: string
+                           },
+"consume_ai_quota":
 { Args: { "p_limit": number,"p_user_id": string }; Returns: number
                            } |
 { Args: { "p_kind": string,"p_limit": number,"p_user_id": string }; Returns: number

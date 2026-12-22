@@ -19,10 +19,14 @@ type Props = {
   loading?: boolean;
   /** For screen readers when the visible label needs context, e.g. "Zmień: Budżet". */
   accessibilityLabel?: string;
+  /** Aligns the text with the content edge above it; the 48 dp target stays. */
+  flushLeft?: boolean;
+  /** A toggle's state for screen readers; the label stays the same. */
+  selected?: boolean;
 };
 
 const { button } = tokens.components;
-const { focusRing, typography } = tokens;
+const { focusRing, spacing, typography } = tokens;
 
 const labelStyle = {
   secondary: typography.scale.bodyMedium,
@@ -32,7 +36,7 @@ const labelStyle = {
 
 // Secondary, ghost and destructive buttons, DESIGN §8.1 (all 48 dp, radius 12): secondary = surfaceSecondary fill with
 // textPrimary text and no border, ghost = text only in primary, destructive = solid error fill with the onError label. Pressed adds a 4 % ink overlay.
-export function TextButton({ variant, label, onPress, icon: Icon, disabled = false, loading = false, accessibilityLabel }: Props) {
+export function TextButton({ variant, label, onPress, icon: Icon, disabled = false, loading = false, accessibilityLabel, flushLeft = false, selected }: Props) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const { style: motionStyle, ...pressHandlers } = usePressScale();
@@ -44,7 +48,9 @@ export function TextButton({ variant, label, onPress, icon: Icon, disabled = fal
         ? theme.textPrimary
         : theme.primary;
   const background = disabled
-    ? theme.surfaceSecondary
+    ? flushLeft
+      ? 'transparent'
+      : theme.surfaceSecondary
     : variant === 'destructive'
       ? semantic.error[theme.mode]
       : variant === 'secondary'
@@ -56,7 +62,7 @@ export function TextButton({ variant, label, onPress, icon: Icon, disabled = fal
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
-        accessibilityState={{ disabled, busy: loading }}
+        accessibilityState={{ disabled, busy: loading, selected }}
         disabled={disabled || loading}
         onPress={onPress}
         {...pressHandlers}
@@ -71,6 +77,7 @@ export function TextButton({ variant, label, onPress, icon: Icon, disabled = fal
             borderRadius: button.radius,
             backgroundColor: background,
           },
+          flushLeft && { paddingLeft: spacing[0] },
           focused && {
             outlineStyle: 'solid',
             outlineWidth: focusRing.width,

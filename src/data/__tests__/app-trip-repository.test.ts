@@ -6,7 +6,7 @@ const mockClient = { auth: { startAutoRefresh: jest.fn(), stopAutoRefresh: jest.
 const mockDb = { name: 'db' };
 jest.mock('@/data/supabase', () => ({ supabase: mockClient }));
 jest.mock('@/data/local-db', () => ({ openLocalDb: jest.fn(async () => mockDb) }));
-jest.mock('@/data/local-store', () => ({ createLocalStore: jest.fn((db: unknown) => ({ store: db })) }));
+jest.mock('@/data/local-store', () => ({ createLocalStore: jest.fn((db: unknown) => ({ store: db, purgeExpiredPlaceLocations: async () => {} })) }));
 jest.mock('@/data/supabase-trip-repository', () => ({ createSupabaseTripRepository: jest.fn(() => ({ name: 'supabase repository' })) }));
 jest.mock('@/data/auth', () => ({ keepSessionFresh: jest.fn() }));
 
@@ -27,7 +27,7 @@ describe('createAppTripRepository', () => {
     expect(repository).toEqual({ name: 'supabase repository' });
     const [{ supabase, local }] = jest.mocked(createSupabaseTripRepository).mock.calls[0];
     expect(supabase).toBe(mockClient);
-    await expect(local).resolves.toEqual({ store: mockDb });
+    await expect(local).resolves.toEqual({ store: mockDb, purgeExpiredPlaceLocations: expect.any(Function) });
   });
 
   it('shares the app\'s one SQLite store with the profile repository (the database is opened once)', async () => {

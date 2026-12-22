@@ -11,6 +11,7 @@ const detail = (placeId: string) => ({
   address: null,
   googleMapsUri: `https://maps.google.com/?cid=${placeId}`,
   websiteUri: null,
+  location: { latitude: 38.7, longitude: -9.1 },
 });
 
 function makePorts(overrides: Partial<PlaceDetailsPorts> = {}) {
@@ -44,6 +45,12 @@ const req = (over: Partial<Parameters<typeof handlePlaceDetails>[0]> = {}) => ({
 });
 
 describe('handlePlaceDetails', () => {
+  it('returns the coordinates of each place', async () => {
+    const { ports } = makePorts();
+    const res = await handlePlaceDetails(req({ body: { placeIds: ['a'], locale: 'en' } }), ports);
+    expect(res.body).toMatchObject({ places: [{ placeId: 'a', location: { latitude: 38.7, longitude: -9.1 } }] });
+  });
+
   afterEach(() => jest.restoreAllMocks());
 
   it('rejects non-POST with 405', async () => {

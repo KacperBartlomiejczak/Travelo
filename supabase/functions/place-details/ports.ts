@@ -8,7 +8,7 @@ import { PlaceDetailsUpstreamError, type PlaceDetailsPorts } from './handler.ts'
 const TIMEOUT_MS = 10_000;
 const QUOTA_KIND = 'place_details';
 // websiteUri makes this the Place Details Enterprise SKU (plan-extras plan, D2).
-const FIELD_MASK = 'id,displayName,formattedAddress,googleMapsUri,websiteUri';
+const FIELD_MASK = 'id,displayName,formattedAddress,googleMapsUri,websiteUri,location';
 
 export interface PortsConfig {
   admin: SupabaseClient;
@@ -57,6 +57,7 @@ export function createPorts({ admin, fetch, env }: PortsConfig): PlaceDetailsPor
         address: place.formattedAddress ?? null,
         googleMapsUri: place.googleMapsUri,
         websiteUri: place.websiteUri ?? null,
+        location: place.location ?? null,
       };
     },
   };

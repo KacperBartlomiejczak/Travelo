@@ -38,8 +38,8 @@ const items: StoredPlanItem[] = [
   { placeId: 'b', slot: 'evening', reason: 'Cozy bar', forPeople: ['owner'] },
 ];
 const places: PlaceDetails[] = [
-  { placeId: 'a', name: 'Museu Picasso', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null },
-  { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
+  { placeId: 'a', name: 'Museu Picasso', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null, location: null },
+  { placeId: 'b', name: 'Bar Pinotxo', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null, location: null },
 ];
 const resolvePeople = (_: readonly PlanPersonRef[]) => [{ key: 'owner', name: 'Kasia' }];
 
@@ -236,4 +236,26 @@ describe('ReplanDaySheet', () => {
     expect(screen.getByText('What changed?')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Show suggestion' })).toBeOnTheScreen();
   });
+});
+
+describe('ReplanDaySheet match line (plan-offline step 4c)', () => {
+  it('shows the line in the proposal above the reason, only where the item has a match', async () => {
+    await setup({ status: 'preview', items: [{ ...items[0], match: { group: 'culture', count: 2, total: 3 } }, items[1]], places });
+    const texts = screen.getAllByText(/^(2 z 3 osób lubi kulturę|Indoor museum)$/).map((n) => n.props.children);
+    expect(texts).toEqual(['2 z 3 osób lubi kulturę', 'Indoor museum']);
+    expect(screen.getAllByText(/lubi|Lubisz/)).toHaveLength(1);
+  });
+});
+
+describe('ReplanDaySheet avatar label (plan-offline step 4c)', () => {
+  it('labels the avatars of each proposed card', async () => {
+    await setup({ status: 'preview', items, places });
+    expect(screen.getAllByText('Wybrane dla', { includeHiddenElements: true })).toHaveLength(2);
+  });
+});
+
+it('shows a paywall error under "See PRO" like the other sheets', async () => {
+  await setup({ errorCode: 'pro_required', paywallError: 'Nie udało się otworzyć oferty.' });
+  expect(screen.getByText('Nie udało się otworzyć oferty.')).toBeOnTheScreen();
+  expect(screen.getByTestId('adjust-error-icon', { includeHiddenElements: true })).toBeTruthy();
 });

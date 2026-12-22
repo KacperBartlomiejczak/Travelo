@@ -1,12 +1,12 @@
 # Travelo Privacy Policy
 
-Version of 21 December 2026
+Version of 22 December 2026
 
 This policy explains what personal data the Travelo mobile app (the "App") processes, why, for how long, and what rights you have.
 
 ## 1. Data controller
 
-The controller of your personal data is **Kacper Bartłomiejczak**, a natural person, Poland ("we", the "Controller").
+The controller of your personal data is **Kacper Bartłomiejczak**, a natural person running an unregistered business activity (działalność nierejestrowana), correspondence address: **ul. Różana 28/3, 62-600 Koło**, Poland ("we", the "Controller").
 
 For anything about personal data, write to: **kacperbartlomiejczak@proton.me**.
 
@@ -29,7 +29,7 @@ We never see or store your Google or Discord password.
 ### 2.3 Trips
 - Trip name, cover photo, flights (airports, dates and times, optionally the flight number), daily budget and currency.
 - **Friends without an account:** the name (or other label) and interests of the people you add to a trip. These people have no account in the App. Only add them if they know you are using their details to plan a shared trip.
-- **Friends with an account:** if you add someone by their friend code, they can see the trip (without changing it) and add their own expenses. You see their nickname and interests.
+- **Friends with an account:** if you add someone by their friend code, they can see the trip (without changing it), add their own expenses and suggest changes to the plan (see 2.6). You see their nickname and interests.
 
 ### 2.4 Photos
 - Photos you add to a trip, and your profile photo.
@@ -39,12 +39,17 @@ We never see or store your Google or Discord password.
 ### 2.5 Expenses
 - Name, amount, currency, category and day of the expense, and who paid it (you or a friend on the trip).
 
-### 2.6 Discovering places (AI)
+### 2.6 Discovering places and the trip plan (AI)
 - When you use "Discover places", we send Google **only the city name and a list of interests**. We do not send your nickname, e-mail, photos, friends' names or your device location.
-- We keep a count of your requests per day (limit: 5 per day per account) to protect the service from abuse.
+- When you create a **trip plan** ("Plan"), our server sends Google Places the location of the trip's cities (the destination, chosen nearby cities and layover airports) and the travellers' interests, and sends Google Gemini: the trip dates, arrival and departure times, layover times, the cities, the preferences you chose (e.g. pace), the list of places found, and the interests of each person marked only by a symbol (P1, P2…). Gemini may ask our server for extra Google Places searches. **We do not send names, nicknames, e-mails, the trip name, photos or expenses.**
+- A saved plan holds: the dates, the cities (an airport code or a Google city identifier), layovers (airport and times), Google place identifiers, the time of day, a short reason from the AI, who among the travellers each place is for (the organizer or a friend's identifier, without names), how many travellers have an interest that matches the place, who added a place by hand, your plan settings, and the name of the AI model used. We do not store the names, addresses or links of places as separate data — the App fetches them from Google when it shows the plan. A short reason from the AI may occasionally mention the name of a place. Everyone with access to the trip can see the plan.
+- **"Rebuild the rest of today"** (a PRO feature) uses Google Places and sends Google Gemini the identifiers of the places in that day's plan, new suggestions from Google (with names), the interests of people marked by symbols (P1, P2…), the reasons you chose (e.g. bad weather, heat, a closed place, tiredness) and — if you choose "Other" — **the text you type**. Do not type personal data there. The proposed change is saved until you confirm it or ask for a new one; we do not save the text you typed. Before starting, our server checks with RevenueCat whether you have an active PRO subscription.
+- **"Adjust"** and adding places from "Discover" to the plan (PRO features of the trip organizer). With "Adjust", our server sends Google Places the location it searches around, the kinds of places that match the travellers' interests and the identifiers of places in the plan, and sends Google Gemini: the date and time of day, new suggestions from Google (with names) or the places in the plan (identifiers and short reasons), the interests of people marked by symbols (P1, P2…) and the reason chosen from a fixed list. When a plan is recalculated with chosen places, we send the same data as when creating a plan, plus the identifiers and names of those places. **We do not send people's names or nicknames.** Our server checks with RevenueCat whether the trip organizer has an active PRO subscription, also when a friend suggests the change.
+- **Suggested changes to the plan** are saved with: who made them, what they are about, the reason from the list, the places being changed and suggested (identifiers, a short reason from the AI and who they are for), the date and the decision. The person who made a suggestion can see it and, once it is sent, so can the trip organizer.
+- We keep a count of your uses of AI features per day (daily limits per account) to protect the service from abuse.
 
 ### 2.7 Data on your phone only
-The App keeps a copy of your trips, profile and expenses on your phone so it works without internet, plus your theme and language choice. When you sign out or delete your account, the copy of your data is erased from the phone (theme and language stay).
+The App keeps a copy of your trips, plans, profile and expenses on your phone so it works without internet, plus your theme and language choice. The copy of a plan does not hold the names of places as separate data. We use the coordinates of places in the plan for at most 30 days; the App erases older ones from your phone the next time you open it. When you sign out or delete your account, the copy of your data is erased from the phone (theme and language stay).
 
 The App **does not use** advertising tools or marketing analytics and **does not track** your location. We use Sentry to detect errors and measure the App's performance (see 2.9).
 
@@ -53,7 +58,7 @@ The App **does not use** advertising tools or marketing analytics and **does not
 - **We do not store the file** — it is processed in the server's memory and, when our own reading is not enough, sent to Google Gemini; it never goes to our file storage or logs. The app tries to delete the working copy on your phone right after sending.
 - The App receives only these details from the file: airports, flight numbers, dates and times. We do not read the passenger's name or the booking reference.
 - Scanning a boarding pass code with the camera happens **only on your phone** — the camera image is not sent to the server.
-- We keep a count of AI analyses per day (limit: 5 per day per account) and a count of rejected files to protect the service from abuse.
+- We keep a count of AI analyses per day (a daily limit per account) and a count of rejected files to protect the service from abuse.
 
 ### 2.9 Error and performance reports (Sentry)
 - When an error or crash happens in the App, the App sends Sentry a report: the type and text of the error (usually technical; rarely it may contain part of the data the error concerned), the place in the code, the App version and a random installation identifier (not linked to your account).
@@ -63,9 +68,9 @@ The App **does not use** advertising tools or marketing analytics and **does not
 - We **do not attach** your e-mail, nickname, friends' names, trip contents, expenses or photos, screenshots or screen recordings to reports. Sentry does not store your IP address with a report.
 
 ### 2.10 Travelo PRO subscription (RevenueCat)
-- You buy the PRO subscription in Google Play. Google handles the payment as a separate controller — we do not receive your card or payment account details.
+- You buy the PRO subscription in Google Play (Android) or the App Store (iPhone). Google or Apple, respectively, handles the payment as a separate controller — we do not receive your card or payment account details.
 - We use RevenueCat to manage the subscription. The App passes RevenueCat your App account identifier (a random string, without your e-mail or nickname) and a random identifier assigned before you sign in.
-- RevenueCat receives purchase data from Google Play: the product, price and currency, the purchase, renewal and expiry dates and the transaction identifiers. It also records the App version, the platform and system version and the approximate country worked out from the connection.
+- RevenueCat receives purchase data from Google Play or the App Store: the product, price and currency, the purchase, renewal and expiry dates and the transaction identifiers. It also records the App version, the platform and system version and the approximate country worked out from the connection.
 - The App and our server use this to check whether you have an active PRO subscription.
 
 ## 3. Purposes and legal bases
@@ -75,7 +80,7 @@ The App **does not use** advertising tools or marketing analytics and **does not
 | Creating and running your account, sign-in, profile | Art. 6(1)(b) — performance of a contract (the Terms) |
 | Trip planning, photos, expenses, syncing between phone and server | Art. 6(1)(b) — performance of a contract |
 | Processing the details of friends without an account that you enter | Art. 6(1)(f) — legitimate interest: letting you plan a shared trip |
-| Discovering places (city + interests) | Art. 6(1)(b) — performance of a contract |
+| Discovering places, the trip plan, "Rebuild the rest of today" and "Adjust" (AI), suggested changes to the plan | Art. 6(1)(b) — performance of a contract |
 | Flight ticket import (reading flight details from a file) | Art. 6(1)(b) — performance of a contract |
 | Security, logs, the AI request limit, preventing abuse | Art. 6(1)(f) — legitimate interest: security of the service |
 | Managing the PRO subscription: purchase, renewals, access checks (RevenueCat) | Art. 6(1)(b) — performance of the contract |
@@ -84,13 +89,13 @@ The App **does not use** advertising tools or marketing analytics and **does not
 
 Providing data is voluntary, but an account cannot be created without an e-mail address (or a Google/Discord account) and a nickname.
 
-We do not make decisions about you based solely on automated processing that produce legal effects or similarly significantly affect you. AI place recommendations are only suggestions, and you check and confirm the details read from a ticket yourself before saving the trip.
+We do not make decisions about you based solely on automated processing that produce legal effects or similarly significantly affect you. AI place recommendations and plans are only suggestions, and you check and confirm the details read from a ticket yourself before saving the trip.
 
 ## 4. Who receives your data
 
 - **Supabase Inc.** — hosting of the database, sign-in, files and server functions (a processor under a data processing agreement). Data is stored in **Ireland (AWS eu-west-1)**.
-- **Google** — (a) if you sign in with Google: Google, as a separate controller, authenticates you and passes us your e-mail; (b) the Google Places API and the Gemini API receive **only the city and interests** from a "Discover places" request, and the Gemini API also receives the ticket file when automatic reading is not enough (see 2.8). The request is sent by our server, not by your phone. We use the paid tier of the Gemini API, where Google does not use requests to train its models.
-- **Google Play** — if you buy PRO, Google handles the payment as a separate controller (see 2.10).
+- **Google** — (a) if you sign in with Google: Google, as a separate controller, authenticates you and passes us your e-mail; (b) the Google Places API and the Gemini API receive only the data described in section 2.6 (cities, interests, trip dates and times, places, people marked by symbols, the text typed with the "Other" reason), and the Gemini API also receives the ticket file when automatic reading is not enough (see 2.8). The request is sent by our server, not by your phone. We use the paid tier of the Gemini API, where Google does not use requests to train its models.
+- **Google Play** and **Apple (App Store)** — if you buy PRO, the store handles the payment as a separate controller (see 2.10).
 - **Discord Inc.** — if you sign in with Discord, as a separate controller.
 - **RevenueCat, Inc.** — managing the PRO subscription (processor, see 2.10).
 - **Functional Software, Inc. (Sentry)** — error reports and App performance data (processor, see 2.9). The data is stored in the **European Union (Germany)** region.
@@ -101,17 +106,18 @@ We do not sell your data or share it for marketing.
 
 ## 5. Transfers outside the European Economic Area
 
-Supabase, Google, Discord, Sentry and RevenueCat are US companies. Where data leaves the EEA, this is based on a European Commission adequacy decision (the EU-US Data Privacy Framework) or standard contractual clauses (Art. 46 GDPR). You can get a copy of the safeguards by writing to the address in section 1.
+Supabase, Google, Apple, Discord, Sentry and RevenueCat are US companies (or their subsidiaries). Where data leaves the EEA, this is based on a European Commission adequacy decision (the EU-US Data Privacy Framework) or standard contractual clauses (Art. 46 GDPR). You can get a copy of the safeguards by writing to the address in section 1.
 
 ## 6. How long we keep data
 
 - Account, profile, trip, photo and expense data — **until you delete your account** (or earlier, if you delete a given trip, photo or expense).
 - When you delete your account, the data is erased from the database and file storage at once. The provider's backups may still contain it for a limited time set by the backup cycle, after which they are overwritten.
 - Exception: in **other people's trips** you belong to, your nickname and your expenses stay as a "friend without an account", because they are part of another person's trip.
-- AI request count — for the day it relates to and briefly after.
+- Trip plan — until it is replaced by a new plan, the trip is deleted or you delete your account; a "Rebuild the rest of today" proposal — until you confirm it or it is replaced by a new one; suggested changes to the plan — until the trip or the account of the person who made them is deleted.
+- AI feature use counts — for the day they relate to and briefly after.
 - Technical logs — for the period set by the hosting provider, usually a few days.
 - Error reports and performance data (Sentry) — no longer than 90 days.
-- Subscription data (RevenueCat) — until you delete your account; we then ask RevenueCat to delete your record. Google keeps its Google Play purchase records under its own rules.
+- Subscription data (RevenueCat) — until you delete your account; we then ask RevenueCat to delete your record. Google and Apple keep their Google Play and App Store purchase records under their own rules.
 - Correspondence with us — until the matter is closed; for complaints or claims, until the limitation period ends.
 
 ## 7. Your rights
@@ -133,7 +139,7 @@ If you were added to someone's trip without an account and want your data remove
 
 You can delete your account yourself in the App: **Profile → Settings → Delete account** (needs internet). This erases your account, profile, profile photo and every trip you organize, with its expenses and photos — also for the friends added to it. You can also ask us by e-mail to delete your account (see [Delete your account](delete-account.en.html)).
 
-When you delete your account, we also ask RevenueCat to delete your subscription record. Deleting your account does not cancel a PRO subscription in Google Play — cancel it there first, or Google will keep charging you.
+When you delete your account, we also ask RevenueCat to delete your subscription record. Deleting your account does not cancel a PRO subscription in Google Play or the App Store — cancel it there first, or the store will keep charging you.
 
 ## 9. Security
 

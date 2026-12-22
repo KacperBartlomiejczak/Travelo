@@ -13,6 +13,7 @@ import { photoPaths } from '@/lib/trip-photos';
 import { CreateTripInputSchema, CurrentTripSchema, TripPhotoListSchema, type ShownTripPhoto, type TripPhoto } from '@/schemas';
 import { fakeSignedUrl, fakeSupabase, NETWORK_FAILURE, SIGNED_IN_USER_ID, STORAGE_NETWORK_FAILURE, type FakeResponse } from '@/test/fake-supabase';
 import { createTripInputFixture } from '@/test/fixtures';
+import { setNetwork } from '@/test/mock-network';
 import { openTestDb } from '@/test/node-sqlite';
 
 const NOW = new Date('2026-10-06T09:30:00.000Z');
@@ -241,6 +242,51 @@ describe('nobody is signed in (auth-onboarding D2)', () => {
     expect(supabase.queries).toHaveLength(queriesBefore);
     expect(supabase.storageCalls).toEqual([]);
     await expect(local.cachedOverview(PAST_ID)).resolves.not.toBeNull();
+  });
+});
+
+describe('the phone says it has no network: the copy at once, without the session or the server', () => {
+  /** Everything read once online; then the network goes and a session read would never answer (a token being refreshed). */
+  async function offlineAfterReading() {
+    const context = await setup();
+    const { supabase, repository } = context;
+    supabase.respond('trips', { data: [listRow(past())] }, { data: past().row });
+    supabase.respond('trip_photos', { data: [] });
+    const list = await repository.list();
+    await repository.select(PAST_ID);
+    const current = await repository.current();
+    await repository.photos(PAST_ID);
+    setNetwork({ isConnected: false });
+    supabase.auth.getSession.mockClear();
+    supabase.auth.getSession.mockImplementation(() => new Promise<never>(() => {}));
+    return { ...context, list, current, queriesBefore: supabase.queries.length };
+  }
+
+  it('list, current and photos', async () => {
+    const { supabase, repository, list, current, queriesBefore } = await offlineAfterReading();
+    await expect(repository.list()).resolves.toEqual(list);
+    await expect(repository.current()).resolves.toEqual({ ...current, fromCache: true });
+    await expect(repository.photos(PAST_ID)).resolves.toEqual([]);
+    expect(supabase.auth.getSession).not.toHaveBeenCalled();
+    expect(supabase.queries).toHaveLength(queriesBefore);
+  });
+
+  it.each([
+    ['list', (r: TripRepository) => r.list()],
+    ['current', (r: TripRepository) => r.current()],
+    ['photos', (r: TripRepository) => r.photos(PAST_ID)],
+  ])('%s without a copy rejects as unreachable', async (_name, call) => {
+    const { repository } = await setup();
+    setNetwork({ isConnected: true, isInternetReachable: false });
+    await expect(call(repository)).rejects.toBeInstanceOf(ServerUnreachableError);
+  });
+
+  it('an unknown state asks the server first', async () => {
+    const { supabase, repository } = await setup();
+    setNetwork({});
+    supabase.respond('trips', { data: [listRow(past())] });
+    await expect(repository.list()).resolves.toHaveLength(1);
+    expect(supabase.queries).toEqual([LIST_QUERY]);
   });
 });
 

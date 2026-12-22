@@ -22,10 +22,11 @@ Feature flows live in [`features/`](features/), one file per feature that exists
 | Expenses | [expenses.md](features/expenses.md) | no (offline write) |
 | Discover places (Google Places + Gemini) | [discover-places.md](features/discover-places.md) | yes |
 | PRO subscription (RevenueCat paywall, Customer Center) | [subscription.md](features/subscription.md) | purchase and manage: yes; status: no (SDK cache) |
-| AI trip plan (one question form, Gemini over Places candidates) | [ai-trip-plan.md](features/ai-trip-plan.md) | yes |
+| AI trip plan (one question form, Gemini over Places candidates) | [ai-trip-plan.md](features/ai-trip-plan.md) | generate: yes; read: no (copy) |
+| Adjust the plan, places from Discover (PRO of the organizer) | [plan-adjust.md](features/plan-adjust.md) | yes |
 | Rebuild the rest of today (PRO, reason sheet → preview → replace) | [day-replan.md](features/day-replan.md) | yes |
 | Legal pages (privacy policy, terms of use) | [legal-pages.md](features/legal-pages.md) | no (bundled text) |
 | Offline rules | [offline.md](offline.md) | — |
 | AI day plan (rules, not built) | [ai-day-plan.md](ai-day-plan.md) | — |
 
-The "Plan" tab without a current trip is a placeholder ("This screen is coming soon.", described in [pill-navigation.md](features/pill-navigation.md)); the "Places" tab was removed (places-legal-navbar D3). Features that are still in progress (for example plan-day-change) are documented only in `prompts/<feature-name>/plan.md` until they ship.
+The "Plan" tab without a current trip shows loading, an error or an empty state with "Create trip"; the "Places" tab was removed (places-legal-navbar D3). Features that are still in progress (for example plan-day-change) are documented only in `prompts/<feature-name>/plan.md` until they ship.

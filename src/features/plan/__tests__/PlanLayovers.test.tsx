@@ -24,9 +24,9 @@ const pek: StoredLayover = { airportIata: 'PEK', start: '2026-11-20T14:30:00Z', 
 const retPek: StoredLayover = { ...pek, direction: 'return' };
 const sameDay: StoredLayover = { airportIata: 'PEK', start: '2026-11-20T01:00:00Z', end: '2026-11-20T07:00:00Z', items: [stop('forbidden')], direction: 'outbound' };
 const places: Record<string, PlaceDetails> = {
-  a: { placeId: 'a', name: 'Park Guell', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null },
-  b: { placeId: 'b', name: 'Casa Mila', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null },
-  forbidden: { placeId: 'forbidden', name: 'Zakazane Miasto', address: 'Jingshan', googleMapsUri: 'https://maps.google.com/?cid=3', websiteUri: 'https://dpm.org.cn/' },
+  a: { placeId: 'a', name: 'Park Guell', address: null, googleMapsUri: 'https://maps.google.com/?cid=1', websiteUri: null, location: null },
+  b: { placeId: 'b', name: 'Casa Mila', address: null, googleMapsUri: 'https://maps.google.com/?cid=2', websiteUri: null, location: null },
+  forbidden: { placeId: 'forbidden', name: 'Zakazane Miasto', address: 'Jingshan', googleMapsUri: 'https://maps.google.com/?cid=3', websiteUri: 'https://dpm.org.cn/', location: null },
 };
 const day = (date: string, items: TripPlan['days'][number]['items'], layovers?: StoredLayover[]) => ({ date, cityIata: 'BCN', items, ...(layovers ? { layovers } : {}) });
 const plan = (days: TripPlan['days']): TripPlan => ({ tripId: TRIP_ID, model: 'm', createdAt: '2026-11-14T10:00:00+01:00', days });
@@ -95,7 +95,7 @@ describe('layover block in the plan', () => {
     expect(screen.queryByText('Great for P1')).toBeNull();
     expect(screen.getByText('Krótki spacer')).toBeOnTheScreen();
     expect(screen.getByText('Miejsce niedostępne')).toBeOnTheScreen();
-    expect(screen.getAllByLabelText('Uczestnicy: Kasia').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Wybrane dla: Kasia').length).toBeGreaterThan(0);
   });
 
   it('opens Maps and the official website of a layover place', async () => {
@@ -204,5 +204,19 @@ describe('layover entry animation', () => {
     mockWithDelay.mockClear();
     await fireEvent.press(screen.getAllByRole('tab')[1]);
     expect(mockWithDelay).not.toHaveBeenCalled();
+  });
+});
+
+describe('layover match line (plan-offline step 4c)', () => {
+  it('labels the avatars of each layover card', async () => {
+    await setup(plan([day('2026-11-20', [item('a')], [sameDay]), day('2026-11-21', [])]));
+    expect(within(screen.getByTestId('plan-layover')).getAllByText('Wybrane dla', { includeHiddenElements: true })).toHaveLength(1);
+  });
+
+  it('shows the line on a layover card only where the item has a match', async () => {
+    const matched: StoredLayover = { ...sameDay, items: [{ ...stop('forbidden'), match: { group: 'culture', count: 1, total: 1 } }, stop('gone')] };
+    await setup(plan([day('2026-11-20', [item('a')], [matched]), day('2026-11-21', [])]));
+    expect(within(screen.getByTestId('plan-layover')).getAllByText('Lubisz kulturę')).toHaveLength(1);
+    expect(screen.getAllByText(/lubi|Lubisz/)).toHaveLength(1);
   });
 });

@@ -43,6 +43,12 @@ describe.each([
     expect(screen.getByRole('button', { name: 'Zapisz' })).toHaveStyle({ minHeight: tokens.components.dialog.actionHeight });
   });
 
+  it('reads accessibilityLabel when given, keeping the visible label', async () => {
+    await renderButton({ accessibilityLabel: `${label}, funkcja PRO` });
+    expect(screen.getByRole('button', { name: `${label}, funkcja PRO` })).toBeOnTheScreen();
+    expect(screen.getByText(label)).toBeOnTheScreen();
+  });
+
   it('is a 52dp labelled button in primary with an onPrimary 15/700 label', async () => {
     await renderButton();
     const primary = screen.getByRole('button', { name: label });

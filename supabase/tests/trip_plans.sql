@@ -77,6 +77,22 @@ select test_helpers.throws(
   $q$delete from public.trip_plans$q$, '42501', 'authenticated cannot delete a plan');
 reset role;
 
+-- settings (plan-offline, step 6; D14): null for plans saved without it, read under the same policy.
+select test_helpers.ok(
+  (select settings is null from public.trip_plans where trip_id = '10000000-0000-4000-8000-000000000001'),
+  'settings is null by default');
+update public.trip_plans set settings = '{"extraCities":[]}' where trip_id = '10000000-0000-4000-8000-000000000001';
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-00000000000c","role":"authenticated"}', true);
+select test_helpers.ok(
+  (select settings from public.trip_plans where trip_id = '10000000-0000-4000-8000-000000000001') = '{"extraCities":[]}'::jsonb,
+  'linked member reads the settings');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-a000-00000000000b","role":"authenticated"}', true);
+select test_helpers.ok(
+  not exists (select 1 from public.trip_plans where settings is not null),
+  'a stranger does not read the settings');
+reset role;
+
 set local role anon;
 select test_helpers.throws('select * from public.trip_plans', '42501', 'anon cannot read plans');
 reset role;

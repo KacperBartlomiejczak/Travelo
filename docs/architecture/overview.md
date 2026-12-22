@@ -88,7 +88,7 @@ Travelo/
 │   ├── features/auth/          Welcome, sign-in sheet, brand buttons, e-mail and code screens, profile setup, gate view (+ `__tests__/`)
 │   ├── features/discover/      `DiscoverScreen` — Discover places (city, profile interests, result cards; the Plan tab prefills the trip destination), `PlaceCard` (photo carousel) (+ `__tests__/`)
 │   ├── features/drawer/        `TripsDrawer` — the side panel's content
-│   ├── features/plan/          `PlanScreen` — the Plan tab: placeholder, or with a trip a „Plan” / „Odkryj” switch; „Plan” = `TripPlanSide` (AI plan: `PlanWizard`, `PlanGenerating`, `PlanResult`, PRO `ReplanDaySheet` „Przebuduj resztę dnia”), „Odkryj” = Discover (+ `__tests__/`)
+│   ├── features/plan/          `PlanScreen` — the Plan tab: empty state, or with a trip a „Plan” / „Odkryj” switch; „Plan” = `TripPlanSide` (AI plan: `PlanWizard`, `PlanGenerating`, `PlanResult`, PRO `ReplanDaySheet` „Przebuduj resztę dnia”), „Odkryj” = Discover (+ `__tests__/`)
 │   ├── features/nav/           `NAV_TABS` (the four tabs), `usePillClearance` / `usePillBottomOffset` (+ `__tests__/`)
 │   ├── features/home/          `CurrentTrip` — the home screen's trip view; `HeroMenuButton`, `TripMenuButton`; sheets `TripMenuSheet`, `TripDetailsSheet`, `BudgetSheet`, `DeleteTripSheet` (+ `__tests__/`)
 │   ├── features/profile/       `ProfileScreen` (photo, nick + PRO badge, friend code, stats, past trips), `TravelStatsCard`, `FriendCode`, `ProBadge` (`force` shows it regardless of PRO — used on locked PRO buttons), `PastTrips`, `SettingsScreen`, `EditProfileScreen`, `AvatarViewer`, `DeleteAccountDialog` (+ `__tests__/`)

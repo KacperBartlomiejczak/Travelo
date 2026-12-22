@@ -2,7 +2,7 @@
 name: frontend
 description: Frontend implementer. Use to execute ONE approved plan step in the Expo app (src/, outside src/schemas/ and the data layer) — screens, components, hooks, TanStack Query, theme tokens, i18n. Follows context/design-context.md, works strictly test-first and never returns with a failing test.
 tools: Read, Edit, Write, Grep, Glob, Bash
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 effort: medium
 ---
 
