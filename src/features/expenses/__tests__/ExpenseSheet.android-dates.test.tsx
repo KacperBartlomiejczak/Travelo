@@ -67,6 +67,7 @@ const overview: TripOverview = {
 
 const mutate = jest.fn();
 async function openDateField(today: string) {
+  // Cast: the full mutation result type is huge; the sheet reads only `mutate` and `isPending`.
   jest.mocked(useSaveExpense).mockReturnValue({ mutate, isPending: false } as never);
   jest.mocked(useIsOffline).mockReturnValue(false);
   const { useExpenseWriter, useDeleteExpense } = jest.requireMock('@/hooks/useExpenses');

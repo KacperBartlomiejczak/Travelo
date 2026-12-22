@@ -58,6 +58,7 @@ Zmiany w istniejących testach (tylko tam, gdzie kodowały błędne założenie)
 - `src/lib/__tests__/date-time.test.ts`, `src/components/__tests__/DateTimeField.android.test.tsx`
 - `src/components/__tests__/DateTimeField.android-dates.test.tsx`, `src/features/expenses/__tests__/ExpenseSheet.android-dates.test.tsx` (nowe)
 - `docs/architecture/frontend.md`, `docs/architecture/decisions.md`
+- `docs/architecture/known-limitations.md`, `docs/development/testing.md` (dopisane w kroku 3: ich zdania o strefach w Jeście przestały być prawdziwe)
 
 ## Skille
 - `test-driven-development`, `javascript-typescript-jest` — kroki 1 i 2 — najpierw czerwone testy na prawdziwym kodzie biblioteki.

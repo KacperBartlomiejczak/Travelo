@@ -19,6 +19,7 @@ export function inDeviceTimeZone<T>(timeZone: string, fn: () => T): T {
     restore();
     throw error;
   }
+  // Cast: TypeScript cannot narrow generic `T` through `instanceof Promise`; `finally` keeps the resolved value.
   if (result instanceof Promise) return result.finally(restore) as T;
   restore();
   return result;
