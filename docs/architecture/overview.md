@@ -47,7 +47,7 @@ Travelo/
 ├── .claude/
 │   ├── agents/                 Subagent definitions (explorer, planner, backend, frontend, verifier, tester, cve-auditor, debugger, ui-critic); mirrored in .agents/agents
 │   ├── skills/                 Symlink to ../.agents/skills (list and sources: docs/agents/skills.md)
-│   ├── launch.json             Preview config: Expo web on port 8081 (dev tooling only)
+│   ├── launch.json             Preview configs: Expo web on port 8081, the marketing site (`website`, Vite on 5173) (dev tooling only)
 │   └── settings.json           Enables the official `expo` plugin, disables superpowers / mattpocock-skills for this project, CodeRabbit outside the sandbox
 ├── .vscode/                    Editor settings + recommended Expo extension
 ├── assets/                     App icon, Android adaptive icon, splash (`images/splash-icon.png` + `splash-icon-dark.png`, from `design/logo/kit/alpine/`), favicon; `animations/splash.json` = the Lottie logo animation (exported from LottieFiles Creator, splash-animation); `covers/` = the bundled preset covers (`<id>.jpg` ≤ 2048 px + `<id>_thumb.jpg` ≤ 480 px, JPEG q80; originals live outside the repo)
@@ -114,7 +114,8 @@ Travelo/
 ├── jest.setup.ts               Jest: app trip / profile repositories → in-memory, app session source → a signed-in fake, `app-auth` mocked, a strict wait for the gate in `renderRouter`, expo-network → test mock (online), gesture-handler / worklets / Reanimated test mocks, `expo-image-manipulator` / `expo-file-system` mocks, `lottie-react-native` mock (host View `splash-lottie`, props passed through), `expo-haptics` mock (`selectionAsync`, `notificationAsync`, `NotificationFeedbackType`); `expo-clipboard` is mocked per test file
 ├── package.json                Dependencies, scripts, Jest config
 ├── pnpm-lock.yaml              pnpm lockfile
-└── tsconfig.json               TypeScript strict, `@/*` → `src/*`, `types: ["jest", "node"]`, `allowImportingTsExtensions` (the Edge Function imports `src/schemas/account.ts` by path); `supabase/functions/**/index.ts` (Deno entry points) excluded
+├── tsconfig.json               TypeScript strict, `@/*` → `src/*`, `types: ["jest", "node"]`, `allowImportingTsExtensions` (the Edge Function imports `src/schemas/account.ts` by path); `supabase/functions/**/index.ts` (Deno entry points) excluded; `website` excluded
+└── website/                    Marketing site for gettravelo.app: a standalone Vite + React + TS project (own package.json, pnpm-lock.yaml and pnpm-workspace.yaml), built to `website/dist/` and deployed by Kacper to Cloudflare Pages (root directory `website`). Excluded from the app's tsc, ESLint, Jest and Metro; see `website/README.md`
 ```
 
 ## Planned monorepo layout (not adopted yet)
@@ -189,5 +190,6 @@ The original plan was a monorepo (`apps/mobile/`, `packages/schemas/`, `supabase
 | Google and Discord OAuth | Sign-in (through Supabase Auth; the app never talks to them directly) | the system browser, opened by `src/data/app-auth.ts` | Client IDs and secrets only in the Supabase dashboard; Google's consent screen is in testing mode (test users only, R4) |
 | RevenueCat | PRO subscription: entitlement `travelo_pro`, paywall, Customer Center (Test Store in development) | `src/data/purchases.ts`, `src/providers/Purchases.tsx`, `src/features/profile/SettingsScreen.tsx` (`react-native-purchases`, `react-native-purchases-ui`) | Public SDK key `EXPO_PUBLIC_REVENUECAT_API_KEY` in `.env` (public by design); a `test_` key must not ship in a release build |
 | Sentry (org `umk-3i`, project `travelo`, EU region) | Errors and native crashes with source maps; navigation transactions (default `expoRouterIntegration`), `http.client` spans and profiles (`tracesSampleRate` 1.0 preview / 0.2 production, `profilesSampleRate` 1.0). `sendDefaultPii: false`, no user id, no replay / screenshots / logs; `scrubBreadcrumb` / `scrubSpan` strip query strings, fragments and console arguments; native iOS network breadcrumbs off; `tracePropagationTargets: []` (no `sentry-trace` headers to Supabase or Google). Enabled only with a valid `EXPO_PUBLIC_SENTRY_DSN` and `EXPO_PUBLIC_APP_ENV` `preview` / `production`. Edge Functions do not report to Sentry. | `src/lib/sentry.ts` (`initSentry`, called in `src/app/_layout.tsx`, which exports `Sentry.wrap(RootLayout)`); `@sentry/react-native/expo` plugin in `app.json`; `getSentryExpoConfig` in `metro.config.js` | `EXPO_PUBLIC_SENTRY_DSN` (public); `SENTRY_AUTH_TOKEN` (org token, source-map upload) only in `.env.local` and EAS env (sensitive) |
+| Cloudflare Pages | Hosting of the static marketing site `website/` (gettravelo.app); security headers in `website/public/_headers` | — (static files, no runtime code) | None in the repo; the Pages project and domain live in Kacper's Cloudflare account |
 | OurAirports, mwgg/Airports, datasets/country-codes | Airport list (generated once at dev time, bundled) | `scripts/build-airports.mjs` only | — |
 

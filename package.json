@@ -104,10 +104,12 @@
     ],
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "<rootDir>/.claude/worktrees/"
+      "<rootDir>/.claude/worktrees/",
+      "<rootDir>/website/"
     ],
     "modulePathIgnorePatterns": [
-      "<rootDir>/.claude/worktrees/"
+      "<rootDir>/.claude/worktrees/",
+      "<rootDir>/website/"
     ]
   }
 }

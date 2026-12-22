@@ -1,0 +1,22 @@
+@import './landing.css';
+@import './demos.css';
+@import './product.css';
+
+a { color: inherit; }
+
+.skip { position: absolute; left: var(--space-4); top: var(--offscreen); z-index: 20; padding: var(--space-3) var(--space-4); background: var(--color-text); color: var(--color-bg); border-radius: var(--radius-xs); }
+.skip:focus { top: var(--space-2); }
+
+/* Store badge */
+.badge { display: inline-flex; flex-direction: column; justify-content: center; min-width: var(--badge-min-width); min-height: var(--badge-min-height); padding: var(--space-2) var(--space-5); border-radius: var(--radius-sm); text-decoration: none; }
+.badge__name { font-family: var(--font-display); font-weight: 700; font-size: var(--text-base); }
+.badge__label { font-size: var(--text-2xs); }
+.badge--soon { border: var(--border-width) solid var(--color-border); background: var(--color-bg-subtle); color: var(--color-text-secondary); }
+.badge--live { background: var(--color-text); color: var(--color-bg); transition: transform var(--dur-instant) var(--ease-out); }
+
+/* Hover: only on real pointers (no sticky hover on touch) */
+@media (hover: hover) and (pointer: fine) {
+  .badge--live:hover { background: var(--neutral-800); }
+}
+.badge--live:active { transform: scale(0.985); }
+@media (prefers-reduced-motion: reduce) { .badge--live:active { transform: none; } }

@@ -1,0 +1,119 @@
+/* Feature tiles, PRO and FAQ: the second half of the page.
+   Mobile first (390), then 768 and 1200. Every value comes from tokens.css.
+   Motion: a shadow layer fading in on hover, the screenshot of a tile rising, the FAQ opening; the entrance on scroll lives in useReveal. */
+
+/* Feature tiles: the bento grid. Mobile first (390), then 768 and 1200. */
+.centered { align-items: center; text-align: center; }
+.bento-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); margin-top: var(--space-12); }
+/* The article carries the border, the resting shadow and the hover shadow layer; .bento-in clips the screenshot (which extends below the edge so it can rise without a gap) */
+.bento { position: relative; display: flex; min-width: 0; border: var(--border-width) solid var(--color-border); border-radius: var(--radius-xl); background: var(--color-surface); box-shadow: var(--shadow-1); }
+.bento-in { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: var(--space-8); border-radius: calc(var(--radius-xl) - var(--border-width)); overflow: hidden; }
+.bento-in:has(.bento-media) { padding-bottom: 0; }
+/* Hover shadow: a ready layer that fades in, so only opacity moves */
+.bento::after, .tier::after { content: ''; position: absolute; inset: calc(var(--border-width) * -1); border-radius: inherit; box-shadow: var(--shadow-2); opacity: 0; pointer-events: none; transition: opacity var(--dur-standard) var(--ease-out); }
+.bento-copy { display: flex; flex: 1; flex-direction: column; }
+.bento-icon { display: grid; place-items: center; width: var(--tap-target); height: var(--tap-target); border-radius: var(--radius-sm); background: var(--color-primary-soft); color: var(--color-primary); }
+.bento-title { margin-top: var(--space-5); }
+.bento-text { margin: var(--space-3) 0 var(--space-6); max-width: 40em; font: 400 var(--text-base) / var(--lh-body) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
+.bento-media { width: min(100%, var(--bento-screen-width)); max-height: calc(var(--bento-media-height) + var(--space-2)); align-self: center; margin: auto 0 calc(var(--space-2) * -1); border: var(--border-width) solid var(--color-border); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-1); overflow: hidden; transition: transform var(--dur-standard) var(--ease-out); }
+.bento-media img { width: 100%; height: auto; }
+.bento-pair { display: contents; }
+.bento-media--extra { display: none; }
+.bento-text:has(+ .chips) { margin-bottom: 0; }
+.nowrap { white-space: nowrap; }
+.bento-ai { display: inline-block; margin-left: var(--space-1); padding-bottom: var(--border-width-thick); background: var(--ai-signature) bottom / 100% var(--border-width-thick) no-repeat; color: var(--color-text); font: 800 var(--text-xs) / var(--lh-label) var(--font-body); letter-spacing: 0.06em; vertical-align: middle; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.bento .chips { margin-top: var(--space-4); }
+.bento-in:has(.bento-media) .chips { margin-bottom: var(--space-6); }
+.chip { margin: 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--color-primary-soft); color: var(--color-primary); font: 600 var(--text-2xs) / var(--lh-label) var(--font-body); }
+.tiles { display: flex; margin-top: auto; padding-top: var(--space-6); }
+.tiles-item { display: grid; place-items: center; width: var(--space-16); height: var(--space-16); margin-left: calc(var(--space-4) * -1); border: var(--border-width-thick) solid var(--color-surface); border-radius: var(--radius-md); background: var(--neutral-100); box-shadow: var(--shadow-1); transform: rotate(-4deg); transition: transform var(--dur-standard) var(--ease-out), translate var(--dur-standard) var(--ease-out); }
+.tiles-item:first-child { margin-left: 0; }
+.tiles-item--soft { background: var(--color-primary-soft); transform: rotate(3deg); }
+.tiles-item--glyph { background: var(--color-surface); color: var(--color-primary); transform: rotate(-2deg); }
+
+/* PRO: two plans, one highlighted by a thicker border and a text badge */
+.tiers { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-8); }
+.tier { position: relative; box-shadow: none; border-radius: var(--radius-lg); padding: var(--space-6); }
+.tier--best { border: var(--border-width-strong) solid var(--color-primary); }
+.tier-name { margin: 0; font: 600 var(--text-md) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); }
+.tier-price { margin: var(--space-3) 0 0; font: 800 var(--text-price) / var(--lh-heading) var(--font-display); letter-spacing: -0.02em; }
+.tier-unit { margin-left: var(--space-2); font: 500 var(--text-base) / var(--lh-body) var(--font-body); letter-spacing: 0; color: var(--color-text-secondary); }
+.tier-note { margin: var(--space-2) 0 0; font: 400 var(--text-md) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); }
+.tier-badge { position: absolute; top: var(--space-5); right: var(--space-5); padding: var(--space-1) var(--space-3); border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-pill); color: var(--color-primary); font: 700 var(--text-2xs) / var(--lh-label) var(--font-body); }
+.cmp { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); margin-top: var(--space-10); }
+.cmp-title { margin: 0 0 var(--space-3); font: 700 var(--text-xl) / var(--lh-body) var(--font-display); }
+.cmp-list { margin: 0; padding: 0; list-style: none; }
+.cmp-item { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: var(--border-width) solid var(--color-divider); font: 400 var(--text-base) / var(--lh-body) var(--font-body); }
+.cmp-check { margin-top: var(--check-offset); color: var(--color-primary); }
+.pro-fine { margin: var(--space-8) 0 0; max-width: 46ch; font: 400 var(--text-sm) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
+
+/* FAQ: native details in one exclusive group. The height opens where the browser can animate it; elsewhere it opens at once.
+   block-size is the one property besides transform and opacity (content-visibility is its discrete companion, so the answer stays while it closes). */
+.faq__list { margin-top: var(--space-8); max-width: var(--faq-max-width); border-top: var(--border-width) solid var(--color-border); }
+.faq__item { border-bottom: var(--border-width) solid var(--color-border); }
+.faq__q { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); min-height: var(--faq-row-height); padding: var(--space-3) 0; border-radius: var(--radius-xs); font: 700 var(--text-lg) / var(--lh-body) var(--font-display); cursor: pointer; list-style: none; }
+.faq__q::-webkit-details-marker { display: none; }
+.faq__chevron { flex: none; color: var(--color-text-secondary); transition: transform var(--dur-fast) var(--ease-out); }
+.faq__item[open] .faq__chevron { transform: rotate(180deg); transition-duration: var(--dur-standard); }
+.faq__a { margin: 0; padding: 0 0 var(--space-5); max-width: 46ch; font: 400 var(--text-base) / var(--lh-body) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
+@supports (interpolate-size: allow-keywords) and selector(::details-content) {
+  .faq__item { interpolate-size: allow-keywords; }
+  .faq__item::details-content { block-size: 0; overflow: clip; transition: block-size var(--dur-fast) var(--ease-out), content-visibility var(--dur-fast) allow-discrete; }
+  .faq__item[open]::details-content { block-size: auto; transition-duration: var(--dur-standard); }
+}
+.faq__a a { color: var(--brand-pine); font-weight: 600; text-decoration: underline; text-underline-offset: var(--link-underline-offset); text-decoration-thickness: var(--border-width); }
+
+/* Very small phones */
+@media (max-width: 359px) {
+  .bento-in { padding: var(--space-5); }
+}
+
+/* Tablet */
+@media (min-width: 768px) {
+  .bento-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bento--wide { grid-column: 1 / -1; }
+  /* Wide tiles: the text stays top left and the screens sit beside it, anchored to the bottom, and run past the bottom edge (cut by the tile).
+     The media column never squeezes the text under --bento-text-min, so the screens shrink with the tile. */
+  .bento--wide .bento-in { display: grid; grid-template-columns: minmax(var(--bento-text-min), 1fr) minmax(0, var(--bento-plan-width)); column-gap: var(--space-8); }
+  .bento--wide:has(.bento-pair) .bento-in { grid-template-columns: minmax(var(--bento-text-min), 1fr) minmax(0, calc(var(--bento-pair-width) * 2 + var(--space-3))); }
+  .bento--wide .bento-copy { align-self: start; padding-bottom: var(--space-8); }
+  .bento--wide .bento-media { width: 100%; height: auto; aspect-ratio: 1080 / 2400; max-height: calc(var(--bento-plan-height) + var(--space-2)); align-self: end; margin: 0 0 calc(var(--space-2) * -1); }
+  /* the pair: import on the left, the flights screen a little lower, both cut by the same bottom edge */
+  .bento--wide .chips { margin-bottom: 0; }
+  .bento-pair { display: flex; align-items: flex-start; align-self: end; gap: var(--space-3); margin-bottom: calc(var(--space-8) * -1); }
+  .bento-pair .bento-media { flex: 1 1 0; width: auto; min-width: 0; max-height: none; align-self: auto; margin-bottom: 0; }
+  .bento-pair .bento-media--extra { display: block; }
+  .bento-pair .bento-media:last-child { margin-top: var(--space-6); }
+  .tiers, .cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cmp { gap: var(--space-16); }
+}
+
+/* Desktop */
+@media (min-width: 1200px) {
+  .bento-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bento--wide { grid-column: span 2; }
+  .tiers, .cmp { margin-top: var(--space-12); }
+  .faq__list { margin-top: var(--space-12); }
+}
+
+/* Hover only on real pointers */
+@media (hover: hover) and (pointer: fine) {
+  .faq__q:hover { color: var(--brand-pine); }
+  .faq__a a:hover { text-decoration-thickness: var(--border-width-thick); }
+  .bento:hover::after, .tier:hover::after { opacity: 1; }
+}
+
+/* Tile hover: the screenshot rises and the photo squares fan out. The tile itself never moves (it is not a link). */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bento:hover .bento-media { transform: translateY(calc(var(--space-2) * -1)); transition: transform var(--dur-emphasis) var(--ease-settle); }
+  .bento:hover .tiles-item { translate: calc(var(--space-1) * -1) 0; transform: rotate(-7deg); transition: transform var(--dur-emphasis) var(--ease-settle), translate var(--dur-emphasis) var(--ease-settle); }
+  .bento:hover .tiles-item--soft { translate: 0 0; transform: rotate(6deg); }
+  .bento:hover .tiles-item--glyph { translate: var(--space-1) 0; transform: rotate(-5deg); }
+}
+
+/* Reduced motion: the chevron jumps instead of turning and the answer opens at once */
+@media (prefers-reduced-motion: reduce) {
+  .faq__chevron, .faq__item[open] .faq__chevron { transition: none; }
+  .faq__item::details-content, .faq__item[open]::details-content { transition: none; }
+}

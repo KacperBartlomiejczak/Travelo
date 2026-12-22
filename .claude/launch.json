@@ -2,6 +2,12 @@
   "version": "0.0.1",
   "configurations": [
     {
+      "name": "website",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "website", "dev", "--port", "5173", "--strictPort"],
+      "port": 5173
+    },
+    {
       "name": "expo-web",
       "runtimeExecutable": "env",
       "runtimeArgs": ["CI=1", "pnpm", "exec", "expo", "start", "--web", "--port", "8081"],
