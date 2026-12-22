@@ -64,13 +64,13 @@ isOneToOne: false
                   ]
                 },"plan_change_requests": {
                   Row: {
-                    "created_at": string,"id": string,"reason": string | null,"replacement": NonNullable<Json>,"requested_by": string,"status": string,"target": NonNullable<Json>,"trip_id": string
+                    "created_at": string,"id": string,"reason": string | null,"replaced_place_ids": NonNullable<Json>,"replacement": NonNullable<Json>,"requested_by": string,"status": string,"target": NonNullable<Json>,"trip_id": string
                   }
                   Insert: {
-                    "created_at"?: string,"id"?: string,"reason"?: string | null,"replacement"?: NonNullable<Json>,"requested_by": string,"status": string,"target": NonNullable<Json>,"trip_id": string
+                    "created_at"?: string,"id"?: string,"reason"?: string | null,"replaced_place_ids"?: NonNullable<Json>,"replacement"?: NonNullable<Json>,"requested_by": string,"status": string,"target": NonNullable<Json>,"trip_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"reason"?: string | null,"replacement"?: NonNullable<Json>,"requested_by"?: string,"status"?: string,"target"?: NonNullable<Json>,"trip_id"?: string
+                    "created_at"?: string,"id"?: string,"reason"?: string | null,"replaced_place_ids"?: NonNullable<Json>,"replacement"?: NonNullable<Json>,"requested_by"?: string,"status"?: string,"target"?: NonNullable<Json>,"trip_id"?: string
                   }
                   Relationships: [
                     {

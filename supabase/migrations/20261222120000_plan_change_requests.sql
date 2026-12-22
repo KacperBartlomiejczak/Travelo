@@ -9,6 +9,8 @@ create table public.plan_change_requests (
   target jsonb not null check (coalesce(target ->> 'kind', '') in ('item', 'slot', 'day', 'place')),
   reason text check (reason in ('not_for_me', 'been_there', 'too_expensive', 'too_far', 'too_packed')),
   replacement jsonb not null default '[]',
+  -- The places of the target when the change was proposed: how a changed target is noticed.
+  replaced_place_ids jsonb not null default '[]',
   status text not null check (status in ('draft', 'pending', 'accepted', 'rejected', 'expired')),
   created_at timestamptz not null default now()
 );

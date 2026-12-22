@@ -33,10 +33,11 @@ const change = {
   target: targets.item,
   reason: 'too_far',
   replacement: [item],
+  replacedPlaceIds: ['old'],
   status: 'pending',
   createdAt: '2026-11-02T10:15:00+01:00',
 };
-const placeChange = { ...change, target: targets.place, reason: null, replacement: [] };
+const placeChange = { ...change, target: targets.place, reason: null, replacement: [], replacedPlaceIds: [] };
 const reasons = ['not_for_me', 'been_there', 'too_expensive', 'too_far', 'too_packed'];
 
 it('is exported from the schemas index, 3 proposals a day', () => {
@@ -114,6 +115,30 @@ describe('PlanChangeRequestSchema', () => {
     expect(ok({ target: targets.item, replacement })).toBe(false);
     expect(ok({ target: targets.slot, replacement })).toBe(false);
     expect(ok({ target: targets.day, replacement })).toBe(true);
+  });
+});
+
+describe('PlanChangeRequestSchema replacedPlaceIds', () => {
+  const ok = (patch: object) => PlanChangeRequestSchema.safeParse({ ...change, ...patch }).success;
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `r${i}`);
+
+  it('is required', () => {
+    expect(ok({ replacedPlaceIds: undefined })).toBe(false);
+  });
+
+  it('is exactly the target place for an item', () => {
+    expect(ok({ target: targets.item, replacedPlaceIds: ['old'] })).toBe(true);
+    for (const replacedPlaceIds of [[], ['other'], ['old', 'other']]) expect(ok({ target: targets.item, replacedPlaceIds })).toBe(false);
+  });
+
+  it.each([targets.slot, targets.day])('has 1 to 6 unique places for a $kind', (target) => {
+    expect(ok({ target, replacedPlaceIds: ids(1) })).toBe(true);
+    expect(ok({ target, replacedPlaceIds: ids(6) })).toBe(true);
+    for (const replacedPlaceIds of [[], ids(7), ['a', 'a'], ['']]) expect(ok({ target, replacedPlaceIds })).toBe(false);
+  });
+
+  it('is empty for a place from Discover', () => {
+    expect(PlanChangeRequestSchema.safeParse({ ...placeChange, replacedPlaceIds: ['x'] }).success).toBe(false);
   });
 });
 

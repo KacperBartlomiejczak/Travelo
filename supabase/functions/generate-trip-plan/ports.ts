@@ -25,6 +25,8 @@ export interface PortsConfig {
   fetch: typeof fetch;
   env: { placesApiKey: string; geminiApiKey: string; geminiModel: string };
   airports: readonly Airport[];
+  /** adjust-plan has a tighter time budget. */
+  nearbyTimeoutMs?: number;
 }
 
 const { $schema: _pickMarker, ...cityPickJsonSchema } = z.toJSONSchema(CityPickSchema);
@@ -111,7 +113,7 @@ export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch'> & {
   nearbySearch(body: unknown, fieldMask?: string): Promise<unknown>;
 };
 
-export function createPorts({ admin, fetch, env, airports }: PortsConfig): CreatedPlanPorts {
+export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLACES_TIMEOUT_MS }: PortsConfig): CreatedPlanPorts {
   return {
     model: env.geminiModel,
     airports,
@@ -197,7 +199,7 @@ export function createPorts({ admin, fetch, env, airports }: PortsConfig): Creat
           'X-Goog-FieldMask': fieldMask,
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+        signal: AbortSignal.timeout(nearbyTimeoutMs),
       });
       if (!res.ok) throw new Error(`Nearby Search failed: ${res.status}`);
       return res.json();

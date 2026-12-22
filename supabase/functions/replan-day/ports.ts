@@ -19,6 +19,22 @@ export interface ReplanPortsConfig {
   fetch: typeof fetch;
   env: { placesApiKey: string; geminiApiKey: string; geminiModel: string; revenueCatSecretKey: string };
   airports: readonly Airport[];
+  nearbyTimeoutMs?: number;
+}
+
+/** The daily AI quota of one kind, in ai_usage. Shared with adjust-plan. */
+export function quotaPorts(admin: SupabaseClient, kind: string): Pick<ReplanPorts, 'consumeQuota' | 'refundQuota'> {
+  return {
+    async consumeQuota(userId, limit) {
+      const { data, error } = await admin.rpc('consume_ai_quota', { p_user_id: userId, p_limit: limit, p_kind: kind });
+      if (error) throw error;
+      return z.number().int().nonnegative().nullable().parse(data);
+    },
+    async refundQuota(userId) {
+      const { error } = await admin.rpc('refund_ai_quota', { p_user_id: userId, p_kind: kind });
+      if (error) throw error;
+    },
+  };
 }
 
 const { $schema: _marker, ...replanJsonSchema } = z.toJSONSchema(GeneratedReplanSchema);
@@ -32,8 +48,8 @@ const SubscriberSchema = z.object({
   }),
 });
 
-export function createReplanPorts({ admin, fetch, env, airports }: ReplanPortsConfig): ReplanPorts {
-  const { authenticate, loadTrip, nearbySearch } = createPlanPorts({ admin, fetch, env, airports });
+export function createReplanPorts({ admin, fetch, env, airports, nearbyTimeoutMs }: ReplanPortsConfig): ReplanPorts {
+  const { authenticate, loadTrip, nearbySearch } = createPlanPorts({ admin, fetch, env, airports, nearbyTimeoutMs });
   return {
     airports,
     authenticate,
@@ -69,19 +85,7 @@ export function createReplanPorts({ admin, fetch, env, airports }: ReplanPortsCo
       if (!entitlement) return false;
       return !entitlement.expires_date || Date.parse(entitlement.expires_date) > Date.now();
     },
-    async consumeQuota(userId, limit) {
-      const { data, error } = await admin.rpc('consume_ai_quota', {
-        p_user_id: userId,
-        p_limit: limit,
-        p_kind: QUOTA_KIND,
-      });
-      if (error) throw error;
-      return z.number().int().nonnegative().nullable().parse(data);
-    },
-    async refundQuota(userId) {
-      const { error } = await admin.rpc('refund_ai_quota', { p_user_id: userId, p_kind: QUOTA_KIND });
-      if (error) throw error;
-    },
+    ...quotaPorts(admin, QUOTA_KIND),
     generateWithGemini: (input) =>
       generateJsonWithGemini(
         {

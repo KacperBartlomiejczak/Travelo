@@ -33,6 +33,8 @@ export const PlanChangeRequestSchema = z
     target: PlanChangeTargetSchema,
     reason: PlanAdjustReasonSchema.nullable(),
     replacement: z.array(StoredPlanItemSchema).max(6),
+    // The places of the target when the change was proposed: how a changed target is noticed.
+    replacedPlaceIds: z.array(placeId).max(6).refine((ids) => new Set(ids).size === ids.length, 'duplicate places'),
     status: PlanChangeStatusSchema,
     createdAt: IsoDateTimeSchema,
   })
@@ -46,6 +48,11 @@ export const PlanChangeRequestSchema = z
   .refine(
     ({ target, replacement }) => (target.kind !== 'item' && target.kind !== 'slot') || replacement.every((i) => i.slot === target.slot),
     { message: 'replacement outside the target slot', path: ['replacement'] },
+  )
+  .refine(
+    ({ target, replacedPlaceIds: ids }) =>
+      target.kind === 'item' ? ids.length === 1 && ids[0] === target.placeId : target.kind === 'place' ? ids.length === 0 : ids.length > 0,
+    { message: 'replaced places do not fit the target', path: ['replacedPlaceIds'] },
   );
 export type PlanChangeRequest = z.infer<typeof PlanChangeRequestSchema>;
 
@@ -90,6 +97,10 @@ export type AdjustPlanRejectResponse = z.infer<typeof AdjustPlanRejectResponseSc
 
 export const AdjustPlanAcceptResponseSchema = z.object({ request: PlanChangeRequestSchema, plan: TripPlanSchema });
 export type AdjustPlanAcceptResponse = z.infer<typeof AdjustPlanAcceptResponseSchema>;
+
+// Model output (Gemini structured output) for thinning a part of a day: which of the current places stay.
+export const GeneratedKeepSchema = z.object({ keep: z.array(placeId).min(1).max(5) });
+export type GeneratedKeep = z.infer<typeof GeneratedKeepSchema>;
 
 // `expired`: the target changed in the plan meanwhile. `already_pending`: the same target already waits for the organizer.
 export const AdjustPlanErrorSchema = z.object({

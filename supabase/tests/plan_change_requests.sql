@@ -75,6 +75,13 @@ select test_helpers.ok(
   (select replacement = '[]'::jsonb and created_at is not null from public.plan_change_requests where id = '60000000-0000-4000-8000-000000000001'),
   'replacement defaults to an empty list and created_at to now');
 
+select test_helpers.ok(
+  (select replaced_place_ids = '[]'::jsonb from public.plan_change_requests where id = '60000000-0000-4000-8000-000000000001'),
+  'replaced_place_ids defaults to an empty list');
+select test_helpers.throws(
+  $q$update public.plan_change_requests set replaced_place_ids = null where id = '60000000-0000-4000-8000-000000000001'$q$,
+  '23502', 'replaced_place_ids cannot be null');
+
 -- Reads.
 select test_helpers.login('00000000-0000-4000-a000-0000000006a1');
 select test_helpers.ok(test_helpers.seen() = '01,02,03,04,07', 'the owner sees decided and pending rows and only their own draft');

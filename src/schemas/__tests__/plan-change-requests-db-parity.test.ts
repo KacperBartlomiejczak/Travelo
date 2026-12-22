@@ -12,7 +12,7 @@ const migrationsDir = join(root, 'supabase/migrations');
 const migrationFile = readdirSync(migrationsDir).find((file) => file.endsWith('_plan_change_requests.sql'));
 const code = (migrationFile ? readFileSync(join(migrationsDir, migrationFile), 'utf8') : '').replace(/--.*$/gm, '');
 const generatedTypes = readFileSync(join(root, 'src/data/database.types.ts'), 'utf8');
-const COLUMNS = ['created_at', 'id', 'reason', 'replacement', 'requested_by', 'status', 'target', 'trip_id'];
+const COLUMNS = ['created_at', 'id', 'reason', 'replaced_place_ids', 'replacement', 'requested_by', 'status', 'target', 'trip_id'];
 
 const listed = (pattern: RegExp) =>
   [...(code.match(pattern)?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort();
@@ -36,7 +36,7 @@ describe('plan_change_requests database parity', () => {
     expect([...block.matchAll(/"([a-z_]+)"\??:/g)].map((m) => m[1]).sort()).toEqual(COLUMNS);
     type Row = Database['public']['Tables']['plan_change_requests']['Row'];
     const columns: Record<keyof Row, true> = {
-      created_at: true, id: true, reason: true, replacement: true, requested_by: true, status: true, target: true, trip_id: true,
+      created_at: true, id: true, reason: true, replaced_place_ids: true, replacement: true, requested_by: true, status: true, target: true, trip_id: true,
     };
     expect(Object.keys(columns).sort()).toEqual(COLUMNS);
   });
