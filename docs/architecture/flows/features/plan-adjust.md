@@ -3,7 +3,7 @@
 Two ways to change a saved trip plan without starting over. Both need the **trip organizer's** PRO (never the caller's); friends use them for free on such a trip. Plan and decisions: `prompts/plan-offline/plan.md`, parts 2 and 3 (D4–D8, D12–D16, D20–D27). Server details: `adjust-plan` and `plan_change_requests` in [backend.md](../../backend.md).
 
 ## Adjust a place, a part of the day or a day
-Entry: "Dostosuj" on an AI card and at a part of the day, "Dostosuj dzień" under the day header (`AdjustEntry`). Hidden offline and on cards without a name.
+Entry: "Dostosuj" on an AI card and at a part of the day, both `AdjustEntry`; "Dostosuj dzień" is a row of `DayActions` under the day header, grouped with "Przebuduj resztę dnia" (D31). Hidden offline and on cards without a name.
 
 1. `AdjustPlanSheet`: one reason from a fixed list (`PlanAdjustReasonSchema`; no free text, because it would reach the prompt).
 2. `usePlanAdjust(tripId).propose` → `adjust-plan` `propose` → a **draft** and a preview (`proposalParts`). 3 per user per day (`PLAN_ADJUSTS_PER_DAY`).

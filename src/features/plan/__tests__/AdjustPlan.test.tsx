@@ -41,7 +41,8 @@ jest.mock('@/data/app-plan-adjust', () => ({
   rejectAppPlanChange: jest.fn(),
 }));
 let mockPro = true;
-jest.mock('@/providers/Purchases', () => ({ ...jest.requireActual('@/providers/Purchases'), useIsPro: () => mockPro, useIsProIdentityConfirmed: () => true }));
+let mockConfirmed = true;
+jest.mock('@/providers/Purchases', () => ({ ...jest.requireActual('@/providers/Purchases'), useIsPro: () => mockPro, useIsProIdentityConfirmed: () => mockConfirmed }));
 
 const TRIP_ID = '00000000-0000-4000-8000-0000000000a1';
 const REQUEST_ID = '00000000-0000-4000-8000-0000000000b1';
@@ -115,6 +116,7 @@ const toPreview = async (entry = 'Dostosuj: Alfama', reason = 'Nie dla nas') => 
 
 beforeEach(async () => {
   mockPro = true;
+  mockConfirmed = true;
   setNetwork({ isConnected: true, isInternetReachable: true });
   await i18n.changeLanguage('pl');
   jest.mocked(RevenueCatUI.presentPaywall).mockReset().mockResolvedValue(PAYWALL_RESULT.CANCELLED);
@@ -654,6 +656,23 @@ describe('Adjust review fixes', () => {
     expect(await screen.findByText(pl)).toBeOnTheScreen();
     await act(async () => void (await i18n.changeLanguage('en')));
     expect(screen.getByText(en)).toBeOnTheScreen();
+  });
+});
+
+describe('Paywall error in the sheet', () => {
+  it('is gone after closing and reopening the sheet', async () => {
+    mockConfirmed = false;
+    jest.mocked(proposeAppPlanChange).mockRejectedValue(new PlanAdjustCallError('pro_required', 'x'));
+    await open();
+    await toPreview();
+    const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+    await fireEvent.press(await screen.findByRole('button', { name: 'Zobacz PRO' }));
+    expect(sheet().getByText(error)).toBeOnTheScreen();
+    await fireEvent.press(sheet().getByRole('button', { name: 'Zamknij' }));
+    await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull());
+    await toPreview();
+    await screen.findByRole('button', { name: 'Zobacz PRO' });
+    expect(screen.queryByText(error)).toBeNull();
   });
 });
 

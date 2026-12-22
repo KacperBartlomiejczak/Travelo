@@ -892,6 +892,24 @@ describe('Second UI review', () => {
     expect(query(`${name}, funkcja PRO`)).toBeNull();
   });
 
+  it("drops the bar's paywall error once a later press opens the paywall", async () => {
+    mockPro = false;
+    mockConfirmed = false;
+    server = [request(1)];
+    await open();
+    const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+    await press('Przelicz plan (1), funkcja PRO');
+    expect(screen.getByText(error)).toBeOnTheScreen();
+    mockConfirmed = true;
+    // A network blip renders the bar again, so it sees the confirmed identity.
+    await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
+    await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
+    await settle();
+    await press('Przelicz plan (1), funkcja PRO');
+    expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(error)).toBeNull();
+  });
+
   it('shows only the bar offline without a plan while places are selected', async () => {
     saved = null;
     server = [request(1)];

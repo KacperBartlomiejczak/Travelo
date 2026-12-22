@@ -45,3 +45,14 @@ it('stays silent while a RevenueCat screen is already opening', async () => {
   expect(onError).not.toHaveBeenCalled();
   expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
 });
+
+it.each([
+  ['closed', () => jest.mocked(RevenueCatUI.presentPaywall).mockResolvedValue(PAYWALL_RESULT.CANCELLED)],
+  ['failed', () => jest.mocked(RevenueCatUI.presentPaywall).mockRejectedValue(new Error('x'))],
+])('opens the paywall again after the last one %s', async (_, arrange) => {
+  arrange();
+  const { result } = await renderHook(() => useRevenueCatPresenter(jest.fn()));
+  await act(async () => void (await result.current.presentPaywall()));
+  await act(async () => void (await result.current.presentPaywall()));
+  expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(2);
+});
