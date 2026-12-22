@@ -15,7 +15,7 @@ type Props = {
   /** Empty = no reason line. */
   reason: string;
   address?: string;
-  /** Pre-formatted match lines, e.g. `t('plan.match', …)`. */
+  /** Pre-formatted match lines shown above the reason (`matchLines`). */
   matches?: string[];
   /** Omitted = no Maps action (e.g. the place is unavailable). */
   onOpenMaps?: () => void;
@@ -46,12 +46,12 @@ export function AISuggestionCard({ title, reason, address, matches = [], onOpenM
           <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary, flexShrink: 1 }]}>{address}</Text>
         </View>
       ) : null}
-      {reason ? <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{reason}</Text> : null}
       {matches.map((line) => (
-        <Text key={line} style={[tokens.typography.scale.label, { color: theme.textSecondary }]}>
+        <Text key={line} style={[tokens.typography.scale.bodyMedium, { color: theme.textPrimary, fontVariant: ['tabular-nums'] }]}>
           {line}
         </Text>
       ))}
+      {reason ? <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{reason}</Text> : null}
       {onOpenMaps || onOpenWebsite ? (
         <View testID="ai-card-actions" style={[styles.row, { alignSelf: 'flex-end', flexWrap: 'wrap', justifyContent: 'flex-end', gap: tokens.spacing[1] }]}>
           {onOpenWebsite ? (

@@ -164,8 +164,8 @@ describe('PlanResult', () => {
 
   it('shows the people of each card as an avatar group', async () => {
     await setup();
-    expect(screen.getByLabelText('Uczestnicy: Kasia, Ola')).toBeOnTheScreen();
-    expect(screen.getAllByLabelText('Uczestnicy: Kasia')).toHaveLength(2);
+    expect(screen.getByLabelText('Wybrane dla: Kasia, Ola')).toBeOnTheScreen();
+    expect(screen.getAllByLabelText('Wybrane dla: Kasia')).toHaveLength(2);
     expect(screen.getByText('O', { includeHiddenElements: true })).toBeTruthy();
   });
 
@@ -445,5 +445,45 @@ describe('replan entry (day-replan step 8a)', () => {
     const { onOpenReplan } = await renderReplan(true, '2026-11-20', true);
     fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia' }));
     expect(onOpenReplan).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PlanResult match line (plan-offline step 4c)', () => {
+  const match = { group: 'food' as const, count: 3, total: 4 };
+  const withItem = (extra: { reason?: string; match?: typeof match }): TripPlan => ({
+    ...plan,
+    days: [{ ...plan.days[1], items: [{ ...plan.days[1].items[0], ...extra }] }],
+  });
+
+  it('shows the line above the AI reason', async () => {
+    await setup(true, '2026-01-01', withItem({ match }));
+    const texts = screen.getAllByText(/^(3 z 4 osób lubi jedzenie|Again)$/).map((n) => n.props.children);
+    expect(texts).toEqual(['3 z 4 osób lubi jedzenie', 'Again']);
+  });
+
+  it.each(['', 'Great for P1.'])('keeps the line when the reason is not shown (%j)', async (reason) => {
+    await setup(true, '2026-01-01', withItem({ match, reason }));
+    expect(screen.getByText('3 z 4 osób lubi jedzenie')).toBeOnTheScreen();
+  });
+
+  it('has no line for an older plan without the field', async () => {
+    await setup(true, '2026-01-01', withItem({}));
+    expect(screen.getByText('Again')).toBeOnTheScreen();
+    expect(screen.queryByText(/lubi|Lubisz/)).toBeNull();
+  });
+
+  it('shows the line on a numbered offline card', async () => {
+    await render(
+      <PlanResult plan={withItem({ match })} places={{}} unnamed cityName={cityName} resolvePeople={resolvePeople} today="2026-01-01" onRegenerate={jest.fn()} canRegenerate />,
+    );
+    expect(screen.getByText(i18n.t('plan.result.placeNumber', { n: 1 }))).toBeOnTheScreen();
+    expect(screen.getByText('3 z 4 osób lubi jedzenie')).toBeOnTheScreen();
+  });
+});
+
+describe('PlanResult avatar label (plan-offline step 4c)', () => {
+  it('labels the avatars of each day card', async () => {
+    await setup();
+    expect(screen.getAllByText('Wybrane dla', { includeHiddenElements: true })).toHaveLength(3);
   });
 });

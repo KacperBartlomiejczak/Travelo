@@ -95,7 +95,7 @@ describe('layover block in the plan', () => {
     expect(screen.queryByText('Great for P1')).toBeNull();
     expect(screen.getByText('Krótki spacer')).toBeOnTheScreen();
     expect(screen.getByText('Miejsce niedostępne')).toBeOnTheScreen();
-    expect(screen.getAllByLabelText('Uczestnicy: Kasia').length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText('Wybrane dla: Kasia').length).toBeGreaterThan(0);
   });
 
   it('opens Maps and the official website of a layover place', async () => {
@@ -204,5 +204,19 @@ describe('layover entry animation', () => {
     mockWithDelay.mockClear();
     await fireEvent.press(screen.getAllByRole('tab')[1]);
     expect(mockWithDelay).not.toHaveBeenCalled();
+  });
+});
+
+describe('layover match line (plan-offline step 4c)', () => {
+  it('labels the avatars of each layover card', async () => {
+    await setup(plan([day('2026-11-20', [item('a')], [sameDay]), day('2026-11-21', [])]));
+    expect(within(screen.getByTestId('plan-layover')).getAllByText('Wybrane dla', { includeHiddenElements: true })).toHaveLength(1);
+  });
+
+  it('shows the line on a layover card only where the item has a match', async () => {
+    const matched: StoredLayover = { ...sameDay, items: [{ ...stop('forbidden'), match: { group: 'culture', count: 1, total: 1 } }, stop('gone')] };
+    await setup(plan([day('2026-11-20', [item('a')], [matched]), day('2026-11-21', [])]));
+    expect(within(screen.getByTestId('plan-layover')).getAllByText('Lubisz kulturę')).toHaveLength(1);
+    expect(screen.getAllByText(/lubi|Lubisz/)).toHaveLength(1);
   });
 });

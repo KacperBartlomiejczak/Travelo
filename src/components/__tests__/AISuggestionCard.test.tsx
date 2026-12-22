@@ -41,6 +41,16 @@ describe('AISuggestionCard', () => {
     expect(screen.queryAllByText('')).toHaveLength(0);
   });
 
+  it('reads title, address, match line and reason in that order, the match as one sentence', async () => {
+    await render(<AISuggestionCard title="Wat Pho" address="Chetuphon Rd" matches={['3 z 4 osób lubi kulturę']} reason="Spokojna świątynia rano" />);
+    const texts = screen.getAllByText(/^(Wat Pho|Chetuphon Rd|3 z 4 osób lubi kulturę|Spokojna świątynia rano)$/).map((n) => n.props.children);
+    expect(texts).toEqual(['Wat Pho', 'Chetuphon Rd', '3 z 4 osób lubi kulturę', 'Spokojna świątynia rano']);
+    const match = screen.getByText('3 z 4 osób lubi kulturę');
+    expect(match).toHaveStyle(tokens.typography.scale.bodyMedium);
+    expect(match).toHaveStyle({ fontVariant: ['tabular-nums'] });
+    expect(match.props.numberOfLines).toBeUndefined();
+  });
+
   it('shows the address as a caption with a 14 px pin', async () => {
     await render(<AISuggestionCard title="Wat Pho" reason="r" address="Chetuphon Rd" />);
     expect(screen.getByText('Chetuphon Rd')).toHaveStyle(tokens.typography.scale.caption);

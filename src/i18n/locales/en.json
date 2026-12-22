@@ -313,7 +313,22 @@
       "retry": "Try again",
       "cancel": "Cancel"
     },
-    "match": "{{interest}} · {{count}} of {{total}}",
+    "pickedFor": "Picked for",
+    "match": {
+      "solo": "You like {{interest}}",
+      "likes_one": "{{count}} of {{total}} people likes {{interest}}",
+      "likes_few": "{{count}} of {{total}} people like {{interest}}",
+      "likes_many": "{{count}} of {{total}} people like {{interest}}",
+      "likes_other": "{{count}} of {{total}} people like {{interest}}",
+      "interest": {
+        "fun": "entertainment",
+        "nature": "nature",
+        "culture": "culture",
+        "food": "food",
+        "active": "being active",
+        "relax": "relaxing, shopping or taking photos"
+      }
+    },
     "layover": {
       "title": "Layover · {{city}}",
       "window": "{{date}}, {{from}}–{{to}}",
@@ -782,7 +797,7 @@
   "a11y": {
     "addExpense": "Add expense",
     "avatar": "{{name}}",
-    "avatarGroup": "Travelers: {{names}}"
+    "avatarGroup": "Picked for: {{names}}"
   },
   "legal": {
     "privacy": {

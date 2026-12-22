@@ -265,7 +265,7 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     } as never);
     setAppProfileRepository(await repositoryWithProfile());
     await renderRouter({ _layout: Layout, plan: PlanScreen }, { initialUrl: '/plan' });
-    expect(await screen.findByLabelText('Uczestnicy: kacper, Ola')).toBeTruthy();
+    expect(await screen.findByLabelText('Wybrane dla: kacper, Ola')).toBeTruthy();
     expect(screen.getByText('Na podstawie zainteresowań podróżnych')).toBeTruthy();
   });
 

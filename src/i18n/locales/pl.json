@@ -313,7 +313,22 @@
       "retry": "Spróbuj ponownie",
       "cancel": "Anuluj"
     },
-    "match": "{{interest}} · {{count}} z {{total}}",
+    "pickedFor": "Wybrane dla",
+    "match": {
+      "solo": "Lubisz {{interest}}",
+      "likes_one": "{{count}} z {{total}} osób lubi {{interest}}",
+      "likes_few": "{{count}} z {{total}} osób lubi {{interest}}",
+      "likes_many": "{{count}} z {{total}} osób lubi {{interest}}",
+      "likes_other": "{{count}} z {{total}} osób lubi {{interest}}",
+      "interest": {
+        "fun": "rozrywkę",
+        "nature": "naturę",
+        "culture": "kulturę",
+        "food": "jedzenie",
+        "active": "aktywny wypoczynek",
+        "relax": "relaks, zakupy albo fotografię"
+      }
+    },
     "layover": {
       "title": "Przesiadka · {{city}}",
       "window": "{{date}}, {{from}}–{{to}}",
@@ -782,7 +797,7 @@
   "a11y": {
     "addExpense": "Dodaj wydatek",
     "avatar": "{{name}}",
-    "avatarGroup": "Uczestnicy: {{names}}"
+    "avatarGroup": "Wybrane dla: {{names}}"
   },
   "legal": {
     "privacy": {

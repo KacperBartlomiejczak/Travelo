@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 
 import { AISuggestionCard } from '@/components/AISuggestionCard';
-import { AvatarGroup } from '@/components/AvatarGroup';
 import { TimelineRow } from '@/components/TimelineRow';
 import { findAirport } from '@/lib/airport-search';
 import { initialOf } from '@/lib/initial-of';
@@ -14,6 +13,8 @@ import type { PlaceDetails, PlaceLocation, PlanPersonRef, StoredLayover } from '
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { matchLines } from './matchLines';
+import { PickedFor } from './PickedFor';
 import { PlanResultItem } from './PlanResultItem';
 
 type Props = {
@@ -72,12 +73,11 @@ export function PlanLayoverBlock({ layover, places, locations, unnamed, cityName
                   title={unnamed ? t('plan.result.placeNumber', { n: startIndex + i + 1 }) : (place?.name ?? t('plan.result.unavailable'))}
                   reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                   address={place?.address ?? undefined}
+                  matches={matchLines(t, item.match)}
                   onOpenMaps={maps ? () => onOpenUrl(maps) : undefined}
                   onOpenWebsite={website ? () => onOpenUrl(website) : undefined}
                 />
-                <View style={{ alignSelf: 'flex-end' }}>
-                  <AvatarGroup people={people} />
-                </View>
+                <PickedFor people={people} />
               </TimelineRow>
             </PlanResultItem>
           );

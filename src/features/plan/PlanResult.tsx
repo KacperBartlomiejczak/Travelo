@@ -6,7 +6,6 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, wi
 
 import { AIBadge } from '@/components/AIBadge';
 import { AISuggestionCard } from '@/components/AISuggestionCard';
-import { AvatarGroup } from '@/components/AvatarGroup';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
 import { TimelineRow } from '@/components/TimelineRow';
@@ -21,6 +20,8 @@ import { PlanSlotSchema, type PlaceDetails, type PlaceLocation, type PlanPersonR
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
+import { matchLines } from './matchLines';
+import { PickedFor } from './PickedFor';
 import { PlanDayPicker } from './PlanDayPicker';
 import { PlanResultItem } from './PlanResultItem';
 import { PlanLayoverBlock } from './PlanLayoverBlock';
@@ -202,12 +203,11 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                         title={unnamed ? t('plan.result.placeNumber', { n: beforeCount + i + 1 }) : (place?.name ?? t('plan.result.unavailable'))}
                         reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                         address={place?.address ?? undefined}
+                        matches={matchLines(t, item.match)}
                         onOpenMaps={maps ? () => openUrl(maps) : undefined}
                         onOpenWebsite={website ? () => openUrl(website) : undefined}
                       />
-                      <View style={{ alignSelf: 'flex-end' }}>
-                        <AvatarGroup people={people} />
-                      </View>
+                      <PickedFor people={people} />
                     </TimelineRow>
                   </PlanResultItem>
                 </View>

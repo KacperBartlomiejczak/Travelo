@@ -237,3 +237,19 @@ describe('ReplanDaySheet', () => {
     expect(screen.getByRole('button', { name: 'Show suggestion' })).toBeOnTheScreen();
   });
 });
+
+describe('ReplanDaySheet match line (plan-offline step 4c)', () => {
+  it('shows the line in the proposal above the reason, only where the item has a match', async () => {
+    await setup({ status: 'preview', items: [{ ...items[0], match: { group: 'culture', count: 2, total: 3 } }, items[1]], places });
+    const texts = screen.getAllByText(/^(2 z 3 osób lubi kulturę|Indoor museum)$/).map((n) => n.props.children);
+    expect(texts).toEqual(['2 z 3 osób lubi kulturę', 'Indoor museum']);
+    expect(screen.getAllByText(/lubi|Lubisz/)).toHaveLength(1);
+  });
+});
+
+describe('ReplanDaySheet avatar label (plan-offline step 4c)', () => {
+  it('labels the avatars of each proposed card', async () => {
+    await setup({ status: 'preview', items, places });
+    expect(screen.getAllByText('Wybrane dla', { includeHiddenElements: true })).toHaveLength(2);
+  });
+});

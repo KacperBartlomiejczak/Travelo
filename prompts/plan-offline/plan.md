@@ -49,6 +49,8 @@ Status: w trakcie
 ## Część 1a: „Dlaczego to miejsce”
 - D10 (Kacper, 2026-12-22, P5 = a): na karcie pełne zdanie, np. „3 z 4 osób lubi jedzenie”.
 - D11 (Kacper, 2026-12-22, P6 = tak): AI nie wpisuje nazw miejsc w uzasadnieniach; pilnuje tego też serwer.
+- D18 (Kacper, 2026-12-22): awatary pod kartą AI mają podpis „Wybrane dla” / „Picked for”.
+- D19 (Kacper, 2026-12-22): w podróży solo linijka nazywa zainteresowanie, np. „Lubisz jedzenie” / „You like food”; zastępuje „Pasuje do Twoich zainteresowań”.
 
 ### Zrozumienie
 - Na karcie każdego miejsca pojawia się powód wyboru oparty na zainteresowaniach grupy, np. „3 z 4 osób lubi jedzenie”. Pod nim zostaje zdanie od AI.
@@ -69,7 +71,7 @@ Status: w trakcie
 ### Kroki
 - [x] 4a. [backend] Schemat, funkcja licząca w `src/lib/plan-match.ts`, podpięcie w `generate-trip-plan` i `replan-day` — skill: test-driven-development — testy: 3 z 4; remis; nikt nie pasuje; osoba bez zainteresowań; jedna osoba; miejsce pasujące do dwóch grup; przesiadki; stary plan bez pola — weryfikacja: verifier.
 - [x] 4b. [backend] Uzasadnienia AI bez nazw miejsc (P6): instrukcje dla Gemini i sprawdzenie na serwerze — skill: test-driven-development, security-and-hardening — testy: nazwa w uzasadnieniu daje puste uzasadnienie; wielkość liter i polskie znaki; zwykłe uzasadnienie bez zmian — weryfikacja: verifier.
-- [ ] 4c. [frontend] Linijka na karcie planu, przesiadki i podglądu przebudowy, teksty pl i en z odmianą — skill: frontend-ui-engineering — testy: grupa, jedna osoba, brak dopasowania, stary plan, czytnik ekranu — weryfikacja: verifier, potem ui-critic.
+- [x] 4c. [frontend] Linijka na karcie planu, przesiadki i podglądu przebudowy, teksty pl i en z odmianą — skill: frontend-ui-engineering — testy: grupa, jedna osoba, brak dopasowania, stary plan, czytnik ekranu — weryfikacja: verifier, potem ui-critic.
 
 ### Pliki
 - `src/schemas/trip-plan.ts`, `src/lib/{plan-match,plan-prompt,replan-prompt,plan-validate,replan-validate}.ts`, `supabase/functions/{generate-trip-plan,replan-day}/handler.ts`
@@ -190,3 +192,5 @@ Status: w trakcie
 - Krok 4a: `PlanMatchSchema`, `src/lib/plan-match.ts`, `match` w dniach planu, przesiadkach i przebudowie dnia; bez migracji (kolumny `jsonb` bez kontroli treści) · testy najpierw (red ✓: 16) · green ✓ (308 plików, 6585 testów; typecheck i lint czyste) · verifier PASS · pierwsze przebiegi miały przekroczenia czasu w testach ekranów przez obciążony i usypiający komputer, powtórka na wolnym komputerze zielona.
 - Krok 4b: instrukcje dla Gemini zabraniają nazw miejsc w uzasadnieniach (dni, przesiadki, przebudowa dnia); serwer czyści uzasadnienie z nazwą dowolnego miejsca, które model widział · testy najpierw (red ✓: 20) · green ✓ (308 plików, 6615 testów; typecheck i lint czyste) · verifier PASS · znane granice: odmiana po polsku, skrócone nazwy, apostrof („Joes” zamiast „Joe's”), plany zapisane wcześniej.
 - Krok 4c, teksty (pokazane Kacprowi 2026-12-22, pl i en): „{{count}} z {{total}} osób lubi …” / „{{count}} of {{total}} people like(s) …”: rozrywkę / going out and having fun; naturę / nature; kulturę / culture; jedzenie / food; aktywny wypoczynek / being active; relaks, zakupy lub zdjęcia / relaxing, shopping or taking photos. Solo: „Pasuje do Twoich zainteresowań” / „Matches your interests”. Zdanie stoi nad uzasadnieniem AI.
+- Krok 4c: ui-critic (Opus, effort high) PASS z 4 drobnymi uwagami, poprawiane przed commitem: etykieta awatarów dla czytnika ekranu, „entertainment” zamiast „going out and having fun”, „relaks, zakupy albo fotografię”, cyfry o równej szerokości. Z jego pytań wynikają D18 i D19.
+- Krok 4c: linijka „3 z 4 osób lubi jedzenie” na kartach dnia, przesiadki i podglądu przebudowy, podpis „Wybrane dla” przy awatarach, tekst solo z nazwą zainteresowania, pl i en · testy najpierw (red ✓: 19, po ui-criticu 8 i 14) · green ✓ (309 plików, 6650 testów; typecheck i lint czyste) · ui-critic PASS, verifier PASS · zmienione istniejące sprawdzenia: usunięty wiersz starego tekstu `plan.match`, „Uczestnicy:” na „Wybrane dla:” w 4 plikach.

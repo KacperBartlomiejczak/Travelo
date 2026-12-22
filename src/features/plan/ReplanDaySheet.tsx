@@ -5,7 +5,6 @@ import Animated, { cancelAnimation, Easing, FadeIn, FadeOut, Keyframe, useAnimat
 
 import { AIButton } from '@/components/AIButton';
 import { AISuggestionCard } from '@/components/AISuggestionCard';
-import { AvatarGroup } from '@/components/AvatarGroup';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -20,6 +19,9 @@ import { mentionsPersonId } from '@/lib/plan-validate';
 import { DayReplanReasonSchema, REPLAN_OTHER_MAX_LENGTH, type DayReplanReason, type PlaceDetails, type PlanPersonRef, type PlanSlot, type ReplanDayPropose, type StoredPlanItem } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
+
+import { matchLines } from './matchLines';
+import { PickedFor } from './PickedFor';
 
 export type ReplanProposal = Pick<ReplanDayPropose, 'reasons' | 'otherText'>;
 
@@ -114,11 +116,10 @@ export function ReplanDaySheet({ visible, onClose, slots, status, items = [], pl
                           title={place?.name ?? t('plan.result.unavailable')}
                           reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                           address={place?.address ?? undefined}
+                          matches={matchLines(t, item.match)}
                           onOpenMaps={place ? () => openUrl(place.googleMapsUri) : undefined}
                         />
-                        <View style={{ alignSelf: 'flex-end' }}>
-                          <AvatarGroup people={people} />
-                        </View>
+                        <PickedFor people={people} />
                       </TimelineRow>
                     </Animated.View>
                   </View>
