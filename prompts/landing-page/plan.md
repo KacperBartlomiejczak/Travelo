@@ -114,6 +114,7 @@ Instrukcja Cloudflare Pages (trafi do README i PR): Framework preset: None/Vite 
 | D16 | Zdjęcia | Okładki z aplikacji (`assets/covers/`): w hero i w karcie końcowej |
 | D17 | Animacje | Na razie tylko `emil-design-eng`: wciśnięcie, hover, focus, zmiany stanu w demach. Animacje wejścia i scrolla dochodzą później (krok 16), **takie jak na canvasie** |
 | D18 | Opcja „za jedną podróż” (O1) | Teraz miesięczna i roczna; trzecia karta, gdy będzie ją można kupić w aplikacji |
+| D19 | Kafelki z funkcjami | Kacper: poprzednia strona z kafelkami była lepsza. Zostaje nowa strona, a siatka 7 kafelków (`#features`, układ jak przed krokiem 12) wraca w miejsce sekcji „Budżet i miejsca” i „W biegu”. Wracają też fakty: budżet na dzień, wszystkie wyjazdy, zdjęcia bez GPS |
 
 ### Poprawki względem projektu (sprawdzone w kodzie na `origin/main`)
 
@@ -195,6 +196,7 @@ Bez zmian: strona nadal nie ma danych z zewnątrz. Imię w demie zostaje w pami�
 - [x] **12. [frontend] Nagłówek, hero, pasek, karta końcowa, stopka.** Bez animacji wejścia (D17).
 - [x] **13. [frontend] Znajomi i propozycje** z dwoma demami. Testy 3 i 4.
 - [x] **14. [frontend] Budżet i miejsca, w biegu, PRO, FAQ**, usunięcie starych sekcji.
+- [x] **14a. [frontend] Powrót kafelków (D19).** `Features` z historii (`41a2ac97`) na tokenach nowej strony, stare teksty z poprawkami faktów z tabeli wyżej; `BudgetPlaces`, `OnTheGo` i ich klucze, style i zrzuty bez użycia usunięte; nawigacja: „Funkcje” zamiast „Budżet” i „W biegu”. Do kroku 12a wracają `plan.png` i `side-panel.png`; tester robi dodatkowo zrzut panelu bocznego.
 - [ ] **15. ui-critic → końcowy verifier z CodeRabbit → aktualizacja opisu PR #121 i dokumentacji.** Merge i wdrożenie na Cloudflare robi Kacper.
 - [ ] **16. [frontend] Animacje jak na canvasie** (D17): wejście strony i odsłanianie przy scrollu. Start na znak Kacpra.
 
@@ -246,3 +248,6 @@ Każdy krok: verifier PASS → commit → push. Subagenci po kolei, nie równole
 - 2026-12-22: krok 10, trzecia próba w toku (zgoda Kacpra na „Nie przeszkadzać” i zrzuty). Błąd daty na Androidzie: propozycja osobnej sesji i gałęzi, start na znak Kacpra.
 - 2026-12-22: krok 14 zrobiony. Red: `planDay` bez pliku, pro3/pro4, `details name="faq"`, brak `BudgetPlaces`, stare klucze słowników; green 68/68; typecheck ✓, build ✓. Sekcje `#budget`, `#street`, PRO (2 karty) i FAQ w nowym stylu; `Features`, stare klucze, tokeny, `plan.png` i `side-panel.png` ze strony usunięte. Pierwszy verifier: FAIL (FAQ: „import biletu potrzebuje internetu”, a skan karty pokładowej działa offline) → poprawione, drugi: PASS. „148 EUR” zostaje: to wydatek z podróży demo, nie cena. Sprawdzone w przeglądarce: 1440 / 1200 / 768 / 390 / 320 px.
 - 2026-12-22: fakty ze starej strony, których nowa nie mówi (do decyzji Kacpra, czy wracają): budżet na dzień w PLN/EUR/USD, wyjazdy w panelu bocznym, okładka i galeria bez lokalizacji GPS w zdjęciach.
+- 2026-12-22: Kacper: „Tamta strona byla lepsza poprzednia z tymi kafelkami i featerami”; wybrał „Nowa + stare kafelki” i pokazał zrzut starej siatki → D19, krok 14a.
+- 2026-12-22: krok 14a zrobiony, verifier PASS. Red: brak `Features`, `#features` nieobecne, `#budget` i `#street` nadal na stronie; green 76/76; typecheck ✓, build ✓. Poprawione fakty: plan na rano / popołudnie / wieczór (bez godzin), miejsca wg własnych zainteresowań, znajomi z kodem dopisują swoje wydatki. Sprawdzone w przeglądarce: 1440 / 768 / 390 / 320 px.
+- 2026-12-22: krok 10, zrzuty en i pl z podróży „Innsbruck 2027” zrobione, telefon przywrócony. Do powtórzenia: polski plan (dzienny limit 3 planów), panel boczny (widać prywatne wyjazdy i podróże TEST), ekran główny z górską okładką. Czeka na akceptację Kacpra; pliki tylko w katalogu roboczym, poza repo.

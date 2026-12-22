@@ -10,8 +10,7 @@ export const pl = {
     langLabel: 'Język',
     friends: 'Znajomi',
     suggestions: 'Propozycje',
-    budget: 'Budżet',
-    onTheGo: 'W biegu',
+    features: 'Funkcje',
     home: 'Travelo, strona główna',
     main: 'Główna',
     mobile: 'Mobilna',
@@ -28,6 +27,34 @@ export const pl = {
     terms: 'Regulamin',
     deleteAccount: 'Usuwanie konta',
     contact: 'Kontakt',
+  },
+  features: {
+    title: 'Wszystko, czego potrzebuje organizator',
+    intro: 'Jedna aplikacja zamiast arkusza, notatek i pięciu czatów.',
+    flights: {
+      t: 'Loty prosto z biletu',
+      d: 'Wgraj PDF, zdjęcie albo kod z karty pokładowej, a aplikacja uzupełni loty. Przesiadki wyliczy z godzin w strefach czasowych lotnisk.',
+      alt: 'Ekran kreatora wyjazdu z lotami w aplikacji Travelo',
+    },
+    budget: {
+      t: 'Budżet i wydatki offline',
+      d: 'Ustal dzienny budżet w walucie kraju, PLN, EUR lub USD. Wydatki zapisujesz bez zasięgu, a synchronizują się, gdy wróci internet.',
+      alt: 'Ekran budżetu i wydatków w aplikacji Travelo',
+    },
+    discover: {
+      t: 'Miejsca dla Ciebie',
+      d: 'Prawdziwe miejsca z Map Google dobrane do Twoich zainteresowań, z krótkim uzasadnieniem i linkiem do Map.',
+      alt: 'Ekran odkrywania miejsc w aplikacji Travelo',
+    },
+    plan: {
+      t: 'Plan dnia z prawdziwych miejsc',
+      d: 'AI układa plan każdego dnia na rano, popołudnie i wieczór, tylko z miejsc, które naprawdę istnieją. Nie pasuje reszta dnia? Przebuduj ją w PRO.',
+      alt: 'Ekran planu dnia w aplikacji Travelo',
+      badge: 'AI',
+    },
+    friends: { t: 'Znajomi bez kont', d: 'Dodajesz ich po imieniu i zainteresowaniach. Znajomi z kodem widzą podróż i dopisują swoje wydatki.' },
+    trips: { t: 'Wszystkie wyjazdy pod ręką', d: 'Nadchodzące i minione wyjazdy w panelu bocznym.', alt: 'Panel boczny z listą wyjazdów w aplikacji Travelo' },
+    photos: { t: 'Prywatne zdjęcia z wyjazdu', d: 'Okładka i galeria zdjęć, bez lokalizacji GPS w plikach.' },
   },
   pro: {
     title: "Travelo PRO",
@@ -178,43 +205,6 @@ export const pl = {
         replace: 'Zamień',
         keep: 'Zostaw stary',
         reset: 'Zacznij od nowa',
-      },
-    },
-    budget: {
-      title1: 'Pilnuj wydatków.',
-      title2: 'Odkrywaj miejsca.',
-      lead: 'Wydatki wszystkich liczą się do jednego budżetu grupy, a nowe miejsca pasują do tego, co lubisz.',
-      budgetCard: {
-        t: 'Jeden budżet dla grupy',
-        d: 'Zobacz, ile zostało z budżetu, kto ile wydał i jak wygląda każdy dzień.',
-        alt: 'Ekran budżetu i wydatków w aplikacji Travelo',
-      },
-      placesCard: {
-        t: 'Miejsca dla Ciebie',
-        d: 'Prawdziwe miejsca z Map Google dobrane do Twoich zainteresowań, z krótkim uzasadnieniem i linkiem do Map.',
-        alt: 'Ekran odkrywania miejsc w aplikacji Travelo',
-      },
-    },
-    onTheGo: {
-      title: 'Sprawdzisz to nawet na rogu ulicy',
-      flightCard: {
-        leg: 'Lot tam · pt., 11 cze',
-        layover: '1 godz. 5 min przesiadki w VIE',
-        t: 'Następny lot od razu widoczny',
-        d: 'Lokalne godziny na obu lotniskach i policzony czas przesiadki.',
-      },
-      importCard: {
-        t: 'Wgraj bilet, sprawdź loty',
-        d: 'Aplikacja czyta loty z PDF-a, zdjęcia albo kodu z karty pokładowej i uzupełnia formularz. Ty tylko sprawdzasz.',
-        alt: 'Ekran kreatora wyjazdu z lotami w aplikacji Travelo',
-      },
-      offlineCard: {
-        expense: 'Bilety na kolejkę',
-        meta: 'Atrakcje · Płatnik: Marek',
-        pending: 'Czeka na wysłanie',
-        note: 'Jesteś offline. Zmiany wyślą się po połączeniu.',
-        t: 'Wydatki działają bez zasięgu',
-        d: 'Dodaj, ile wydaliście w górach. Zapisze się w telefonie i wyśle później.',
       },
     },
     closing: {

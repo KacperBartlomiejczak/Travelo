@@ -6,4 +6,6 @@ export const SHOTS = {
   wizardFlights: shot('wizard-flights'),
   expenses: shot('expenses'),
   discover: shot('discover'),
+  plan: shot('plan'),
+  sidePanel: shot('side-panel'),
 };

@@ -6,8 +6,7 @@ import type { Dict } from '../i18n/pl';
 const LINKS = [
   ['friends', 'friends'],
   ['suggestions', 'suggestions'],
-  ['budget', 'budget'],
-  ['street', 'onTheGo'],
+  ['features', 'features'],
 ] as const;
 
 export function Header({ dict }: { dict: Dict }) {

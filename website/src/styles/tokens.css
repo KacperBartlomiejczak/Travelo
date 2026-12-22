@@ -28,9 +28,6 @@
   --color-primary-pressed: #103a2b;
   --color-primary-soft: #ddefe5;
   --color-on-primary: #ffffff;
-  --color-info: #245f9b;
-  --color-info-bg: #e6f1fc;
-  --color-warning: #94620a;
 
   /* AI gradient */
 
@@ -70,7 +67,6 @@
   --take-basis: 88px;
   --dur-ai-pulse: 1400ms;
   --lh-h3: 1.625rem;
-  --lh-h2: 1.875rem;
 
   /* Landing: missing steps of the spacing scale (N x 4px) */
   --space-0-5: 2px;
@@ -101,9 +97,6 @@
   --text-section-lg: 3.5rem;
   --text-section-split: 2.375rem;
   --text-tile-lg: 1.625rem;
-  --text-time: clamp(2.125rem, 10vw, 3rem);
-  --text-time-md: 6rem;
-  --text-time-lg: clamp(3rem, 5.6vw, 4.5rem);
   --text-stat: clamp(1.5rem, 8vw, 2.125rem);
   --text-hero-mobile: clamp(2.125rem, 12.6vw, 5.25rem);
   --text-hero-narrow: 11.6vw;
@@ -223,9 +216,9 @@
   --offscreen: -100px;
   --check-offset: 3px;
 
-  /* Cropped screenshots */
-  --shot-width: 280px;
-  --shot-ratio: 1 / 1;
+  /* Feature tiles: the app screenshot crop */
+  --bento-screen-width: 280px;
+  --bento-media-height: 300px;
 
   /* Borders */
   --border-width: 1px;

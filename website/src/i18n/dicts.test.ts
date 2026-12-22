@@ -32,13 +32,15 @@ describe('dicts', () => {
   });
   it('keeps nothing of the old page', () => {
     const keys = pl.map(([k]) => k);
-    const gone = [/^features\./, /^hero\.(title|lead|badgesNote|cards)/, /^nav\.(features|faq)$/, /^footer\.(rights|tagline)$/, /^home\.footer\.privacy$/];
+    const gone = [/^hero\.(title|lead|badgesNote|cards)/, /^nav\.faq$/, /^footer\.(rights|tagline)$/, /^home\.footer\.privacy$/];
     for (const re of gone) expect(keys.filter((k) => re.test(k)), String(re)).toEqual([]);
   });
-  it('keeps the screenshot alt texts where the screenshots are used', () => {
+  it('brings the feature tiles back (D19) and drops the two replaced sections', () => {
     const keys = pl.map(([k]) => k);
-    for (const k of ['home.budget.budgetCard.alt', 'home.budget.placesCard.alt', 'home.onTheGo.importCard.alt']) {
+    for (const k of ['features.title', 'features.intro', 'features.flights.alt', 'features.budget.alt', 'features.discover.alt', 'features.plan.alt', 'features.plan.badge', 'features.trips.alt', 'nav.features']) {
       expect(keys, k).toContain(k);
     }
+    expect(keys.filter((k) => /^home\.(budget|onTheGo)\./.test(k) || /^nav\.(budget|onTheGo)$/.test(k))).toEqual([]);
+    for (const [k, v] of [...pl, ...en].filter(([k]) => k.startsWith('features.'))) expect(String(v), k).not.toMatch(/—/);
   });
 });

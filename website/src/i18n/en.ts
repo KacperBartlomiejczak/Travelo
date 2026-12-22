@@ -12,8 +12,7 @@ export const en: Dict = {
     langLabel: 'Language',
     friends: 'Friends',
     suggestions: 'Suggestions',
-    budget: 'Budget',
-    onTheGo: 'On the go',
+    features: 'Features',
     home: 'Travelo, home',
     main: 'Main',
     mobile: 'Mobile',
@@ -30,6 +29,34 @@ export const en: Dict = {
     terms: 'Terms of service',
     deleteAccount: 'Delete your account',
     contact: 'Contact',
+  },
+  features: {
+    title: 'Everything the organizer needs',
+    intro: 'One app instead of a spreadsheet, notes and five group chats.',
+    flights: {
+      t: 'Flights straight from the ticket',
+      d: 'Upload a PDF, a photo or a boarding pass barcode and the app fills in the flights. Layovers are worked out from local times at each airport.',
+      alt: 'Trip wizard flights screen in the Travelo app',
+    },
+    budget: {
+      t: 'Budget and expenses, offline',
+      d: "Set a daily budget in the local currency, PLN, EUR or USD. Log expenses without signal; they sync when you're back online.",
+      alt: 'Budget and expenses screen in the Travelo app',
+    },
+    discover: {
+      t: 'Places that fit your interests',
+      d: 'Real places from Google Maps matched to your interests, each with a short reason and a Google Maps link.',
+      alt: 'Place discovery screen in the Travelo app',
+    },
+    plan: {
+      t: 'A day plan built from real places',
+      d: 'AI builds a plan for each day, split into morning, afternoon and evening, using only places that actually exist. The rest of a day does not work? Rebuild it with PRO.',
+      alt: 'Day plan screen in the Travelo app',
+      badge: 'AI',
+    },
+    friends: { t: 'Friends without accounts', d: 'Add them by name and interests. Friends with a code see the trip and add their own expenses.' },
+    trips: { t: 'All your trips at hand', d: 'Upcoming and past trips in the side panel.', alt: 'Side panel with the trip list in the Travelo app' },
+    photos: { t: 'Private trip photos', d: 'A cover and a photo gallery, with GPS location stripped from files.' },
   },
   pro: {
     title: "Travelo PRO",
@@ -180,43 +207,6 @@ export const en: Dict = {
         replace: 'Replace',
         keep: 'Keep the old one',
         reset: 'Reset demo',
-      },
-    },
-    budget: {
-      title1: 'See the spend.',
-      title2: 'Find the next stop.',
-      lead: 'Everyone’s expenses count toward one group budget, and new places match what you enjoy.',
-      budgetCard: {
-        t: 'One budget for the group',
-        d: 'See what is left of the budget, who spent what, and a list for each day.',
-        alt: 'Budget and expenses screen in the Travelo app',
-      },
-      placesCard: {
-        t: 'Places that fit your interests',
-        d: 'Real places from Google Maps matched to your interests, each with a short reason and a Google Maps link.',
-        alt: 'Place discovery screen in the Travelo app',
-      },
-    },
-    onTheGo: {
-      title: 'Made to be checked on a street corner',
-      flightCard: {
-        leg: 'Outbound · Fri, Jun 11',
-        layover: '1h 05m layover in VIE',
-        t: 'Your next flight at a glance',
-        d: 'Local times at each airport, with layovers worked out for you.',
-      },
-      importCard: {
-        t: 'Upload a ticket, check the flights',
-        d: 'The app reads the flights from a PDF, a photo or a boarding pass barcode and fills in the form. You just check it.',
-        alt: 'Trip wizard flights screen in the Travelo app',
-      },
-      offlineCard: {
-        expense: 'Cable car tickets',
-        meta: 'Activities · Paid by Marek',
-        pending: 'Waiting to sync',
-        note: 'You’re offline. Changes will sync when you’re connected.',
-        t: 'Expenses don’t need a signal',
-        d: 'Add what you spent on the mountain. It’s saved on your phone and syncs later.',
       },
     },
     closing: {
