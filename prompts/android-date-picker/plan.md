@@ -1,5 +1,5 @@
 # Zadanie: data z kalendarza na Androidzie zapisuje się o dzień za wcześnie
-Status: w trakcie
+Status: zrobione, czeka na test na telefonie i merge Kacpra
 
 ## Zrozumienie i założenia
 Na telefonie z Androidem (Europe/Warsaw) pole daty w kreatorze wyjazdu otwarte na dacie zimowej zapisało 10 czerwca zamiast wybranego 11 czerwca 2027.
@@ -66,7 +66,7 @@ Zmiany w istniejących testach (tylko tam, gdzie kodowały błędne założenie)
 ## Kroki
 - [x] 1. [backend] Daty lotów: lokalne południe i odczyt lokalny w `date-time.ts`; komponent `DateTimeField.android.tsx` bez zmian — skill: jak wyżej — najpierw testy: kreator, wszystkie strefy — weryfikacja: czerwone → zielone, cały zestaw, typecheck, lint, verifier
 - [x] 2. [frontend] Data wydatku: na Androidzie te same pomocniki, na iOS bez zmian — skill: jak wyżej — najpierw testy: wydatek, wszystkie strefy, iOS — weryfikacja: jak w kroku 1
-- [ ] 3. Dokumentacja, końcowy verifier całego brancha z CodeRabbit, cve-auditor (przed testem na telefonie), PR — skill: brak — weryfikacja: dokumentacja zgodna z kodem, zestaw zielony
+- [x] 3. Dokumentacja, końcowy verifier całego brancha z CodeRabbit, cve-auditor (przed testem na telefonie), PR — skill: brak — weryfikacja: dokumentacja zgodna z kodem, zestaw zielony
 
 Po każdym kroku: commit po PASS i push brancha. `ui-critic` pomijam, bo wygląd się nie zmienia. PR łączysz Ty.
 
@@ -79,6 +79,8 @@ Po każdym kroku: commit po PASS i push brancha. `ui-critic` pomijam, bo wygląd
 - 2026-12-22: plan zaakceptowany przez Kacpra.
 - Krok 1: testy napisane (red ✓: 10 z 15 nowych, Warszawa zima → lato oddaje 2027-06-10, w Nowym Jorku okno otwiera dzień wcześniej) · `androidDateValue` = lokalne południe, nowe `androidPickedDay`, wspólne `inDeviceTimeZone` w `src/test/device-time-zone.ts` · green ✓ (324 zestawy, 7413 testów; pliki dat też w strefach Nowy Jork i Tokio), typecheck i lint ✓ · verifier PASS; osobno potwierdził, że stary kod w Nowym Jorku zapisywał 12 zamiast 11 czerwca · użyte skille: jak w planie · bez odstępstw
 - Krok 2: testy napisane (red ✓: 6 z 11, Warszawa zima → lato pokazuje 10 zamiast 11 czerwca, w Nowym Jorku okno otwiera dzień wcześniej) · na Androidzie `androidDateValue` / `androidPickedDay`, iOS i web bez zmian · green ✓ (325 zestawów, 7424 testy; oba pliki wydatku też w strefach Nowy Jork i Tokio), typecheck i lint ✓ · verifier PASS; potwierdził, że stary kod w Nowym Jorku zapisywał `spentOn` 12 zamiast 11 czerwca · użyte skille: jak w planie · bez odstępstw
+- Krok 3: dokumentacja (`frontend.md`, `decisions.md`, `known-limitations.md`, `testing.md`) · końcowy verifier: najpierw FAIL (nieaktualne zdanie w `known-limitations.md`), po poprawce PASS (325 zestawów, 7424 testy, typecheck, lint) · CodeRabbit lokalnie: 1 drobna uwaga (dwa rzutowania bez uzasadnienia), dopisane komentarze · cve-auditor: czysto · odstępstwo: dwa pliki dokumentacji ponad pierwotną listę
+- Nie sprawdzone: telefon (test ręczny wyżej).
 
 ## Ryzyka i otwarte pytania
 - **Wyjazdy i wydatki już zapisane ze złą datą** (decyzja Kacpra, 2026-12-22): nic w aplikacji, tylko zdanie w opisie PR: „sprawdź daty wyjazdów i wydatków wpisanych na Androidzie”. Nie da się ich odróżnić od poprawnych, więc bez automatycznej naprawy.
