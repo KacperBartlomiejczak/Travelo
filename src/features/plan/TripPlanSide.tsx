@@ -33,6 +33,7 @@ import { PlanGenerating } from './PlanGenerating';
 import { PlanResult } from './PlanResult';
 import { PlanWizard } from './PlanWizard';
 import { ReplanDaySheet } from './ReplanDaySheet';
+import { formatSavedAt } from './saved-at';
 
 const { spacing, typography, iconography } = tokens;
 
@@ -59,14 +60,18 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const details = usePlaceDetails(placeIds, locale);
   const locations = usePlaceLocations(placeIds).data;
   const detailsKind = details.error instanceof TripPlanCallError ? details.error.kind : null;
-  const [memory, setMemory] = useState({ numbered: false, offlineErrors: 0 });
+  const [memory, setMemory] = useState({ numbered: false, offlineErrors: 0, offlineRead: 0 });
   // Numbered places (D2): names missing because of being offline. Once shown they stay until the names arrive, so a reload
   // after a reconnect never swaps the plan for a skeleton or an error. A trip change remounts this component (key).
   const numbered = !!plan.data && !details.data && (memory.numbered || (details.isError ? detailsKind === 'offline' : offline));
   // Names failed with the phone online (a failure from the offline time does not count), also while a retry runs.
   const offlineErrors = offline ? details.errorUpdateCount : memory.offlineErrors;
   const namesUnreachable = !offline && numbered && details.errorUpdateCount > offlineErrors && (!details.isError || detailsKind === 'offline');
-  if (numbered !== memory.numbered || offlineErrors !== memory.offlineErrors) setMemory({ numbered, offlineErrors });
+  // The plan read that was current while offline: until a newer one settles after a reconnect, nothing has failed yet.
+  const lastRead = Math.max(plan.dataUpdatedAt, plan.errorUpdatedAt);
+  const offlineRead = offline ? lastRead : memory.offlineRead;
+  const reloading = !offline && lastRead === offlineRead;
+  if (numbered !== memory.numbered || offlineErrors !== memory.offlineErrors || offlineRead !== memory.offlineRead) setMemory({ numbered, offlineErrors, offlineRead });
   // Offline, or the server cannot be reached: nothing that needs it is offered.
   const cutOff = offline || !!plan.data?.fromCopy || namesUnreachable;
   const unreachable = plan.error instanceof TripPlanCallError && plan.error.kind === 'offline';
@@ -252,9 +257,17 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const inlineError = generate.isError && plan.data && !wizard && !generate.isPending ? errorPanel : null;
 
   const showsPlan = !!plan.data && !loadFailed && (!!details.data || numbered) && !wizard && !generate.isPending;
-  const serverUnreachable = !offline && showsPlan && cutOff;
+  const showsBanner = offline || (showsPlan && cutOff);
+  const serverUnreachable = !offline && !reloading && showsBanner;
   // A numbered plan stays on screen when the names then fail for another reason: the message goes above it.
   const namesError = showsPlan && numbered && details.isError && detailsKind !== 'offline' ? detailsFailure : null;
+  // The default text promises a sync, so a shown plan gets its own wording, with the time its copy was saved (D17).
+  let bannerText: string | undefined;
+  if (showsPlan) {
+    const saved = plan.data?.savedAt ? formatSavedAt(plan.data.savedAt, locale) : null;
+    const savedText = saved && (saved.today ? t('plan.side.savedToday', { time: saved.when }) : t('plan.side.savedOn', { date: saved.when }));
+    bannerText = [serverUnreachable ? t('plan.side.unreachableSaved') : t('plan.side.offlineSaved'), savedText].filter(Boolean).join(' ');
+  }
   const retryServer = () => {
     void plan.refetch();
     if (details.isError) void details.refetch();
@@ -269,10 +282,9 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
         <View style={{ flex: 1 }}>{body}</View>
       </View>
       {/* P36-a: offline banner at the bottom, directly above the main action; A11: 12 dp above it, like Home and Expenses. */}
-      {(offline || serverUnreachable) && (
+      {showsBanner && (
         <View testID="plan-side-offline-slot" style={{ paddingTop: spacing[3], gap: spacing[2] }}>
-          {/* The default text promises a sync, so a shown plan gets its own wording. */}
-          <OfflineBanner text={serverUnreachable ? t('plan.side.unreachableSaved') : showsPlan ? t('plan.side.offlineSaved') : undefined} />
+          <OfflineBanner text={bannerText} />
           {serverUnreachable && (
             <View style={{ alignItems: 'flex-start' }}>
               <TextButton variant="secondary" label={t('plan.side.retry')} loading={plan.isFetching || details.isFetching} onPress={retryServer} />

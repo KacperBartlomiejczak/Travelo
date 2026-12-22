@@ -294,6 +294,8 @@
       "needsInternet": "The plan needs an internet connection.",
       "offlineSaved": "You're offline. Your last saved itinerary is available on this device.",
       "unreachableSaved": "Couldn't connect. You're seeing the itinerary saved on this device.",
+      "savedToday": "Saved today, {{time}}",
+      "savedOn": "Saved {{date}}",
       "emptyTitle": "No trip plan yet",
       "emptyDescription": "AI will build a day-by-day plan based on your group's interests and chosen area.",
       "emptyAction": "Plan with AI",

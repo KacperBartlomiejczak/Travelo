@@ -294,6 +294,8 @@
       "needsInternet": "Plan wymaga internetu.",
       "offlineSaved": "Jesteś offline. Ostatni zapisany plan jest dostępny na tym urządzeniu.",
       "unreachableSaved": "Nie udało się połączyć. Widzisz plan zapisany na tym urządzeniu.",
+      "savedToday": "Zapisano dziś, {{time}}",
+      "savedOn": "Zapisano {{date}}",
       "emptyTitle": "Nie masz jeszcze planu podróży",
       "emptyDescription": "AI ułoży plan dzień po dniu na podstawie zainteresowań grupy i wybranego zakresu.",
       "emptyAction": "Ułóż plan z AI",

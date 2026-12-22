@@ -9,7 +9,7 @@ Status: w trakcie
 
 - D2 (Kacper, 2026-12-22, P1 = b): po restarcie offline karta ma tytuł z numerem („Miejsce 1”) i dopisek, że nazwy wrócą online.
 - D3 (Kacper, 2026-12-22, P2 = tak): połączeni znajomi też mają plan offline.
-- D17 (Kacper, 2026-12-22): baner planu offline pokazuje, kiedy plan został zapisany, np. „Zapisano 22 gru, 14:30”.
+- D17 (Kacper, 2026-12-22): baner planu offline pokazuje, kiedy plan został zapisany, np. „Zapisano 22 gru, 14:30”. Z dzisiaj: „Zapisano dziś, 14:30” (potwierdzone).
 
 ## Podejście
 - Dopóki aplikacja żyje, offline pokazujemy pełny plan z nazwami z pamięci. Dziś ekran go zasłania komunikatem.
@@ -29,7 +29,7 @@ Status: w trakcie
 - [x] 3. [backend] Odczyt planu: online z serwera i zapis kopii, offline z kopii; kopia odświeżana też po generowaniu i przebudowie dnia — skill: test-driven-development — testy: start offline; brak kopii; „brak planu” z serwera kasuje kopię; odmowa dostępu nie pokazuje kopii; spóźniony zapis po wylogowaniu odrzucony — weryfikacja: verifier.
 - [x] 4. [frontend] Ekran planu: plan offline z banerem, tytuł zastępczy, link do map, teksty pl i en — skill: frontend-ui-engineering, test-driven-development — testy: nazwy z pamięci; restart bez nazw; brak kopii daje obecny komunikat; akcje AI wyłączone; po powrocie sieci wracają nazwy — weryfikacja: verifier, potem ui-critic.
 - [x] 4d. [backend] Odczyt planu z kopii zwraca czas zapisu (`cached_at`) — skill: test-driven-development — testy: czas z kopii; czas planu z pamięci; stary zapis — weryfikacja: verifier. Robione zaraz po kroku 4.
-- [ ] 4e. [frontend] Czas zapisu w banerze planu (D17), w strefie telefonu, teksty pl i en — skill: frontend-ui-engineering, test-driven-development — testy: dziś, wcześniej, inny rok, pl i en — weryfikacja: verifier.
+- [x] 4e. [frontend] Czas zapisu w banerze planu (D17), w strefie telefonu, teksty pl i en — skill: frontend-ui-engineering, test-driven-development — testy: dziś, wcześniej, inny rok, pl i en — weryfikacja: verifier.
 
 ## Pliki
 - `src/schemas/{place,trip-plan}.ts`, `supabase/functions/place-details/ports.ts`, `src/data/{local-db,local-store,app-trip-plan}.ts`, `src/hooks/{useTripPlan,usePlaceDetails,useGenerateTripPlan,useReplanDay}.ts`
@@ -185,3 +185,5 @@ Status: w trakcie
 - Krok 4: ui-critic (Opus, effort high, decyzja Kacpra) FAIL: 3 major, 2 minor (tekst banera, brak ponowienia bez serwera, błąd zastępujący widoczny plan, słaby dopisek, aktywna przebudowa dnia); poprawki w toku. Z jego pytania wynika D17 i kroki 4d, 4e.
 - Krok 4: plan offline na ekranie, numery miejsc, dopisek, mapa ze współrzędnych, teksty banera, ponowienie bez serwera, błąd nad planem zamiast w jego miejscu · testy najpierw (red ✓: 9, po ui-criticu 15) · green ✓ (306 plików, 6538 testów; typecheck i lint czyste) · verifier PASS po poprawkach ui-critica · zmieniony jeden istniejący test (`PlanSide.test.tsx`, offline z planem), bo sprawdzał stare zachowanie · do 4e: krótki błysk „Nie udało się połączyć” po powrocie sieci · niestabilny test spoza kroku: `TripsDrawer.test.tsx` (nagłówki sekcji), raz nie przeszedł w pełnym przebiegu, osobno i w powtórce przechodzi.
 - Krok 4d: `useTripPlan().data.savedAt` (ISO z offsetem) z kopii, serwera, generowania i przebudowy dnia · testy najpierw (red ✓; testy nieczytelnego czasu i czystego JSON-a to strażnicy, nie były czerwone z właściwego powodu) · green ✓ (306 plików, 6547 testów; typecheck i lint czyste) · verifier PASS · znany brzeg: gdy zapis kopii się nie uda, czas dotyczy planu w pamięci.
+- Krok 4e: czas zapisu w banerze planu, bez mignięcia „Nie udało się połączyć” po powrocie sieci · testy najpierw (red ✓) · green ✓ (307 plików, 6559 testów; typecheck i lint czyste) · verifier: FAIL (funkcja w `src/lib/`, poza zakresem frontendu; błąd briefu), po przeniesieniu do `src/features/plan/saved-at.ts` PASS · znany brzeg: „dziś” może zostać po północy na otwartym ekranie offline · osobny commit: test `TripsDrawer` czeka na listę.
+- Krok 4a, doprecyzowanie liczenia: osoba pasuje do grupy, gdy ma w niej choć jedno zainteresowanie; o grupach decyduje pierwszy rozpoznany typ miejsca z Google (najdokładniejszy), a ogólna „atrakcja turystyczna” liczy się tylko, gdy nie ma innego; grupa wchodzi w grę, gdy ktoś ma zainteresowanie wprost pasujące do tego typu; remis rozstrzyga kolejność grup w `INTEREST_GROUPS`.

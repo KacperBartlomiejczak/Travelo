@@ -74,6 +74,10 @@ const places = Object.fromEntries(
 );
 const unreachable = new TripPlanCallError('offline', 'no network');
 
+// The phone's clock in every test, and when the cached copy was written; local fields, so any zone reads the same.
+const NOW = new Date(2026, 11, 22, 16, 0);
+const SAVED_AT = new Date(2026, 10, 14, 11, 0).toISOString();
+
 let store: LocalStore;
 
 function Layout() {
@@ -87,13 +91,14 @@ function Layout() {
 async function open(ownerId: string = LOCAL_PROFILE_ID) {
   jest.mocked(useCurrentTrip).mockReturnValue({ isPending: false, isError: false, data: { overview: { trip: { id: TRIP_ID, ownerId, destination: 'LIS', travellerCount: 1 }, members: [] } } } as never);
   setAppProfileRepository(await repositoryWithProfile());
+  jest.useFakeTimers({ now: NOW });
   await renderRouter({ _layout: Layout, plan: PlanScreen, profile: () => <View /> }, { initialUrl: '/plan' });
 }
 
 const offline = () => setNetwork({ isConnected: false, isInternetReachable: false });
 /** A restart without a connection: the plan is on the phone, place names are not. */
 async function restartOffline() {
-  await store.cachePlan(plan, '2026-11-14T10:00:00Z');
+  await store.cachePlan(plan, SAVED_AT);
   offline();
   jest.mocked(fetchAppTripPlan).mockRejectedValue(unreachable);
   jest.mocked(fetchAppPlaceDetails).mockRejectedValue(unreachable);
@@ -198,7 +203,7 @@ describe('saved plan offline (plan-offline step 4)', () => {
   });
 
   it('shows the copy with the banner when the server is unreachable but the phone says online', async () => {
-    await store.cachePlan(plan, '2026-11-14T10:00:00Z');
+    await store.cachePlan(plan, SAVED_AT);
     jest.mocked(fetchAppTripPlan).mockRejectedValue(unreachable);
     jest.mocked(fetchAppPlaceDetails).mockRejectedValue(unreachable);
     await open();
@@ -239,15 +244,17 @@ describe('saved plan offline (plan-offline step 4)', () => {
     expect(mockResultMounts).not.toHaveBeenCalled();
   });
 
-  const SAVED_PL = 'Jesteś offline. Ostatni zapisany plan jest dostępny na tym urządzeniu.';
-  const UNREACHABLE_PL = 'Nie udało się połączyć. Widzisz plan zapisany na tym urządzeniu.';
+  const SAVED_PL = 'Jesteś offline. Ostatni zapisany plan jest dostępny na tym urządzeniu. Zapisano 14 lis, 11:00';
+  const UNREACHABLE_PL = 'Nie udało się połączyć. Widzisz plan zapisany na tym urządzeniu. Zapisano 14 lis, 11:00';
+  // The server answered in this test, so the copy is from today.
+  const UNREACHABLE_TODAY_PL = 'Nie udało się połączyć. Widzisz plan zapisany na tym urządzeniu. Zapisano dziś, 16:00';
   const DEFAULT_PL = () => i18n.t('offline.banner');
   const retry = () => screen.queryByRole('button', { name: 'Spróbuj ponownie' });
   const online = () => act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
 
   it.each([
     ['pl', SAVED_PL],
-    ['en', "You're offline. Your last saved itinerary is available on this device."],
+    ['en', "You're offline. Your last saved itinerary is available on this device. Saved Nov 14, 11:00 AM"],
   ])('says the saved plan is available while the phone is offline (%s), without a retry', async (language, text) => {
     await i18n.changeLanguage(language);
     await restartOffline();
@@ -268,10 +275,10 @@ describe('saved plan offline (plan-offline step 4)', () => {
 
   it.each([
     ['pl', UNREACHABLE_PL, 'Spróbuj ponownie'],
-    ['en', "Couldn't connect. You're seeing the itinerary saved on this device.", 'Try again'],
+    ['en', "Couldn't connect. You're seeing the itinerary saved on this device. Saved Nov 14, 11:00 AM", 'Try again'],
   ])('offers a retry under the banner when the server is unreachable (%s), reading plan and names again', async (language, text, label) => {
     await i18n.changeLanguage(language);
-    await store.cachePlan(plan, '2026-11-14T10:00:00Z');
+    await store.cachePlan(plan, SAVED_AT);
     jest.mocked(fetchAppTripPlan).mockRejectedValue(unreachable);
     jest.mocked(fetchAppPlaceDetails).mockRejectedValue(unreachable);
     await open();
@@ -290,13 +297,13 @@ describe('saved plan offline (plan-offline step 4)', () => {
   it('shows the banner and retry when only the names cannot be reached, and keeps them while retrying', async () => {
     jest.mocked(fetchAppPlaceDetails).mockRejectedValue(unreachable);
     await open();
-    expect(await screen.findByText(UNREACHABLE_PL)).toBeTruthy();
+    expect(await screen.findByText(UNREACHABLE_TODAY_PL)).toBeTruthy();
     expect(titles()[0]).toBe('Miejsce 1');
     expect(screen.queryByRole('button', { name: 'Ułóż ponownie' })).toBeNull();
     jest.mocked(fetchAppPlaceDetails).mockReturnValue(new Promise(() => {}));
     await fireEvent.press(retry()!);
     await waitFor(() => expect(retry()!.props.accessibilityState).toMatchObject({ busy: true }));
-    expect(screen.getByText(UNREACHABLE_PL)).toBeTruthy();
+    expect(screen.getByText(UNREACHABLE_TODAY_PL)).toBeTruthy();
   });
 
   it.each([
@@ -334,7 +341,7 @@ describe('saved plan offline (plan-offline step 4)', () => {
 
   it('disables the day rebuild when the server is unreachable', async () => {
     const today: TripPlan = { ...plan, days: [{ date: deviceToday(new Date()), cityIata: 'LIS', items: [item('p1', 'Nice view')] }] };
-    await store.cachePlan(today, '2026-11-14T10:00:00Z');
+    await store.cachePlan(today, SAVED_AT);
     jest.mocked(fetchAppTripPlan).mockRejectedValue(unreachable);
     await open();
     expect(await screen.findByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' })).toBeDisabled();
@@ -343,11 +350,70 @@ describe('saved plan offline (plan-offline step 4)', () => {
   it('opens the day rebuild in its offline state for PRO when the server is unreachable', async () => {
     mockPro = true;
     const today: TripPlan = { ...plan, days: [{ date: deviceToday(new Date()), cityIata: 'LIS', items: [item('p1', 'Nice view')] }] };
-    await store.cachePlan(today, '2026-11-14T10:00:00Z');
+    await store.cachePlan(today, SAVED_AT);
     jest.mocked(fetchAppTripPlan).mockRejectedValue(unreachable);
     await open();
     await fireEvent.press(await screen.findByRole('button', { name: 'Przebuduj resztę dnia' }));
     expect(await screen.findByText('Potrzebujesz internetu, aby przebudować dzień.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pokaż propozycję' })).toBeDisabled();
+  });
+
+  const banner = (sentence: 'offlineSaved' | 'unreachableSaved', saved?: string) => [i18n.t(`plan.side.${sentence}`), saved].filter(Boolean).join(' ');
+
+  it.each([
+    ['pl', 'today', new Date(2026, 11, 22, 14, 30), 'Zapisano dziś, 14:30'],
+    ['pl', 'earlier this year', new Date(2026, 11, 21, 14, 30), 'Zapisano 21 gru, 14:30'],
+    ['pl', 'another year', new Date(2025, 11, 22, 14, 30), 'Zapisano 22 gru 2025, 14:30'],
+    ['en', 'today', new Date(2026, 11, 22, 14, 30), 'Saved today, 2:30 PM'],
+    ['en', 'earlier this year', new Date(2026, 11, 21, 14, 30), 'Saved Dec 21, 2:30 PM'],
+    ['en', 'another year', new Date(2025, 11, 22, 14, 30), 'Saved Dec 22, 2025, 2:30 PM'],
+  ])('says when the plan was saved (%s, %s)', async (language, _when, savedAt, saved) => {
+    await i18n.changeLanguage(language);
+    await restartOffline();
+    await store.cachePlan(plan, savedAt.toISOString());
+    await open();
+    expect(await screen.findByText(banner('offlineSaved', saved))).toBeTruthy();
+  });
+
+  it('adds no time when the copy does not say when it was saved', async () => {
+    await restartOffline();
+    await store.cachePlan(plan, 'unreadable');
+    await open();
+    expect(await screen.findByText(banner('offlineSaved'))).toBeTruthy();
+  });
+
+  /** Restart offline, then the network returns while the reload of plan and names is still running. */
+  async function reconnectSlowly() {
+    await restartOffline();
+    await open();
+    await screen.findByText(SAVED_PL);
+    let arrive: (value: TripPlan) => void = () => {};
+    let fail: (error: Error) => void = () => {};
+    jest.mocked(fetchAppTripPlan).mockReturnValue(new Promise((resolve, reject) => ((arrive = resolve), (fail = reject))));
+    jest.mocked(fetchAppPlaceDetails).mockReturnValue(new Promise(() => {}));
+    await act(async () => void jest.advanceTimersByTime(1000));
+    await online();
+    expect(screen.getByText(SAVED_PL)).toBeTruthy();
+    expect(screen.queryByText(UNREACHABLE_PL)).toBeNull();
+    expect(retry()).toBeNull();
+    noAiActions();
+    return { arrive: () => act(async () => arrive(plan)), fail: () => act(async () => fail(unreachable)) };
+  }
+
+  it('keeps the offline banner during the reload after a reconnect, and removes it when the server answers', async () => {
+    const reload = await reconnectSlowly();
+    await reload.arrive();
+    await waitFor(() => expect(screen.queryByTestId('offline-banner')).toBeNull());
+  });
+
+  it('says it could not connect only once that reload ends from the copy, and keeps saying so while retrying', async () => {
+    const reload = await reconnectSlowly();
+    await reload.fail();
+    expect(await screen.findByText(UNREACHABLE_PL)).toBeTruthy();
+    noAiActions();
+    jest.mocked(fetchAppTripPlan).mockReturnValue(new Promise(() => {}));
+    await fireEvent.press(retry()!);
+    await waitFor(() => expect(retry()!.props.accessibilityState).toMatchObject({ busy: true }));
+    expect(screen.getByText(UNREACHABLE_PL)).toBeTruthy();
   });
 });
