@@ -189,8 +189,14 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "accept_plan_change":
+            "accept_place_proposal":
+{ Args: { "p_limit": number,"p_request_id": string,"p_settled": (string)[],"p_trip_id": string }; Returns: string
+                           },
+"accept_plan_change":
 { Args: { "p_days": Json,"p_expected_version": string,"p_next_created_at": string,"p_request_id": string,"p_trip_id": string }; Returns: string
+                           },
+"add_place_proposal":
+{ Args: { "p_id": string,"p_limit": number,"p_place_id": string,"p_settled": (string)[],"p_trip_id": string,"p_user_id": string }; Returns: string
                            },
 "consume_ai_quota":
 { Args: { "p_limit": number,"p_user_id": string }; Returns: number

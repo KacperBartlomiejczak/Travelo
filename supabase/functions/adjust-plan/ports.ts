@@ -134,17 +134,47 @@ export function createAdjustPorts(config: ReplanPortsConfig): AdjustPorts {
         if (error) throw error;
         return RowsSchema.parse(data).length > 0;
       };
-      if (await overwrite()) return;
+      if (await overwrite()) return 'ok';
       const { error } = await requests().insert(row);
-      if (!error) return;
-      // A parallel call inserted first.
-      if (error.code !== '23505' || !(await overwrite())) throw error;
+      if (!error) return 'ok';
+      if (error.code === '23503') return 'gone';
+      if (error.code !== '23505') throw error;
+      // A parallel call inserted first; its draft may be sent by now.
+      return (await overwrite()) ? 'ok' : 'conflict';
     },
     async setStatus(requestId, from, to) {
       const { data, error } = await requests().update({ status: to }).eq('id', requestId).eq('status', from).select('id');
       if (error?.code === '23505') return 'duplicate';
       if (error) throw error;
       return RowsSchema.parse(data).length > 0 ? 'ok' : 'conflict';
+    },
+    async friendMemberIds(tripId) {
+      const { data, error } = await admin.from('trip_members').select('id,user_id').eq('trip_id', tripId);
+      if (error) throw error;
+      const members = z.array(z.object({ id: z.string(), user_id: z.string().nullable() })).parse(data);
+      return Object.fromEntries(members.flatMap((m) => (m.user_id ? [[m.user_id, m.id] as const] : [])));
+    },
+    async addPlaceProposal({ id, tripId, requestedBy, target }, settledIds, limit) {
+      const { data, error } = await admin.rpc('add_place_proposal', {
+        p_id: id,
+        p_trip_id: tripId,
+        p_user_id: requestedBy,
+        p_place_id: target.kind === 'place' ? target.placeId : null,
+        p_settled: settledIds,
+        p_limit: limit,
+      });
+      if (error) throw error;
+      return z.enum(['ok', 'duplicate', 'limit_reached']).parse(data);
+    },
+    async acceptPlace(tripId, requestId, settledIds, limit) {
+      const { data, error } = await admin.rpc('accept_place_proposal', {
+        p_trip_id: tripId,
+        p_request_id: requestId,
+        p_settled: settledIds,
+        p_limit: limit,
+      });
+      if (error) throw error;
+      return z.enum(['accepted', 'not_pending', 'limit_reached']).parse(data);
     },
     async acceptChange(tripId, requestId, days, expectedVersion, nextCreatedAt) {
       const { data, error } = await admin.rpc('accept_plan_change', {

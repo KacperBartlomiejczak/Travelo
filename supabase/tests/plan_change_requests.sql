@@ -264,6 +264,55 @@ select test_helpers.ok(
 insert into public.plan_change_requests (trip_id, requested_by, target, reason, status) values
   ('10000000-0000-4000-8000-000000000061', '00000000-0000-4000-a000-0000000006f2', '{"kind":"day","date":"2026-11-04"}', 'too_far', 'pending');
 
+-- Discover places: add_place_proposal / accept_place_proposal (step 10b). Service role only, serialized per trip.
+select test_helpers.ok(
+  not has_function_privilege('authenticated', 'public.add_place_proposal(uuid, uuid, uuid, text, uuid[], int)', 'execute')
+    and not has_function_privilege('anon', 'public.add_place_proposal(uuid, uuid, uuid, text, uuid[], int)', 'execute')
+    and has_function_privilege('service_role', 'public.add_place_proposal(uuid, uuid, uuid, text, uuid[], int)', 'execute')
+    and not has_function_privilege('authenticated', 'public.accept_place_proposal(uuid, uuid, uuid[], int)', 'execute')
+    and not has_function_privilege('anon', 'public.accept_place_proposal(uuid, uuid, uuid[], int)', 'execute')
+    and has_function_privilege('service_role', 'public.accept_place_proposal(uuid, uuid, uuid[], int)', 'execute'),
+  'only service_role executes the place proposal functions');
+
+create function test_helpers.propose(n int, place text, settled uuid[] default '{}', who text default 'f1', max int default 2)
+returns text language sql as $$
+  select public.add_place_proposal(('70000000-0000-4000-8000-00000000000' || n)::uuid, '10000000-0000-4000-8000-000000000061',
+    ('00000000-0000-4000-a000-0000000006' || who)::uuid, place, settled, max)
+$$;
+create function test_helpers.take(n int, settled uuid[] default '{}', max int default 1,
+  trip uuid default '10000000-0000-4000-8000-000000000061') returns text language sql as $$
+  select public.accept_place_proposal(trip, ('70000000-0000-4000-8000-00000000000' || n)::uuid, settled, max)
+$$;
+
+set local role service_role;
+select test_helpers.ok(test_helpers.propose(1, 'x1') = 'ok', 'a place proposal is added');
+select test_helpers.ok(test_helpers.propose(2, 'x1', '{}', 'f2') = 'duplicate', 'the same place cannot wait twice, whoever asks');
+select test_helpers.ok(test_helpers.propose(2, 'x2') = 'ok', 'a second place');
+select test_helpers.ok(test_helpers.propose(3, 'x3') = 'limit_reached', 'the waiting places of one friend are limited');
+select test_helpers.ok(test_helpers.propose(3, 'x3', '{}', 'f2') = 'ok', 'the limit is per friend');
+select test_helpers.ok(test_helpers.take(1, '{}', 1, '10000000-0000-4000-8000-000000000062') = 'not_pending', 'not of another trip');
+select test_helpers.ok(test_helpers.take(1) = 'accepted', 'a pending place is accepted');
+select test_helpers.ok(test_helpers.take(1, '{}', 9) = 'not_pending', 'only once');
+select test_helpers.ok(test_helpers.take(2) = 'limit_reached', 'accepted places waiting for a recalculation are limited');
+select test_helpers.ok(test_helpers.propose(4, 'x1') = 'duplicate', 'an accepted place that waits cannot be proposed again');
+select test_helpers.ok(test_helpers.take(2, array['70000000-0000-4000-8000-000000000001']::uuid[]) = 'accepted',
+  'a settled one does not count');
+select test_helpers.ok(test_helpers.propose(4, 'x1', array['70000000-0000-4000-8000-000000000001']::uuid[]) = 'ok',
+  'a settled place can be proposed again');
+reset role;
+select test_helpers.ok(
+  (select status = 'pending' and reason is null and replacement = '[]'::jsonb and target = '{"kind":"place","placeId":"x1"}'::jsonb
+   from public.plan_change_requests where id = '70000000-0000-4000-8000-000000000004'),
+  'the added row is a pending place request');
+select test_helpers.ok(test_helpers.plan_is('["owner"]', '2026-10-06T12:00:00Z'), 'place proposals never touch the plan');
+select test_helpers.login('00000000-0000-4000-a000-0000000006f2');
+select test_helpers.ok(
+  not exists (select 1 from public.plan_change_requests where requested_by <> '00000000-0000-4000-a000-0000000006f2')
+    and exists (select 1 from public.plan_change_requests where id = '70000000-0000-4000-8000-000000000003'),
+  'a friend sees only their own place proposals');
+select test_helpers.throws($q$select test_helpers.propose(5, 'y')$q$, '42501', 'a friend cannot add a proposal directly');
+reset role;
+
 -- A friend who was unlinked sees nothing.
 update public.trip_members set user_id = null where id = '20000000-0000-4000-8000-000000000061';
 select test_helpers.login('00000000-0000-4000-a000-0000000006f1');

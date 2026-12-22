@@ -25,8 +25,11 @@ import {
 import type { Database } from './database.types';
 import { invoke, TripPlanCallError, type TripPlanErrorKind } from './trip-plan';
 
-/** `expired`: the target changed in the plan meanwhile. `already_pending`: the same target already waits for the organizer. */
-export type PlanAdjustErrorKind = TripPlanErrorKind | 'expired' | 'already_pending';
+/**
+ * `expired`: the target changed in the plan meanwhile. `already_pending`: the same target already waits for the organizer
+ * (or a place was accepted and not yet added). `already_in_plan`: the plan already has that place.
+ */
+export type PlanAdjustErrorKind = TripPlanErrorKind | 'expired' | 'already_pending' | 'already_in_plan';
 
 export class PlanAdjustCallError extends Error {
   constructor(
@@ -38,7 +41,7 @@ export class PlanAdjustCallError extends Error {
 }
 
 const conflict = (status: number, code: string | null, message: string) =>
-  status === 409 && (code === 'expired' || code === 'already_pending') ? new PlanAdjustCallError(code, message) : null;
+  status === 409 && (code === 'expired' || code === 'already_pending' || code === 'already_in_plan') ? new PlanAdjustCallError(code, message) : null;
 
 async function call<T>(supabase: SupabaseClient<Database>, request: z.ZodType<object>, response: z.ZodType<T>, input: object): Promise<T> {
   const body = request.safeParse(input);
@@ -55,13 +58,16 @@ async function call<T>(supabase: SupabaseClient<Database>, request: z.ZodType<ob
   return answer.data;
 }
 
-/** A new draft for the target (the organizer needs Pro; may cost one daily proposal). The plan is untouched. */
+/**
+ * A new draft for the target (the organizer needs Pro; may cost one daily proposal). A Discover place (friends only) is
+ * free and waits for the organizer at once. The plan is untouched.
+ */
 export const proposePlanChange = (supabase: SupabaseClient<Database>, input: AdjustPlanPropose): Promise<AdjustPlanProposeResponse> =>
   call(supabase, AdjustPlanProposeSchema, AdjustPlanProposeResponseSchema, input);
 /** A friend sends the draft to the organizer. */
 export const sendPlanChange = (supabase: SupabaseClient<Database>, input: AdjustPlanSend): Promise<AdjustPlanSendResponse> =>
   call(supabase, AdjustPlanSendSchema, AdjustPlanSendResponseSchema, input);
-/** The organizer puts the change into the plan and gets the whole updated plan. */
+/** The organizer puts the change into the plan and gets the whole updated plan; a Discover place only gets on the list (no plan). */
 export const acceptPlanChange = (supabase: SupabaseClient<Database>, input: AdjustPlanAccept): Promise<AdjustPlanAcceptResponse> =>
   call(supabase, AdjustPlanAcceptSchema, AdjustPlanAcceptResponseSchema, input);
 export const rejectPlanChange = (supabase: SupabaseClient<Database>, input: AdjustPlanReject): Promise<AdjustPlanRejectResponse> =>

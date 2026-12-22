@@ -13,6 +13,7 @@ import {
 import { placeCategory } from '../../../src/lib/plan-categories.ts';
 import { withPlanMatch } from '../../../src/lib/plan-match.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
+import { waitingPlaces } from '../../../src/lib/plan-waiting-places.ts';
 import { buildNearbySearchBody, parseNearbySearch } from '../../../src/lib/place-types.ts';
 import { validateGeneratedReplan } from '../../../src/lib/replan-validate.ts';
 import { GeneratedReplanSchema } from '../../../src/schemas/day-replan.ts';
@@ -39,7 +40,7 @@ import type {
   PlanChangeStatus,
 } from '../../../src/schemas/plan-adjust.ts';
 import type { PlaceLocation, Place } from '../../../src/schemas/place.ts';
-import { PlanSlotSchema } from '../../../src/schemas/trip-plan.ts';
+import { MAX_REQUIRED_PLACES, PlanSlotSchema } from '../../../src/schemas/trip-plan.ts';
 import type { PlaceDetails, StoredPlanDay, StoredPlanItem } from '../../../src/schemas/trip-plan.ts';
 import type { AuthResult, PlanTrip } from '../generate-trip-plan/handler.ts';
 import type { LoadedPlan, ReplanPorts } from '../replan-day/handler.ts';
@@ -68,10 +69,22 @@ export interface AdjustPorts
   generateKeep(input: PromptInput): Promise<string>;
   listRequests(tripId: string, statuses: readonly PlanChangeStatus[]): Promise<PlanChangeRequest[]>;
   loadRequest(requestId: string, tripId: string): Promise<PlanChangeRequest | null>;
-  /** Replaces the user's draft of this trip in one write. */
-  saveDraft(request: PlanChangeRequest): Promise<void>;
+  /**
+   * Replaces the user's draft of this trip in one write. `gone`: the trip or the account was deleted. `conflict`: another
+   * call took the draft meanwhile. Throws only when the database fails.
+   */
+  saveDraft(request: PlanChangeRequest): Promise<'ok' | 'conflict' | 'gone'>;
   /** Conditional on the current status; `duplicate` when the target already has a pending request. */
   setStatus(requestId: string, from: PlanChangeStatus, to: PlanChangeStatus): Promise<'ok' | 'conflict' | 'duplicate'>;
+  /** Member id per linked user of the trip. */
+  friendMemberIds(tripId: string): Promise<Record<string, string>>;
+  /**
+   * Inserts a pending place request, atomically: `duplicate` when the place already waits (pending, or accepted and not
+   * among `settledIds`), `limit_reached` when the friend already has `limit` pending places in the trip.
+   */
+  addPlaceProposal(request: PlanChangeRequest, settledIds: string[], limit: number): Promise<'ok' | 'duplicate' | 'limit_reached'>;
+  /** Accepts a pending place request unless `limit` accepted places (not among `settledIds`) already wait. */
+  acceptPlace(tripId: string, requestId: string, settledIds: string[], limit: number): Promise<'accepted' | 'not_pending' | 'limit_reached'>;
   acceptChange(
     tripId: string,
     requestId: string,
@@ -99,13 +112,16 @@ export interface HandlerResponse {
 
 type ScopedRequest = PlanChangeRequest & { target: ScopeTarget };
 type ScopedPropose = AdjustPlanPropose & { target: ScopeTarget; reason: PlanAdjustReason };
-// A change of a Discover place arrives in step 10b.
+// Everything but a Discover place: those never touch the plan here.
 const isScoped = (request: PlanChangeRequest): request is ScopedRequest => request.target.kind !== 'place';
 
 const isEmptyPlan = (days: readonly StoredPlanDay[]) => days.every((d) => d.items.length === 0);
 const fail = (status: number, error: AdjustPlanError['error']): HandlerResponse => ({ status, body: { error } });
 const notFound = () => fail(404, 'not_found');
 const expired = () => fail(409, 'expired');
+const alreadyInPlan = () => fail(409, 'already_in_plan');
+// The characters of a Google place id, as the Details port checks them: it goes into a URL.
+const PLACE_ID = /^[A-Za-z0-9_-]+$/;
 
 export async function handleAdjustPlan(
   { method, authorization, body }: AdjustPlanHttpRequest,
@@ -122,7 +138,9 @@ export async function handleAdjustPlan(
     const input = AdjustPlanRequestSchema.safeParse(body);
     if (!input.success) return fail(400, 'invalid_input');
     const request = input.data;
-    if (request.action === 'propose' && request.target.kind === 'place') return fail(400, 'invalid_input');
+    if (request.action === 'propose' && request.target.kind === 'place' && !PLACE_ID.test(request.target.placeId)) {
+      return fail(400, 'invalid_input');
+    }
 
     const trip = await ports.loadTrip(request.tripId);
     // A missing trip and someone else's trip look the same.
@@ -131,7 +149,11 @@ export async function handleAdjustPlan(
 
     switch (request.action) {
       case 'propose':
-        // Checked above: the target is not a place, so the schema guarantees a reason.
+        if (request.target.kind === 'place') {
+          // The organizer adds places in the app; only friends propose them.
+          return isOwner ? fail(400, 'invalid_input') : await proposePlace(request.tripId, request.target.placeId, trip, userId, ports);
+        }
+        // The target is not a place, so the schema guarantees a reason.
         return await propose(request as ScopedPropose, trip, userId, ports);
       case 'send':
         return isOwner ? fail(403, 'forbidden') : await send(request.tripId, request.requestId, userId, ports);
@@ -190,11 +212,71 @@ async function send(tripId: string, requestId: string, userId: string, ports: Ad
   return result === 'ok' ? { status: 200, body: response } : notFound();
 }
 
+/** The accepted place requests of the trip that wait no longer: in the plan already, or turned down since. */
+async function settledPlaceIds(tripId: string, days: StoredPlanDay[], ports: AdjustPorts): Promise<string[]> {
+  const requests = await ports.listRequests(tripId, ['accepted']);
+  const waiting = new Set(waitingPlaces(requests, days).map((w) => w.requestId));
+  return requests.filter((r) => !isScoped(r) && !waiting.has(r.id)).map((r) => r.id);
+}
+
+// No AI, no Google and no quota: the place waits for the organizer at once (D15: also without a plan).
+async function proposePlace(tripId: string, placeId: string, trip: PlanTrip, userId: string, ports: AdjustPorts): Promise<HandlerResponse> {
+  const noPro = await proFailure(trip.ownerId, ports);
+  if (noPro) return noPro;
+  const days = (await ports.loadPlan(tripId))?.plan.days ?? [];
+  if (planPlaceIds(days).includes(placeId)) return alreadyInPlan();
+  const response = AdjustPlanProposeResponseSchema.parse({
+    request: {
+      id: crypto.randomUUID(),
+      tripId,
+      requestedBy: userId,
+      target: { kind: 'place', placeId },
+      reason: null,
+      replacement: [],
+      replacedPlaceIds: [],
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    },
+    places: [],
+    remainingToday: await ports.remainingQuota(userId, PLAN_ADJUSTS_PER_DAY),
+  });
+  const result = await ports.addPlaceProposal(response.request, await settledPlaceIds(tripId, days, ports), MAX_REQUIRED_PLACES);
+  if (result === 'duplicate') return fail(409, 'already_pending');
+  return result === 'ok' ? { status: 200, body: response } : fail(429, 'limit_reached');
+}
+
+// The plan is not changed: the organizer recalculates it later (D14).
+async function acceptPlace(request: PlanChangeRequest, placeId: string, ports: AdjustPorts): Promise<HandlerResponse> {
+  const { tripId, id } = request;
+  const days = (await ports.loadPlan(tripId))?.plan.days ?? [];
+  if (planPlaceIds(days).includes(placeId)) {
+    await ports.setStatus(id, 'pending', 'expired');
+    return alreadyInPlan();
+  }
+  const response = AdjustPlanAcceptResponseSchema.parse({ request: { ...request, status: 'accepted' } });
+  const result = await ports.acceptPlace(tripId, id, await settledPlaceIds(tripId, days, ports), MAX_REQUIRED_PLACES);
+  if (result === 'limit_reached') return fail(429, 'limit_reached');
+  return result === 'accepted' ? { status: 200, body: response } : notFound();
+}
+
+// A change the plan has moved on from expires instead: the friend must not read that the organizer refused, and its
+// places are not barred later.
 async function reject(tripId: string, requestId: string, ports: AdjustPorts): Promise<HandlerResponse> {
   const request = await ports.loadRequest(requestId, tripId);
-  if (!request || request.status !== 'pending') return notFound();
-  const response = AdjustPlanRejectResponseSchema.parse({ request: { ...request, status: 'rejected' } });
-  return (await ports.setStatus(requestId, 'pending', 'rejected')) === 'ok' ? { status: 200, body: response } : notFound();
+  // An accepted place can still be taken off the list, until it is in the plan.
+  const open = request?.status === 'pending' || (request?.status === 'accepted' && request.target.kind === 'place');
+  if (!request || !open) return notFound();
+  const loaded = await ports.loadPlan(tripId);
+  let stale: boolean;
+  if (isScoped(request)) {
+    stale = !loaded || !isTargetUnchanged(loaded.plan.days, request);
+  } else {
+    stale = request.target.kind === 'place' && planPlaceIds(loaded?.plan.days ?? []).includes(request.target.placeId);
+    if (stale && request.status === 'accepted') return alreadyInPlan();
+  }
+  const status = stale ? 'expired' : 'rejected';
+  const response = AdjustPlanRejectResponseSchema.parse({ request: { ...request, status } });
+  return (await ports.setStatus(requestId, request.status, status)) === 'ok' ? { status: 200, body: response } : notFound();
 }
 
 async function accept(
@@ -206,9 +288,12 @@ async function accept(
   const request = await ports.loadRequest(requestId, tripId);
   // The owner's own draft needs no approval (D6).
   const waiting = request?.status === 'pending' || (request?.status === 'draft' && request.requestedBy === userId);
-  if (!request || !waiting || !isScoped(request)) return notFound();
+  if (!request || !waiting) return notFound();
   const noPro = await proFailure(trip.ownerId, ports);
   if (noPro) return noPro;
+  // A place request is never a draft, so it is pending here.
+  if (request.target.kind === 'place') return acceptPlace(request, request.target.placeId, ports);
+  if (!isScoped(request)) return notFound();
 
   for (let attempt = 0; attempt < ACCEPT_ATTEMPTS; attempt++) {
     const loaded = await ports.loadPlan(tripId);
@@ -217,8 +302,11 @@ async function accept(
       return expired();
     }
     const days = mergeChange(loaded.plan.days, request.target, request.replacement);
-    // A plan with nothing in it is not a plan: refuse and leave everything as it is.
-    if (isEmptyPlan(days)) return expired();
+    // A plan with nothing in it is not a plan: the change can never be accepted.
+    if (isEmptyPlan(days)) {
+      await ports.setStatus(requestId, request.status, 'expired');
+      return expired();
+    }
     const nextCreatedAt = new Date().toISOString();
     const response = AdjustPlanAcceptResponseSchema.parse({
       request: { ...request, status: 'accepted' },
@@ -277,8 +365,11 @@ async function propose(
     });
   const save = async (replacement: StoredPlanItem[], places: PlaceDetails[], remainingToday: number): Promise<HandlerResponse> => {
     const response = AdjustPlanProposeResponseSchema.parse({ request: draftOf(replacement), places, remainingToday });
-    await ports.saveDraft(response.request);
-    return { status: 200, body: response };
+    const saved = await ports.saveDraft(response.request);
+    if (saved === 'ok') return { status: 200, body: response };
+    // Not an outage, so no refund: deleting the trip mid-run must not buy the paid calls back.
+    console.error(`save_${saved}`);
+    return fail(502, 'upstream_failed');
   };
 
   const thinning = reason === 'too_packed';
@@ -300,6 +391,11 @@ async function propose(
       console.error('refund_failed');
     }
     return fail(status, error);
+  };
+  // Google answered and nothing fits: the attempt counts (D23).
+  const failCounted = (event: string) => {
+    console.error(event);
+    return fail(422, 'no_places');
   };
   const invalidAnswer = () => failRefunded(502, 'upstream_failed', 'answer_invalid');
   const saveRefunded = async (replacement: StoredPlanItem[], places: PlaceDetails[]) => {
@@ -349,7 +445,7 @@ async function propose(
         if (!airport) return failRefunded(500, 'upstream_failed', 'unknown_city');
         centre = { latitude: airport.latitude, longitude: airport.longitude };
       }
-      if (!centre) return failRefunded(422, 'no_places', 'no_centre');
+      if (!centre) return failCounted('no_centre');
 
       const { latitude, longitude } = centre;
       const search = async (radiusMeters?: number) =>
@@ -364,7 +460,7 @@ async function propose(
     } catch {
       return failRefunded(502, 'upstream_failed', 'places_failed');
     }
-    if (places.length === 0) return failRefunded(422, 'no_places', 'no_candidates');
+    if (places.length === 0) return failCounted('no_candidates');
 
     const slots = target.kind === 'day' ? PlanSlotSchema.options : [target.slot];
     const max = target.kind === 'item' ? 1 : target.kind === 'slot' ? scope.length : MAX_DAY_ITEMS;

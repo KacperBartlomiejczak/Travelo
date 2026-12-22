@@ -48,6 +48,16 @@ describe('plan_change_requests database parity', () => {
     expect(settings).toBeNull();
   });
 
+  it('the generated Functions entry has the place proposal functions', () => {
+    for (const [name, params] of [
+      ['add_place_proposal', ['p_id', 'p_limit', 'p_place_id', 'p_settled', 'p_trip_id', 'p_user_id']],
+      ['accept_place_proposal', ['p_limit', 'p_request_id', 'p_settled', 'p_trip_id']],
+    ] as const) {
+      const args = generatedTypes.match(new RegExp(`"${name}":\\s*\\{ Args: \\{([^}]*)\\}`))?.[1] ?? '';
+      expect([...args.matchAll(/"([a-z_]+)":/g)].map((m) => m[1]).sort()).toEqual(params);
+    }
+  });
+
   it('the generated Functions entry has accept_plan_change', () => {
     const args = generatedTypes.match(/"accept_plan_change":\s*\{ Args: \{([^}]*)\}/)?.[1] ?? '';
     expect([...args.matchAll(/"([a-z_]+)":/g)].map((m) => m[1]).sort()).toEqual(

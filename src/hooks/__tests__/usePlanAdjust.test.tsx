@@ -167,6 +167,8 @@ describe('accept', () => {
   it('writes no copy for a user who was switched away in the middle', async () => {
     jest.mocked(acceptAppPlanChange).mockImplementation(async () => {
       startNewUserEpoch();
+      // The epoch opens again once the previous user is forgotten.
+      await store.clearUserData();
       return { request: request(A, 'accepted'), plan: newPlan };
     });
     const result = await render();
@@ -193,5 +195,86 @@ describe.each(['send', 'accept', 'reject'] as const)('%s that fails', (action) =
     await run('failed');
     expect(invalidated(planChangeRequestsKey(TRIP_ID))).toBe(false);
     expect(invalidated(tripPlanKey(TRIP_ID))).toBe(false);
+  });
+});
+
+describe('Discover place proposals', () => {
+  const placeRequest = (status: PlanChangeRequest['status']): PlanChangeRequest => ({
+    ...request(A, status),
+    target: { kind: 'place', placeId: 'picked' },
+    reason: null,
+    replacement: [],
+    replacedPlaceIds: [],
+  });
+  const proposePlace: AdjustPlanPropose = { action: 'propose', tripId: TRIP_ID, target: { kind: 'place', placeId: 'picked' }, locale: 'en' };
+
+  it('a proposal waits at once: it joins the list, the plan stays', async () => {
+    client.setQueryData(planChangeRequestsKey(TRIP_ID), [request(B, 'pending')]);
+    jest.mocked(proposeAppPlanChange).mockResolvedValue({ request: placeRequest('pending'), places: [], remainingToday: 3 });
+    const result = await render();
+    await act(async () => void (await result.current.propose.mutateAsync(proposePlace)));
+    expect(list()).toEqual([placeRequest('pending'), request(B, 'pending')]);
+    expect(client.getQueryData(tripPlanKey(TRIP_ID))).toBe(oldPlan);
+    expect(invalidated(tripPlanKey(TRIP_ID))).toBe(false);
+  });
+
+  it('accepting one leaves the cached plan and the offline copy alone', async () => {
+    await store.cachePlan(oldPlan, '2026-11-14T10:00:00.000Z');
+    jest.mocked(acceptAppPlanChange).mockResolvedValue({ request: placeRequest('accepted') });
+    const result = await render();
+    await act(async () => void (await result.current.accept.mutateAsync({ action: 'accept', ...onRequest })));
+    expect(client.getQueryData(tripPlanKey(TRIP_ID))).toBe(oldPlan);
+    expect(invalidated(tripPlanKey(TRIP_ID))).toBe(false);
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toMatchObject({ createdAt: oldPlan.createdAt });
+    expect(list()).toEqual([request(B, 'pending'), placeRequest('accepted')]);
+  });
+
+  it.each([
+    ['already_pending', false],
+    ['already_in_plan', true],
+  ] as const)('a proposal refused with %s reads the list again', async (kind, readsPlan) => {
+    jest.mocked(proposeAppPlanChange).mockRejectedValue(new PlanAdjustCallError(kind, kind));
+    const result = await render();
+    await act(async () => void (await result.current.propose.mutateAsync(proposePlace).catch(() => {})));
+    expect(invalidated(planChangeRequestsKey(TRIP_ID))).toBe(true);
+    expect(invalidated(tripPlanKey(TRIP_ID))).toBe(readsPlan);
+  });
+});
+
+// Gaps from step 8.
+describe('accept guards', () => {
+  const accept = async (result: Awaited<ReturnType<typeof render>>) =>
+    act(async () => void (await result.current.accept.mutateAsync({ action: 'accept', ...onRequest })));
+
+  it('writes no copy when the store was reopened for another user while the call ran', async () => {
+    jest.mocked(acceptAppPlanChange).mockImplementation(async () => {
+      startNewUserEpoch();
+      await store.clearUserData();
+      // The next user's store: it captures the new epoch, so only the epoch taken before the call stops the write.
+      const { openTestDb } = jest.requireActual('@/test/node-sqlite');
+      const { migrateLocalDb } = jest.requireActual('@/data/local-db');
+      const { createLocalStore } = jest.requireActual('@/data/local-store');
+      const db = openTestDb();
+      await migrateLocalDb(db);
+      store = createLocalStore(db);
+      return { request: request(A, 'accepted'), plan: newPlan };
+    });
+    const result = await render();
+    await accept(result);
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toBeNull();
+  });
+
+  it('a plan read that was running does not write over the new plan', async () => {
+    let answer!: (plan: TripPlan) => void;
+    const reading = client
+      .fetchQuery({ queryKey: tripPlanKey(TRIP_ID), queryFn: () => new Promise<TripPlan>((resolve) => (answer = resolve)), staleTime: 0 })
+      .catch(() => {});
+    const result = await render();
+    await accept(result);
+    await act(async () => {
+      answer(oldPlan);
+      await reading;
+    });
+    expect(client.getQueryData(tripPlanKey(TRIP_ID))).toMatchObject({ createdAt: newPlan.createdAt });
   });
 });

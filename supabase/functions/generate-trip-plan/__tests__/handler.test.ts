@@ -136,6 +136,7 @@ function makePorts(overrides: Partial<GeneratePlanPorts> = {}) {
     savePlan: async (p) => {
       calls.push('savePlan');
       seen.saved = p;
+      return 'saved';
     },
     isPro: async () => {
       calls.push('isPro');
@@ -152,6 +153,10 @@ function makePorts(overrides: Partial<GeneratePlanPorts> = {}) {
     placeDetails: async () => {
       calls.push('placeDetails');
       return null;
+    },
+    friendMemberIds: async () => {
+      calls.push('friendMemberIds');
+      return {};
     },
     ...overrides,
   };
@@ -282,6 +287,13 @@ describe('handleGenerateTripPlan', () => {
     const { ports, calls } = makePorts({ savePlan: async () => throws() });
     expect((await handleGenerateTripPlan(req(), ports)).status).toBe(502);
     expect(calls).toContain('refundQuota');
+  });
+
+  // Deleting the trip while the function runs must not buy the paid calls back.
+  it.each(['conflict', 'gone'] as const)('counts the attempt when the save finds the plan %s', async (result) => {
+    const { ports, calls } = makePorts({ savePlan: async () => result });
+    expect(await handleGenerateTripPlan(req(), ports)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(calls).not.toContain('refundQuota');
   });
 
   it('a failing refund does not change the response', async () => {
@@ -1533,6 +1545,47 @@ describe('handleGenerateTripPlan: required places and settings', () => {
     ]);
   });
 
+  const FRIEND = '55555555-5555-4555-8555-555555555555';
+  const proposal = (placeId: string, over: Partial<PlanChangeRequest> = {}): PlanChangeRequest => ({
+    ...change('accepted', []),
+    id: '66666666-6666-4666-8666-666666666666',
+    requestedBy: FRIEND,
+    target: { kind: 'place', placeId },
+    reason: null,
+    ...over,
+  });
+
+  it.each<[string, Record<string, string>, string]>([
+    ['the friend who proposed it', { [FRIEND]: MEMBER }, MEMBER],
+    ['the organizer when the friend has left the trip', {}, 'owner'],
+  ])('a place from an accepted proposal is added by %s', async (_name, members, author) => {
+    const t = setup(['ChIJ-req-0', 'ChIJ-req-1'], [answerWith('ChIJ-req-0', 'ChIJ-req-1')], {
+      listRequests: async () => [proposal('ChIJ-req-0')],
+      friendMemberIds: async () => members,
+    });
+    expect((await t.run()).status).toBe(200);
+    expect(savedItems(t.seen).filter((i) => i.addedBy).map((i) => [i.placeId, i.addedBy])).toEqual([
+      ['ChIJ-req-0', author],
+      ['ChIJ-req-1', 'owner'],
+    ]);
+  });
+
+  it.each(['pending', 'rejected'] as const)('a %s proposal names nobody', async (status) => {
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], {
+      listRequests: async () => [proposal('ChIJ-req-0', { status })],
+      friendMemberIds: async () => ({ [FRIEND]: MEMBER }),
+    });
+    await t.run();
+    expect(savedItems(t.seen).find((i) => i.placeId === 'ChIJ-req-0')?.addedBy).toBe('owner');
+  });
+
+  it('502 and refund when the friends cannot be read', async () => {
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], { friendMemberIds: async () => throws() });
+    expect(await t.run()).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).toContain('refundQuota');
+    expect(t.calls).not.toContain('savePlan');
+  });
+
   it('keeps the previous author of a requested place that was already added', async () => {
     const t = setup(['ChIJ-added'], [answerWith('ChIJ-added')], {
       loadPlan: async () => oldPlan(storedItem('ChIJ-added', { addedBy: MEMBER })),
@@ -1762,9 +1815,50 @@ describe('handleGenerateTripPlan: required places and settings', () => {
     expect(dataJson(t.seen.toolInputs[0]!).candidates[0]).toMatchObject({ placeId: 'ChIJ-porto-0', cityId: 'ChIJ-porto' });
   });
 
+  it.each(['conflict', 'gone'] as const)('counts the attempt with required places when the save finds the plan %s', async (result) => {
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], { loadPlan: async () => oldPlan(), savePlan: async () => result });
+    expect(await t.run()).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(t.calls).not.toContain('refundQuota');
+  });
+
+  it('refunds with required places when the save fails', async () => {
+    const t = setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], { savePlan: async () => throws() });
+    expect((await t.run()).status).toBe(502);
+    expect(t.calls).toContain('refundQuota');
+  });
+
+  // Towns close to each other: one holds both places, so the second city never costs a kept place its day.
+  it.each([
+    ['0 / 25 / 50 km, places at 10 and 35', [0, 25, 50], [10, 35], 'T25'],
+    ['0 / 30 km, places at 14 and 16', [0, 30], [14, 16], 'T0'],
+  ])('%s: one town for both and the kept place stays, in either order', async (_name, towns, spots, city) => {
+    const north = (km: number) => ({ latitude: 40.3 + km / 111.195, longitude: -8.6 });
+    const found = { places: towns.map((km) => town(`T${km}`, north(km).latitude, -8.6)) };
+    const requested = spots.map((km) => `ChIJ-at-${km}`);
+    for (const order of [requested, [...requested].reverse()]) {
+      const answer = plan([
+        { date: '2026-12-01', cityId: city, items: requested.map((id) => item(id)) },
+        { date: '2026-12-02', cityId: 'LIS', items: [item('ChIJ-kept')] },
+      ]);
+      const t = setup(order, [answer], {
+        loadTrip: async () => ({ ...TRIP, endDate: '2026-12-02' }),
+        loadPlan: async () => oldPlan(storedItem('ChIJ-kept', { addedBy: 'owner' })),
+        citySearch: async () => found,
+        placeDetails: async (id) => {
+          const km = spots.find((n) => id === `ChIJ-at-${n}`);
+          return km === undefined ? place() : place({ location: north(km) });
+        },
+      });
+      expect((await t.run(WIDE)).status).toBe(200);
+      const data = dataJson(t.seen.toolInputs[0]!);
+      expect([...data.requiredPlaceIds!].sort()).toEqual([...requested, 'ChIJ-kept'].sort());
+      expect(data.candidates.filter((c) => requested.includes(c.placeId)).map((c) => c.cityId)).toEqual([city, city]);
+    }
+  });
+
   it('saves only over the plan it started from when there are required places', async () => {
     const versions: (string | undefined)[] = [];
-    const savePlan = async (_plan: TripPlan, expected?: string) => void versions.push(expected);
+    const savePlan = async (_plan: TripPlan, expected?: string) => (versions.push(expected), 'saved' as const);
     const existing = { loadPlan: async () => oldPlan(), savePlan };
     await setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], existing).run();
     await setup(['ChIJ-req-0'], [answerWith('ChIJ-req-0')], { savePlan }).run();

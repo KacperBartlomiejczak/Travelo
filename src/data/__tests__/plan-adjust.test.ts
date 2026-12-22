@@ -82,6 +82,7 @@ describe('adjust-plan errors', () => {
     [404, 'not_found', 'not_found'],
     [409, 'expired', 'expired'],
     [409, 'already_pending', 'already_pending'],
+    [409, 'already_in_plan', 'already_in_plan'],
     [422, 'no_places', 'no_places'],
     [429, 'limit_reached', 'limit_reached'],
     [401, 'unauthorized', 'unauthorized'],
@@ -147,5 +148,31 @@ describe('fetchPlanChangeRequests', () => {
     const s = fakeSupabase();
     s.respond('plan_change_requests', response);
     expect(await kindOf(fetchPlanChangeRequests(s.client, TRIP_ID))).toBe(kind);
+  });
+});
+
+describe('Discover place proposals', () => {
+  const placeRequest = {
+    ...request,
+    target: { kind: 'place' as const, placeId: 'picked' },
+    reason: null,
+    replacement: [],
+    replacedPlaceIds: [],
+    status: 'accepted' as const,
+  };
+  const client = (answer: unknown, error: unknown = null) =>
+    ({ functions: { invoke: jest.fn().mockResolvedValue({ data: answer, error }) } }) as never;
+
+  it('proposes without a reason', async () => {
+    const answer = { request: { ...placeRequest, status: 'pending' }, places: [], remainingToday: 3 };
+    const input = { action: 'propose' as const, tripId: request.tripId, target: placeRequest.target, locale: 'en' as const };
+    await expect(proposePlanChange(client(answer), input)).resolves.toEqual(answer);
+  });
+
+  it('accepts an answer without a plan for a place, and only for a place', async () => {
+    const accept = { action: 'accept' as const, ...onRequest };
+    await expect(acceptPlanChange(client({ request: placeRequest }), accept)).resolves.toEqual({ request: placeRequest });
+    await expect(acceptPlanChange(client({ request: placeRequest, plan }), accept)).rejects.toMatchObject({ kind: 'failed' });
+    await expect(acceptPlanChange(client({ request }), accept)).rejects.toMatchObject({ kind: 'failed' });
   });
 });

@@ -114,7 +114,7 @@ export interface GenerateWithToolsInput {
 }
 
 // The Pro check, the saved plan and the change requests are added in required-ports.ts.
-export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch' | 'isPro' | 'loadPlan' | 'listRequests'> & {
+export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch' | 'isPro' | 'loadPlan' | 'listRequests' | 'friendMemberIds'> & {
   // Optional fieldMask keeps replan-day (1-arg call) compatible alongside generate-trip-plan (explicit mask).
   nearbySearch(body: unknown, fieldMask?: string): Promise<unknown>;
 };
@@ -287,8 +287,9 @@ export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLA
       };
       if (expectedVersion === undefined) {
         const { error } = await admin.from('trip_plans').upsert(row, { onConflict: 'trip_id' });
+        if (error?.code === '23503') return 'gone'; // the trip was deleted
         if (error) throw error;
-        return;
+        return 'saved';
       }
       // The same version check as replan-day's savePlanDays.
       const { data, error } = await admin
@@ -299,7 +300,7 @@ export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLA
         .select('trip_id')
         .maybeSingle();
       if (error) throw error;
-      if (!data) throw new Error('Plan changed meanwhile');
+      return data ? 'saved' : 'conflict';
     },
   };
 }

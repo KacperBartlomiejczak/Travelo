@@ -52,8 +52,8 @@ export interface ReplanPorts {
   refundQuota(userId: string): Promise<void>;
   nearbySearch(body: unknown): Promise<unknown>;
   generateWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
-  /** Upsert per (trip, user); returns the draft id. */
-  saveDraft(draft: Omit<ReplanDraft, 'id'> & { tripId: string; userId: string }): Promise<string>;
+  /** Upsert per (trip, user); returns the draft id, or null when the trip or the account was deleted meanwhile. */
+  saveDraft(draft: Omit<ReplanDraft, 'id'> & { tripId: string; userId: string }): Promise<string | null>;
   /** Null unless the draft belongs to this trip and user. */
   loadDraft(draftId: string, tripId: string, userId: string): Promise<ReplanDraft | null>;
   savePlanDays(tripId: string, days: StoredPlanDay[], expectedVersion: string, nextCreatedAt: string): Promise<boolean>;
@@ -196,7 +196,11 @@ async function propose(
     } catch {
       return failRefunded(502, 'upstream_failed', 'places_failed');
     }
-    if (places.length === 0) return failRefunded(422, 'no_places', 'no_candidates');
+    // Google answered, so the attempt counts (D23); only outages give it back.
+    if (places.length === 0) {
+      console.error('no_candidates');
+      return fail(422, 'no_places');
+    }
 
     let text: string;
     try {
@@ -249,7 +253,7 @@ async function propose(
         : [];
     });
 
-    let draftId: string;
+    let draftId: string | null;
     try {
       draftId = await ports.saveDraft({
         tripId: request.tripId,
@@ -260,6 +264,11 @@ async function propose(
       });
     } catch {
       return failRefunded(502, 'upstream_failed', 'save_failed');
+    }
+    // Deleted while we worked: it counts, or deleting would buy free calls.
+    if (draftId === null) {
+      console.error('save_gone');
+      return fail(502, 'upstream_failed');
     }
     const response = ReplanDayProposeResponseSchema.safeParse({ draftId, items, places: details, remainingToday });
     if (!response.success) return failRefunded(502, 'upstream_failed', 'response_invalid');

@@ -154,12 +154,30 @@ function setup({ user = OWNER, trip = TRIP, days = DAYS, requests = [], over = {
     saveDraft: async (request) => {
       seen.saved = request;
       store.set(request.id, request);
+      return 'ok';
     },
     setStatus: async (id, from, to) => {
       const current = store.get(id);
       if (current?.status !== from) return 'conflict';
       store.set(id, { ...current, status: to });
       return 'ok';
+    },
+    friendMemberIds: async () => ({}),
+    // The rules of add_place_proposal / accept_place_proposal; their atomicity is tested in SQL.
+    addPlaceProposal: async (request, settledIds, limit) => {
+      const all = [...store.values()].filter((r) => r.target.kind === 'place');
+      const same = (r: PlanChangeRequest) => JSON.stringify(r.target) === JSON.stringify(request.target);
+      if (all.some((r) => same(r) && (r.status === 'pending' || (r.status === 'accepted' && !settledIds.includes(r.id))))) return 'duplicate';
+      if (all.filter((r) => r.status === 'pending' && r.requestedBy === request.requestedBy).length >= limit) return 'limit_reached';
+      store.set(request.id, request);
+      return 'ok';
+    },
+    acceptPlace: async (_tripId, id, settledIds, limit) => {
+      const waiting = [...store.values()].filter((r) => r.target.kind === 'place' && r.status === 'accepted' && !settledIds.includes(r.id));
+      if (waiting.length >= limit) return 'limit_reached';
+      if (store.get(id)?.status !== 'pending') return 'not_pending';
+      store.set(id, { ...store.get(id)!, status: 'accepted' });
+      return 'accepted';
     },
     acceptChange: async (_tripId, id, newDays, expectedVersion, nextCreatedAt) => {
       seen.accepted = { days: newDays, expectedVersion, nextCreatedAt };
@@ -219,8 +237,8 @@ describe('common', () => {
     expect(await call(setup({ over: { authenticate: boom } }).ports, {})).toEqual(error(500, 'upstream_failed'));
   });
 
-  it('400 for a bad body and for a Discover place (step 10b), before the trip is read', async () => {
-    for (const body of [{}, { action: 'propose', tripId: TRIP_ID, target: { kind: 'place', placeId: 'x' }, locale: 'en' }]) {
+  it('400 for a bad body and for a Discover place with a bad id, before the trip is read', async () => {
+    for (const body of [{}, { action: 'propose', tripId: TRIP_ID, target: { kind: 'place', placeId: 'x/../y' }, locale: 'en' }]) {
       const { ports, calls } = setup();
       expect(await call(ports, body)).toEqual(error(400, 'invalid_input'));
       expect(calls).toEqual(['authenticate']);
@@ -481,7 +499,6 @@ describe('propose: a new place', () => {
     ['listing turned-down places fails', { listRequests: boom }, 500, 'upstream_failed'],
     ['Place Details fails', { placeLocation: boom }, 502, 'upstream_failed'],
     ['the search fails', { nearbySearch: boom }, 502, 'upstream_failed'],
-    ['no usable place is found', { nearbySearch: async () => ({}) }, 422, 'no_places'],
     ['the airport of the day is unknown and the place has no location', { placeLocation: async () => null, airports: [] }, 500, 'upstream_failed'],
     ['Gemini fails', { generateReplacement: boom }, 502, 'upstream_failed'],
     ['the answer is not JSON', withAnswer('nope'), 502, 'upstream_failed'],
@@ -503,6 +520,25 @@ describe('propose: a new place', () => {
     const { ports, calls } = setup({ over: withAnswer(text) });
     expect(await call(ports, propose(TARGETS[kind]))).toEqual(error(502, 'upstream_failed'));
     expect(calls).toContain('refundQuota');
+  });
+
+  it.each<[string, Partial<AdjustPorts>, StoredPlanDay[]]>([
+    ['no usable place is found', { nearbySearch: async () => ({}) }, DAYS],
+    ['there is no centre to search around', { placeLocation: async () => null }, [{ date: DATE, cityPlaceId: 'town', items: DAYS[1]!.items }]],
+  ])('keeps the attempt counted when %s (D23)', async (_name, over, days) => {
+    const { ports, calls } = setup({ over, days });
+    expect(await call(ports, propose(TARGETS.item))).toEqual(error(422, 'no_places'));
+    expect(calls).toContain('consumeQuota');
+    expect(calls).not.toContain('refundQuota');
+  });
+
+  it.each(['conflict', 'gone'] as const)('keeps the attempt counted when saving the draft finds it %s', async (result) => {
+    for (const reason of ['not_for_me', 'too_packed']) {
+      const { ports, calls } = setup({ over: { saveDraft: async () => result, ...withAnswer(fits.day) } });
+      expect(await call(ports, propose(TARGETS.day, reason))).toEqual(error(502, 'upstream_failed'));
+      expect(calls).toContain('consumeQuota');
+      expect(calls).not.toContain('refundQuota');
+    }
   });
 
   it('a failed refund does not change the answer', async () => {
@@ -650,10 +686,10 @@ describe('accept', () => {
     expect(res.status).toBe(200);
     const body = AdjustPlanAcceptResponseSchema.parse(res.body);
     expect(body.request.status).toBe('accepted');
-    expect(body.plan.days[1]!.items.map((i) => i.placeId)).toEqual(merged[kind]);
-    expect(body.plan.days[0]).toEqual(planOf().days[0]);
-    expect(body.plan.days).toEqual(seen.accepted!.days);
-    expect(body.plan.createdAt).toBe(seen.accepted!.nextCreatedAt);
+    expect(body.plan!.days[1]!.items.map((i) => i.placeId)).toEqual(merged[kind]);
+    expect(body.plan!.days[0]).toEqual(planOf().days[0]);
+    expect(body.plan!.days).toEqual(seen.accepted!.days);
+    expect(body.plan!.createdAt).toBe(seen.accepted!.nextCreatedAt);
     expect(seen.accepted!.expectedVersion).toBe(VERSION);
     expect(store.get(REQ)!.status).toBe('accepted');
     expect(seen.pro).toBe(OWNER);
@@ -677,8 +713,7 @@ describe('accept', () => {
     const { ports, calls, store } = setup({ days, requests: [requestOf('item', { replacement: [], reason: 'too_packed' })] });
     expect(await call(ports, act('accept'))).toEqual(error(409, 'expired'));
     expect(calls).not.toContain('acceptChange');
-    expect(calls).not.toContain('setStatus');
-    expect(store.get(REQ)!.status).toBe('pending');
+    expect(store.get(REQ)!.status).toBe('expired');
   });
 
   it("takes the owner's own draft even while a friend's request for the same target waits, which then expires", async () => {
@@ -807,5 +842,188 @@ describe('reject', () => {
     expect(await call(raced.ports, act('reject'))).toEqual(error(404, 'not_found'));
     const foreign = setup({ requests: [requestOf('item', { tripId: OTHER_REQ })] });
     expect(await call(foreign.ports, act('reject'))).toEqual(error(404, 'not_found'));
+  });
+});
+
+// Places picked in Discover (step 10b): a friend only proposes, the organizer decides, the plan is recalculated later.
+describe('Discover places', () => {
+  const proposePlace = (placeId = 'picked') => ({ action: 'propose', tripId: TRIP_ID, target: { kind: 'place', placeId }, locale: 'en' });
+  const uuid = (n: number) => `99999999-9999-4999-8999-${String(n).padStart(12, '0')}`;
+  const placeRequest = (placeId: string, over: Partial<PlanChangeRequest> = {}) =>
+    requestOf('item', { target: { kind: 'place', placeId }, reason: null, replacement: [], replacedPlaceIds: [], ...over });
+  const many = (n: number, over: Partial<PlanChangeRequest>, prefix = 'w') =>
+    Array.from({ length: n }, (_, i) => placeRequest(`${prefix}-${i}`, { id: uuid(i + 1), ...over }));
+  const friend = (s: Setup = {}) => setup({ user: FRIEND, ...s });
+
+  describe('propose', () => {
+    it('a linked friend creates a pending request: no AI, no Google, no quota, no draft', async () => {
+      const { ports, calls, seen, store } = friend();
+      const res = await call(ports, proposePlace());
+      expect(res.status).toBe(200);
+      const body = AdjustPlanProposeResponseSchema.parse(res.body);
+      expect(body).toMatchObject({ places: [], remainingToday: 3 });
+      expect(body.request).toMatchObject({
+        tripId: TRIP_ID,
+        requestedBy: FRIEND,
+        target: { kind: 'place', placeId: 'picked' },
+        reason: null,
+        replacement: [],
+        replacedPlaceIds: [],
+        status: 'pending',
+      });
+      expect(store.get(body.request.id)).toEqual(body.request);
+      expect(seen.pro).toBe(OWNER);
+      for (const name of ['consumeQuota', 'placeLocation', 'nearbySearch', 'generateReplacement', 'generateKeep', 'saveDraft']) {
+        expect(calls).not.toContain(name);
+      }
+    });
+
+    it('works without a saved plan (D15)', async () => {
+      const { ports } = friend({ over: { loadPlan: async () => null } });
+      expect((await call(ports, proposePlace())).status).toBe(200);
+    });
+
+    it('400 for the owner: they pick places in the app', async () => {
+      const { ports, calls } = setup();
+      expect(await call(ports, proposePlace())).toEqual(error(400, 'invalid_input'));
+      expect(calls).not.toContain('addPlaceProposal');
+    });
+
+    it('403 for a stranger or an unlinked member', async () => {
+      const { ports, calls } = setup({ user: MEMBER });
+      expect(await call(ports, proposePlace())).toEqual(error(403, 'forbidden'));
+      expect(calls).not.toContain('addPlaceProposal');
+    });
+
+    it("needs the organizer's PRO; RevenueCat down is 503", async () => {
+      const without = friend({ over: { isPro: async () => false } });
+      expect(await call(without.ports, proposePlace())).toEqual(error(403, 'pro_required'));
+      const down = friend({ over: { isPro: boom } });
+      expect(await call(down.ports, proposePlace())).toEqual(error(503, 'upstream_failed'));
+      for (const t of [without, down]) expect(t.calls).not.toContain('addPlaceProposal');
+    });
+
+    it.each(['cafe', 'lay'])('409 already_in_plan for %s', async (placeId) => {
+      const { ports, calls } = friend();
+      expect(await call(ports, proposePlace(placeId))).toEqual(error(409, 'already_in_plan'));
+      expect(calls).not.toContain('addPlaceProposal');
+    });
+
+    it('409 already_pending when the same place waits, whoever proposed it, or is accepted and not in the plan yet', async () => {
+      for (const status of ['pending', 'accepted'] as const) {
+        const { ports } = friend({ requests: [placeRequest('picked', { status, requestedBy: FRIEND2 })] });
+        expect(await call(ports, proposePlace())).toEqual(error(409, 'already_pending'));
+      }
+    });
+
+    it('takes it again after a rejection, or once a later accepted change turned it down', async () => {
+      const removal = requestOf('item', {
+        id: OTHER_REQ,
+        status: 'accepted',
+        replacedPlaceIds: ['picked'],
+        target: { kind: 'item', date: DATE, slot: 'afternoon', placeId: 'picked' },
+        createdAt: '2026-12-01T13:00:00Z',
+      });
+      for (const requests of [[placeRequest('picked', { status: 'rejected' })], [placeRequest('picked', { status: 'accepted' }), removal]]) {
+        expect((await call(friend({ requests }).ports, proposePlace())).status).toBe(200);
+      }
+    });
+
+    it('429 after 10 waiting proposals of this friend; those of others do not count', async () => {
+      const own = friend({ requests: many(10, {}) });
+      expect(await call(own.ports, proposePlace())).toEqual(error(429, 'limit_reached'));
+      const others = friend({ requests: many(10, { requestedBy: FRIEND2 }) });
+      expect((await call(others.ports, proposePlace())).status).toBe(200);
+    });
+
+    it('one of two parallel proposals of a place wins', async () => {
+      const { ports } = friend();
+      const results = await Promise.all([call(ports, proposePlace()), call(ports, proposePlace())]);
+      expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+    });
+
+    it('500 when it cannot be saved', async () => {
+      expect(await call(friend({ over: { addPlaceProposal: boom } }).ports, proposePlace())).toEqual(error(500, 'upstream_failed'));
+    });
+  });
+
+  describe('accept', () => {
+    it('marks it accepted and leaves the plan alone; no plan in the answer, no quota', async () => {
+      const { ports, calls, seen, store } = setup({ requests: [placeRequest('picked')] });
+      const res = await call(ports, act('accept'));
+      expect(res.status).toBe(200);
+      const body = AdjustPlanAcceptResponseSchema.parse(res.body);
+      expect(body).toEqual({ request: expect.objectContaining({ id: REQ, status: 'accepted' }) });
+      expect(store.get(REQ)!.status).toBe('accepted');
+      expect(seen.pro).toBe(OWNER);
+      for (const name of ['acceptChange', 'consumeQuota', 'placeLocation']) expect(calls).not.toContain(name);
+    });
+
+    it('works without a saved plan', async () => {
+      const { ports } = setup({ requests: [placeRequest('picked')], over: { loadPlan: async () => null } });
+      expect((await call(ports, act('accept'))).status).toBe(200);
+    });
+
+    it('403 for a friend; PRO required; 404 for another trip or when decided meanwhile', async () => {
+      const requests = [placeRequest('picked')];
+      expect(await call(friend({ requests }).ports, act('accept'))).toEqual(error(403, 'forbidden'));
+      expect(await call(setup({ requests, over: { isPro: async () => false } }).ports, act('accept'))).toEqual(error(403, 'pro_required'));
+      expect(await call(setup({ requests: [placeRequest('picked', { tripId: OTHER_REQ })] }).ports, act('accept'))).toEqual(error(404, 'not_found'));
+      expect(await call(setup({ requests, over: { acceptPlace: async () => 'not_pending' } }).ports, act('accept'))).toEqual(error(404, 'not_found'));
+    });
+
+    it('429 when 10 accepted places already wait for a recalculation; those in the plan do not count', async () => {
+      const full = setup({ requests: [placeRequest('picked'), ...many(10, { status: 'accepted' })] });
+      expect(await call(full.ports, act('accept'))).toEqual(error(429, 'limit_reached'));
+      expect(full.store.get(REQ)!.status).toBe('pending');
+      const days: StoredPlanDay[] = [{ date: DATE, cityIata: 'LIS', items: [item('w-0', 'morning')] }];
+      const one = setup({ days, requests: [placeRequest('picked'), ...many(10, { status: 'accepted' })] });
+      expect((await call(one.ports, act('accept'))).status).toBe(200);
+    });
+
+    it('409 already_in_plan when the place got in meanwhile, and the request expires', async () => {
+      const { ports, store } = setup({ requests: [placeRequest('cafe')] });
+      expect(await call(ports, act('accept'))).toEqual(error(409, 'already_in_plan'));
+      expect(store.get(REQ)!.status).toBe('expired');
+    });
+  });
+
+  describe('reject', () => {
+    it.each(['pending', 'accepted'] as const)('rejects a %s place that is not in the plan, without PRO', async (status) => {
+      const { ports, calls, store } = setup({ requests: [placeRequest('picked', { status })] });
+      const res = await call(ports, act('reject'));
+      expect(res.status).toBe(200);
+      expect(AdjustPlanRejectResponseSchema.parse(res.body).request.status).toBe('rejected');
+      expect(store.get(REQ)!.status).toBe('rejected');
+      expect(calls).not.toContain('isPro');
+    });
+
+    it('an accepted place that is in the plan stays accepted', async () => {
+      const { ports, store } = setup({ requests: [placeRequest('cafe', { status: 'accepted' })] });
+      expect(await call(ports, act('reject'))).toEqual(error(409, 'already_in_plan'));
+      expect(store.get(REQ)!.status).toBe('accepted');
+    });
+
+    it('a pending place that got into the plan meanwhile is stored as expired', async () => {
+      const { ports, store } = setup({ requests: [placeRequest('cafe')] });
+      expect(AdjustPlanRejectResponseSchema.parse((await call(ports, act('reject'))).body).request.status).toBe('expired');
+      expect(store.get(REQ)!.status).toBe('expired');
+    });
+
+    it('403 for a friend', async () => {
+      expect(await call(friend({ requests: [placeRequest('picked')] }).ports, act('reject'))).toEqual(error(403, 'forbidden'));
+    });
+  });
+});
+
+describe('reject of a change whose target is not what it was', () => {
+  it.each<[string, Partial<AdjustPorts>]>([
+    ['the plan changed', { loadPlan: async () => ({ plan: planOf([DAYS[0]!]), version: VERSION }) }],
+    ['the plan is gone', { loadPlan: async () => null }],
+  ])('stores expired when %s', async (_name, over) => {
+    const { ports, store } = setup({ requests: [requestOf('item')], over });
+    const res = await call(ports, act('reject'));
+    expect(AdjustPlanRejectResponseSchema.parse(res.body).request.status).toBe('expired');
+    expect(store.get(REQ)!.status).toBe('expired');
   });
 });

@@ -392,11 +392,20 @@ describe('generate-trip-plan ports: save over an expected version', () => {
     expect(t.eqVersion).toHaveBeenCalledWith('created_at', 'old');
   });
 
-  it.each([
-    ['the plan changed meanwhile', { data: null, error: null }],
-    ['the database fails', { data: null, error: new Error('x') }],
-  ])('throws when %s', async (_name, result) => {
-    await expect(setup(ok({}), table(result).admin).ports.savePlan(plan, 'old')).rejects.toBeDefined();
+  it('reports a conflict when no row has that version (changed or gone)', async () => {
+    await expect(setup(ok({}), table({ data: null, error: null }).admin).ports.savePlan(plan, 'old')).resolves.toBe('conflict');
+  });
+
+  it('throws when the database fails', async () => {
+    const t = table({ data: null, error: new Error('x') });
+    await expect(setup(ok({}), t.admin).ports.savePlan(plan, 'old')).rejects.toBeDefined();
+  });
+
+  it('a first save reports the trip as gone on a foreign key violation, throws on any other error', async () => {
+    const save = (error: unknown) => setup(ok({}), { from: () => ({ upsert: async () => ({ error }) }) }).ports.savePlan(plan);
+    await expect(save(null)).resolves.toBe('saved');
+    await expect(save({ code: '23503' })).resolves.toBe('gone');
+    await expect(save({ code: '08006' })).rejects.toBeDefined();
   });
 });
 
@@ -408,7 +417,7 @@ describe('createGeneratePorts', () => {
       env: { ...env, revenueCatSecretKey: 'rc' },
       airports,
     });
-    for (const name of ['isPro', 'loadPlan', 'listRequests', 'placeDetails', 'textSearch', 'savePlan'] as const) {
+    for (const name of ['isPro', 'loadPlan', 'listRequests', 'friendMemberIds', 'placeDetails', 'textSearch', 'savePlan'] as const) {
       expect(ports[name]).toEqual(expect.any(Function));
     }
     expect(ports.model).toBe('gemini-env-model');

@@ -1,7 +1,7 @@
 import { migrateLocalDb } from '@/data/local-db';
 import { createLocalStore, currentUserEpoch, type LocalStore } from '@/data/local-store';
 import { TripPlanCallError, type TripPlanErrorKind } from '@/data/trip-plan';
-import { keepPlaceLocations, keepTripPlan, readTripPlan, storedPlaceLocations } from '@/data/trip-plan-offline';
+import { keepPlaceLocations, keepChangedTripPlan, keepTripPlan, readTripPlan, storedPlaceLocations } from '@/data/trip-plan-offline';
 import type { PlaceDetails, TripPlan } from '@/schemas';
 import { openTestDb } from '@/test/node-sqlite';
 
@@ -171,5 +171,34 @@ describe('place locations', () => {
     await expect(storedPlaceLocations(local, ['p1'])).resolves.toStrictEqual({});
     await expect(keepPlaceLocations(broken, [place('p1')], currentUserEpoch())).resolves.toBeUndefined();
     await expect(storedPlaceLocations(broken, ['p1'])).resolves.toStrictEqual({});
+  });
+});
+
+describe('keepChangedTripPlan', () => {
+  const settings = { scope: { kind: 'city_only' as const }, extraCities: [], preferences: [] };
+  const other = { ...settings, preferences: ['more_food' as const] };
+  const epoch = () => currentUserEpoch();
+
+  it('takes the settings of the answer, then of the plan in memory, then of the copy', async () => {
+    await keepTripPlan(local, { ...plan, settings: other }, epoch());
+    expect((await keepChangedTripPlan(local, { ...newer, settings }, epoch(), { ...plan, settings: other })).settings).toEqual(settings);
+    expect((await keepChangedTripPlan(local, newer, epoch(), { ...plan, settings: other })).settings).toEqual(other);
+    expect((await keepChangedTripPlan(local, newer, epoch())).settings).toEqual(other);
+  });
+
+  it('null settings are an answer, not a gap', async () => {
+    expect((await keepChangedTripPlan(local, { ...newer, settings: null }, epoch(), { ...plan, settings })).settings).toBeNull();
+    expect((await keepChangedTripPlan(local, newer, epoch(), { ...plan, settings: null })).settings).toBeNull();
+  });
+
+  it('adds no settings when nothing has them, also with a broken store', async () => {
+    expect(await keepChangedTripPlan(local, newer, epoch())).not.toHaveProperty('settings');
+    expect(await keepChangedTripPlan(broken, newer, epoch(), null)).not.toHaveProperty('settings');
+  });
+
+  it('a freshly generated plan inherits no old settings', async () => {
+    await keepTripPlan(local, { ...plan, settings }, epoch());
+    await keepTripPlan(local, newer, epoch());
+    expect((await store.cachedPlan(newer.tripId))?.settings).toBeUndefined();
   });
 });

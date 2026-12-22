@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import { GeneratedReplanSchema } from '../../../src/schemas/day-replan.ts';
+import { PLAN_NEARBY_FIELD_MASK } from '../../../src/lib/place-types.ts';
 import { PlanSlotSchema, StoredPlanItemSchema, TripPlanSchema } from '../../../src/schemas/trip-plan.ts';
 import { createPorts as createPlanPorts, generateJsonWithGemini } from '../generate-trip-plan/ports.ts';
 import type { ReplanPorts } from './handler.ts';
@@ -13,6 +14,9 @@ export const REVENUECAT_TIMEOUT_MS = 5_000;
 // The app waits 60 s (REPLAN_DAY_TIMEOUT_MS): RevenueCat (5 s) + Places (10 s) + Gemini (40 s) = 55 s stay under it.
 export const REPLAN_GEMINI_TIMEOUT_MS = 40_000;
 const PRO_ENTITLEMENT = 'travelo_pro';
+// How long a RevenueCat answer is reused. "No" is short, so someone who has just bought Pro does not wait.
+const PRO_TTL_MS = 60_000;
+const NOT_PRO_TTL_MS = 10_000;
 
 export interface ReplanPortsConfig {
   admin: SupabaseClient;
@@ -50,11 +54,26 @@ const SubscriberSchema = z.object({
 
 export function createReplanPorts({ admin, fetch, env, airports, nearbyTimeoutMs }: ReplanPortsConfig): ReplanPorts {
   const { authenticate, loadTrip, nearbySearch } = createPlanPorts({ admin, fetch, env, airports, nearbyTimeoutMs });
+  // shortcut: one entry per user for as long as the function instance lives; evict if instances ever live for days.
+  const proCache = new Map<string, { pro: boolean; until: number }>();
+  const readPro = async (userId: string): Promise<{ pro: boolean; expires?: string | null }> => {
+    const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
+      headers: { Authorization: `Bearer ${env.revenueCatSecretKey}` },
+      signal: AbortSignal.timeout(REVENUECAT_TIMEOUT_MS),
+    });
+    if (res.status === 404) return { pro: false }; // unknown subscriber: never bought anything
+    if (!res.ok) throw new Error(`RevenueCat failed: ${res.status}`);
+    const entitlement = SubscriberSchema.parse(await res.json()).subscriber.entitlements[PRO_ENTITLEMENT];
+    if (!entitlement) return { pro: false };
+    return { pro: !entitlement.expires_date || Date.parse(entitlement.expires_date) > Date.now(), expires: entitlement.expires_date };
+  };
+
   return {
     airports,
     authenticate,
     loadTrip,
-    nearbySearch,
+    // Neither a replan nor a plan change shows photos or ratings, so both use the cheaper fields.
+    nearbySearch: (body) => nearbySearch(body, PLAN_NEARBY_FIELD_MASK),
     async loadPlan(tripId) {
       const { data, error } = await admin
         .from('trip_plans')
@@ -75,15 +94,12 @@ export function createReplanPorts({ admin, fetch, env, airports, nearbyTimeoutMs
       };
     },
     async isPro(userId) {
-      const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
-        headers: { Authorization: `Bearer ${env.revenueCatSecretKey}` },
-        signal: AbortSignal.timeout(REVENUECAT_TIMEOUT_MS),
-      });
-      if (res.status === 404) return false; // unknown subscriber: never bought anything
-      if (!res.ok) throw new Error(`RevenueCat failed: ${res.status}`);
-      const entitlement = SubscriberSchema.parse(await res.json()).subscriber.entitlements[PRO_ENTITLEMENT];
-      if (!entitlement) return false;
-      return !entitlement.expires_date || Date.parse(entitlement.expires_date) > Date.now();
+      const hit = proCache.get(userId);
+      if (hit && Date.now() < hit.until) return hit.pro;
+      const { pro, expires } = await readPro(userId); // a failure throws and is never cached
+      const until = Date.now() + (pro ? PRO_TTL_MS : NOT_PRO_TTL_MS);
+      proCache.set(userId, { pro, until: pro && expires ? Math.min(until, Date.parse(expires)) : until });
+      return pro;
     },
     ...quotaPorts(admin, QUOTA_KIND),
     generateWithGemini: (input) =>
@@ -114,6 +130,7 @@ export function createReplanPorts({ admin, fetch, env, airports, nearbyTimeoutMs
         )
         .select('id')
         .single();
+      if (error?.code === '23503') return null; // the trip or the account was deleted
       if (error) throw error;
       return z.object({ id: z.uuid() }).parse(data).id;
     },

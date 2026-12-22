@@ -85,3 +85,64 @@ end $$;
 
 revoke execute on function public.accept_plan_change(uuid, uuid, jsonb, timestamptz, timestamptz) from public, anon, authenticated;
 grant execute on function public.accept_plan_change(uuid, uuid, jsonb, timestamptz, timestamptz) to service_role;
+
+-- Places picked in Discover (step 10b). Both functions lock the trip row, so parallel calls see each other's rows.
+-- p_settled: accepted place requests that no longer wait (in the plan, or turned down since); the caller knows the plan.
+
+-- A friend's place becomes a pending request. 'duplicate': the place already waits (pending: the unique index; or
+-- accepted and not settled). 'limit_reached': the friend has p_limit places pending in the trip.
+create function public.add_place_proposal(
+  p_id uuid,
+  p_trip_id uuid,
+  p_user_id uuid,
+  p_place_id text,
+  p_settled uuid[],
+  p_limit int
+) returns text
+language plpgsql security invoker set search_path = ''
+as $$
+begin
+  perform 1 from public.trips where id = p_trip_id for no key update;
+  if exists (select 1 from public.plan_change_requests
+      where trip_id = p_trip_id and target = jsonb_build_object('kind', 'place', 'placeId', p_place_id)
+        and (status = 'pending' or (status = 'accepted' and id <> all (p_settled)))) then
+    return 'duplicate';
+  end if;
+  if (select count(*) from public.plan_change_requests
+      where trip_id = p_trip_id and requested_by = p_user_id and status = 'pending' and target ->> 'kind' = 'place') >= p_limit then
+    return 'limit_reached';
+  end if;
+  insert into public.plan_change_requests (id, trip_id, requested_by, target, status)
+    values (p_id, p_trip_id, p_user_id, jsonb_build_object('kind', 'place', 'placeId', p_place_id), 'pending');
+  return 'ok';
+end $$;
+
+-- Accepts a pending place without touching the plan. 'limit_reached': p_limit accepted places already wait.
+create function public.accept_place_proposal(
+  p_trip_id uuid,
+  p_request_id uuid,
+  p_settled uuid[],
+  p_limit int
+) returns text
+language plpgsql security invoker set search_path = ''
+as $$
+begin
+  perform 1 from public.trips where id = p_trip_id for no key update;
+  perform 1 from public.plan_change_requests
+    where id = p_request_id and trip_id = p_trip_id and status = 'pending' and target ->> 'kind' = 'place'
+    for update;
+  if not found then
+    return 'not_pending';
+  end if;
+  if (select count(*) from public.plan_change_requests
+      where trip_id = p_trip_id and status = 'accepted' and target ->> 'kind' = 'place' and id <> all (p_settled)) >= p_limit then
+    return 'limit_reached';
+  end if;
+  update public.plan_change_requests set status = 'accepted' where id = p_request_id;
+  return 'accepted';
+end $$;
+
+revoke execute on function public.add_place_proposal(uuid, uuid, uuid, text, uuid[], int) from public, anon, authenticated;
+grant execute on function public.add_place_proposal(uuid, uuid, uuid, text, uuid[], int) to service_role;
+revoke execute on function public.accept_place_proposal(uuid, uuid, uuid[], int) from public, anon, authenticated;
+grant execute on function public.accept_place_proposal(uuid, uuid, uuid[], int) to service_role;

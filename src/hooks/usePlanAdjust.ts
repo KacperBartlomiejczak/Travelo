@@ -11,7 +11,7 @@ import { planChangeRequestsKey } from '@/hooks/usePlanChangeRequests';
 import { tripPlanKey } from '@/hooks/useTripPlan';
 import type { AdjustPlanAccept, AdjustPlanPropose, AdjustPlanReject, AdjustPlanSend, PlaceDetails, PlanChangeRequest, TripPlan } from '@/schemas';
 
-/** Plan proposals: propose makes a draft, a friend sends it, the organizer accepts or rejects it. */
+/** Plan proposals: propose makes a draft (a Discover place waits at once), a friend sends it, the organizer accepts or rejects it. */
 export function usePlanAdjust(tripId: string) {
   const queryClient = useQueryClient();
   const listKey = planChangeRequestsKey(tripId);
@@ -26,9 +26,11 @@ export function usePlanAdjust(tripId: string) {
     void queryClient.invalidateQueries({ queryKey: listKey });
   };
   const onError = (error: Error) => {
-    if (!(error instanceof PlanAdjustCallError) || (error.kind !== 'expired' && error.kind !== 'not_found')) return;
-    void queryClient.invalidateQueries({ queryKey: listKey });
-    void queryClient.invalidateQueries({ queryKey: tripPlanKey(tripId) });
+    if (!(error instanceof PlanAdjustCallError)) return;
+    // The server knows something this phone does not: read again what it is about.
+    const stalePlan = error.kind === 'expired' || error.kind === 'not_found' || error.kind === 'already_in_plan';
+    if (stalePlan || error.kind === 'already_pending') void queryClient.invalidateQueries({ queryKey: listKey });
+    if (stalePlan) void queryClient.invalidateQueries({ queryKey: tripPlanKey(tripId) });
   };
 
   const propose = useMutation({
@@ -39,7 +41,10 @@ export function usePlanAdjust(tripId: string) {
       void queryClient.invalidateQueries({ queryKey: PLACE_LOCATIONS_KEY });
       return proposal;
     },
-    onSuccess: ({ request, places }, input) => {
+    onError,
+    onSuccess: async ({ request, places }, input) => {
+      // A Discover place is no draft: it waits for the organizer already.
+      if (request.target.kind === 'place') return updateList(request);
       // Removing and thinning bring no places: an empty entry must not replace cached details.
       if (places.length === 0) return;
       queryClient.setQueryData<Record<string, PlaceDetails>>(
@@ -62,12 +67,16 @@ export function usePlanAdjust(tripId: string) {
     mutationFn: async (input: AdjustPlanAccept) => {
       const epoch = currentUserEpoch();
       const { request, plan } = await acceptAppPlanChange(input);
+      // A Discover place: the plan is recalculated later.
+      if (!plan) return { request, plan };
       const previous = queryClient.getQueryData<TripPlan | null>(tripPlanKey(tripId));
       return { request, plan: await keepChangedTripPlan(appLocalStore, plan, epoch, previous) };
     },
     onSuccess: async ({ request, plan }) => {
-      await queryClient.cancelQueries({ queryKey: tripPlanKey(tripId) });
-      queryClient.setQueryData(tripPlanKey(tripId), plan);
+      if (plan) {
+        await queryClient.cancelQueries({ queryKey: tripPlanKey(tripId) });
+        queryClient.setQueryData(tripPlanKey(tripId), plan);
+      }
       await updateList(request);
     },
     onError,

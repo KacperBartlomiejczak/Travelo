@@ -227,11 +227,17 @@ describe('handleReplanDay', () => {
     expect(calls).toContain('refundQuota');
   });
 
-  it('422 no_places + refund when every candidate is already used', async () => {
+  it('422 no_places, counted (D23), when every candidate is already used', async () => {
     const { ports, calls } = makePorts({ nearbySearch: async () => ({}) });
     expect(await handleReplanDay(req(), ports)).toEqual({ status: 422, body: { error: 'no_places' } });
-    expect(calls).toContain('refundQuota');
+    expect(calls).not.toContain('refundQuota');
     expect(calls).not.toContain('generateWithGemini');
+  });
+
+  it('counts the attempt when the trip was deleted before the draft was saved', async () => {
+    const { ports, calls } = makePorts({ saveDraft: async () => null });
+    expect(await handleReplanDay(req(), ports)).toEqual({ status: 502, body: { error: 'upstream_failed' } });
+    expect(calls).not.toContain('refundQuota');
   });
 
   it('propose stores the draft and returns items, places and remaining', async () => {

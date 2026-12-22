@@ -5,8 +5,9 @@ import { cityPickList, distanceKm, pickNearbyCities, planCandidateCities } from 
 import { planLayovers } from '../../../src/lib/plan-layovers.ts';
 import { withPlanMatch } from '../../../src/lib/plan-match.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
-import { isHeldByTown, keptPlanItems, nearestCityId, withRequiredTowns } from '../../../src/lib/plan-required.ts';
+import { assignRequiredCities, isHeldByTown, keptPlanItems, withRequiredTowns } from '../../../src/lib/plan-required.ts';
 import { planPlaceIds, turnedDownPlaceIds } from '../../../src/lib/adjust-scope.ts';
+import { waitingPlaces } from '../../../src/lib/plan-waiting-places.ts';
 import {
   buildCityPickData,
   buildCityPickInstruction,
@@ -74,7 +75,7 @@ export type RequiredPlace = Pick<Place, 'name' | 'types' | 'location' | 'address
 /** Every port throws on an unexpected failure. */
 export interface GeneratePlanPorts
   extends Pick<ReplanPorts, 'isPro' | 'loadPlan'>,
-    Pick<AdjustPorts, 'listRequests'> {
+    Pick<AdjustPorts, 'listRequests' | 'friendMemberIds'> {
   /** Place Details of a required place; null when Google has no such place or no location. */
   placeDetails(placeId: string, locale: 'pl' | 'en'): Promise<RequiredPlace | null>;
   /** The Gemini model id from env; stored with the plan. */
@@ -97,8 +98,11 @@ export interface GeneratePlanPorts
   now?(): number;
   /** The model's JSON text of the short city pick call. */
   pickCitiesWithGemini(input: { systemInstruction: string; data: string }): Promise<string>;
-  /** Upsert per trip. With `expectedVersion` only over the plan of that version, else it throws. */
-  savePlan(plan: TripPlan, expectedVersion?: string): Promise<void>;
+  /**
+   * Upsert per trip. With `expectedVersion` only over the plan of that version, else `conflict` (changed, or gone with the
+   * trip). `gone`: the trip was deleted. Throws only when the database fails.
+   */
+  savePlan(plan: TripPlan, expectedVersion?: string): Promise<'saved' | 'conflict' | 'gone'>;
 }
 
 export interface GenerateTripPlanRequest {
@@ -213,9 +217,10 @@ export async function handleGenerateTripPlan(
 
   // The current plan and the trip's decided changes, then every required place checked with Google.
   const verifyRequired = async () => {
-    const [loaded, requests] = await Promise.all([
+    const [loaded, requests, memberIds] = await Promise.all([
       ports.loadPlan(request.tripId),
       ports.listRequests(request.tripId, ['accepted', 'rejected']),
+      ports.friendMemberIds(request.tripId),
     ]);
     const days = loaded?.plan.days ?? [];
     const kept = keptPlanItems(days, requests);
@@ -229,7 +234,11 @@ export async function handleGenerateTripPlan(
       version: loaded?.version,
       places,
       excluded: new Set(turnedDownPlaceIds(requests).filter((id) => !stillWanted.has(id))),
-      authors: new Map(kept.flatMap((i) => (i.addedBy ? [[i.placeId, i.addedBy] as const] : []))),
+      // Who added each place: the author the plan already has, else the friend whose accepted proposal waited for this.
+      authors: new Map([
+        ...waitingPlaces(requests, days).map((w) => [w.placeId, memberIds[w.requestedBy] ?? 'owner'] as const),
+        ...kept.flatMap((i) => (i.addedBy ? [[i.placeId, i.addedBy] as const] : [])),
+      ]),
     };
   };
 
@@ -336,8 +345,11 @@ export async function handleGenerateTripPlan(
     // Requested places first, then the kept ones; a kept place that cannot be used is dropped, a requested one fails.
     const required: { placeId: string; cityId: string; place: RequiredPlace }[] = [];
     const perCity = new Map<string, number>();
+    const found = (verified?.places ?? []).flatMap(({ placeId, place }) => (place ? [{ placeId, location: place.location }] : []));
+    const assigned = assignRequiredCities(found.map((p) => p.location), cities);
+    const cityByPlace = new Map(found.map((p, i) => [p.placeId, assigned[i]]));
     for (const { placeId, place } of verified?.places ?? []) {
-      const cityId = place ? nearestCityId(place.location, cities) : undefined;
+      const cityId = cityByPlace.get(placeId);
       // Every city needs days of its own, six places each.
       const count = (perCity.get(cityId ?? '') ?? 0) + 1;
       const daysNeeded = [...new Map(perCity).set(cityId ?? '', count).values()].reduce(
@@ -719,11 +731,17 @@ export async function handleGenerateTripPlan(
     });
     if (!response.success) return failRefunded(502, 'upstream_failed', 'response_invalid');
 
+    let saved: 'saved' | 'conflict' | 'gone';
     try {
       // D15: overwrites the trip's previous plan. A plan rebuilt from required places must not undo a newer change.
-      await ports.savePlan(plan, verified?.version);
+      saved = await ports.savePlan(plan, verified?.version);
     } catch {
       return failRefunded(502, 'upstream_failed', 'save_failed');
+    }
+    // Not an outage: something changed or deleted the trip while we worked. It counts, or deleting would buy free calls.
+    if (saved !== 'saved') {
+      console.error(`save_${saved}`);
+      return fail(502, 'upstream_failed');
     }
     return { status: 200, body: response.data };
   };

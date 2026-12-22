@@ -143,7 +143,10 @@ it('saveDraft updates the existing draft in one write, else inserts, and retries
   await raced.ports.saveDraft(request);
   expect(raced.queries).toHaveLength(3);
   await expect(setup([fail()]).ports.saveDraft(request)).rejects.toBeTruthy();
-  await expect(setup([data([]), fail('23503')]).ports.saveDraft(request)).rejects.toBeTruthy();
+  await expect(setup([data([]), fail('23503')]).ports.saveDraft(request)).resolves.toBe('gone');
+  // The draft in the way was sent meanwhile.
+  await expect(setup([data([]), fail('23505'), data([])]).ports.saveDraft(request)).resolves.toBe('conflict');
+  await expect(setup([data([]), fail('08006')]).ports.saveDraft(request)).rejects.toBeTruthy();
 });
 
 it('loadRequest and listRequests parse the rows', async () => {
@@ -213,4 +216,34 @@ it('keeps the worst case under 55 s, below the 60 s the app waits', async () => 
   expect(timeout).toHaveBeenLastCalledWith(nearbySearch);
   await ports.placeLocation('x');
   expect(timeout).toHaveBeenLastCalledWith(placeDetails);
+});
+
+it('addPlaceProposal and acceptPlace go through the locking functions', async () => {
+  const proposal: PlanChangeRequest = {
+    ...request,
+    target: { kind: 'place', placeId: 'picked' },
+    reason: null,
+    replacement: [],
+    replacedPlaceIds: [],
+    status: 'pending',
+  };
+  const { ports, queries } = setup([data('ok'), data('duplicate'), data('limit_reached'), data('accepted'), data('not_pending'), fail(), data('nope')]);
+  expect(await ports.addPlaceProposal(proposal, ['s'], 10)).toBe('ok');
+  expect(queries[0]).toEqual([
+    ['rpc', 'add_place_proposal', { p_id: REQ, p_trip_id: TRIP_ID, p_user_id: USER, p_place_id: 'picked', p_settled: ['s'], p_limit: 10 }],
+  ]);
+  expect(await ports.addPlaceProposal(proposal, [], 10)).toBe('duplicate');
+  expect(await ports.addPlaceProposal(proposal, [], 10)).toBe('limit_reached');
+  expect(await ports.acceptPlace(TRIP_ID, REQ, ['s'], 10)).toBe('accepted');
+  expect(queries[3]).toEqual([['rpc', 'accept_place_proposal', { p_trip_id: TRIP_ID, p_request_id: REQ, p_settled: ['s'], p_limit: 10 }]]);
+  expect(await ports.acceptPlace(TRIP_ID, REQ, [], 10)).toBe('not_pending');
+  await expect(ports.acceptPlace(TRIP_ID, REQ, [], 10)).rejects.toBeTruthy();
+  await expect(ports.acceptPlace(TRIP_ID, REQ, [], 10)).rejects.toBeTruthy();
+});
+
+it('friendMemberIds: member id by linked user', async () => {
+  const { ports, queries } = setup([data([{ id: 'member-1', user_id: USER }, { id: 'member-2', user_id: null }]), fail()]);
+  expect(await ports.friendMemberIds(TRIP_ID)).toEqual({ [USER]: 'member-1' });
+  expect(queries[0]).toEqual([['from', 'trip_members'], ['select', 'id,user_id'], ['eq', 'trip_id', TRIP_ID]]);
+  await expect(ports.friendMemberIds(TRIP_ID)).rejects.toBeTruthy();
 });

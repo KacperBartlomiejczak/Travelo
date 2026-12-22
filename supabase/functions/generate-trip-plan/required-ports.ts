@@ -6,6 +6,6 @@ import type { GeneratePlanPorts } from './handler.ts';
 import { createPorts } from './ports.ts';
 
 export function createGeneratePorts(config: ReplanPortsConfig): GeneratePlanPorts {
-  const { isPro, loadPlan, listRequests } = createAdjustPorts(config);
-  return { ...createPorts(config), isPro, loadPlan, listRequests };
+  const { isPro, loadPlan, listRequests, friendMemberIds } = createAdjustPorts(config);
+  return { ...createPorts(config), isPro, loadPlan, listRequests, friendMemberIds };
 }

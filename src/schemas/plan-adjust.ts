@@ -95,15 +95,21 @@ export type AdjustPlanSendResponse = z.infer<typeof AdjustPlanSendResponseSchema
 export const AdjustPlanRejectResponseSchema = AdjustPlanSendResponseSchema;
 export type AdjustPlanRejectResponse = z.infer<typeof AdjustPlanRejectResponseSchema>;
 
-export const AdjustPlanAcceptResponseSchema = z.object({ request: PlanChangeRequestSchema, plan: TripPlanSchema });
+// A Discover place only goes on the organizer's list, so its answer has no plan: the plan is recalculated later (D14).
+export const AdjustPlanAcceptResponseSchema = z
+  .union([
+    z.object({ request: PlanChangeRequestSchema, plan: TripPlanSchema }),
+    z.object({ request: PlanChangeRequestSchema, plan: z.undefined().optional() }),
+  ])
+  .refine((r) => (r.request.target.kind === 'place') === (r.plan === undefined), { message: 'a plan is for every target but a place', path: ['plan'] });
 export type AdjustPlanAcceptResponse = z.infer<typeof AdjustPlanAcceptResponseSchema>;
 
 // Model output (Gemini structured output) for thinning a part of a day: which of the current places stay.
 export const GeneratedKeepSchema = z.object({ keep: z.array(placeId).min(1).max(5) });
-export type GeneratedKeep = z.infer<typeof GeneratedKeepSchema>;
 
-// `expired`: the target changed in the plan meanwhile. `already_pending`: the same target already waits for the organizer.
+// `expired`: the target changed in the plan meanwhile. `already_pending`: the same target already waits for the organizer
+// (or a place was accepted and not yet added). `already_in_plan`: the plan already has that place.
 export const AdjustPlanErrorSchema = z.object({
-  error: z.enum([...TripPlanErrorSchema.shape.error.options, 'expired', 'already_pending']),
+  error: z.enum([...TripPlanErrorSchema.shape.error.options, 'expired', 'already_pending', 'already_in_plan']),
 });
 export type AdjustPlanError = z.infer<typeof AdjustPlanErrorSchema>;

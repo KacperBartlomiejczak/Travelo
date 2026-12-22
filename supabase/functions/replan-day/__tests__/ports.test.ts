@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { PLAN_NEARBY_FIELD_MASK } from '../../../../src/lib/place-types';
 import { REPLAN_DAY_TIMEOUT_MS } from '../../../../src/data/fetch-timeout';
 import type { StoredPlanDay } from '../../../../src/schemas/trip-plan';
 import { PLACES_TIMEOUT_MS } from '../../generate-trip-plan/ports';
@@ -249,4 +250,57 @@ describe('replan-day ports: generateWithGemini', () => {
     expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/models/m:generateContent');
     expect(init?.signal).toBe(signal);
   });
+});
+
+describe('replan-day ports: cached Pro answers', () => {
+  const PRO = withEntitlements({ travelo_pro: { expires_date: null } });
+  let now = Date.parse('2026-12-22T10:00:00Z');
+  beforeEach(() => jest.spyOn(Date, 'now').mockImplementation(() => now));
+  afterEach(() => jest.restoreAllMocks());
+
+  const cached = async (response: Response, ttlMs: number) => {
+    const { ports, fetchMock } = setup(async () => response);
+    const first = await ports.isPro('u');
+    now += ttlMs - 1;
+    expect(await ports.isPro('u')).toBe(first);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    now += 1;
+    await ports.isPro('u');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  };
+
+  it('keeps a positive answer for 60 s', () => cached(PRO, 60_000));
+
+  it('keeps a negative answer for 10 s only', async () => {
+    await cached(bad(404), 10_000);
+    await cached(withEntitlements({}), 10_000);
+  });
+
+  it('never keeps a positive answer past the expiry', () =>
+    cached(withEntitlements({ travelo_pro: { expires_date: new Date(now + 5_000).toISOString() } }), 5_000));
+
+  it('keeps each user apart and never keeps an error', async () => {
+    const { ports, fetchMock } = setup(async () => PRO);
+    fetchMock.mockResolvedValueOnce(bad(500));
+    await expect(ports.isPro('u')).rejects.toThrow();
+    expect(await ports.isPro('u')).toBe(true);
+    await ports.isPro('other');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+it('nearby search of a replan and a plan change asks for the plan fields only (no photos or ratings)', async () => {
+  const { ports, fetchMock } = setup(async () => ok({ places: [] }));
+  await ports.nearbySearch({});
+  expect(fetchMock.mock.calls[0]![1]!.headers).toMatchObject({ 'X-Goog-FieldMask': PLAN_NEARBY_FIELD_MASK });
+});
+
+it('saveDraft answers null when the trip is gone, and throws on any other database error', async () => {
+  const save = (error: unknown) => {
+    const admin = { from: () => ({ upsert: () => ({ select: () => ({ single: async () => ({ data: null, error }) }) }) }) };
+    const ports = createReplanPorts({ admin: admin as unknown as SupabaseClient, fetch, env, airports: [] });
+    return ports.saveDraft({ tripId: 't', userId: 'u', date: '2026-12-01', fromSlot: 'morning', items: [] });
+  };
+  await expect(save({ code: '23503' })).resolves.toBeNull();
+  await expect(save({ code: '08006' })).rejects.toBeDefined();
 });
