@@ -58,7 +58,7 @@
 .cta-row p { margin: 0; font: 400 var(--text-base) / var(--lh-body) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
 .stage { position: relative; height: var(--stage-height); margin-top: var(--space-8); }
 .stage-photo { position: absolute; inset: var(--stage-photo-top) 0 0; --photo-r: var(--radius-arch-mobile) var(--radius-xl) 0 0; border-radius: var(--photo-r); overflow: hidden; background: var(--brand-mint-strong); }
-.stage-photo img { width: 100%; height: 100%; object-fit: cover; }
+.stage-photo img { width: 100%; height: 100%; object-fit: cover; object-position: var(--photo-focus); }
 
 /* Phone hardware around a real screenshot (no drawn camera pill: the screenshot has its own status bar) */
 .lp-phone { position: absolute; left: 50%; bottom: var(--space-7); width: var(--phone-width); height: var(--phone-height); margin-left: var(--phone-shift); transform-origin: 50% 100%; transform: scale(var(--phone-scale)); }
@@ -181,6 +181,7 @@
   .cta-row p { max-width: var(--cta-note-max); }
   .stage { height: var(--stage-height); }
   .stage-photo { inset: var(--stage-photo-top-desktop) 0 0 var(--space-6); --photo-r: var(--radius-arch-desktop) var(--radius-2xl) 0 0; }
+  .stage-photo img { object-position: var(--photo-focus-desktop); }
   .lp-phone { left: 51%; bottom: var(--phone-bottom-desktop); transform: rotate(var(--phone-tilt)) scale(var(--phone-scale-desktop)); }
   .strip { grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.78fr) minmax(0, 1.2fr); }
   .tile.tile-3 { grid-column: auto; gap: var(--space-7); margin-top: calc(var(--border-width) * -1); }

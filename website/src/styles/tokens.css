@@ -53,7 +53,7 @@
   --interest-adventure-bg: #f7efcf;
   --interest-adventure-fg: #705713;
   --interest-adventure-border: #e8dca9;
-  --hero-scrim: linear-gradient(180deg, rgba(10, 30, 22, 0) 0%, rgba(10, 30, 22, 0.12) 28%, rgba(10, 30, 22, 0.55) 62%, rgba(10, 30, 22, 0.88) 100%);
+  --hero-scrim: linear-gradient(180deg, rgba(10, 30, 22, 0) 0%, rgba(10, 30, 22, 0.12) 28%, rgba(10, 30, 22, 0.55) 50%, rgba(10, 30, 22, 0.88) 100%);
 
   /* Demos (friends, suggestions): AI surfaces, sizes, shadow, timing */
   --ai-teal: #36b6a1;
@@ -131,6 +131,9 @@
   --stage-height: 672px;
   --stage-height-tablet: 640px;
   --stage-height-narrow: 616px;
+  /* Where the mountain photo sits behind the phone: the snowy peak stays in the strip beside it (right of the phone on a phone and tablet, the right third on desktop) */
+  --photo-focus: 28% 50%;
+  --photo-focus-desktop: 0% 50%;
   --stage-photo-top: 72px;
   --stage-photo-top-tablet: 84px;
   --stage-photo-top-desktop: 96px;

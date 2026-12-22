@@ -47,7 +47,7 @@ export function Hero({ lang, dict }: { lang: Lang; dict: Dict }) {
       </div>
       <div className="stage">
         <div className="stage-photo">
-          <img src="/covers/majorka.jpg" alt="" width={1440} height={979} fetchPriority="high" decoding="async" />
+          <img src="/covers/mountains.jpg" alt="" width={1200} height={800} fetchPriority="high" decoding="async" />
         </div>
         <div className="lp-phone">
           <div className="phone-move">

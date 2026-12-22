@@ -7,7 +7,7 @@ export function Closing({ dict }: { dict: Dict }) {
   return (
     <section id="get" className="wrap sec" aria-label={c.aria}>
       <div className="close">
-        <img src="/covers/bali.jpg" alt="" width={1440} height={960} loading="lazy" decoding="async" />
+        <img src="/covers/beach.jpg" alt="" width={1440} height={960} loading="lazy" decoding="async" />
         <div className="scrim" aria-hidden="true" />
         <div className="close-copy">
           <div className="close-text">

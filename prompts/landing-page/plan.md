@@ -116,6 +116,7 @@ Instrukcja Cloudflare Pages (trafi do README i PR): Framework preset: None/Vite 
 | D18 | Opcja „za jedną podróż” (O1) | Teraz miesięczna i roczna; trzecia karta, gdy będzie ją można kupić w aplikacji |
 | D19 | Kafelki z funkcjami | Kacper: poprzednia strona z kafelkami była lepsza. Zostaje nowa strona, a siatka 7 kafelków (`#features`, układ jak przed krokiem 12) wraca w miejsce sekcji „Budżet i miejsca” i „W biegu”. Wracają też fakty: budżet na dzień, wszystkie wyjazdy, zdjęcia bez GPS |
 | D20 | Ceny PRO (2026-12-23, zastępuje D8) | Kacper: 21,99 zł za jedną podróż (najpierw 21,37; zmienione, bo App Store ma gotowe progi cen), 30 zł miesięcznie, 150 zł rocznie; ceny globalne zostawił mi: **$5.99 / $7.99 / $39.99** (USD zamiast EUR, w widełkach z jego tabeli). Rok = 5 miesięcy w obu walutach, więc tekst „Tyle co 5 miesięcy” zostaje prawdziwy. Karta „za jedną podróż” nadal czeka na zakup w aplikacji (D18) |
+| D21 | Nowe okładki (2026-12-23, zastępuje D16) | Kacper: podmienić wszystkie pięć na zdjęcia, które przysłał („one sa napewno z pixabaya”), na stronie i w aplikacji. Układ i nazwy z kroków 21–22 zaakceptowane |
 
 ### Poprawki względem projektu (sprawdzone w kodzie na `origin/main`)
 
@@ -258,6 +259,23 @@ Każdy krok: verifier PASS → commit → push. Subagenci po kolei, nie równole
 - **R2: zakres PRO.** Po PR #122 PRO odblokowuje trzy rzeczy: przebudowę reszty dnia, „Dostosuj” (zmiana miejsca, pory dnia albo dnia) i dodawanie miejsc z „Odkryj” do planu. Sekcja nie obiecuje więcej. Ceny D8 muszą zgadzać się ze sklepami w dniu premiery.
 - **R3: krok 10 zużywa dzienne limity AI** na koncie Kacpra i zostawia na nim jedną podróż (można ją potem usunąć).
 
+
+### Etap 4: nowe okładki (D21)
+
+| Id w bazie (bez zmian) | Nowe zdjęcie | Nazwa pl / en |
+|---|---|---|
+| `auckland` (domyślna) | góry i rzeka | Góry / Mountains |
+| `bali` (też ekran powitalny) | plaża | Plaża / Beach |
+| `beijing` | czerwona świątynia | Świątynia / Temple |
+| `jakarta` | wulkany nad chmurami | Wulkany / Volcanoes |
+| `majorka` | miasto nocą | Miasto nocą / City at night |
+
+Id zostają: są w ograniczeniu bazy, w zapisanych wyjazdach i w zainstalowanych wersjach aplikacji. Bez migracji. Nazwy opisują zdjęcie, bo nie wszystkie miejsca są pewne.
+
+- [ ] **21. [frontend] Aplikacja.** Osobna gałąź od `origin/main`. Pliki `assets/covers/<id>.jpg` i `<id>_thumb.jpg` (480 px, JPEG 80, bez metadanych), nazwy w `pl.json` / `en.json`, komentarz przy id w `cover-presets.ts`. Testy najpierw (`cover-presets.test.ts` i testy z nazwami okładek). Dokumentacja: `trip-cover.md`, `frontend.md`, `known-limitations.md` (znika uwaga o 640 px). Czytelność tekstu na jasnej plaży: ekran powitalny i nagłówek wyjazdu. ui-critic, verifier.
+- [x] **22. [frontend] Strona.** Hero: góry (pasują do podróży do Innsbrucka). Karta końcowa: plaża, z kontrolą kontrastu białego tekstu. Pliki `mountains.jpg` i `beach.jpg`, stare usunięte, preload w `index.html`. Kontrola w przeglądarce 1440 / 390 / 320 px, verifier.
+- [ ] **23. [tester] Nowy zrzut ekranu głównego** pl i en z okładką „Góry” (dziś widać na nim Majorkę). Po kroku 21, na urządzeniu.
+
 ## Dziennik postępu
 
 - 2026-12-22: Kacper wskazał nowy projekt strony (artifact) i poprosił o prawdziwe zrzuty i funkcje. Decyzje D13–D16 zapisane, etap 2 czeka na akceptację.
@@ -308,3 +326,6 @@ Każdy krok: verifier PASS → commit → push. Subagenci po kolei, nie równole
 - 2026-12-23: kroki 17, 18, 18a, 18b, 19 i 20 zrobione razem (te same pliki), verifier PASS. Green 177/177; typecheck ✓, build ✓. ui-critic (`emil-design-eng`): PASS z uwagami, poprawki wdrożone. Pierwszy verifier: FAIL (element zatrzymany w dolnych 20% ekranu zostawał niewidoczny) → odsłanianie po 150 ms ciszy; drugi: FAIL (to samo po zmianie wysokości strony bez przewijania, np. FAQ) → `ResizeObserver`; trzeci: PASS. Sprawdzone w przeglądarce: klatki wejścia 1440 / 390 / 320 px, zatrzymania co 173 px na całej stronie, FAQ przy 320 px, ceny pl i en, build pod nagłówkami z `_headers`.
 - 2026-12-23: znane ograniczenia: pasek elementu poniżej 96 px i 15% wysokości czeka na dalsze przewinięcie (celowo); zmiana układu bez zmiany wysokości strony nie odsłania elementu przy dole do następnego przewinięcia. Niesprawdzone: Safari, Firefox, prawdziwy telefon, gładzik, `wrangler` (brak zgody na pobranie).
 - 2026-12-23: przed publikacją strony: ceny D20 muszą zgadzać się ze sklepami i RevenueCat (dziś tylko Test Store z innymi cenami), licencje okładek Majorka i Bali, wymiana `side-panel.png`.
+- 2026-12-23: Kacper przysłał 5 nowych zdjęć (1920×1280) i potwierdził, że są z Pixabay → D21, kroki 21–23, czekają na akceptację. Linków do źródeł brak.
+- 2026-12-23: Kacper zaakceptował D21 („akceptuję, podmień okładki i wypchnij commit do PR”); `903747ec` wypchnięty do PR #121.
+- 2026-12-23: krok 22 zrobiony, verifier PASS. Red: brak plików z `/covers/` w `public/`; green 180/180; typecheck ✓, build ✓. Hero: `mountains.jpg` 1200×800 (339 KB), karta końcowa: `beach.jpg` 1440×960 (355 KB). Dół zdjęcia mocniej przyciemniony: najgorszy piksel pod nagłówkiem przy 320 px daje 3,63:1, pod akapitem 6,11:1. Sprawdzone w przeglądarce: 1440 / 390 / 320 px. Źródło zdjęć: Pixabay według Kacpra, linków brak. Ekran w telefonie nadal pokazuje Majorkę (krok 23).
