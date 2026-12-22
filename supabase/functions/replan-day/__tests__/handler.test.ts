@@ -254,6 +254,17 @@ describe('handleReplanDay', () => {
     expect(calls).not.toContain('refundQuota');
   });
 
+  it('empties a reason that names a candidate, in the proposal and in the draft', async () => {
+    const reason = 'Then walk to Miradouro das Portas do Sol.';
+    const { ports, seen } = makePorts({
+      generateWithGemini: async () =>
+        JSON.stringify({ items: [{ placeId: 'ChIJ-lisbon-museum', slot: 'afternoon', reason, forPeople: ['P1'] }] }),
+    });
+    const body = ReplanDayProposeResponseSchema.parse((await handleReplanDay(req(), ports)).body);
+    expect(body.items).toEqual([expect.objectContaining({ placeId: 'ChIJ-lisbon-museum', reason: '' })]);
+    expect(seen.draft).toMatchObject({ items: body.items });
+  });
+
   it('keeps the match of kept items, takes the draft one on apply and never shows it to the model', async () => {
     const kept = { group: 'food' as const, count: 2, total: 2 };
     const fresh = { group: 'culture' as const, count: 1, total: 2 };

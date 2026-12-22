@@ -8,6 +8,7 @@ const ctx = {
   slots: ['afternoon', 'evening'] as PlanSlot[],
   excludedPlaceIds: new Set(['kept', 'used']),
   refs: { P1: 'owner', P2: M1 } as const,
+  placeNames: ['Oceanário de Lisboa'],
 };
 const item = (placeId: string, slot: PlanSlot = 'afternoon', forPeople = ['P1'], reason = 'r') => ({ placeId, slot, reason, forPeople });
 const run = (items: GeneratedReplan['items']) => validateGeneratedReplan({ items }, ctx);
@@ -20,6 +21,12 @@ describe('validateGeneratedReplan', () => {
         { placeId: 'a', slot: 'afternoon', reason: 'r', forPeople: ['owner', M1] },
         { placeId: 'b', slot: 'evening', reason: '', forPeople: [M1] },
       ],
+    });
+  });
+  it('empties a reason that names a candidate, keeping the item', () => {
+    expect(run([item('a', 'afternoon', ['P1'], 'Visit Oceanario de Lisboa.')])).toEqual({
+      ok: true,
+      items: [{ placeId: 'a', slot: 'afternoon', reason: '', forPeople: ['owner'] }],
     });
   });
   it.each([

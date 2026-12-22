@@ -522,6 +522,7 @@ export async function handleGenerateTripPlan(
       dates,
       refs,
       layovers,
+      placeNames: [...placesById.values()].map((p) => p.name),
     });
     if (!validated.ok) return failRefunded(502, 'upstream_failed', 'plan_invalid');
     if (citySearchOk) {

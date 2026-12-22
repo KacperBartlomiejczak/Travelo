@@ -1,7 +1,7 @@
 import { type GeneratedPlan, type PlanCity, StoredPlanDaySchema } from '../../schemas/trip-plan.ts';
 import { AIRPORTS } from '../../data/airports';
 import type { PlanLayover } from '../plan-layovers';
-import { mentionsPersonId, parseGeneratedPlan, validateGeneratedPlan } from '../plan-validate';
+import { mentionsPersonId, parseGeneratedPlan, placeNameMatcher, validateGeneratedPlan } from '../plan-validate';
 
 const M1 = '11111111-1111-4111-8111-111111111111';
 const refs = { P1: 'owner', P2: M1 } as const;
@@ -18,7 +18,7 @@ const plan = (d1: Items, d2: Items = [item('b1')]): GeneratedPlan => ({
   ],
 });
 const run = (generated: GeneratedPlan, tripDates: string[] = dates) =>
-  validateGeneratedPlan({ plan: generated, placesByCity, cities, dates: tripDates, refs });
+  validateGeneratedPlan({ plan: generated, placesByCity, cities, dates: tripDates, refs, placeNames: ['Castelo de S. Jorge'] });
 
 describe('mentionsPersonId', () => {
   it.each([
@@ -31,7 +31,42 @@ describe('mentionsPersonId', () => {
   });
 });
 
+describe('placeNameMatcher', () => {
+  it.each([
+    ['Lippo Mall Puri', 'Grab a bite at Lippo Mall Puri.', true],
+    ['Lippo Mall Puri', 'grab a bite at LIPPO   MALL, puri', true],
+    ['Lippo Mall Puri', 'A big mall with food.', false],
+    ['Żabka Nocna', 'Snacks at zabka nocna.', true],
+    ['Zabka Nocna', 'Przekąski: Żabka Nocna.', true],
+    ['Łazienki Królewskie', 'Spacer: lazienki krolewskie.', true],
+    ['Lazienki Krolewskie', 'Spacer: ŁAZIENKI Królewskie.', true],
+    ["St. Mary's", 'See St Mary’s at dusk.', true],
+    ["St. Mary's", "st mary's is calm", true],
+    ['Colosseum', 'The Colosseum suits the group.', true],
+    ['Colosseum', "The Colosseum's arches.", true],
+    ['Bistro', 'A cosy bistro for dinner.', false],
+    ['Bistro', 'Dinner at Bistro.', true],
+    ['Łaźnia', 'Relaks: Laznia.', true],
+    ['Łaźnia', 'Parowa łaźnia.', false],
+    ['Art Bar', 'A smart barber street.', false],
+    ['Colosseum', 'Colosseums are great.', false],
+    ['C++ (Bar)', 'Drinks at C (bar).', true],
+    ['C++ (Bar)', 'Drinks at a bar.', false],
+    ['.*', 'Anything at all.', false],
+    ['★ — !', 'Great ★ — ! view.', false],
+    ['', 'Anything at all.', false],
+    ['Lippo Mall Puri', '', false],
+  ])('name %j in %j -> %s', (name, reason, expected) => {
+    expect(placeNameMatcher(['Other Place', name])(reason)).toBe(expected);
+  });
+});
+
 describe('validateGeneratedPlan', () => {
+  it('empties a reason that names a place, keeping the item', () => {
+    const res = run(plan([{ ...item('a1'), reason: 'Visit Castelo de S. Jorge.' }]));
+    expect(res.ok && res.days[0]!.items).toEqual([{ placeId: 'a1', slot: 'morning', reason: '', forPeople: ['owner'] }]);
+  });
+
   it('maps a valid plan to stored days with person refs', () => {
     expect(run(plan([item('a1', ['P1', 'P2'])]))).toEqual({
       ok: true,
@@ -133,14 +168,14 @@ describe('layovers', () => {
   const sets = { ...placesByCity, L1: new Set(['x1', 'x2', 'x3', 'x4', 'a1']), L2: new Set(['y1', 'x1']) };
   const stop = (placeId: string, over: object = {}) => ({ placeId, reason: 'r', forPeople: ['P1'], ...over });
   const check = (blocks: GeneratedPlan['layovers'], base = plan([item('a1')]), layovers = [L1, L2]) => {
-    const res = validateGeneratedPlan({ plan: { ...base, layovers: blocks }, placesByCity: sets, cities, dates, refs, layovers });
+    const res = validateGeneratedPlan({ plan: { ...base, layovers: blocks }, placesByCity: sets, cities, dates, refs, layovers, placeNames: [] });
     return res.ok ? res.days.map((d) => d.layovers?.map((l) => l.items.map((i) => i.placeId))) : res.error;
   };
 
   it('stores outbound on the first day and return on the last, with the airport, window and person refs', () => {
     const res = validateGeneratedPlan({
       plan: { ...plan([item('a1')]), layovers: [{ layoverId: 'L2', items: [stop('y1')] }, { layoverId: 'L1', items: [stop('x1', { forPeople: ['P2', 'P9'] })] }] },
-      placesByCity: sets, cities, dates, refs, layovers: [L1, L2],
+      placesByCity: sets, cities, dates, refs, layovers: [L1, L2], placeNames: [],
     });
     if (!res.ok) throw new Error('expected ok');
     expect(res.days[0]!.layovers).toEqual([{ airportIata: 'PEK', direction: 'outbound', ...window, items: [{ placeId: 'x1', reason: 'r', forPeople: [M1] }] }]);
@@ -151,7 +186,7 @@ describe('layovers', () => {
   it('a one-day trip keeps both blocks on its day', () => {
     const res = validateGeneratedPlan({
       plan: { days: [plan([item('a1')]).days[0]!], layovers: [{ layoverId: 'L1', items: [stop('x1')] }, { layoverId: 'L2', items: [stop('y1')] }] },
-      placesByCity: sets, cities, dates: ['2026-12-01'], refs, layovers: [L1, L2],
+      placesByCity: sets, cities, dates: ['2026-12-01'], refs, layovers: [L1, L2], placeNames: [],
     });
     expect(res.ok && res.days[0]!.layovers!.map((l) => l.direction)).toEqual(['outbound', 'return']);
   });
@@ -170,7 +205,7 @@ describe('layovers', () => {
     expect(check([{ layoverId: 'L1', items: ['x1', 'x2', 'x3', 'x4'].map((id) => stop(id)) }])).toEqual([[['x1', 'x2', 'x3']], undefined]);
     const res = validateGeneratedPlan({
       plan: { ...plan([item('a1')]), layovers: [{ layoverId: 'L1', items: [stop('x1', { reason: 'for P1' })] }] },
-      placesByCity: sets, cities, dates, refs, layovers: [L1],
+      placesByCity: sets, cities, dates, refs, layovers: [L1], placeNames: [],
     });
     expect(res.ok && res.days[0]!.layovers![0]!.items[0]!.reason).toBe('');
   });

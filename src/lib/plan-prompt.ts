@@ -53,7 +53,7 @@ list everyone if the place suits the whole group.
 
 Reason: say why this place fits these people or this time of day. Do not state
 prices, opening hours, distances or any fact that is not in the DATA section.
-Keep place names in their original form.
+Never write the name of any place in a "reason", whether it comes from a "candidates" list or from "search_places" results; describe the kind of place instead, such as "a local restaurant" or "this museum".
 Never write personId values (such as "P1") in a reason; say "you" when there is one
 person, otherwise "the group" or name the interest.
 
@@ -71,7 +71,8 @@ the "layoverId" values given there. A layover is not a trip city and gets no day
 - Choose at most ${MAX_LAYOVER_ITEMS} places, in visiting order, close to each other and realistic between "windowStart" and "windowEnd" (local time), travel between them included. Choose fewer for a short window.
 - Choose only places that make sense at those local hours; a night window may stay empty.
 - Never use a layover place on a trip day or a trip-day place in a layover.
-- In the reasons never state visa rules, opening hours or booking links.`;
+- In the reasons never state visa rules, opening hours or booking links.
+- The rule against place names covers layover reasons too.`;
 
 // City pick (a short call before the plan): no place names here, the untrusted Google names go in DATA only.
 export const buildCityPickInstruction = (): string =>

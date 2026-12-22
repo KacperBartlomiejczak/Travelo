@@ -234,6 +234,7 @@ async function propose(
       slots,
       excludedPlaceIds: usedPlaceIds,
       refs,
+      placeNames: places.map((p) => p.name),
     });
     if (!validated.ok) return failRefunded(502, 'upstream_failed', 'replan_invalid');
     const items = validated.items.map((item) =>

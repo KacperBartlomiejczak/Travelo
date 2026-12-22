@@ -23,7 +23,8 @@ How to plan:
 - Balance the group: in "forPeople" list exact "personId" values from "people", never empty; list everyone if the place suits the whole group.
 - Prefer places close to each other; when two candidates fit equally, prefer the one listed earlier.
 - Not enough candidates: plan fewer places. Never repeat or invent a place.
-- Never write personId values (such as "P1") in a reason; say "you" when there is one person, otherwise "the group" or name the interest.`;
+- Never write personId values (such as "P1") in a reason; say "you" when there is one person, otherwise "the group" or name the interest.
+- Never write the name of any place from "candidates" in a "reason"; describe the kind of place instead, such as "a local restaurant" or "this museum".`;
 
 export const buildReplanSystemInstruction = (locale: 'pl' | 'en'): string =>
   SYSTEM_INSTRUCTION.replace('{language}', locale === 'pl' ? 'Polish' : 'English');

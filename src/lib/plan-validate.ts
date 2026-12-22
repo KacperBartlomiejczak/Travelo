@@ -11,12 +11,35 @@ import type {
   StoredPlanDay,
 } from '../schemas/trip-plan.ts';
 import type { PlanLayover } from './plan-layovers.ts';
+import { fold } from './text.ts';
 
 // Matches internal person ids (P1..P99) as whole words, so "Porto", "PPP", "MP3", "P0" pass.
 const PERSON_ID = /\bP[1-9]\d?\b/;
 
 export function mentionsPersonId(reason: string): boolean {
   return PERSON_ID.test(reason);
+}
+
+const wordsOf = (text: string): string[] => text.normalize('NFC').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+const phraseOf = (words: readonly string[]) => ` ${words.map(fold).join(' ')} `;
+// Diacritics folded, capitalisation kept.
+const foldKeepingCase = (word: string) =>
+  [...word].map((c) => (c === c.toLowerCase() ? fold(c) : fold(c).toUpperCase())).join('');
+
+// Whole words only. A one-word name ("Bistro") must also match in capitalisation, so the ordinary word stays.
+// shortcut: inflected Polish forms and shortened names are not caught; the prompt covers them.
+export function placeNameMatcher(names: readonly string[]): (reason: string) => boolean {
+  const phrases: string[] = [];
+  const singles = new Set<string>();
+  for (const words of names.map(wordsOf)) {
+    if (words.length === 1) singles.add(foldKeepingCase(words[0]!));
+    else if (words.length > 1) phrases.push(phraseOf(words));
+  }
+  return (reason) => {
+    const words = wordsOf(reason);
+    const phrase = phraseOf(words);
+    return words.some((word) => singles.has(foldKeepingCase(word))) || phrases.some((name) => phrase.includes(name));
+  };
 }
 
 // Strict about the days, lenient about the optional layovers: malformed blocks and items are dropped one by one, so
@@ -49,6 +72,8 @@ export function validateGeneratedPlan(input: {
   cities: readonly PlanCity[];
   dates: readonly string[];
   refs: Record<string, PlanPersonRef>;
+  /** Names of every place the model saw; a reason that repeats one is emptied. */
+  placeNames: readonly string[];
   /** Layovers of the trip; their allowed places are in placesByCity under the layoverId. */
   layovers?: readonly PlanLayover[];
 }): ValidatePlanResult {
@@ -58,6 +83,7 @@ export function validateGeneratedPlan(input: {
   }
   if (plan.days.some((d) => !cities.some((c) => c.cityId === d.cityId))) return { ok: false, error: 'unknown_city' };
 
+  const namesPlace = placeNameMatcher(input.placeNames);
   const seen = new Set<string>();
   // Null when the place is not allowed or already used, or when no known person is left.
   const accept = (item: GeneratedLayoverItem, allowed: ReadonlySet<string> | undefined): StoredLayoverItem | null => {
@@ -65,7 +91,8 @@ export function validateGeneratedPlan(input: {
     const forPeople = item.forPeople.flatMap((id) => (Object.hasOwn(refs, id) ? [refs[id]!] : []));
     if (forPeople.length === 0) return null;
     seen.add(item.placeId);
-    return { placeId: item.placeId, reason: mentionsPersonId(item.reason) ? '' : item.reason, forPeople };
+    const reason = mentionsPersonId(item.reason) || namesPlace(item.reason) ? '' : item.reason;
+    return { placeId: item.placeId, reason, forPeople };
   };
   const days: StoredPlanDay[] = plan.days.map((day) => {
     // Safe: cities was checked above, so cityId is a known key.

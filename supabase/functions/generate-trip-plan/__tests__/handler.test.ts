@@ -753,6 +753,25 @@ describe('search_places tool loop', () => {
     return { ...made, textBodies, responsesOf };
   };
 
+  it('empties reasons that name a candidate or a search_places find, keeping the items', async () => {
+    const stop = (placeId: string, reason: string) => ({ placeId, slot: 'morning', reason, forPeople: ['P1'] });
+    const named = plan([
+      { date: '2026-12-01', cityId: 'LIS', items: [stop('ChIJ-lisbon-castle', 'See Castelo de S. Jorge.')] },
+      { date: '2026-12-02', cityId: 'LIS', items: [stop('ChIJ-tool-fado', 'Secret Fado Bar at night.'), stop('ChIJ-lisbon-cafe', 'A quiet cafe.')] },
+      { date: '2026-12-03', cityId: 'LIS', items: [stop('ChIJ-lisbon-museum', 'Near parque das nacoes.')] },
+    ]);
+    const t = setup([ask(search('c1')), answer(named)]);
+    const body = GenerateTripPlanResponseSchema.parse((await handleGenerateTripPlan(req(), t.ports)).body);
+    expect(body.plan.days.flatMap((d) => d.items.map((i) => [i.placeId, i.reason]))).toEqual([
+      ['ChIJ-lisbon-castle', ''],
+      ['ChIJ-tool-fado', ''],
+      ['ChIJ-lisbon-cafe', 'A quiet cafe.'],
+      ['ChIJ-lisbon-museum', ''],
+    ]);
+    expect(body.plan.days[2]!.items[0]!.match).toBeDefined(); // the emptied museum keeps its match
+    expect(t.seen.saved).toEqual(body.plan);
+  });
+
   it('matches a place found through search_places', async () => {
     const t = setup([ask(search('c1')), answer(WITH_TOOL_PLACE)], {
       loadTrip: async () => ({ ...TRIP, ownerInterests: ['nightlife'] }),
@@ -1166,6 +1185,12 @@ describe('layover sightseeing', () => {
     ]);
     expect(t.seen.saved).toEqual(body.plan);
     expect(body.places.map((p) => p.placeId).sort()).toEqual(['lay-0', 'trip-0']);
+  });
+
+  it('empties a layover reason that names a layover place', async () => {
+    const t = setup([say(answerWith([{ layoverId: 'L1', items: [{ ...stop('lay-0'), reason: 'Stop at Name lay-3.' }] }]))]);
+    const body = await ok(t);
+    expect(body.plan.days[0]!.layovers![0]!.items).toEqual([expect.objectContaining({ placeId: 'lay-0', reason: '' })]);
   });
 
   it('saves a return layover on the last day', async () => {
