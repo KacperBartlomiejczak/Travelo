@@ -13,10 +13,11 @@ import { TimelineRow } from '@/components/TimelineRow';
 import { useOpenUrl } from '@/hooks/useOpenUrl';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { initialOf } from '@/lib/initial-of';
+import { placeMapsUrl } from '@/lib/maps-url';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
 import { ProBadge } from '@/features/profile/ProBadge';
-import { PlanSlotSchema, type PlaceDetails, type PlanPersonRef, type StoredLayover, type TripPlan } from '@/schemas';
+import { PlanSlotSchema, type PlaceDetails, type PlaceLocation, type PlanPersonRef, type StoredLayover, type TripPlan } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -27,6 +28,10 @@ import { PlanLayoverBlock } from './PlanLayoverBlock';
 type Props = {
   plan: TripPlan;
   places: Record<string, PlaceDetails>;
+  /** Stored coordinates by placeId, for a Maps link when the details are missing. */
+  locations?: Record<string, PlaceLocation>;
+  /** Names are missing because of being offline: cards get numbered titles (D2). */
+  unnamed?: boolean;
   cityName: (iata: string) => string;
   resolvePeople: (forPeople: readonly PlanPersonRef[]) => PlanPersonView[];
   onRegenerate: () => void;
@@ -53,7 +58,7 @@ const localToday = () => {
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
 // rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add/Adjust yet (Part B). Cards stagger in once
 // on initial reveal with easeOutStrong; switching days runs a fast 160 ms opacity crossfade instead of re-staggering.
-export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today, isPro = false, onOpenReplan, onUpgrade, isOffline = false }: Props) {
+export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate, canRegenerate, today, isPro = false, onOpenReplan, onUpgrade, isOffline = false, locations = {}, unnamed = false }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const reduceMotion = useReduceMotion() !== false;
@@ -65,6 +70,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   const todayIndex = plan.days.findIndex((d) => d.date === todayDate);
   const index = picked !== null && picked < plan.days.length ? picked : Math.max(0, todayIndex);
   const day = plan.days[index];
+  const city = day.cityPlaceId ? (places[day.cityPlaceId]?.name ?? (unnamed ? null : t('plan.result.cityUnknown'))) : cityName(day.cityIata ?? '');
   const at = new Date(`${day.date}T00:00:00Z`);
   const weekday = new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', weekday: 'short' }).format(at);
   const date = new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(at);
@@ -83,6 +89,8 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
       key={key}
       layover={l}
       places={places}
+      locations={locations}
+      unnamed={unnamed}
       cityName={cityName}
       resolvePeople={resolvePeople}
       startIndex={startIndex}
@@ -139,10 +147,11 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
           </View>
         ) : null}
       </View>
+      {unnamed ? <Text style={[typography.scale.body, { color: theme.textPrimary }]}>{t('plan.result.namesOffline')}</Text> : null}
       <PlanDayPicker dates={plan.days.map((d) => d.date)} selected={index} onSelect={handleSelectDay} />
       <View style={{ gap: spacing[0] }}>
         <Text accessibilityRole="header" style={[typography.scale.h3, { color: theme.textPrimary }]}>
-          {`${t('plan.result.dayHeader', { n: index + 1, weekday, date })} · ${day.cityPlaceId ? (places[day.cityPlaceId]?.name ?? t('plan.result.cityUnknown')) : cityName(day.cityIata ?? '')}`}
+          {[t('plan.result.dayHeader', { n: index + 1, weekday, date }), city].filter(Boolean).join(' · ')}
         </Text>
         <Text style={[typography.scale.caption, secondary]}>{t('plan.result.aiCount', { count: items.length + layoverCount })}</Text>
         {onOpenReplan && day.date === todayDate ? (
@@ -177,6 +186,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
             {items.map((item, i) => {
               const place = places[item.placeId];
               const website = place?.websiteUri;
+              const maps = placeMapsUrl(item.placeId, place, locations[item.placeId]);
               const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
               const firstOfSlot = i === 0 || items[i - 1].slot !== item.slot;
               return (
@@ -189,10 +199,10 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
                   <PlanResultItem index={beforeCount + i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
                     <TimelineRow variant="ai" isLast={i === items.length - 1}>
                       <AISuggestionCard
-                        title={place?.name ?? t('plan.result.unavailable')}
+                        title={unnamed ? t('plan.result.placeNumber', { n: beforeCount + i + 1 }) : (place?.name ?? t('plan.result.unavailable'))}
                         reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                         address={place?.address ?? undefined}
-                        onOpenMaps={place ? () => openUrl(place.googleMapsUri) : undefined}
+                        onOpenMaps={maps ? () => openUrl(maps) : undefined}
                         onOpenWebsite={website ? () => openUrl(website) : undefined}
                       />
                       <View style={{ alignSelf: 'flex-end' }}>

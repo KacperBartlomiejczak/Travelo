@@ -6,10 +6,11 @@ import { AvatarGroup } from '@/components/AvatarGroup';
 import { TimelineRow } from '@/components/TimelineRow';
 import { findAirport } from '@/lib/airport-search';
 import { initialOf } from '@/lib/initial-of';
+import { placeMapsUrl } from '@/lib/maps-url';
 import type { PlanPersonView } from '@/lib/plan-people-view';
 import { mentionsPersonId } from '@/lib/plan-validate';
 import { isoToLocal } from '@/lib/time';
-import type { PlaceDetails, PlanPersonRef, StoredLayover } from '@/schemas';
+import type { PlaceDetails, PlaceLocation, PlanPersonRef, StoredLayover } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -18,6 +19,8 @@ import { PlanResultItem } from './PlanResultItem';
 type Props = {
   layover: StoredLayover;
   places: Record<string, PlaceDetails>;
+  locations: Record<string, PlaceLocation>;
+  unnamed: boolean;
   cityName: (iata: string) => string;
   resolvePeople: (forPeople: readonly PlanPersonRef[]) => PlanPersonView[];
   /** Stagger index of this block's first card, continuing the day's visual order. */
@@ -34,7 +37,7 @@ export const layoverLocal = (iso: string, iata: string) => isoToLocal(iso, findA
 
 // Sightseeing during a layover (plan-extras): header, window in the airport's local time, the same AI cards as trip days,
 // and a constant visa/transit note. Cards enter with the same stagger as the day cards (PlanResultItem).
-export function PlanLayoverBlock({ layover, places, cityName, resolvePeople, startIndex, animateInitial, reduceMotion, onOpenUrl }: Props) {
+export function PlanLayoverBlock({ layover, places, locations, unnamed, cityName, resolvePeople, startIndex, animateInitial, reduceMotion, onOpenUrl }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const start = layoverLocal(layover.start, layover.airportIata);
@@ -60,15 +63,16 @@ export function PlanLayoverBlock({ layover, places, cityName, resolvePeople, sta
         {layover.items.map((item, i) => {
           const place = places[item.placeId];
           const website = place?.websiteUri;
+          const maps = placeMapsUrl(item.placeId, place, locations[item.placeId]);
           const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
           return (
             <PlanResultItem key={`${item.placeId}-${i}`} index={startIndex + i} animateInitial={animateInitial} reduceMotion={reduceMotion}>
               <TimelineRow variant="ai" isLast={i === layover.items.length - 1}>
                 <AISuggestionCard
-                  title={place?.name ?? t('plan.result.unavailable')}
+                  title={unnamed ? t('plan.result.placeNumber', { n: startIndex + i + 1 }) : (place?.name ?? t('plan.result.unavailable'))}
                   reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                   address={place?.address ?? undefined}
-                  onOpenMaps={place ? () => onOpenUrl(place.googleMapsUri) : undefined}
+                  onOpenMaps={maps ? () => onOpenUrl(maps) : undefined}
                   onOpenWebsite={website ? () => onOpenUrl(website) : undefined}
                 />
                 <View style={{ alignSelf: 'flex-end' }}>

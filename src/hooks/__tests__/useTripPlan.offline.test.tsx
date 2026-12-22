@@ -150,6 +150,37 @@ describe('plan offline', () => {
   });
 });
 
+describe('plan offline guards', () => {
+  const broken = () => jest.mocked(appLocalStore).mockRejectedValue(new Error('locked'));
+
+  it('a replan works with a broken store', async () => {
+    broken();
+    const proposal = { draftId: TRIP_ID, items: [{ placeId: 'p2' }], places: [place('p2')], remainingToday: 2 };
+    jest.mocked(proposeAppDayReplan).mockResolvedValue(proposal as never);
+    jest.mocked(applyAppDayReplan).mockResolvedValue(plan);
+    const { result } = await renderHook(() => useReplanDay(TRIP_ID), { wrapper: setup().wrapper });
+    await act(async () => void (await expect(result.current.propose.mutateAsync({ locale: 'pl' } as ReplanDayPropose)).resolves.toEqual(proposal)));
+    await act(async () => void (await expect(result.current.apply.mutateAsync({ action: 'apply', tripId: TRIP_ID, draftId: TRIP_ID })).resolves.toEqual(plan)));
+  });
+
+  it('place details work with a broken store', async () => {
+    broken();
+    jest.mocked(fetchAppPlaceDetails).mockResolvedValue({ p1: place('p1') });
+    const { result } = await renderHook(() => usePlaceDetails(['p1'], 'pl'), { wrapper: setup().wrapper });
+    await waitFor(() => expect(result.current.data).toEqual({ p1: place('p1') }));
+  });
+
+  it('fromCopy never reaches the stored copy', async () => {
+    await store.cachePlan(plan, '2026-11-14T10:00:00Z');
+    jest.mocked(fetchAppTripPlan).mockRejectedValue(offlineError);
+    const cachePlan = jest.spyOn(store, 'cachePlan');
+    const { result } = await renderHook(() => useTripPlan(TRIP_ID), { wrapper: setup().wrapper });
+    await waitFor(() => expect(result.current.data?.fromCopy).toBe(true));
+    expect(cachePlan).not.toHaveBeenCalled();
+    await expect(store.cachedPlan(TRIP_ID)).resolves.toStrictEqual(plan);
+  });
+});
+
 describe('usePlaceLocations', () => {
   it('returns the valid stored coordinates, also offline, and picks up new ones', async () => {
     await store.cachePlaceLocations({ p1: location }, new Date().toISOString());

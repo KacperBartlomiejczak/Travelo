@@ -153,14 +153,14 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
     expect(await screen.findByRole('button', { name: 'Ułóż plan z AI' })).toBeTruthy();
   });
 
-  it('offline: banner, disabled generate, message instead of a saved plan', async () => {
+  it('offline: banner and the saved plan, no AI button under it', async () => {
     setNetwork({ isConnected: false, isInternetReachable: false });
     jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
     await open();
     await waitFor(() => expect(screen.getByTestId('offline-banner')).toBeTruthy());
-    expect(screen.getByText('Plan wymaga internetu.')).toBeTruthy();
-    expect(await screen.findByRole('button', { name: 'Ułóż plan z AI' })).toBeDisabled();
-    expect(screen.queryByText('Alfama')).toBeNull();
+    expect(await screen.findByText('Alfama')).toBeTruthy();
+    expect(screen.queryByText('Plan wymaga internetu.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ułóż plan z AI' })).toBeNull();
   });
 
   it('offline: banner sits below the plan body and directly above the AI button (P36-a)', async () => {

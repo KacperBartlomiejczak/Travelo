@@ -14,6 +14,7 @@ import { TextButton } from '@/components/TextButton';
 import { TripPlanCallError } from '@/data/trip-plan';
 import { useGenerateTripPlan } from '@/hooks/useGenerateTripPlan';
 import { planPlaceIds, usePlaceDetails } from '@/hooks/usePlaceDetails';
+import { usePlaceLocations } from '@/hooks/usePlaceLocations';
 import { replanErrorCode, useReplanDay } from '@/hooks/useReplanDay';
 import { useIsTripOwner, useMyProfile } from '@/hooks/useProfile';
 import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
@@ -54,7 +55,23 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const me = useMyProfile().data?.profile;
   const locale = i18n.language.startsWith('pl') ? 'pl' : 'en';
   const plan = useTripPlan(trip.id);
-  const details = usePlaceDetails(plan.data ? planPlaceIds(plan.data) : [], locale);
+  const placeIds = plan.data ? planPlaceIds(plan.data) : [];
+  const details = usePlaceDetails(placeIds, locale);
+  const locations = usePlaceLocations(placeIds).data;
+  const detailsKind = details.error instanceof TripPlanCallError ? details.error.kind : null;
+  const [memory, setMemory] = useState({ numbered: false, offlineErrors: 0 });
+  // Numbered places (D2): names missing because of being offline. Once shown they stay until the names arrive, so a reload
+  // after a reconnect never swaps the plan for a skeleton or an error. A trip change remounts this component (key).
+  const numbered = !!plan.data && !details.data && (memory.numbered || (details.isError ? detailsKind === 'offline' : offline));
+  // Names failed with the phone online (a failure from the offline time does not count), also while a retry runs.
+  const offlineErrors = offline ? details.errorUpdateCount : memory.offlineErrors;
+  const namesUnreachable = !offline && numbered && details.errorUpdateCount > offlineErrors && (!details.isError || detailsKind === 'offline');
+  if (numbered !== memory.numbered || offlineErrors !== memory.offlineErrors) setMemory({ numbered, offlineErrors });
+  // Offline, or the server cannot be reached: nothing that needs it is offered.
+  const cutOff = offline || !!plan.data?.fromCopy || namesUnreachable;
+  const unreachable = plan.error instanceof TripPlanCallError && plan.error.kind === 'offline';
+  // A plan query refused by the server hides the copy; only "cannot reach it" keeps the plan.
+  const loadFailed = plan.isError && !(plan.data && unreachable);
   const generate = useGenerateTripPlan(trip.id);
   const [wizard, setWizard] = useState(false);
   const [confirmReplace, setConfirmReplace] = useState(false);
@@ -144,6 +161,11 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     </View>
   );
 
+  const detailsFailure =
+    detailsKind === 'limit_reached'
+      ? message(t('plan.side.detailsLimit'), true)
+      : failure(t('plan.side.detailsError'), () => void details.refetch());
+
   let body;
   if (generate.isPending) {
     body = <PlanGenerating />;
@@ -163,30 +185,30 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     );
   } else if (generate.isError && !plan.data) {
     body = errorPanel;
-  } else if (offline) {
+  } else if (offline && !plan.data && !plan.isPending) {
     body = message(t('plan.side.needsInternet'));
   } else if (plan.isPending) {
     body = skeleton;
-  } else if (plan.isError) {
+  } else if (loadFailed) {
     body = failure(t('plan.side.loadError'), () => void plan.refetch());
   } else if (plan.data) {
     // Existing details win over an error, so a failed background refresh keeps the plan (without links).
-    body = details.isError && !details.data
-      ? details.error instanceof TripPlanCallError && details.error.kind === 'limit_reached'
-        ? message(t('plan.side.detailsLimit'), true)
-        : failure(t('plan.side.detailsError'), () => void details.refetch())
-      : details.data
+    body = details.isError && !details.data && !numbered
+      ? detailsFailure
+      : details.data || numbered
         ? <PlanResult
             plan={plan.data}
-            places={details.data}
+            places={details.data ?? {}}
+            locations={locations}
+            unnamed={numbered}
             cityName={(iata) => findAirport(iata)?.city ?? iata}
             resolvePeople={resolvePeople}
-            canRegenerate={canGenerate}
+            canRegenerate={canGenerate && !cutOff}
             onRegenerate={() => setConfirmReplace(true)}
             isPro={isPro}
             onOpenReplan={owner ? openReplan : undefined}
             onUpgrade={upgrade}
-            isOffline={offline}
+            isOffline={cutOff}
           />
         : skeleton;
   } else {
@@ -229,17 +251,33 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   // Always the same tree shape, so PlanResult stays mounted when the error shows or is dismissed (no replayed entry animation).
   const inlineError = generate.isError && plan.data && !wizard && !generate.isPending ? errorPanel : null;
 
-  const noPlan = offline || (!plan.data && !plan.isError && !plan.isPending);
+  const showsPlan = !!plan.data && !loadFailed && (!!details.data || numbered) && !wizard && !generate.isPending;
+  const serverUnreachable = !offline && showsPlan && cutOff;
+  // A numbered plan stays on screen when the names then fail for another reason: the message goes above it.
+  const namesError = showsPlan && numbered && details.isError && detailsKind !== 'offline' ? detailsFailure : null;
+  const retryServer = () => {
+    void plan.refetch();
+    if (details.isError) void details.refetch();
+  };
+
+  const noPlan = !plan.data && (offline || (!plan.isError && !plan.isPending));
   return (
     <View testID="plan-side" style={{ flex: 1 }}>
       <View style={{ flex: 1, gap: spacing[4] }}>
         {inlineError}
+        {namesError}
         <View style={{ flex: 1 }}>{body}</View>
       </View>
       {/* P36-a: offline banner at the bottom, directly above the main action; A11: 12 dp above it, like Home and Expenses. */}
-      {offline && (
-        <View testID="plan-side-offline-slot" style={{ paddingTop: spacing[3] }}>
-          <OfflineBanner />
+      {(offline || serverUnreachable) && (
+        <View testID="plan-side-offline-slot" style={{ paddingTop: spacing[3], gap: spacing[2] }}>
+          {/* The default text promises a sync, so a shown plan gets its own wording. */}
+          <OfflineBanner text={serverUnreachable ? t('plan.side.unreachableSaved') : showsPlan ? t('plan.side.offlineSaved') : undefined} />
+          {serverUnreachable && (
+            <View style={{ alignItems: 'flex-start' }}>
+              <TextButton variant="secondary" label={t('plan.side.retry')} loading={plan.isFetching || details.isFetching} onPress={retryServer} />
+            </View>
+          )}
         </View>
       )}
       {owner && !!destination && noPlan && !wizard && !generate.isPending && !generate.isError && (
@@ -256,7 +294,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           items={replan.propose.data?.items}
           places={replan.propose.data?.places}
           resolvePeople={resolvePeople}
-          isOffline={offline}
+          isOffline={cutOff}
           errorCode={replanError}
           applyError={replan.apply.isError}
           onPropose={({ reasons, otherText }) =>
