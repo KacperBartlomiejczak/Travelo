@@ -40,6 +40,11 @@ jest.mock('@/data/app-plan-adjust', () => ({
   acceptAppPlanChange: jest.fn(),
   rejectAppPlanChange: jest.fn(),
 }));
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 750, height: 1334, scale: 2, fontScale: mockFontScale }),
+}));
 let mockPro = true;
 jest.mock('@/providers/Purchases', () => ({
   ...jest.requireActual('@/providers/Purchases'),
@@ -150,6 +155,7 @@ beforeEach(async () => {
   setNetwork({ isConnected: true, isInternetReachable: true });
   await i18n.changeLanguage('pl');
   mockPro = true;
+  mockFontScale = 1;
   server = [];
   saved = planOf();
   unnamedIds = [];
@@ -213,7 +219,7 @@ describe('Discover card, organizer', () => {
     await press(add('d1'));
     expect(button('Przelicz plan (10)')).toBeOnTheScreen();
     await press(add('d2'));
-    expect(screen.getByText('Wybrano już 10 miejsc. Odznacz jedno albo przelicz plan.')).toBeOnTheScreen();
+    expect(screen.getByText('Wybrano już 10 miejsc. Odznacz jedno albo ułóż plan.')).toBeOnTheScreen();
     expect(button('Przelicz plan (10)')).toBeOnTheScreen();
   });
 
@@ -267,7 +273,7 @@ describe('Discover card, friend', () => {
 
   it.each<[PlanAdjustErrorKind, string]>([
     ['limit_reached', 'Na decyzję czeka już 10 Twoich miejsc.'],
-    ['already_pending', 'To miejsce już czeka na decyzję albo na przeliczenie planu.'],
+    ['already_pending', 'To miejsce już czeka na decyzję albo na ułożenie planu.'],
     ['already_in_plan', 'To miejsce jest już w planie.'],
     ['pro_required', 'Organizator potrzebuje PRO, aby zmieniać plan.'],
   ])('explains %s', async (kind, text) => {
@@ -326,12 +332,12 @@ describe('Recalculate sheet', () => {
     await openWithPick();
     await press('Przelicz plan (2)');
     await press(`Usuń z wybranych: ${nameOf('d1')}`);
-    await press(`Usuń z listy: ${nameOf('f1')}`);
-    expect(screen.getByText('Usunąć to miejsce z listy?')).toBeOnTheScreen();
+    await press(`Usuń z wybranych: ${nameOf('f1')}`);
+    expect(screen.getByText('Usunąć to miejsce z wybranych?')).toBeOnTheScreen();
     expect(screen.getByText('Propozycja od: Ola zostanie odrzucona. Tego nie da się cofnąć.')).toBeOnTheScreen();
     await press('Anuluj');
     expect(rejectAppPlanChange).not.toHaveBeenCalled();
-    await press(`Usuń z listy: ${nameOf('f1')}`);
+    await press(`Usuń z wybranych: ${nameOf('f1')}`);
     await press('Usuń');
     expect(rejectAppPlanChange).toHaveBeenCalledWith({ action: 'reject', tripId: TRIP_ID, requestId: uuid(1) });
     expect(screen.queryByTestId('bottom-sheet')).toBeNull();
@@ -544,7 +550,7 @@ describe('Friends proposals sheet, places', () => {
     expect(sheet().getByText(nameOf('f1'))).toBeOnTheScreen();
     await press('Dodaj do wybranych');
     expect(acceptAppPlanChange).toHaveBeenCalledWith({ action: 'accept', tripId: TRIP_ID, requestId: uuid(1) });
-    expect(screen.getByText('Miejsce czeka na przeliczenie planu.')).toBeOnTheScreen();
+    expect(screen.getByText('Miejsce czeka na ułożenie planu.')).toBeOnTheScreen();
     expect(button('Przelicz plan (1)')).toBeOnTheScreen();
   });
 
@@ -574,10 +580,10 @@ describe('After the UI review', () => {
     await open();
     await goDiscover();
     await press(add('d1'));
-    expect(screen.getByText('Miejsce czeka na przeliczenie planu.')).toBeOnTheScreen();
+    expect(screen.getByText('Miejsce czeka na ułożenie planu.')).toBeOnTheScreen();
     await act(async () => void (await jest.advanceTimersByTimeAsync(5000)));
     await press(add('d2'));
-    expect(screen.getByText('Miejsce czeka na przeliczenie planu.')).toBeOnTheScreen();
+    expect(screen.getByText('Miejsce czeka na ułożenie planu.')).toBeOnTheScreen();
   });
 
   it('shows who proposed a waiting place under the selected button', async () => {
@@ -602,7 +608,7 @@ describe('After the UI review', () => {
     server = [request(1, { target: { kind: 'place', placeId: 'd1' }, requestedBy: LOCAL_PROFILE_ID })];
     await open({ owner: false });
     await goDiscover();
-    expect(screen.getByText('Przyjęte, czeka na przeliczenie planu')).toBeOnTheScreen();
+    expect(screen.getByText('Przyjęte, czeka na ułożenie planu')).toBeOnTheScreen();
     expect(screen.queryByText('Czeka na organizatora')).toBeNull();
   });
 
@@ -642,7 +648,7 @@ describe('After the UI review', () => {
     expect(sent().requiredPlaceIds).toEqual([]);
     expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     expect(rejectAppPlanChange).not.toHaveBeenCalled();
-    expect(button('Przelicz plan (1)')).toBeOnTheScreen();
+    expect(button('Przelicz plan (1), funkcja PRO')).toBeOnTheScreen();
   });
 
   it('keeps the empty-state button, disabled, offline while the requests hang', async () => {
@@ -666,14 +672,18 @@ describe('After the UI review', () => {
     await open({ destination: 'QQQ' });
     await press('Ułóż plan z miejscami (1)');
     expect(button(NEXT)).toBeDisabled();
-    expect(sheet().getByText('Nie znaleziono lotniska')).toBeOnTheScreen();
+    expect(sheet().getByText('Nie rozpoznajemy lotniska tej wycieczki, więc nie możemy ułożyć planu.')).toBeOnTheScreen();
+    // In place of the warning, not below it.
+    expect(sheet().queryByText(/pierwszego planu/)).toBeNull();
+    await fireEvent.press(box('f1'));
+    expect(sheet().queryByText('Zaznacz co najmniej jedno miejsce.')).toBeNull();
   });
 
-  it('opens the paywall instead of generating without PRO', async () => {
-    mockPro = false;
+  it('opens the paywall instead of generating when PRO ends with the sheet open', async () => {
     server = [request(1)];
     await open();
     await press('Przelicz plan (1)');
+    mockPro = false;
     await press(SUBMIT);
     expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
     expect(generateAppTripPlan).not.toHaveBeenCalled();
@@ -696,13 +706,13 @@ describe('After the UI review', () => {
     await open();
     await press('Propozycje znajomych (1)');
     await press('Dodaj do wybranych');
-    const text = 'Na przeliczenie planu czeka już 10 miejsc. Przelicz plan albo usuń jedno z listy.';
+    const text = 'Na ułożenie planu czeka już 10 miejsc. Ułóż plan albo usuń jedno z wybranych.';
     expect(sheet().getByText(text)).toBeOnTheScreen();
     expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith(text);
     expect(sheet().queryByText(/3 propozycje/)).toBeNull();
     await press('Dodaj do wybranych');
     expect(acceptAppPlanChange).toHaveBeenCalledTimes(2);
-    expect(screen.getByText('Miejsce czeka na przeliczenie planu.')).toBeOnTheScreen();
+    expect(screen.getByText('Miejsce czeka na ułożenie planu.')).toBeOnTheScreen();
   });
 
   it('takes the limits in the copy from the schema constant', () => {
@@ -711,7 +721,7 @@ describe('After the UI review', () => {
       expect(t('plan.places.error.limit', { max: 7 })).toContain('7');
       expect(t('plan.places.listFull', { max: 7 })).toContain('7');
     }
-    expect(i18n.getFixedT('en')('plan.places.listFull', { max: 10 })).toBe('10 places already wait for a recalculation. Recalculate or remove one from the list.');
+    expect(i18n.getFixedT('en')('plan.places.listFull', { max: 10 })).toBe('10 places already wait for the next itinerary. Build it or remove one of the selected places.');
   });
 
   it('keeps one row per place and a fixed footer in the sheet', async () => {
@@ -722,7 +732,7 @@ describe('After the UI review', () => {
     await press('Przelicz plan (2)');
     const list = within(screen.getByTestId('places-list'));
     expect(list.getAllByRole('checkbox')).toHaveLength(2);
-    expect(list.getByRole('button', { name: `Usuń z listy: ${nameOf('f1')}` })).toHaveStyle({ width: 48, height: 48 });
+    expect(list.getByRole('button', { name: `Usuń z wybranych: ${nameOf('f1')}` })).toHaveStyle({ width: 48, height: 48 });
     expect(list.queryByRole('button', { name: SUBMIT })).toBeNull();
     expect(list.queryByText(/zastąpi obecny/)).toBeNull();
     expect(sheet().getByText('Odznaczone miejsca zostaną na później.')).toBeOnTheScreen();
@@ -732,13 +742,13 @@ describe('After the UI review', () => {
     server = [request(1), request(2)];
     await open();
     await press('Przelicz plan (2)');
-    await press(`Usuń z listy: ${nameOf('f1')}`);
+    await press(`Usuń z wybranych: ${nameOf('f1')}`);
     server = [request(2)];
     await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
     await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
     await settle();
     await act(async () => void (await jest.advanceTimersByTimeAsync(1000)));
-    expect(screen.queryByText('Usunąć to miejsce z listy?')).toBeNull();
+    expect(screen.queryByText('Usunąć to miejsce z wybranych?')).toBeNull();
     expect(rejectAppPlanChange).not.toHaveBeenCalled();
   });
 
@@ -787,22 +797,96 @@ describe('After the UI review', () => {
 
   it('has the English copy of the review', () => {
     const t = i18n.getFixedT('en');
-    expect(t('plan.places.accepted')).toBe('Accepted, waits for the recalculation');
+    expect(t('plan.places.accepted')).toBe('Accepted, waits for the next itinerary');
     expect(t('plan.places.next')).toBe('Continue');
     expect(t('plan.places.settingsFirst')).toBe("You'll choose the itinerary settings first.");
     expect(t('plan.places.barFirst', { n: 2 })).toBe('Plan with places (2)');
     expect(t('plan.places.ready')).toBe('Itinerary ready.');
     expect(t('plan.places.later')).toBe('Unticked places stay for later.');
-    expect(t('plan.places.removeTitle')).toBe('Remove this place from the list?');
+    expect(t('plan.places.removeTitle')).toBe('Remove this place from selected?');
     expect(t('plan.places.removeMessage', { name: 'Ola' })).toBe("The suggestion from Ola will be declined. This can't be undone.");
     expect(t('plan.requests.dontAdd')).toBe("Don't add");
     expect(t('plan.requests.declined')).toBe('Suggestion declined.');
     expect(t('plan.requests.newPlace')).toBe('New place for the itinerary');
     expect(t('plan.requests.addToList')).toBe('Add to selected');
     expect(t('plan.requests.placeNameError')).toBe("Couldn't load the place name. You need it to add the place.");
-    expect(t('plan.places.full', { max: 10 })).toBe('10 places are already selected. Untick one or recalculate.');
+    expect(t('plan.places.full', { max: 10 })).toBe('10 places are already selected. Untick one or build the itinerary.');
     expect(t('plan.places.doesNotFit')).toBe("Couldn't add all selected places. Untick some of them, for example the farthest.");
-    expect(t('plan.places.error.alreadyPending')).toBe('This place is already waiting for a decision or a recalculation.');
+    expect(t('plan.places.error.alreadyPending')).toBe('This place is already waiting for a decision or for the next itinerary.');
+    expect(t('plan.requests.placeAccepted')).toBe('The place waits for the next itinerary.');
+    expect(t('plan.places.unlistLabel', { name: 'X' })).toBe('Remove from selected: X');
+    expect(t('plan.places.removeError')).toBe("Couldn't remove the place from selected. Try again.");
+    expect(t('plan.places.tickOne')).toBe('Tick at least one place.');
+    expect(t('plan.places.noAirport')).toBe("We don't recognise this trip's airport, so we can't build an itinerary.");
     for (const key of ['warning', 'warningFirst', 'overflow']) expect(t(`plan.places.${key}`, { max: 3 })).not.toMatch(/\bplans?\b/i);
+  });
+});
+
+describe('Second UI review', () => {
+  it.each([
+    ['with a plan', 'Przelicz plan (1)', () => planOf()],
+    ['without a plan', 'Ułóż plan z miejscami (1)', () => null],
+  ])('opens the paywall from the bar without PRO, %s', async (_, name, stored) => {
+    mockPro = false;
+    saved = stored();
+    server = [request(1)];
+    await open();
+    await press(`${name}, funkcja PRO`);
+    expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('bottom-sheet')).toBeNull();
+    expect(within(screen.getByTestId('recalculate-bar')).getAllByTestId('pro-badge', { includeHiddenElements: true })).toHaveLength(1);
+    if (!saved) expect(button('Ułóż plan z AI')).toBeEnabled();
+    mockPro = true;
+    await goDiscover();
+    expect(button(name)).toBeOnTheScreen();
+    expect(query(`${name}, funkcja PRO`)).toBeNull();
+  });
+
+  it('shows only the bar offline without a plan while places are selected', async () => {
+    saved = null;
+    server = [request(1)];
+    await open();
+    await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
+    await settle();
+    expect(button('Ułóż plan z miejscami (1)')).toBeDisabled();
+    expect(query('Ułóż plan z AI')).toBeNull();
+  });
+
+  it.each([
+    [1.3, false],
+    [1.31, true],
+  ])('at font scale %s puts the sheet footer inside the list: %s', async (scale, inside) => {
+    mockFontScale = scale;
+    server = [request(1)];
+    await open();
+    await press('Przelicz plan (1)');
+    expect(sheet().getByRole('button', { name: SUBMIT })).toBeOnTheScreen();
+    expect(!!within(screen.getByTestId('places-list')).queryByRole('button', { name: SUBMIT })).toBe(inside);
+  });
+
+  it('hides the confirmation when the pick is undone', async () => {
+    await open();
+    await goDiscover();
+    await press(add('d1'));
+    await press(add('d1'));
+    expect(screen.queryByText('Miejsce czeka na ułożenie planu.')).toBeNull();
+  });
+
+  it('asks for a tick only when nothing is ticked', async () => {
+    server = [request(1)];
+    await open();
+    await press('Przelicz plan (1)');
+    const hint = 'Zaznacz co najmniej jedno miejsce.';
+    expect(sheet().queryByText(hint)).toBeNull();
+    await fireEvent.press(box('f1'));
+    expect(sheet().getByText(hint)).toBeOnTheScreen();
+  });
+
+  it('does not ask for a tick when no place can be ticked', async () => {
+    unnamedIds = ['f1'];
+    server = [request(1)];
+    await open();
+    await press('Przelicz plan (1)');
+    expect(sheet().queryByText('Zaznacz co najmniej jedno miejsce.')).toBeNull();
   });
 });

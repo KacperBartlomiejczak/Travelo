@@ -52,10 +52,11 @@ export function PlanScreen() {
   /** The places the sheet sent off, until the Plan side takes them. */
   const [run, setRun] = useState<string[] | null>(null);
   const takeRun = useCallback(() => setRun(null), []);
-  const removePicks = useCallback(
-    (tripId: string, ids: string[]) => setPicks((all) => ({ ...all, [tripId]: (all[tripId] ?? []).filter((p) => !ids.includes(p.placeId)) })),
-    [],
-  );
+  const removePicks = useCallback((tripId: string, ids: string[]) => {
+    setPicks((all) => ({ ...all, [tripId]: (all[tripId] ?? []).filter((p) => !ids.includes(p.placeId)) }));
+    // "The place waits..." is no longer true.
+    setPicked(({ n }) => ({ n, shown: false }));
+  }, []);
   const gutter = width < layout.compactBreakpoint ? layout.compactGutter : layout.screenGutter;
   const column = { width: '100%', maxWidth: layout.maxContentWidth, alignSelf: 'center' } as const;
 

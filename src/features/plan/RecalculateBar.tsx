@@ -1,7 +1,7 @@
 import { Trash2, X } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { AIButton } from '@/components/AIButton';
 import { BottomSheet } from '@/components/BottomSheet';
@@ -10,13 +10,16 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { IconButton } from '@/components/IconButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextButton } from '@/components/TextButton';
+import { ProBadge } from '@/features/profile/ProBadge';
 import { usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
 import { usePlanChangeRequests } from '@/hooks/usePlanChangeRequests';
 import { useIsTripOwner } from '@/hooks/useProfile';
+import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useTripPlan } from '@/hooks/useTripPlan';
 import { findAirport } from '@/lib/airport-search';
 import { useIsOffline } from '@/providers/BudgetSync';
+import { useIsPro } from '@/providers/Purchases';
 import { PLANS_PER_DAY, type TripMember } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -27,6 +30,8 @@ import { MAX_SELECTED, selectedPlaces, type PlacePick, type SelectedPlace } from
 const { spacing, typography } = tokens;
 // The most ids one details request takes.
 const DETAILS_LIMIT = 40;
+// Above this the footer scrolls with the list, so large text cannot push the main button off the sheet.
+const MAX_FONT_SCALE_FIXED_FOOTER = 1.3;
 
 type Props = {
   tripId: string;
@@ -55,6 +60,10 @@ export function RecalculateBar({ tripId, ownerId, destination, members, picks, o
   const entries = owner && plan.data !== undefined ? selectedPlaces(requests.data ?? [], plan.data?.days ?? [], picks) : [];
   const cutOff = offline || plan.isError || !!plan.data?.fromCopy;
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
+  const isPro = useIsPro();
+  const [paywallError, setPaywallError] = useState<string | null>(null);
+  const { presentPaywall } = useRevenueCatPresenter(setPaywallError);
+  useAnnounce(paywallError);
   const shown = !hidden && entries.length > 0;
   useEffect(() => {
     onShownChange(shown);
@@ -65,15 +74,33 @@ export function RecalculateBar({ tripId, ownerId, destination, members, picks, o
     if (emptied) onSheetChange(false);
   }, [emptied, onSheetChange]);
   if (!shown) return null;
+  const barLabel = t(plan.data ? 'plan.places.bar' : 'plan.places.barFirst', { n: Math.min(entries.length, MAX_SELECTED) });
 
   return (
     <View testID="recalculate-bar" style={{ paddingTop: spacing[3], paddingBottom: bottomPadding, backgroundColor: theme.background }}>
       <View style={{ width: '100%', maxWidth: tokens.layout.maxContentWidth, alignSelf: 'center' }}>
-        <PrimaryButton
-          label={t(plan.data ? 'plan.places.bar' : 'plan.places.barFirst', { n: Math.min(entries.length, MAX_SELECTED) })}
-          disabled={cutOff}
-          onPress={() => onSheetChange(true)}
-        />
+        {isPro ? (
+          <PrimaryButton label={barLabel} disabled={cutOff} onPress={() => onSheetChange(true)} />
+        ) : (
+          <View style={{ alignItems: 'center', gap: spacing[1] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
+              <View style={{ flexShrink: 1 }}>
+                <TextButton
+                  variant="secondary"
+                  label={barLabel}
+                  accessibilityLabel={t('plan.adjust.proLabel', { label: barLabel })}
+                  disabled={cutOff}
+                  onPress={() => void presentPaywall()}
+                />
+              </View>
+              {/* The button label already says "PRO feature"; keep the badge out of the reading order. */}
+              <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <ProBadge force />
+              </View>
+            </View>
+            {paywallError ? <ErrorLine message={paywallError} /> : null}
+          </View>
+        )}
       </View>
       {sheetOpen ? (
         <PlacesSheet
@@ -121,6 +148,7 @@ type SheetProps = {
 function PlacesSheet({ tripId, entries, members, hasPlan, needsWizard, cutOff, initialChosen, needsAirport, onRemovePick, onClose, onSubmit }: SheetProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { reject } = usePlanAdjust(tripId);
   // Only the user's own ticks and unticks; the automatic ones are computed, so they follow what is left after a run.
   const [chosen, setChosen] = useState(initialChosen);
@@ -160,10 +188,27 @@ function PlacesSheet({ tripId, entries, members, hasPlan, needsWizard, cutOff, i
     .filter(Boolean)
     .join(' ');
 
+  const footer = (
+    <View style={{ gap: spacing[2] }}>
+      {entries.length > MAX_SELECTED ? <Text style={caption}>{t('plan.places.overflow', { max: MAX_SELECTED })}</Text> : null}
+      {rejectError ? <ErrorLine message={rejectError} /> : null}
+      {needsAirport ? <ErrorLine message={t('plan.places.noAirport')} /> : <Text style={caption}>{warning}</Text>}
+      {cutOff ? <Text style={caption}>{t('plan.places.offline')}</Text> : null}
+      {!loading && !needsAirport && !rejectError && named.length > 0 && ids.length === 0 ? <Text style={caption}>{t('plan.places.tickOne')}</Text> : null}
+      {/* The wizard step generates nothing, so it is not an AI button. */}
+      {needsWizard ? (
+        <PrimaryButton label={submitLabel} disabled={submitDisabled} onPress={submit} />
+      ) : (
+        <AIButton label={submitLabel} disabled={submitDisabled} onPress={submit} />
+      )}
+    </View>
+  );
+  const footerScrolls = fontScale > MAX_FONT_SCALE_FIXED_FOOTER;
+
   return (
     <BottomSheet visible title={t('plan.places.title')} onClose={onClose} dismissible={!reject.isPending}>
       <Text style={caption}>{t('plan.places.later')}</Text>
-      {/* Only the list scrolls; two rows stay visible however tall the footer gets. */}
+      {/* Only the list scrolls; two rows stay visible however tall the footer gets. With large text the footer scrolls too. */}
       <ScrollView testID="places-list" style={{ flexShrink: 1, minHeight: 2 * tokens.layout.touchTarget + spacing[2] }} contentContainerStyle={{ gap: spacing[2] }}>
         {rows.map((row) => {
           const name = row.name ?? (loading ? t('plan.requests.namesLoading') : t('plan.result.unavailable'));
@@ -202,20 +247,9 @@ function PlacesSheet({ tripId, entries, members, hasPlan, needsWizard, cutOff, i
             <TextButton variant="secondary" label={t('plan.side.retry')} onPress={() => void details.refetch()} />
           </View>
         ) : null}
+        {footerScrolls ? footer : null}
       </ScrollView>
-      <View style={{ gap: spacing[2] }}>
-        {entries.length > MAX_SELECTED ? <Text style={caption}>{t('plan.places.overflow', { max: MAX_SELECTED })}</Text> : null}
-        {rejectError ? <ErrorLine message={rejectError} /> : null}
-        <Text style={caption}>{warning}</Text>
-        {cutOff ? <Text style={caption}>{t('plan.places.offline')}</Text> : null}
-        {needsAirport ? <Text style={caption}>{t('airportField.noResults')}</Text> : null}
-        {/* The wizard step generates nothing, so it is not an AI button. */}
-        {needsWizard ? (
-          <PrimaryButton label={submitLabel} disabled={submitDisabled} onPress={submit} />
-        ) : (
-          <AIButton label={submitLabel} disabled={submitDisabled} onPress={submit} />
-        )}
-      </View>
+      {footerScrolls ? null : footer}
       <ConfirmDialog
         visible={!!asked?.open && rows.some((r) => r.requestId === asked.requestId)}
         title={t('plan.places.removeTitle')}

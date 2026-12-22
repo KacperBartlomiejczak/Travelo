@@ -364,7 +364,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
 
   // With PRO and places selected (or not known yet) the bar is the only way to a first plan, so none are left behind (D15).
   // Without PRO the free first plan stays open and the places keep waiting. `isLoading` is false for a read that is not running.
-  const mayHoldPlaces = owner && isPro && !offline && (changes.isLoading || selectedPlaces(changes.data ?? [], [], picks).length > 0);
+  const mayHoldPlaces = owner && isPro && ((!offline && changes.isLoading) || selectedPlaces(changes.data ?? [], [], picks).length > 0);
   const noPlan = !plan.data && (offline || (!plan.isError && !plan.isPending));
   return (
     <View testID="plan-side" style={{ flex: 1 }}>

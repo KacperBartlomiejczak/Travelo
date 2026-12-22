@@ -207,7 +207,7 @@
       },
       "newPlace": "Nowe miejsce do planu",
       "addToList": "Dodaj do wybranych",
-      "placeAccepted": "Miejsce czeka na przeliczenie planu.",
+      "placeAccepted": "Miejsce czeka na ułożenie planu.",
       "dontAdd": "Nie dodawaj",
       "declined": "Propozycja odrzucona.",
       "placeNameError": "Nie udało się wczytać nazwy miejsca. Bez niej nie można go dodać."
@@ -417,17 +417,19 @@
       "proposeLabel": "Zaproponuj do planu: {{name}}",
       "selected": "Wybrane",
       "inPlan": "Jest w planie",
-      "full": "Wybrano już {{max}} miejsc. Odznacz jedno albo przelicz plan.",
+      "full": "Wybrano już {{max}} miejsc. Odznacz jedno albo ułóż plan.",
       "offline": "Potrzebujesz internetu, aby dodawać miejsca do planu.",
       "pro": "Dodawanie miejsc do planu to funkcja PRO.",
       "bar": "Przelicz plan ({{n}})",
       "title": "Wybrane miejsca",
+      "noAirport": "Nie rozpoznajemy lotniska tej wycieczki, więc nie możemy ułożyć planu.",
+      "tickOne": "Zaznacz co najmniej jedno miejsce.",
       "own": "Twój wybór",
       "by": "Propozycja: {{name}}",
       "remove": "Usuń",
       "removeLabel": "Usuń z wybranych: {{name}}",
-      "unlistLabel": "Usuń z listy: {{name}}",
-      "removeError": "Nie udało się usunąć miejsca z listy. Spróbuj ponownie.",
+      "unlistLabel": "Usuń z wybranych: {{name}}",
+      "removeError": "Nie udało się usunąć miejsca z wybranych. Spróbuj ponownie.",
       "overflow": "Naraz można przeliczyć najwyżej {{max}} miejsc.",
       "warning": "Plan zostanie ułożony od nowa i zastąpi obecny. Dodane miejsca i zaakceptowane zmiany zostaną. Zużyjesz 1 z {{max}} dzisiejszych planów, a przeliczenie może potrwać do 2 minut.",
       "warningFirst": "Wybrane miejsca trafią do pierwszego planu. Zużyjesz 1 z {{max}} dzisiejszych planów, a układanie może potrwać do 2 minut.",
@@ -441,18 +443,18 @@
       "replaceAdded": "Dodane miejsca też znikną.",
       "error": {
         "limit": "Na decyzję czeka już {{max}} Twoich miejsc.",
-        "alreadyPending": "To miejsce już czeka na decyzję albo na przeliczenie planu."
+        "alreadyPending": "To miejsce już czeka na decyzję albo na ułożenie planu."
       },
       "later": "Odznaczone miejsca zostaną na później.",
-      "accepted": "Przyjęte, czeka na przeliczenie planu",
+      "accepted": "Przyjęte, czeka na ułożenie planu",
       "next": "Dalej",
       "settingsFirst": "Najpierw wybierzesz ustawienia planu.",
       "barFirst": "Ułóż plan z miejscami ({{n}})",
       "ready": "Plan gotowy.",
-      "removeTitle": "Usunąć to miejsce z listy?",
+      "removeTitle": "Usunąć to miejsce z wybranych?",
       "removeMessage": "Propozycja od: {{name}} zostanie odrzucona. Tego nie da się cofnąć.",
       "addedByFriend": "Dodane przez: Znajomy",
-      "listFull": "Na przeliczenie planu czeka już {{max}} miejsc. Przelicz plan albo usuń jedno z listy."
+      "listFull": "Na ułożenie planu czeka już {{max}} miejsc. Ułóż plan albo usuń jedno z wybranych."
     }
   },
   "ai": {
@@ -985,9 +987,9 @@
           "paragraphs": [
             "• Gdy korzystasz z „Odkrywaj miejsca”, wysyłamy do Google tylko nazwę miasta i listę zainteresowań. Nie wysyłamy Twojego nicku, e-maila, zdjęć, imion znajomych ani lokalizacji urządzenia.",
             "• Gdy tworzysz plan podróży („Plan”), nasz serwer wysyła do Google Places położenie miast z podróży (miasto docelowe, wybrane miasta w okolicy i lotniska przesiadek) oraz zainteresowania podróżnych, a do Google Gemini: daty podróży, godziny przylotu i wylotu, czas przesiadek, miasta, wybrane preferencje (np. tempo zwiedzania), listę znalezionych miejsc oraz zainteresowania każdej osoby oznaczonej tylko symbolem (P1, P2…). Gemini może sam zlecić naszemu serwerowi dodatkowe wyszukiwania w Google Places. Nie wysyłamy imion, nicków, e-maili, nazwy podróży, zdjęć ani wydatków.",
-            "• Zapisany plan zawiera: daty, miasta (kod lotniska albo identyfikator miasta w Google), przesiadki (lotnisko i godziny), identyfikatory miejsc Google, porę dnia, krótkie uzasadnienie od AI, informację, dla kogo z podróżnych jest dane miejsce (organizator albo identyfikator znajomego, bez imion), ilu podróżnych ma zainteresowanie pasujące do miejsca, kto dodał miejsce ręcznie, Twoje ustawienia planu oraz nazwę użytego modelu AI. Nie zapisujemy nazw, adresów ani linków miejsc — Aplikacja pobiera je z Google przy wyświetlaniu planu. Plan widzą osoby z dostępem do podróży.",
+            "• Zapisany plan zawiera: daty, miasta (kod lotniska albo identyfikator miasta w Google), przesiadki (lotnisko i godziny), identyfikatory miejsc Google, porę dnia, krótkie uzasadnienie od AI, informację, dla kogo z podróżnych jest dane miejsce (organizator albo identyfikator znajomego, bez imion), ilu podróżnych ma zainteresowanie pasujące do miejsca, kto dodał miejsce ręcznie, Twoje ustawienia planu oraz nazwę użytego modelu AI. Nie zapisujemy nazw, adresów ani linków miejsc jako osobnych danych — Aplikacja pobiera je z Google przy wyświetlaniu planu. Nazwa miejsca może się czasem pojawić w krótkim uzasadnieniu od AI. Plan widzą osoby z dostępem do podróży.",
             "• „Przebuduj resztę dnia” (funkcja PRO) korzysta z Google Places i wysyła do Google Gemini identyfikatory miejsc z planu tego dnia, nowe propozycje z Google (z nazwami), zainteresowania osób oznaczonych symbolami (P1, P2…), wybrane powody (np. zła pogoda, upał, zamknięte miejsce, zmęczenie) oraz — jeśli wybierzesz „Inne” — tekst, który wpiszesz. Nie wpisuj tam danych osobowych. Propozycja zmiany jest zapisywana, dopóki jej nie zatwierdzisz albo nie poprosisz o nową; wpisanego tekstu nie zapisujemy. Zanim zaczniemy, nasz serwer sprawdza w RevenueCat, czy masz aktywne PRO.",
-            "• „Dostosuj” i dodawanie miejsc z „Odkryj” do planu (funkcje PRO organizatora podróży). Przy „Dostosuj” nasz serwer wysyła do Google Places położenie, wokół którego szuka, i identyfikatory miejsc z planu, a do Google Gemini: datę i porę dnia, nowe propozycje z Google (z nazwami) albo miejsca z planu (identyfikatory i krótkie uzasadnienia), zainteresowania osób oznaczonych symbolami (P1, P2…) i powód wybrany z gotowej listy. Przy przeliczaniu planu z wybranymi miejscami wysyłamy to samo co przy tworzeniu planu oraz identyfikatory i nazwy tych miejsc. Nie wysyłamy imion ani nicków. Serwer sprawdza w RevenueCat, czy organizator podróży ma aktywne PRO, także gdy zmianę proponuje znajomy.",
+            "• „Dostosuj” i dodawanie miejsc z „Odkryj” do planu (funkcje PRO organizatora podróży). Przy „Dostosuj” nasz serwer wysyła do Google Places położenie, wokół którego szuka, rodzaje miejsc pasujące do zainteresowań podróżnych i identyfikatory miejsc z planu, a do Google Gemini: datę i porę dnia, nowe propozycje z Google (z nazwami) albo miejsca z planu (identyfikatory i krótkie uzasadnienia), zainteresowania osób oznaczonych symbolami (P1, P2…) i powód wybrany z gotowej listy. Przy przeliczaniu planu z wybranymi miejscami wysyłamy to samo co przy tworzeniu planu oraz identyfikatory i nazwy tych miejsc. Nie wysyłamy imion ani nicków. Serwer sprawdza w RevenueCat, czy organizator podróży ma aktywne PRO, także gdy zmianę proponuje znajomy.",
             "• Propozycje zmian w planie zapisujemy: kto je złożył, czego dotyczą, powód z listy, proponowane miejsca (identyfikatory), datę i decyzję. Widzi je osoba, która je złożyła, a po wysłaniu także organizator podróży.",
             "• Zapisujemy liczniki użyć funkcji AI w danym dniu (dzienne limity na konto), żeby chronić usługę przed nadużyciem."
           ]
@@ -995,7 +997,7 @@
         {
           "heading": "2.7 Dane tylko na telefonie",
           "paragraphs": [
-            "Aplikacja trzyma na telefonie kopię Twoich podróży, planów, profilu i wydatków, żeby działała bez internetu, a także wybór motywu i języka. Kopia planu nie zawiera nazw miejsc. Współrzędne miejsc z planu trzymamy na telefonie najwyżej 30 dni. Przy wylogowaniu i usunięciu konta kopia danych jest kasowana z telefonu (motyw i język zostają).",
+            "Aplikacja trzyma na telefonie kopię Twoich podróży, planów, profilu i wydatków, żeby działała bez internetu, a także wybór motywu i języka. Kopia planu nie zawiera osobno zapisanych nazw miejsc. Współrzędnych miejsc z planu używamy najwyżej 30 dni; starsze Aplikacja kasuje z telefonu przy następnym otwarciu. Przy wylogowaniu i usunięciu konta kopia danych jest kasowana z telefonu (motyw i język zostają).",
             "Aplikacja nie używa narzędzi reklamowych ani analityki marketingowej i nie śledzi Twojej lokalizacji. Do wykrywania błędów i mierzenia wydajności Aplikacji używamy Sentry (patrz 2.9)."
           ]
         },
