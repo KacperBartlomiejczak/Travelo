@@ -357,7 +357,7 @@
       "aiCount_few": "{{count}} AI suggestions to review",
       "aiCount_many": "{{count}} AI suggestions to review",
       "aiCount_other": "{{count}} AI suggestions to review",
-      "website": "Official website",
+      "website": "Website",
       "websiteLabel": "Official website, {{place}}"
     },
     "side": {

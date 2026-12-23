@@ -60,7 +60,7 @@ export function AdjustEntry({ label, place, status, locked, onPress }: Props) {
       {place === 'slot' ? (
         <IconButton icon={SlidersHorizontal} label={accessibilityLabel} onPress={onPress} />
       ) : (
-        <TextButton variant="ghost" label={t('plan.adjust.open')} accessibilityLabel={accessibilityLabel} onPress={onPress} />
+        <TextButton variant="ghost" compact label={t('plan.adjust.open')} accessibilityLabel={accessibilityLabel} onPress={onPress} />
       )}
     </View>
   );

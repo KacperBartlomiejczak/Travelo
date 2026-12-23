@@ -357,7 +357,7 @@
       "aiCount_few": "{{count}} propozycje AI do przejrzenia",
       "aiCount_many": "{{count}} propozycji AI do przejrzenia",
       "aiCount_other": "{{count}} propozycji AI do przejrzenia",
-      "website": "Strona miejsca",
+      "website": "Strona",
       "websiteLabel": "Strona miejsca, {{place}}"
     },
     "side": {
