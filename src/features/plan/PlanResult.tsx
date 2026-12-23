@@ -20,6 +20,7 @@ import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { AddedStopCard } from './AddedStopCard';
+import { SlotHeading } from './SlotHeading';
 import { AdjustEntry, AdjustStatusLine, targetKey, type AdjustStatus } from './AdjustEntry';
 import { DayActions, type DayAction } from './DayActions';
 import { matchLines } from './matchLines';
@@ -235,16 +236,16 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
               return (
                 <View key={`${index}-${i}`}>
                   {firstOfSlot ? (
-                    <View style={{ paddingTop: i === 0 ? spacing[1] : spacing[3], paddingBottom: spacing[2] }}>
-                      <View testID="slot-heading-row" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
-                        <Text style={[typography.scale.label, secondary]}>{t(`plan.result.slot.${item.slot}`)}</Text>
-                        {adjustEntry({ kind: 'slot', date: day.date, slot: item.slot }, t('plan.adjust.openLabel', { name: t(`plan.replan.slotName.${item.slot}`) }))}
-                      </View>
-                      {adjustStatus({ kind: 'slot', date: day.date, slot: item.slot })}
-                    </View>
+                    <SlotHeading
+                      label={t(`plan.result.slot.${item.slot}`)}
+                      isFirst={i === 0}
+                      background={theme.background}
+                      action={adjustEntry({ kind: 'slot', date: day.date, slot: item.slot }, t('plan.adjust.openLabel', { name: t(`plan.replan.slotName.${item.slot}`) }))}
+                      status={adjustStatus({ kind: 'slot', date: day.date, slot: item.slot })}
+                    />
                   ) : null}
                   <PlanResultItem index={beforeCount + i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
-                    <TimelineRow variant={item.addedBy ? 'confirmed' : 'ai'} isLast={i === items.length - 1}>
+                    <TimelineRow variant={item.addedBy ? 'confirmed' : 'ai'} isLast={i === items.length - 1} railAbove={i > 0}>
                       {item.addedBy ? (
                         <AddedStopCard
                           title={title}

@@ -14,6 +14,7 @@ import { useTheme } from '@/theme/useTheme';
 
 import { matchLines } from './matchLines';
 import { PickedFor } from './PickedFor';
+import { SlotHeading } from './SlotHeading';
 
 const { spacing, typography, motion } = tokens;
 const rise = { 0: { opacity: 0, transform: [{ translateY: spacing[2] }] }, 100: { opacity: 1, transform: [{ translateY: 0 }], easing: Easing.bezier(...motion.easing.easeOut) } };
@@ -64,12 +65,10 @@ export function ProposalCards({ items, places, resolvePeople, onOpenUrl, enter, 
         return (
           <View key={`${item.placeId}-${i}`}>
             {firstOfSlot ? (
-              <Text style={[typography.scale.label, { color: theme.textSecondary, paddingTop: i === 0 ? spacing[1] : spacing[3], paddingBottom: spacing[2] }]}>
-                {t(`plan.result.slot.${item.slot}`)}
-              </Text>
+              <SlotHeading label={t(`plan.result.slot.${item.slot}`)} isFirst={i === 0} background={theme.surfaceElevated} />
             ) : null}
             <Animated.View testID={`${testIDPrefix}-${i}`} entering={enter(motion.duration.standard, reduceMotion ? undefined : stagger(i))}>
-              <TimelineRow variant="ai" isLast={i === items.length - 1}>
+              <TimelineRow variant="ai" isLast={i === items.length - 1} railAbove={i > 0}>
                 <AISuggestionCard
                   title={place?.name ?? t('plan.result.unavailable')}
                   reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
