@@ -26,7 +26,7 @@ export function ProWelcomeScreen() {
 
   return (
     <View testID="pro-welcome-screen" style={[styles.screen, { backgroundColor: theme.background }]}>
-      <ScrollView testID="pro-welcome-content" alwaysBounceVertical={false} contentContainerStyle={styles.content}>
+      <ScrollView showsVerticalScrollIndicator={false} testID="pro-welcome-content" alwaysBounceVertical={false} contentContainerStyle={styles.content}>
         <View
           testID="pro-welcome-column"
           style={{

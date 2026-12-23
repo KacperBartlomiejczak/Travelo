@@ -41,7 +41,7 @@ export function FlightLegsSheet({ visible, segments, onClose, onDismissed, onImp
 
   return (
     <BottomSheet visible={visible} title={t('home.flights')} onClose={onClose} onDismissed={onDismissed}>
-      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[3] }}>
+      <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[3] }}>
         {sections.map(({ direction, legs }, index) => (
           <Fragment key={direction}>
             {index > 0 && <View style={{ height: components.card.borderWidth, backgroundColor: theme.divider }} />}

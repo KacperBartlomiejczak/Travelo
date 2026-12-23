@@ -41,6 +41,7 @@ export function LegalScreen({ doc }: { doc: string | undefined }) {
   return (
     <View testID="legal-screen" style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           width: '100%',
           maxWidth: layout.maxContentWidth,

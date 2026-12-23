@@ -167,7 +167,7 @@ export function ChangeRequestsSheet({ tripId, requests, members, plan, places, l
 
   return (
     <BottomSheet visible title={t('plan.requests.title')} onClose={() => onClose()} dismissible={!working}>
-      <ScrollView ref={scrollRef} contentContainerStyle={{ gap: spacing[4] }}>
+      <ScrollView showsVerticalScrollIndicator={false} ref={scrollRef} contentContainerStyle={{ gap: spacing[4] }}>
         {result ? (
           <Text accessibilityLiveRegion="polite" style={caption}>
             {result}

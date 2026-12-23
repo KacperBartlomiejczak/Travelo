@@ -73,7 +73,7 @@ export function ReplanDaySheet({ visible, onClose, slots, status, items = [], pl
 
   return (
     <BottomSheet visible={visible} title={t('plan.replan.title')} subtitle={t('plan.replan.subtitle', { slots: slotNames })} onClose={onClose}>
-      <ScrollView contentContainerStyle={{ gap: spacing[4] }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: spacing[4] }}>
         {preview ? (
           <Animated.View testID="replan-preview" entering={enter(motion.duration.standard)} style={{ gap: spacing[4] }}>
             <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary }]}>

@@ -92,6 +92,7 @@ export function WizardScreen({ step, children, action, scrollRef }: Props) {
       style={[styles.screen, { backgroundColor: theme.background }]}
     >
       <ScrollView
+        showsVerticalScrollIndicator={false}
         ref={scroll}
         testID="wizard-scroll"
         keyboardShouldPersistTaps="handled"

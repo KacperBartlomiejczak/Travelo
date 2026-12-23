@@ -60,6 +60,7 @@ export function AuthFormScreen({ testID, title, hint, children, footer, topInset
       {/* Without a header the status bar area is a solid, fixed strip, so what scrolls up is hidden behind it and never drawn under the clock (D24). */}
       {topInset && <View testID={`${testID}-top-inset`} style={{ height: insets.top, backgroundColor: theme.background }} />}
       <ScrollView
+        showsVerticalScrollIndicator={false}
         ref={scroll}
         testID={`${testID}-scroll`}
         keyboardShouldPersistTaps="handled"
