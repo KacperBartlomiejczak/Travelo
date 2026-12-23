@@ -78,6 +78,7 @@ function EditFrame({
       style={[styles.screen, { backgroundColor: theme.background }]}
     >
       <ScrollView
+        showsVerticalScrollIndicator={false}
         testID={`${testID}-scroll`}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[

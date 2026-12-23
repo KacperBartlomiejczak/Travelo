@@ -164,6 +164,7 @@ export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive
         </Text>
       </View>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         testID="plan-wizard"
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-start', gap: spacing[6] }}

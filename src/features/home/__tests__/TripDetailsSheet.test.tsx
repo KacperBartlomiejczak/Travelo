@@ -77,7 +77,7 @@ describe('TripDetailsSheet (trip-edit-menu A2, A3, D5, D12)', () => {
 
   it("starts on the trip's own preset cover", async () => {
     await setup({ coverImageUri: 'preset:bali' });
-    expect(screen.getByRole('radio', { name: 'Bali', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Plaża', checked: true })).toBeTruthy();
     expect(screen.queryByRole('radio', { name: 'Twoje zdjęcie' })).toBeNull();
   });
 
@@ -139,8 +139,8 @@ describe('TripDetailsSheet (trip-edit-menu A2, A3, D5, D12)', () => {
   it('cannot remove the cover: choosing another preset saves that one', async () => {
     const { updateDetails } = await setup();
     expect(screen.queryByRole('button', { name: 'Usuń zdjęcie' })).toBeNull();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Pekin' }));
-    expect(screen.getByRole('radio', { name: 'Pekin', checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Świątynia' }));
+    expect(screen.getByRole('radio', { name: 'Świątynia', checked: true })).toBeTruthy();
     await fireEvent.press(save());
     expect(updateDetails).toHaveBeenCalledTimes(1);
     expect(updateDetails).toHaveBeenCalledWith(TRIP_ID, { name: 'Warsaw → Bangkok', coverImageUri: 'preset:beijing' });

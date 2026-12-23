@@ -212,7 +212,7 @@ function PlacesSheet({ tripId, entries, members, hasPlan, needsWizard, cutOff, i
     <BottomSheet visible title={t('plan.places.title')} onClose={onClose} dismissible={!reject.isPending}>
       <Text style={caption}>{t('plan.places.later')}</Text>
       {/* Only the list scrolls; two rows stay visible however tall the footer gets. With large text the footer scrolls too. */}
-      <ScrollView testID="places-list" style={{ flexShrink: 1, minHeight: 2 * tokens.layout.touchTarget + spacing[2] }} contentContainerStyle={{ gap: spacing[2] }}>
+      <ScrollView showsVerticalScrollIndicator={false} testID="places-list" style={{ flexShrink: 1, minHeight: 2 * tokens.layout.touchTarget + spacing[2] }} contentContainerStyle={{ gap: spacing[2] }}>
         {rows.map((row) => {
           const name = row.name ?? (loading ? t('plan.requests.namesLoading') : t('plan.result.unavailable'));
           const checked = ids.includes(row.placeId);

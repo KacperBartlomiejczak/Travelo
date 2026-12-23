@@ -14,6 +14,7 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextField } from '@/components/TextField';
 import * as haptics from '@/hooks/haptics';
 import { useDeleteExpense, useExpenseWriter, useSaveExpense } from '@/hooks/useExpenses';
+import { androidDateValue, androidPickedDay } from '@/lib/date-time';
 import { currencyMinorDigits, formatAmountInput, parseAmountToMinor } from '@/lib/money';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { EXPENSE_NAME_MAX_LENGTH, ExpenseFormSchema, ExpenseSchema, type ExpenseCategory, type LocalExpense, type TripOverview } from '@/schemas';
@@ -157,7 +158,7 @@ export function ExpenseSheet({ visible, overview, expense, today, onClose, onDis
         </View>
       )}
       {/* The fields scroll when the keyboard leaves little room; Save stays below them, above the keyboard. */}
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[4] }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[4] }}>
         <AmountField
           label={t('expenses.sheet.amount')}
           amountText={amountText}
@@ -221,8 +222,8 @@ export function ExpenseSheet({ visible, overview, expense, today, onClose, onDis
   );
 }
 
-// Date only (expenses A5, no time). iOS: a wheel under the field; Android: a dialog that closes when answered. Shown in UTC so the
-// calendar day never passes through the device time zone (like DateTimeField).
+// Date only (expenses A5, no time). iOS: a wheel under the field; Android: a dialog that closes when answered. iOS and the label use UTC;
+// Android's picker ignores timeZoneName and works in device-local dates, so it gets and returns the local day (like DateTimeField).
 function DateField({ label, value, onChange }: { label: string; value: string; onChange: (date: string) => void }) {
   const { i18n } = useTranslation();
   const theme = useTheme();
@@ -248,7 +249,7 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
           mode="date"
           display="spinner"
           presentation="dialog"
-          value={new Date(`${value}T00:00:00Z`)}
+          value={Platform.OS === 'android' ? androidDateValue(value) : new Date(`${value}T00:00:00Z`)}
           timeZoneName="UTC"
           locale={i18n.language}
           accentColor={theme.primary}
@@ -256,7 +257,7 @@ function DateField({ label, value, onChange }: { label: string; value: string; o
           onValueChange={(_, date: Date | undefined) => {
             if (Platform.OS === 'android') setOpen(false);
             if (!date) return;
-            onChange(date.toISOString().slice(0, 10));
+            onChange(Platform.OS === 'android' ? androidPickedDay(date) : date.toISOString().slice(0, 10));
           }}
         />
       )}

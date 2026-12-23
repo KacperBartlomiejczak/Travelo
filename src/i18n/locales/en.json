@@ -357,7 +357,7 @@
       "aiCount_few": "{{count}} AI suggestions to review",
       "aiCount_many": "{{count}} AI suggestions to review",
       "aiCount_other": "{{count}} AI suggestions to review",
-      "website": "Official website",
+      "website": "Website",
       "websiteLabel": "Official website, {{place}}"
     },
     "side": {
@@ -535,11 +535,11 @@
     "yourPhoto": "Your photo",
     "error": "Couldn't open your photos. Try again.",
     "presets": {
-      "auckland": "Auckland",
-      "bali": "Bali",
-      "beijing": "Beijing",
-      "jakarta": "Jakarta",
-      "majorka": "Mallorca"
+      "auckland": "Mountains",
+      "bali": "Beach",
+      "beijing": "Temple",
+      "jakarta": "Volcanoes",
+      "majorka": "City at night"
     }
   },
   "home": {

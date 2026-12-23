@@ -1,5 +1,6 @@
 import {
   androidDateValue,
+  androidPickedDay,
   androidResultToLocal,
   androidTimeValue,
   formatDateRange,
@@ -8,17 +9,7 @@ import {
   fromPickerDate,
   toPickerDate,
 } from '@/lib/date-time';
-
-// Runs `fn` as if the device were in `timeZone` (Node re-reads TZ when it changes).
-function inDeviceTimeZone(timeZone: string, fn: () => void) {
-  const original = process.env.TZ;
-  process.env.TZ = timeZone;
-  try {
-    fn();
-  } finally {
-    process.env.TZ = original;
-  }
-}
+import { inDeviceTimeZone } from '@/test/device-time-zone';
 
 describe('formatLocalDateTime', () => {
   it('formats an airport-local time for the UI language, without shifting time zones', () => {
@@ -40,12 +31,21 @@ describe('iOS picker conversion (picker shown in UTC)', () => {
 });
 
 describe('Android dialogs', () => {
-  it('passes the day as UTC midnight and reads the date dialog result in UTC', () => {
+  it('really switches the device time zone', () => {
+    inDeviceTimeZone('Asia/Tokyo', () => {
+      expect(Intl.DateTimeFormat().resolvedOptions().timeZone).toBe('Asia/Tokyo');
+    });
+  });
+
+  it('passes the day as local noon and reads the date dialog result as a local day', () => {
     inDeviceTimeZone('America/Los_Angeles', () => {
-      expect(androidDateValue('2026-11-02T10:15').toISOString()).toBe('2026-11-02T00:00:00.000Z');
-      // The date dialog returns UTC midnight of the chosen day; the time dialog a device-local time.
-      const pickedDay = new Date(Date.UTC(2026, 10, 2));
+      const value = androidDateValue('2026-11-02T10:15');
+      expect([value.getFullYear(), value.getMonth(), value.getDate(), value.getHours(), value.getMinutes()]).toEqual([2026, 10, 2, 12, 0]);
+      expect(androidDateValue('2026-11-02').getTime()).toBe(value.getTime());
+      // @expo/ui returns the chosen day as a local date (keeping the value's time); the time dialog a device-local time.
+      const pickedDay = new Date(2026, 10, 2, 12);
       const pickedTime = new Date(2000, 0, 1, 10, 15);
+      expect(androidPickedDay(pickedDay)).toBe('2026-11-02');
       expect(androidResultToLocal(pickedDay, pickedTime)).toBe('2026-11-02T10:15');
     });
   });

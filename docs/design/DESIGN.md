@@ -352,6 +352,13 @@ scrim is implemented with `expo-linear-gradient` layered over
                       50%;                                   
                       `rgba(10,30,22,0.72)`                  
                       100%                                   
+
+  `statusBarScrim`    `rgba(10,30,22,0.45)`   top → bottom   Status bar over the trip
+                      0%;                                    hero; `insets.top` + 64dp
+                      `rgba(10,30,22,0.36)`                  tall, layered over
+                      50%;                                   `heroScrim`
+                      `rgba(10,30,22,0)`                     
+                      100%                                   
   ------------------------------------------------------------------------------------
 
 **Contrast and placement rule:** Put all image-overlay text in the
@@ -1396,6 +1403,7 @@ in addition to it. Each one takes its value from the prose of this file or from 
 | `imageScrims.header` | 0 → .18 @ .5 → .72 | §2.7 |
 | `imageScrims.aiPhoto` | .08 → .28 @ .4 → .82 | §2.7 |
 | `imageScrims.emptyPhoto` | .08 → .40 @ .55 → .86 | §2.7 |
+| `imageScrims.statusBar` | .45 → .36 @ .5 → 0, `insets.top` + 64dp tall | §2.7 (Kacper, 2026-12-23) |
 | `aiGradients.signature` / `button` | locations 0 / .48 / 1, left to right | §2.6 |
 | `aiGradients.surface[mode]` | locations 0 / .52 / 1, left to right | §2.6 |
 | `budgetState` | under → `success`, near → `warning`, over → `error` | D14 |

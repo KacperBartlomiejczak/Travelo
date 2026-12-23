@@ -220,3 +220,11 @@ describe('layover match line (plan-offline step 4c)', () => {
     expect(screen.getAllByText(/lubi|Lubisz/)).toHaveLength(1);
   });
 });
+
+describe('layover continuous rail', () => {
+  it('joins the rows of a layover with no gap and no rail above the first', async () => {
+    await setup(plan([day('2026-11-20', [item('a')], [pek]), day('2026-11-21', [item('b')])]));
+    const block = within(screen.getByTestId('plan-layover'));
+    expect(block.getAllByTestId('timeline-rail-above', { includeHiddenElements: true })).toHaveLength(1);
+  });
+});

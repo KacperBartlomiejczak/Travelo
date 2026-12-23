@@ -59,7 +59,7 @@ export function TicketPreviewSheet({ visible, trip, existing, segments, onClose,
 
   return (
     <BottomSheet visible={visible} title={t('home.flightImport.title')} onClose={onClose} onDismissed={onDismissed} dismissible={!add.isPending}>
-      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[3] }}>
+      <ScrollView showsVerticalScrollIndicator={false} style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[3] }}>
         {sections.map(({ direction, legs }, sectionIndex) => (
           <Fragment key={direction}>
             {sectionIndex > 0 && <View style={{ height: tokens.components.card.borderWidth, backgroundColor: theme.divider }} />}

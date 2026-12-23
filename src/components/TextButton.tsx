@@ -21,6 +21,8 @@ type Props = {
   accessibilityLabel?: string;
   /** Aligns the text with the content edge above it; the 48 dp target stays. */
   flushLeft?: boolean;
+  /** Side padding of 8 dp instead of 16, for rows that must fit several buttons; the 48 dp height stays. */
+  compact?: boolean;
   /** A toggle's state for screen readers; the label stays the same. */
   selected?: boolean;
 };
@@ -36,7 +38,7 @@ const labelStyle = {
 
 // Secondary, ghost and destructive buttons, DESIGN §8.1 (all 48 dp, radius 12): secondary = surfaceSecondary fill with
 // textPrimary text and no border, ghost = text only in primary, destructive = solid error fill with the onError label. Pressed adds a 4 % ink overlay.
-export function TextButton({ variant, label, onPress, icon: Icon, disabled = false, loading = false, accessibilityLabel, flushLeft = false, selected }: Props) {
+export function TextButton({ variant, label, onPress, icon: Icon, disabled = false, loading = false, accessibilityLabel, flushLeft = false, compact = false, selected }: Props) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const { style: motionStyle, ...pressHandlers } = usePressScale();
@@ -72,7 +74,7 @@ export function TextButton({ variant, label, onPress, icon: Icon, disabled = fal
           styles.base,
           {
             minHeight: button.height,
-            paddingHorizontal: button.horizontalPadding,
+            paddingHorizontal: compact ? spacing[2] : button.horizontalPadding,
             gap: button.iconGap,
             borderRadius: button.radius,
             backgroundColor: background,

@@ -155,7 +155,7 @@ export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, i
     ) : null;
   return (
     <BottomSheet visible title={t('plan.adjust.open')} subtitle={subtitle} onClose={onClose} dismissible={!saving}>
-      <ScrollView contentContainerStyle={{ gap: spacing[4] }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: spacing[4] }}>
         {request ? (
           <Animated.View testID="adjust-preview" entering={enter(motion.duration.standard)} style={{ gap: spacing[4] }}>
             <ChangePreview testIDPrefix="adjust" thinning={thinning} removed={removed} kept={kept} nameOf={nameOf}>

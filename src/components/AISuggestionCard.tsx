@@ -1,4 +1,4 @@
-import { ArrowUpRight, MapPin } from 'lucide-react-native';
+import { Map as MapIcon, MapPin } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -10,6 +10,9 @@ import { AIBadge } from './AIBadge';
 import { AICardFrame } from './AICardFrame';
 import { IconButton } from './IconButton';
 import { TextButton } from './TextButton';
+
+// The 20 dp glyph sits inside a 48 dp target; pull the target out so the glyph lines up with the card's right content edge.
+const mapsOutdent = -(tokens.components.iconButton.size - tokens.components.iconButton.iconSize) / 2;
 
 type Props = {
   title: string;
@@ -62,6 +65,7 @@ export function AISuggestionCard({ title, reason, address, matches = [], onOpenM
             <View testID="ai-card-website" style={{ flexShrink: 1 }}>
               <TextButton
                 variant="ghost"
+                compact
                 label={t('plan.result.website')}
                 accessibilityLabel={t('plan.result.websiteLabel', { place: title })}
                 onPress={onOpenWebsite}
@@ -70,7 +74,8 @@ export function AISuggestionCard({ title, reason, address, matches = [], onOpenM
           ) : null}
           {onOpenMaps ? (
             <IconButton
-              icon={ArrowUpRight}
+              icon={MapIcon}
+              style={{ marginRight: mapsOutdent }}
               iconTestID="ai-card-maps-icon"
               label={t('plan.result.openMapsLabel', { place: title })}
               onPress={onOpenMaps}

@@ -576,3 +576,39 @@ describe('PlanResult avatar label (plan-offline step 4c)', () => {
     expect(screen.getAllByText('Wybrane dla', { includeHiddenElements: true })).toHaveLength(3);
   });
 });
+
+describe('PlanResult continuous rail', () => {
+  const three: TripPlan = {
+    ...plan,
+    days: [
+      {
+        date: '2026-11-20',
+        cityIata: 'BCN',
+        items: [
+          { placeId: 'a', slot: 'morning', reason: 'r', forPeople: ['owner'] },
+          { placeId: 'b', slot: 'afternoon', reason: 'r', forPeople: ['owner'] },
+          { placeId: 'a', slot: 'afternoon', reason: 'r', forPeople: ['owner'] },
+          { placeId: 'b', slot: 'evening', reason: 'r', forPeople: ['owner'] },
+        ],
+      },
+    ],
+  };
+  const hidden = { includeHiddenElements: true } as const;
+
+  it('draws the rail through slot headings 2 and 3 only, and above every node but the first', async () => {
+    await setup(true, '2026-01-01', three);
+    expect(screen.getAllByTestId('slot-heading', hidden)).toHaveLength(3);
+    expect(screen.getAllByTestId('slot-heading-rail', hidden)).toHaveLength(2);
+    const [first] = screen.getAllByTestId('slot-heading', hidden);
+    expect(within(first).queryByTestId('slot-heading-rail', hidden)).toBeNull();
+    expect(screen.getAllByTestId('timeline-rail-above', hidden)).toHaveLength(3);
+    // no rail below the last row: 4 rows, 3 rails
+    expect(screen.getAllByTestId('timeline-rail', hidden)).toHaveLength(3);
+  });
+
+  it('enters each slot heading together with the first card of its slot', async () => {
+    await setup(true, '2026-01-01', three);
+    const headingsIn = (i: number) => within(screen.getByTestId(`plan-result-item-${i}`, hidden)).queryAllByTestId('slot-heading', hidden);
+    expect([0, 1, 2, 3].map((i) => headingsIn(i).length)).toEqual([1, 1, 0, 1]);
+  });
+});

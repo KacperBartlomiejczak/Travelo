@@ -357,7 +357,7 @@
       "aiCount_few": "{{count}} propozycje AI do przejrzenia",
       "aiCount_many": "{{count}} propozycji AI do przejrzenia",
       "aiCount_other": "{{count}} propozycji AI do przejrzenia",
-      "website": "Strona miejsca",
+      "website": "Strona",
       "websiteLabel": "Strona miejsca, {{place}}"
     },
     "side": {
@@ -535,11 +535,11 @@
     "yourPhoto": "Twoje zdjęcie",
     "error": "Nie udało się otworzyć galerii. Spróbuj ponownie.",
     "presets": {
-      "auckland": "Auckland",
-      "bali": "Bali",
-      "beijing": "Pekin",
-      "jakarta": "Dżakarta",
-      "majorka": "Majorka"
+      "auckland": "Góry",
+      "bali": "Plaża",
+      "beijing": "Świątynia",
+      "jakarta": "Wulkany",
+      "majorka": "Miasto nocą"
     }
   },
   "home": {
