@@ -44,4 +44,13 @@ describe('SlotHeading', () => {
     await render(<SlotHeading label="Rano" isFirst={false} background={colors.light.background} />);
     expect(screen.queryByTestId('slot-heading-status')).toBeNull();
   });
+
+  it('with an action the label leaves vertical centring to the row; without one it stays flex-start', async () => {
+    const { rerender } = await render(<SlotHeading label="Rano" isFirst background={colors.light.background} action={<Text>act</Text>} />);
+    expect(StyleSheet.flatten(screen.getByText('Rano').props.style).alignSelf).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByTestId('slot-heading-row').props.style)).toMatchObject({ alignItems: 'center', justifyContent: 'space-between' });
+    expect(StyleSheet.flatten(screen.getByText('Rano').props.style).flexGrow).toBeUndefined();
+    await rerender(<SlotHeading label="Rano" isFirst background={colors.light.background} />);
+    expect(StyleSheet.flatten(screen.getByText('Rano').props.style).alignSelf).toBe('flex-start');
+  });
 });

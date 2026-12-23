@@ -19,7 +19,11 @@ type Props = {
 /** A part-of-day heading; the timeline rail runs through it, so the day reads as one line. */
 export function SlotHeading({ label, isFirst, background, action, status }: Props) {
   const theme = useTheme();
-  const text = <Text style={[typography.scale.label, { color: theme.textSecondary, backgroundColor: background, alignSelf: 'flex-start' }]}>{label}</Text>;
+  const hasAction = action !== undefined;
+  // Bare label: flex-start keeps its background off the rail; in the row alignItems centres it with the action.
+  const text = (
+    <Text style={[typography.scale.label, { color: theme.textSecondary, backgroundColor: background }, !hasAction && { alignSelf: 'flex-start' }]}>{label}</Text>
+  );
   return (
     <View testID="slot-heading" style={{ paddingTop: isFirst ? spacing[1] : spacing[3], paddingBottom: spacing[2] }}>
       {!isFirst && (
@@ -39,7 +43,7 @@ export function SlotHeading({ label, isFirst, background, action, status }: Prop
           }}
         />
       )}
-      {action !== undefined ? (
+      {hasAction ? (
         <View testID="slot-heading-row" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
           {text}
           {action}
