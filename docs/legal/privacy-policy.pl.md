@@ -1,6 +1,6 @@
 # Polityka prywatności aplikacji Travelo
 
-Wersja z 22 grudnia 2026 r.
+Wersja z 23 grudnia 2026 r.
 
 Ta polityka wyjaśnia, jakie dane osobowe przetwarza aplikacja mobilna Travelo („Aplikacja”), po co, jak długo i jakie masz prawa.
 
@@ -94,6 +94,7 @@ Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym pr
 ## 4. Komu przekazujemy dane
 
 - **Supabase Inc.** — hosting bazy danych, logowania, plików i funkcji serwerowych (podmiot przetwarzający na podstawie umowy powierzenia). Dane są przechowywane w regionie **Irlandia (AWS eu-west-1)**.
+- **Brevo** (spółka francuska, Paryż) — wysyłka e-maili z kodem logowania (podmiot przetwarzający). Dostaje Twój adres e-mail i treść wiadomości z kodem, tylko jeśli logujesz się e-mailem. Dane są przechowywane na serwerach we **Francji i Belgii**.
 - **Google** — (a) jeśli logujesz się przez Google: Google jako osobny administrator uwierzytelnia Cię i przekazuje nam e-mail; (b) Google Places API i Gemini API dostają tylko dane opisane w punkcie 2.6 (miasta, zainteresowania, daty i godziny podróży, miejsca, osoby oznaczone symbolami, tekst wpisany przy powodzie „Inne”), a Gemini API — także plik biletu, gdy automatyczny odczyt nie wystarczy (patrz 2.8). Zapytanie wysyła nasz serwer, nie Twój telefon. Używamy płatnej wersji Gemini API, w której Google nie wykorzystuje zapytań do trenowania modeli.
 - **Google Play** i **Apple (App Store)** — jeśli kupujesz PRO, sklep jako osobny administrator obsługuje płatność (patrz 2.10).
 - **Discord Inc.** — jeśli logujesz się przez Discord, jako osobny administrator.
@@ -106,7 +107,7 @@ Nie sprzedajemy danych i nie udostępniamy ich do celów marketingowych.
 
 ## 5. Przekazywanie poza Europejski Obszar Gospodarczy
 
-Supabase, Google, Apple, Discord, Sentry i RevenueCat to firmy z USA (albo ich spółki zależne). Jeśli dane trafiają poza EOG, odbywa się to na podstawie decyzji Komisji Europejskiej o odpowiednim stopniu ochrony (EU-US Data Privacy Framework) albo standardowych klauzul umownych (art. 46 RODO). Kopię zabezpieczeń możesz otrzymać, pisząc na adres z punktu 1.
+Supabase, Google, Apple, Discord, Sentry i RevenueCat to firmy z USA (albo ich spółki zależne). Jeśli dane trafiają poza EOG, odbywa się to na podstawie decyzji Komisji Europejskiej o odpowiednim stopniu ochrony (EU-US Data Privacy Framework) albo standardowych klauzul umownych (art. 46 RODO). Kopię zabezpieczeń możesz otrzymać, pisząc na adres z punktu 1. Brevo to firma z Francji; jej spółki i podwykonawcy, także w USA i Indiach, mogą mieć dostęp do danych przy obsłudze technicznej, na podstawie tych samych zabezpieczeń.
 
 ## 6. Jak długo przechowujemy dane
 

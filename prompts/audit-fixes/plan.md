@@ -46,7 +46,7 @@ Status: w trakcie (zaakceptowany 2026-12-23, limit 30 dni)
 
 ## Kroki
 - [x] 1. [backend → frontend] Limit długości wyjazdu w planie AI (serwer, potem komunikat) — PASS verifiera (2026-12-23)
-- [ ] 2. [frontend] Brevo w polityce prywatności
+- [x] 2. [frontend] Brevo w polityce prywatności — PASS verifiera (2026-12-23)
 - [ ] 3. Po akceptacji i merge: wdrożenie funkcji `generate-trip-plan` na serwer (osobna zgoda Kacpra)
 
 ## Weryfikacja
@@ -64,3 +64,5 @@ Verifier po krokach 1 i 2; pełne testy, `pnpm typecheck`, `pnpm lint`; push po 
 
 ## Dziennik postępu
 - Krok 1 (2026-12-23): 422 `trip_too_long` przed limitem prób i Google; verifier: 7403 testy, typecheck ✓, lint ✓, trzy mutacje strażnika złapane. Dodatkowo (konieczne): `AdjustPlanSheet.tsx` (mapa błędów musi mieć każdy kod) i `flows/features/ai-trip-plan.md`. Nie sprawdzone na telefonie; na serwerze jeszcze nie działa (krok 3).
+- Krok 2 (2026-12-23): sekcje 4 i 5, wersja 23 grudnia, pl i en; verifier: 7407 testów, typecheck ✓, lint ✓.
+- Otwarte (decyzja Kacpra): sekcja 6 mówi, że po usunięciu konta dane są kasowane od razu, a Brevo trzyma historię wysłanych maili i według regulaminu (umowa powierzenia, pkt 4.3) kasuje ją klient. Okres przechowywania w panelu Brevo niesprawdzony.
