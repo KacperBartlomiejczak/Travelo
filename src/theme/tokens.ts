@@ -181,6 +181,12 @@ export const imageScrims = {
     locations: [0, 0.5, 1],
     ...topToBottom,
   },
+  // Light darkening under the status bar so its white clock and icons read over any photo.
+  statusBar: {
+    colors: ['rgba(10,30,22,0.45)', 'rgba(10,30,22,0.36)', 'rgba(10,30,22,0)'],
+    locations: [0, 0.5, 1],
+    ...topToBottom,
+  },
   aiPhoto: {
     colors: ['rgba(10,30,22,0.08)', 'rgba(10,30,22,0.28)', 'rgba(10,30,22,0.82)'],
     locations: [0, 0.4, 1],

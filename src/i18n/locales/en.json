@@ -534,11 +534,11 @@
     "yourPhoto": "Your photo",
     "error": "Couldn't open your photos. Try again.",
     "presets": {
-      "auckland": "Auckland",
-      "bali": "Bali",
-      "beijing": "Beijing",
-      "jakarta": "Jakarta",
-      "majorka": "Mallorca"
+      "auckland": "Mountains",
+      "bali": "Beach",
+      "beijing": "Temple",
+      "jakarta": "Volcanoes",
+      "majorka": "City at night"
     }
   },
   "home": {

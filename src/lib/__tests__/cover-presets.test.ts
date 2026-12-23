@@ -32,20 +32,20 @@ describe('COVER_PRESETS', () => {
     }
   });
 
-  it('names the presets as Kacper approved (Q2)', () => {
+  it('names the presets as Kacper approved (pixabay-covers)', () => {
     expect(pl.coverPicker.presets).toEqual({
-      auckland: 'Auckland',
-      bali: 'Bali',
-      beijing: 'Pekin',
-      jakarta: 'Dżakarta',
-      majorka: 'Majorka',
+      auckland: 'Góry',
+      bali: 'Plaża',
+      beijing: 'Świątynia',
+      jakarta: 'Wulkany',
+      majorka: 'Miasto nocą',
     });
     expect(en.coverPicker.presets).toEqual({
-      auckland: 'Auckland',
-      bali: 'Bali',
-      beijing: 'Beijing',
-      jakarta: 'Jakarta',
-      majorka: 'Mallorca',
+      auckland: 'Mountains',
+      bali: 'Beach',
+      beijing: 'Temple',
+      jakarta: 'Volcanoes',
+      majorka: 'City at night',
     });
   });
 });

@@ -14,7 +14,7 @@ import { useTheme } from '@/theme/useTheme';
 
 const { tripOverview } = tokens.screenMetrics;
 
-// Top of the 1A trip overview (Main.dc.html, O9): a 390:268 cover photo under `headerScrim`,
+// Top of the 1A trip overview (Main.dc.html, O9): a 390:268 cover photo under `heroScrim` (DESIGN §2.7) and a status-bar scrim,
 // with the title (Manrope H1) and dates (Body Medium + calendar icon) in white above the overlapping sheet.
 export function TripHero({ trip, scrollY }: { trip: TripSummary; scrollY?: Animated.Value }) {
   const { t, i18n } = useTranslation();
@@ -51,7 +51,12 @@ export function TripHero({ trip, scrollY }: { trip: TripSummary; scrollY?: Anima
           variant="full"
           style={StyleSheet.absoluteFill}
         />
-        <LinearGradient testID="trip-hero-scrim" {...imageScrims.header} style={StyleSheet.absoluteFill} />
+        <LinearGradient testID="trip-hero-scrim" {...imageScrims.hero} style={StyleSheet.absoluteFill} />
+        <LinearGradient
+          testID="trip-hero-status-scrim"
+          {...imageScrims.statusBar}
+          style={{ position: 'absolute', top: 0, left: 0, right: 0, height: buttonsClear }}
+        />
       </View>
       <Animated.View
         testID="trip-hero-title-block"
