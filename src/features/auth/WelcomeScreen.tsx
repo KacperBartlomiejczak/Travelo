@@ -67,6 +67,7 @@ function Welcome({ unfocusedStatusBarStyle }: { unfocusedStatusBarStyle: 'light'
       </View>
       {/* Scrolls only when large text does not fit; otherwise the column sits at the bottom of the screen. */}
       <ScrollView
+        showsVerticalScrollIndicator={false}
         testID="welcome-content"
         alwaysBounceVertical={false}
         contentContainerStyle={styles.content}

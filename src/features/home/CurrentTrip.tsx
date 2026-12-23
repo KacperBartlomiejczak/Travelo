@@ -169,6 +169,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
       {owner && <TripMenuButton onPress={() => openSheet('menu')} />}
       {/* O1: online cards clear the floating pill plus 24 dp; offline the banner below clears the pill. */}
       <Animated.ScrollView
+        showsVerticalScrollIndicator={false}
         testID="home-scroll"
         onScroll={onScroll}
         scrollEventThrottle={16}

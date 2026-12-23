@@ -120,6 +120,7 @@ export function ProfileScreen() {
         </View>
 
         <ScrollView
+          showsVerticalScrollIndicator={false}
           testID="profile-scroll"
           contentContainerStyle={{ gap: spacing[6], paddingTop: spacing[4], paddingBottom: offline ? spacing[6] : clearance + spacing[4] }}
         >

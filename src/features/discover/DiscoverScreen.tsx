@@ -185,6 +185,7 @@ export function DiscoverScreen({
         style={[styles.screen, { backgroundColor: theme.background }]}
       >
         <ScrollView
+          showsVerticalScrollIndicator={false}
           ref={scrollRef}
           testID="discover-screen-scroll"
           keyboardShouldPersistTaps="handled"

@@ -93,7 +93,7 @@ export function TripsDrawer({ onClose, onCreate }: Props) {
         </Text>
         <IconButton icon={X} label={t('common.close')} onPress={onClose} />
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: spacing[2] }}>
+      <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingVertical: spacing[2] }}>
         {body}
       </ScrollView>
       <View

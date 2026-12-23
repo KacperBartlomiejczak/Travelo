@@ -158,7 +158,7 @@ export function ExpenseSheet({ visible, overview, expense, today, onClose, onDis
         </View>
       )}
       {/* The fields scroll when the keyboard leaves little room; Save stays below them, above the keyboard. */}
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[4] }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: spacing[4] }}>
         <AmountField
           label={t('expenses.sheet.amount')}
           amountText={amountText}

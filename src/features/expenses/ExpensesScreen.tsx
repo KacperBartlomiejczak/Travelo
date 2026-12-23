@@ -71,6 +71,7 @@ export function ExpensesScreen() {
   } else {
     body = (
       <ScrollView
+        showsVerticalScrollIndicator={false}
         testID="expenses-no-trip-scroll"
         style={{ flex: 1 }}
         contentContainerStyle={{
@@ -177,6 +178,7 @@ function TripExpenses({ overview, onOpenMenu, offline }: TripProps) {
     <>
       <ExpensesHeader tripName={trip.name} onPress={onOpenMenu} />
       <ScrollView
+        showsVerticalScrollIndicator={false}
         testID="expenses-scroll"
         style={{ flex: 1 }}
         contentContainerStyle={{ gap: spacing[5], paddingTop: spacing[3], paddingBottom: (offline ? 0 : fabLift) + fab.size + spacing[4] }}

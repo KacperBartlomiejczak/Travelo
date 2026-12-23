@@ -186,6 +186,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   return (
     <>
     <ScrollView
+      showsVerticalScrollIndicator={false}
       testID="plan-result-scroll"
       style={{ marginTop: -spacing[4] }}
       contentContainerStyle={{ gap: spacing[4], paddingTop: spacing[4] }}
