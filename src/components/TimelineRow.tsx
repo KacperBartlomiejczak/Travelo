@@ -19,6 +19,8 @@ type Props = {
   children?: ReactNode;
   /** The last row ends the rail. */
   isLast?: boolean;
+  /** A rail segment fills the space above the node, so the rail runs on from the row (or heading) above. */
+  railAbove?: boolean;
 };
 
 const { timeline } = tokens.components;
@@ -62,7 +64,7 @@ function Node({ variant }: { variant: Variant }) {
 }
 
 // Timeline row (Components "Timeline nodes", tokens.components.timeline): time column, node on a 2 dp rail, content.
-export function TimelineRow({ variant, time, title, subtitle, children, isLast = false }: Props) {
+export function TimelineRow({ variant, time, title, subtitle, children, isLast = false, railAbove = false }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   return (
@@ -84,6 +86,15 @@ export function TimelineRow({ variant, time, title, subtitle, children, isLast =
         importantForAccessibility="no-hide-descendants"
         style={[styles.railColumn, { width: timeline.railColumnWidth, paddingTop: tokens.spacing[1] }]}
       >
+        {railAbove && (
+          <View
+            testID="timeline-rail-above"
+            style={[
+              styles.railAbove,
+              { left: (timeline.railColumnWidth - timeline.railWidth) / 2, width: timeline.railWidth, height: tokens.spacing[1], backgroundColor: theme.border },
+            ]}
+          />
+        )}
         <Node variant={variant} />
         {!isLast && (
           <View testID="timeline-rail" style={[styles.fill, { width: timeline.railWidth, backgroundColor: theme.border }]} />
@@ -106,4 +117,5 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row' },
   railColumn: { alignItems: 'center' },
+  railAbove: { position: 'absolute', top: 0 },
 });

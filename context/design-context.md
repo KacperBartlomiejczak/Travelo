@@ -663,7 +663,11 @@ so offline and failed remote loads never produce a blank region.
 ## 6.3 Itinerary timeline
 
 -   Time column: 68dp fixed width on standard phones.
--   Timeline rail: 2dp width; connector color `border`.
+-   Timeline rail: 2dp width; connector color `border`. Unbroken from
+    the first to the last node of a list: it runs through the slot
+    headings (Morning, Afternoon, …) and touches every node (Kacper,
+    2026-12-23). A layover block and the day's own stops are separate
+    lists, each with its own rail.
 -   Confirmed stop node: 10dp filled `pine` circle with 2dp surface
     outline.
 -   Current/next stop node: 12dp filled `forest` with 3dp `mint` ring in

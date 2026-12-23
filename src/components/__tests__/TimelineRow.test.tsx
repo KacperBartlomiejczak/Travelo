@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 
 import { TimelineRow } from '@/components/TimelineRow';
 import i18n from '@/i18n';
@@ -73,5 +73,21 @@ describe('TimelineRow', () => {
     expect(railCol.props['aria-hidden']).toBe(true);
     expect(railCol.props.accessibilityElementsHidden).toBe(true);
     expect(railCol.props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  it('railAbove: a rail segment fills the space above the node and the node does not move', async () => {
+    const { toJSON } = await render(<TimelineRow variant="confirmed" title="A" />);
+    const plain = JSON.stringify(toJSON()).includes('timeline-rail-above');
+    expect(plain).toBe(false);
+    expect(screen.queryByTestId('timeline-rail-above', hidden)).toBeNull();
+    const nodeBefore = StyleSheet.flatten(screen.getByTestId('timeline-node', hidden).props.style);
+    await screen.rerender(<TimelineRow variant="confirmed" title="A" railAbove />);
+    expect(screen.getByTestId('timeline-rail-above', hidden)).toHaveStyle({
+      width: timeline.railWidth,
+      height: tokens.spacing[1],
+      backgroundColor: colors.light.border,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('timeline-node', hidden).props.style)).toEqual(nodeBefore);
+    expect(StyleSheet.flatten(screen.getByTestId('timeline-rail-column', hidden).props.style).paddingTop).toBe(tokens.spacing[1]);
   });
 });
