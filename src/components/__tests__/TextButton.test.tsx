@@ -169,3 +169,15 @@ describe('TextButton selected', () => {
     expect(flat(screen.getByRole('button'))).toMatchObject({ backgroundColor: 'transparent' });
   });
 });
+
+describe('TextButton compact', () => {
+  it('changes only the side padding to 8 dp', async () => {
+    await render(<TextButton variant="ghost" label="Zapisz" compact onPress={jest.fn()} />);
+    expect(flat(screen.getByRole('button', { name: 'Zapisz' }))).toMatchObject({ paddingHorizontal: tokens.spacing[2], minHeight: button.height, borderRadius: button.radius });
+  });
+
+  it('keeps the default side padding without it', async () => {
+    await render(<TextButton variant="ghost" label="Zapisz" onPress={jest.fn()} />);
+    expect(flat(screen.getByRole('button', { name: 'Zapisz' })).paddingHorizontal).toBe(button.horizontalPadding);
+  });
+});

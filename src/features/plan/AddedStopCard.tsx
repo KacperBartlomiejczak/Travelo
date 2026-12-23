@@ -1,4 +1,4 @@
-import { ArrowUpRight, MapPin } from 'lucide-react-native';
+import { Map as MapIcon, MapPin } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
@@ -10,6 +10,9 @@ import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 const { spacing, typography, iconography } = tokens;
+
+// The 20 dp glyph sits inside a 48 dp target; pull the target out so the glyph lines up with the card's right content edge.
+const mapsOutdent = -(tokens.components.iconButton.size - tokens.components.iconButton.iconSize) / 2;
 
 type Props = {
   title: string;
@@ -39,12 +42,12 @@ export function AddedStopCard({ title, address, addedBy, onOpenMaps, onOpenWebsi
       ) : null}
       {addedBy ? <Text style={caption}>{addedBy}</Text> : null}
       {onOpenMaps || onOpenWebsite || action ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: spacing[1] }}>
+        <View testID="added-stop-actions" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: spacing[1] }}>
           {action}
           {onOpenWebsite ? (
-            <TextButton variant="ghost" label={t('plan.result.website')} accessibilityLabel={t('plan.result.websiteLabel', { place: title })} onPress={onOpenWebsite} />
+            <TextButton variant="ghost" compact label={t('plan.result.website')} accessibilityLabel={t('plan.result.websiteLabel', { place: title })} onPress={onOpenWebsite} />
           ) : null}
-          {onOpenMaps ? <IconButton icon={ArrowUpRight} label={t('plan.result.openMapsLabel', { place: title })} onPress={onOpenMaps} /> : null}
+          {onOpenMaps ? <IconButton icon={MapIcon} style={{ marginRight: mapsOutdent }} label={t('plan.result.openMapsLabel', { place: title })} onPress={onOpenMaps} /> : null}
         </View>
       ) : null}
     </Card>
