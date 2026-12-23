@@ -126,7 +126,7 @@ export function Features({ lang, dict }: { lang: Lang; dict: Dict }) {
             ))}
           </ul>
         </Card>
-        <Card icon="trips" title={f.trips.t} text={f.trips.d} screens={[{ shot: shots.sidePanel, alt: f.trips.alt }]} />
+        <Card icon="trips" title={f.trips.t} text={f.trips.d} />
         <Card icon="photos" title={f.photos.t} text={f.photos.d}>
           <div className="tiles" aria-hidden="true">
             <span className="tiles-item" />

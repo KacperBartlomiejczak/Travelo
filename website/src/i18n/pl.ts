@@ -56,7 +56,7 @@ export const pl = {
       badge: 'AI',
     },
     friends: { t: 'Znajomi bez kont', d: 'Dodajesz ich po imieniu i zainteresowaniach. Znajomi z kodem widzą podróż i dopisują swoje wydatki.' },
-    trips: { t: 'Wszystkie wyjazdy pod ręką', d: 'Nadchodzące i minione wyjazdy w panelu bocznym.', alt: 'Panel boczny z listą wyjazdów w aplikacji Travelo' },
+    trips: { t: 'Wszystkie wyjazdy pod ręką', d: 'Nadchodzące i minione wyjazdy w panelu bocznym.' },
     photos: { t: 'Prywatne zdjęcia z wyjazdu', d: 'Okładka i galeria zdjęć, bez lokalizacji GPS w plikach.' },
   },
   pro: {

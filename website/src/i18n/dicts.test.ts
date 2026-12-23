@@ -37,9 +37,10 @@ describe('dicts', () => {
   });
   it('brings the feature tiles back (D19) and drops the two replaced sections', () => {
     const keys = pl.map(([k]) => k);
-    for (const k of ['features.title', 'features.intro', 'features.flights.alt', 'features.budget.alt', 'features.discover.alt', 'features.plan.alt', 'features.plan.badge', 'features.trips.alt', 'nav.features']) {
+    for (const k of ['features.title', 'features.intro', 'features.flights.alt', 'features.budget.alt', 'features.discover.alt', 'features.plan.alt', 'features.plan.badge', 'nav.features']) {
       expect(keys, k).toContain(k);
     }
+    expect(keys).not.toContain('features.trips.alt'); // the trips tile has no screenshot
     expect(keys.filter((k) => /^home\.(budget|onTheGo)\./.test(k) || /^nav\.(budget|onTheGo)$/.test(k))).toEqual([]);
     for (const [k, v] of [...pl, ...en].filter(([k]) => k.startsWith('features.'))) expect(String(v), k).not.toMatch(/—/);
   });
