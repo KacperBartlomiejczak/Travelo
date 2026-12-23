@@ -33,10 +33,10 @@ describe('legal schemas', () => {
     expect(keyPaths(pl.legal)).toEqual(keyPaths(en.legal));
   });
 
-  it('carries the privacy 22 Dec and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
-    expect(pl.legal.privacy.updated).toBe('Wersja z 22 grudnia 2026 r.');
+  it('carries the privacy 23 Dec and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
+    expect(pl.legal.privacy.updated).toBe('Wersja z 23 grudnia 2026 r.');
     expect(pl.legal.terms.updated).toBe('Wersja z 21 grudnia 2026 r.');
-    expect(en.legal.privacy.updated).toBe('Version of 22 December 2026');
+    expect(en.legal.privacy.updated).toBe('Version of 23 December 2026');
     expect(en.legal.terms.updated).toBe('Version of 21 December 2026');
     expect(pl.legal.privacy.sections.some((s) => s.heading === '2.8 Import biletu lotniczego')).toBe(true);
     expect(en.legal.privacy.sections.some((s) => s.heading === '2.8 Flight ticket import')).toBe(true);
@@ -98,6 +98,36 @@ describe('legal schemas', () => {
       const added = sections.find((s) => s.heading.startsWith('8.'))?.paragraphs.find((p) => p.includes('RevenueCat')) ?? '';
       expect(added).not.toBe('');
       expect(md).toContain(added);
+    });
+  });
+
+  describe('Brevo disclosure in the privacy policy', () => {
+    const langs = [
+      { lang: 'pl', dict: pl },
+      { lang: 'en', dict: en },
+    ] as const;
+
+    it.each(langs)('$lang: section 4 has a Brevo paragraph and section 5 mentions Brevo', ({ dict }) => {
+      const sections = dict.legal.privacy.sections;
+      expect(sections.find((s) => s.heading.startsWith('4.'))?.paragraphs.some((p) => p.includes('Brevo'))).toBe(true);
+      expect(sections.find((s) => s.heading.startsWith('5.'))?.paragraphs.some((p) => p.includes('Brevo'))).toBe(true);
+    });
+
+    it.each([
+      { lang: 'pl', dict: pl, period: 'przez miesiąc od wysłania' },
+      { lang: 'en', dict: en, period: 'for one month after sending' },
+    ] as const)('$lang: section 6 has a Brevo paragraph with the one-month period', ({ dict, period }) => {
+      const s6 = dict.legal.privacy.sections.find((s) => s.heading.startsWith('6.'));
+      expect(s6?.paragraphs.some((p) => p.includes('Brevo') && p.includes(period))).toBe(true);
+    });
+
+    it.each(langs)('$lang: the Brevo texts match the markdown source', ({ lang, dict }) => {
+      const md = readFileSync(join(__dirname, `../../../docs/legal/privacy-policy.${lang}.md`), 'utf8').replace(/\*\*/g, '');
+      for (const n of ['4.', '5.', '6.']) {
+        const paragraphs = dict.legal.privacy.sections.find((s) => s.heading.startsWith(n))?.paragraphs.filter((p) => p.includes('Brevo')) ?? [];
+        expect(paragraphs.length).toBeGreaterThan(0);
+        for (const p of paragraphs) expect(md).toContain(p.replace(/^• /, ''));
+      }
     });
   });
 });

@@ -383,6 +383,7 @@
     "error": {
       "title": "Couldn't build the plan",
       "limit": "You've used today's plan limit ({{count}}). Try again tomorrow.",
+      "tripTooLong": "The AI plan works for trips of up to {{max}} days. This trip is longer.",
       "noPlaces": "We couldn't find enough matching places. Change the interests or the day range.",
       "offline": "Generating a plan requires an internet connection.",
       "retry": "Try again",
@@ -924,7 +925,7 @@
   "legal": {
     "privacy": {
       "title": "Travelo Privacy Policy",
-      "updated": "Version of 22 December 2026",
+      "updated": "Version of 23 December 2026",
       "sections": [
         {
           "heading": "",
@@ -1051,6 +1052,7 @@
           "heading": "4. Who receives your data",
           "paragraphs": [
             "• Supabase Inc. — hosting of the database, sign-in, files and server functions (a processor under a data processing agreement). Data is stored in Ireland (AWS eu-west-1).",
+            "• Brevo (a French company, Paris) — sending the sign-in code e-mails (processor). It receives your e-mail address and the message with the code, only if you sign in by e-mail. The data is stored on servers in France and Belgium.",
             "• Google — (a) if you sign in with Google: Google, as a separate controller, authenticates you and passes us your e-mail; (b) the Google Places API and the Gemini API receive only the data described in section 2.6 (cities, interests, trip dates and times, places, people marked by symbols, the text typed with the \"Other\" reason), and the Gemini API also receives the ticket file when automatic reading is not enough (see 2.8). The request is sent by our server, not by your phone. We use the paid tier of the Gemini API, where Google does not use requests to train its models.",
             "• Google Play and Apple (App Store) — if you buy PRO, the store handles the payment as a separate controller (see 2.10).",
             "• Discord Inc. — if you sign in with Discord, as a separate controller.",
@@ -1064,7 +1066,7 @@
         {
           "heading": "5. Transfers outside the European Economic Area",
           "paragraphs": [
-            "Supabase, Google, Apple, Discord, Sentry and RevenueCat are US companies (or their subsidiaries). Where data leaves the EEA, this is based on a European Commission adequacy decision (the EU-US Data Privacy Framework) or standard contractual clauses (Art. 46 GDPR). You can get a copy of the safeguards by writing to the address in section 1."
+            "Supabase, Google, Apple, Discord, Sentry and RevenueCat are US companies (or their subsidiaries). Where data leaves the EEA, this is based on a European Commission adequacy decision (the EU-US Data Privacy Framework) or standard contractual clauses (Art. 46 GDPR). You can get a copy of the safeguards by writing to the address in section 1. Brevo is a French company; its group companies and subcontractors, also in the USA and India, may access the data for technical support, under the same safeguards."
           ]
         },
         {
@@ -1077,6 +1079,7 @@
             "• AI feature use counts — for the day they relate to and briefly after.",
             "• Technical logs — for the period set by the hosting provider, usually a few days.",
             "• Error reports and performance data (Sentry) — no longer than 90 days.",
+            "• History of sent sign-in code e-mails (Brevo) — for one month after sending, also after you delete your account; it is then deleted automatically, which may take a few days.",
             "• Subscription data (RevenueCat) — until you delete your account; we then ask RevenueCat to delete your record. Google and Apple keep their Google Play and App Store purchase records under their own rules.",
             "• Correspondence with us — until the matter is closed; for complaints or claims, until the limitation period ends."
           ]

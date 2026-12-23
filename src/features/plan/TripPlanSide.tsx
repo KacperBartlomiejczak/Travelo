@@ -26,7 +26,7 @@ import { slotsFrom } from '@/lib/replan-slots';
 import { deviceToday } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro } from '@/providers/Purchases';
-import { PLANS_PER_DAY, type GenerateTripPlanRequest, type PlanChangeTarget, type PlanPersonRef, type PlanSlot, type TripMember, type TripSummary } from '@/schemas';
+import { MAX_PLAN_DAYS, PLANS_PER_DAY, type GenerateTripPlanRequest, type PlanChangeTarget, type PlanPersonRef, type PlanSlot, type TripMember, type TripSummary } from '@/schemas';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -224,7 +224,9 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     ? t('plan.places.doesNotFit')
     : kind === 'limit_reached'
       ? t('plan.error.limit', { count: PLANS_PER_DAY })
-      : kind === 'no_places'
+      : kind === 'trip_too_long'
+        ? t('plan.error.tripTooLong', { max: MAX_PLAN_DAYS })
+        : kind === 'no_places'
         ? t('plan.error.noPlaces')
         : kind === 'offline'
           ? t('plan.error.offline')
@@ -232,7 +234,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   // Shown alone when there is no saved plan, above the plan when a regeneration failed (DESIGN §9.4, §12 #8).
   const errorPanel = (
     <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
-      {kind === 'limit_reached'
+      {kind === 'limit_reached' || kind === 'trip_too_long'
         ? message(errorText, true)
         : doesNotFit
           ? // The same list would fail again: back to it instead of a retry.

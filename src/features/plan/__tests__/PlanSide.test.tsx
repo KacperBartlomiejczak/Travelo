@@ -516,6 +516,12 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
       expect((await screen.findByText('Wykorzystano dzisiejszy limit planów (3). Spróbuj jutro.')).props.accessibilityRole).toBe('alert');
       expect(screen.queryByRole('button', { name: 'Spróbuj ponownie' })).toBeNull();
     });
+    it('trip_too_long: the day limit, no retry, cancel stays', async () => {
+      await fail('trip_too_long');
+      expect((await screen.findByText('Plan AI działa dla wyjazdów do 30 dni. Ten wyjazd jest dłuższy.')).props.accessibilityRole).toBe('alert');
+      expect(screen.queryByRole('button', { name: 'Spróbuj ponownie' })).toBeNull();
+      expect(button('Anuluj')).toBeTruthy();
+    });
     it('no_places', async () => {
       await fail('no_places');
       expect(await screen.findByText('Nie znaleźliśmy wystarczającej liczby pasujących miejsc. Zmień zainteresowania albo zakres dnia.')).toBeTruthy();
