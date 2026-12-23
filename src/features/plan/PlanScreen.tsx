@@ -104,6 +104,7 @@ export function PlanScreen() {
             </View>
           ) : (
             <ScrollView
+              showsVerticalScrollIndicator={false}
               testID="plan-no-trip-scroll"
               style={{ flex: 1 }}
               contentContainerStyle={{

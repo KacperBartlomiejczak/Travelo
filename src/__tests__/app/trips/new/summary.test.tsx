@@ -351,7 +351,7 @@ describe('Summary step', () => {
       await openSummary();
       expect(details().getByText('Zdjęcie okładki')).toBeTruthy();
       expect(details().queryByText(/opcjonalnie/)).toBeNull();
-      expect(details().getByRole('radio', { name: 'Auckland', checked: true })).toBeTruthy();
+      expect(details().getByRole('radio', { name: 'Góry', checked: true })).toBeTruthy();
     });
 
     it('saves the default cover when it was not touched', async () => {
@@ -363,8 +363,8 @@ describe('Summary step', () => {
 
     it('saves the preset the organizer tapped', async () => {
       await openSummary();
-      await fireEvent.press(details().getByRole('radio', { name: 'Bali' }));
-      expect(details().getByRole('radio', { name: 'Bali', checked: true })).toBeTruthy();
+      await fireEvent.press(details().getByRole('radio', { name: 'Plaża' }));
+      expect(details().getByRole('radio', { name: 'Plaża', checked: true })).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Utwórz podróż' }));
       await waitOutOverlay();
       expect(await screen.findByText('cover: preset:bali')).toBeTruthy();
@@ -469,7 +469,7 @@ describe('Summary step', () => {
     it('shows nothing for a preset, even if the repository answered with the default', async () => {
       mockCoverUploadFails = true;
       const app = await openSummary(2, HomeScreen);
-      await fireEvent.press(section('details').getByRole('radio', { name: 'Bali' }));
+      await fireEvent.press(section('details').getByRole('radio', { name: 'Plaża' }));
       await create();
       await waitFor(() => expect(app.getPathname()).toBe('/'));
       expect(await screen.findByText('Warsaw → Bangkok')).toBeTruthy();

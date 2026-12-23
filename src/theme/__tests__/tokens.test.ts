@@ -94,6 +94,15 @@ describe('gradients and scrims', () => {
     expect(scrim.end).toEqual({ x: 0, y: 1 });
   });
 
+  it('statusBar scrim darkens the top of a photo for the status bar (no alpine.css variable)', () => {
+    expect(imageScrims.statusBar).toEqual({
+      colors: ['rgba(10,30,22,0.45)', 'rgba(10,30,22,0.36)', 'rgba(10,30,22,0)'],
+      locations: [0, 0.5, 1],
+      start: { x: 0, y: 0 },
+      end: { x: 0, y: 1 },
+    });
+  });
+
   it('scrimInk is the last hero stop', () => {
     expect(nums(tokens.scrimInk)).toEqual(nums(imageScrims.hero.colors.at(-1) as string));
   });

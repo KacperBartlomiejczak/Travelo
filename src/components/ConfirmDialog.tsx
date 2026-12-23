@@ -150,7 +150,7 @@ export function ConfirmDialog({
         ]}
       >
         {/* Bounded by maxHeight: at 1.3x+ Dynamic Type the buttons always scroll into reach instead of clipping off-screen. */}
-        <ScrollView testID="confirm-dialog-scroll" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: tokens.spacing[6] }}>
+        <ScrollView showsVerticalScrollIndicator={false} testID="confirm-dialog-scroll" keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: tokens.spacing[6] }}>
           {content}
         </ScrollView>
       </Animated.View>

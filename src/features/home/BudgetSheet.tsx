@@ -101,7 +101,7 @@ export function BudgetSheet({ visible, trip, members, onClose, onDismissed }: Pr
   return (
     <BottomSheet visible={visible} title={t(solo ? 'newTrip.budget.headingSolo' : 'newTrip.budget.heading')} onClose={onClose} onDismissed={onDismissed}>
       {/* Scrolls when many people are listed; the save button below stays in reach. */}
-      <ScrollView ref={scrollRef} {...keyboardScrollProps} testID="budget-scroll" keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: tokens.spacing[4] }}>
+      <ScrollView showsVerticalScrollIndicator={false} ref={scrollRef} {...keyboardScrollProps} testID="budget-scroll" keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }} contentContainerStyle={{ gap: tokens.spacing[4] }}>
         <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('newTrip.budget.hint')}</Text>
         {!solo && (
           <SegmentedControl

@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Animated, StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Animated, processColor, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TripHero as BareTripHero } from '@/components/TripHero';
@@ -56,7 +56,7 @@ beforeEach(async () => {
   await i18n.changeLanguage('pl');
 });
 
-// Alpine 1A (Main.dc.html): a 390∶268 photo with the header scrim, the title and dates on the photo in white.
+// Alpine 1A (Main.dc.html): a 390∶268 photo with the hero scrim, the title and dates on the photo in white.
 describe('TripHero (1A, O9)', () => {
   it('is full width at the 390∶268 aspect ratio', async () => {
     await render(<TripHero trip={trip} />);
@@ -64,14 +64,32 @@ describe('TripHero (1A, O9)', () => {
     expect(screen.getByTestId('trip-hero')).toHaveStyle({ width: '100%', aspectRatio: tripOverview.heroAspectRatio });
   });
 
-  it('shows the cover photo under the header scrim, both hidden from screen readers', async () => {
+  it('shows the cover photo under the hero scrim, both hidden from screen readers', async () => {
     await render(<TripHero trip={{ ...trip, coverImageUri: 'preset:bali' }} />);
     expect(screen.queryByTestId('trip-hero-photo')).toBeNull();
     expect(screen.getByTestId('trip-hero-photo', hidden).props['aria-hidden']).toBe(true);
     expect(screen.getByTestId('trip-hero-image', hidden).props.source).toEqual([{ uri: 'bundled/bali.jpg' }]);
     const scrim = screen.getByTestId('trip-hero-scrim', hidden);
-    expect(scrim.props.locations).toEqual(imageScrims.header.locations);
-    expect(scrim.props.colors).toHaveLength(imageScrims.header.colors.length);
+    expect(scrim.props.locations).toEqual(imageScrims.hero.locations);
+    expect(scrim.props.colors).toEqual(imageScrims.hero.colors.map(processColor));
+  });
+
+  it('darkens the top of the photo under the status bar, as tall as the round-button row, hidden from screen readers', async () => {
+    await render(<TripHero trip={trip} />);
+    const photo = screen.getByTestId('trip-hero-photo', hidden);
+    const scrim = screen.getByTestId('trip-hero-status-scrim', hidden);
+    expect(within(photo).getByTestId('trip-hero-status-scrim', hidden)).toBe(scrim);
+    expect(photo.props['aria-hidden']).toBe(true);
+    expect(scrim.props.locations).toEqual(imageScrims.statusBar.locations);
+    expect(scrim.props.colors).toEqual(imageScrims.statusBar.colors.map(processColor));
+    expect(StyleSheet.flatten(scrim.props.style)).toEqual({
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      height: insets.top + tokens.spacing[2] + tokens.components.iconButton.size + tokens.spacing[2],
+    });
+    expect(screen.getByTestId('trip-hero-scrim', hidden)).toBeTruthy();
   });
 
   it("shows a gallery cover from its signed full-size URL, cached under the cover's own id (trip-covers C3)", async () => {

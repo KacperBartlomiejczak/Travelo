@@ -16,6 +16,7 @@ type CoverPreset = { full: number; thumbnail: number; nameKey: string };
 
 // The preset photos bundled in the app (trip-covers D6): `assets/covers/` holds a full file and a thumbnail per id
 // (C1). A `Record` over the ids, so a new id in the schema fails the typecheck until its files and name are added here.
+// The ids are historical: kept because they are in the database constraint, saved trips and installed app versions; they no longer describe the photos.
 export const COVER_PRESETS: Record<CoverPresetId, CoverPreset> = {
   auckland: {
     full: require('../../assets/covers/auckland.jpg'),

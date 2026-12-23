@@ -42,7 +42,7 @@ jest.mock('../../../assets/covers/majorka_thumb.jpg', () => ({ uri: 'bundled/maj
 
 const UUID = '0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a01';
 const URLS = { url: 'https://x.supabase.co/full?token=a', thumbnailUrl: 'https://x.supabase.co/thumb?token=a' };
-const PL_NAMES = ['Auckland', 'Bali', 'Pekin', 'Dżakarta', 'Majorka'];
+const PL_NAMES = ['Góry', 'Plaża', 'Świątynia', 'Wulkany', 'Miasto nocą'];
 const hidden = { includeHiddenElements: true };
 
 const picked = (uri: string) => ({ canceled: false as const, assets: [{ uri, width: 1600, height: 900 }] });
@@ -84,18 +84,18 @@ describe('CoverPicker (trip-covers P1)', () => {
 
   it('marks the selected preset as checked, and only that one', async () => {
     await render(<CoverPicker value="preset:bali" onChange={() => {}} />);
-    expect(screen.getByRole('radio', { name: 'Bali', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Plaża', checked: true })).toBeTruthy();
     expect(screen.getAllByRole('radio', { checked: true })).toHaveLength(1);
-    expect(screen.getByRole('radio', { name: 'Auckland', checked: false })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Góry', checked: false })).toBeTruthy();
   });
 
   it('marks the selection with a check badge too, not by the border colour alone', async () => {
     await render(<CoverPicker value="preset:bali" onChange={() => {}} />);
-    const selected = screen.getByRole('radio', { name: 'Bali' });
+    const selected = screen.getByRole('radio', { name: 'Plaża' });
     expect(within(selected).getByTestId('cover-tile-check', hidden)).toBeTruthy();
     expect(selected).toHaveStyle({ outlineColor: lightTheme.primary, outlineWidth: focusRing.width, outlineOffset: focusRing.offset });
     expect(within(selected).getByTestId('cover-tile-check', hidden).props.stroke).toBe(lightTheme.onPrimary);
-    const other = screen.getByRole('radio', { name: 'Auckland' });
+    const other = screen.getByRole('radio', { name: 'Góry' });
     expect(within(other).queryByTestId('cover-tile-check', hidden)).toBeNull();
     expect(flat(other).outlineWidth).toBeUndefined();
     expect(screen.getAllByTestId('cover-tile-check', hidden)).toHaveLength(1);
@@ -115,14 +115,14 @@ describe('CoverPicker (trip-covers P1)', () => {
     await render(<CoverPicker value="preset:bali" onChange={() => {}} />);
     expect(screen.getByTestId('cover-preview', hidden).props.source).toEqual([{ uri: 'bundled/bali.jpg' }]);
     expect(screen.getByTestId('cover-preview', hidden)).toHaveStyle({ aspectRatio: destinationHeader.aspectRatio });
-    const tile = screen.getByRole('radio', { name: 'Pekin' });
+    const tile = screen.getByRole('radio', { name: 'Świątynia' });
     expect(within(tile).getByTestId('cover-tile-image', hidden).props.source).toEqual([{ uri: 'bundled/beijing_thumb.jpg' }]);
   });
 
   it('tells the parent which preset was tapped', async () => {
     const onChange = jest.fn();
     await render(<CoverPicker value={DEFAULT_COVER} onChange={onChange} />);
-    await fireEvent.press(screen.getByRole('radio', { name: 'Dżakarta' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Wulkany' }));
     expect(onChange).toHaveBeenCalledWith('preset:jakarta');
     expect(onChange).toHaveBeenCalledTimes(1);
   });
@@ -159,8 +159,8 @@ describe('CoverPicker (trip-covers P1)', () => {
     await render(<Harness />);
     await fireEvent.press(screen.getByRole('button', { name: 'Z galerii' }));
     expect(await screen.findByRole('radio', { name: 'Twoje zdjęcie', checked: true })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('radio', { name: 'Bali' }));
-    expect(screen.getByRole('radio', { name: 'Bali', checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Plaża' }));
+    expect(screen.getByRole('radio', { name: 'Plaża', checked: true })).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Twoje zdjęcie', checked: false })).toBeTruthy();
     expect(tiles()[0]).toHaveProp('accessibilityLabel', 'Twoje zdjęcie');
     await fireEvent.press(screen.getByRole('radio', { name: 'Twoje zdjęcie' }));
@@ -195,7 +195,7 @@ describe('CoverPicker (trip-covers P1)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Z galerii' }));
     expect(await screen.findByText('Nie udało się otworzyć galerii. Spróbuj ponownie.')).toBeTruthy();
     expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByRole('radio', { name: 'Bali', checked: true })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Plaża', checked: true })).toBeTruthy();
   });
 
   it('treats a photo that is not a file on the phone as a gallery error', async () => {
@@ -238,17 +238,17 @@ describe('CoverPicker (trip-covers P1)', () => {
       const gallery = screen.getByRole('button', { name: 'Z galerii' });
       await fireEvent(gallery, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
       expect(flat(gallery).backgroundColor).toBe(lightTheme.surfaceTertiary);
-      const selected = screen.getByRole('radio', { name: 'Bali' });
+      const selected = screen.getByRole('radio', { name: 'Plaża' });
       await fireEvent(selected, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
       expect(flat(selected).outlineColor).toBe(lightTheme.primaryPressed);
-      const other = screen.getByRole('radio', { name: 'Auckland' });
+      const other = screen.getByRole('radio', { name: 'Góry' });
       await fireEvent(other, 'responderGrant', { nativeEvent: { timestamp: Date.now() }, persist: jest.fn() });
       expect(flat(other).outlineColor).toBe(lightTheme.border);
     });
 
     it('shows the 2dp info focus ring with a 2dp gap on a focused tile', async () => {
       await render(<CoverPicker value="preset:bali" onChange={() => {}} />);
-      const tile = screen.getByRole('radio', { name: 'Auckland' });
+      const tile = screen.getByRole('radio', { name: 'Góry' });
       await fireEvent(tile, 'focus');
       expect(tile).toHaveStyle({ outlineWidth: focusRing.width, outlineColor: semantic.info.light, outlineOffset: focusRing.offset });
       const gallery = screen.getByRole('button', { name: 'Z galerii' });
@@ -260,7 +260,7 @@ describe('CoverPicker (trip-covers P1)', () => {
 
     it('uses the dark colors in dark mode', async () => {
       await render(<CoverPicker value="preset:bali" onChange={() => {}} />, { wrapper: DarkThemeScope });
-      expect(screen.getByRole('radio', { name: 'Bali' })).toHaveStyle({ outlineColor: darkTheme.primary });
+      expect(screen.getByRole('radio', { name: 'Plaża' })).toHaveStyle({ outlineColor: darkTheme.primary });
       expect(screen.getByRole('button', { name: 'Z galerii' })).toHaveStyle({
         borderColor: darkTheme.border,
         backgroundColor: darkTheme.surface,
@@ -272,14 +272,14 @@ describe('CoverPicker (trip-covers P1)', () => {
     it('opens scrolled to the selected tile, without animation, when it would be off screen', async () => {
       await render(<CoverPicker value="preset:majorka" onChange={() => {}} />);
       expect(scrollTo()).not.toHaveBeenCalled(); // nothing is laid out yet
-      await layOut(screen.getByRole('radio', { name: 'Majorka' }), 480);
+      await layOut(screen.getByRole('radio', { name: 'Miasto nocą' }), 480);
       expect(scrollTo()).toHaveBeenCalledTimes(1);
       expect(scrollTo()).toHaveBeenLastCalledWith({ x: 480, animated: false });
     });
 
     it('opens at the start when the first tile is selected', async () => {
       await render(<CoverPicker value={DEFAULT_COVER} onChange={() => {}} />);
-      await layOut(screen.getByRole('radio', { name: 'Auckland' }), 0);
+      await layOut(screen.getByRole('radio', { name: 'Góry' }), 0);
       expect(scrollTo()).toHaveBeenLastCalledWith({ x: 0, animated: false });
     });
 
@@ -289,16 +289,16 @@ describe('CoverPicker (trip-covers P1)', () => {
         return <CoverPicker value={value} onChange={setValue} />;
       }
       await render(<Harness />);
-      await layOut(screen.getByRole('radio', { name: 'Majorka' }), 480);
-      await fireEvent.press(screen.getByRole('radio', { name: 'Bali' }));
-      await layOut(screen.getByRole('radio', { name: 'Bali' }), 120);
+      await layOut(screen.getByRole('radio', { name: 'Miasto nocą' }), 480);
+      await fireEvent.press(screen.getByRole('radio', { name: 'Plaża' }));
+      await layOut(screen.getByRole('radio', { name: 'Plaża' }), 120);
       expect(scrollTo()).toHaveBeenCalledTimes(1);
     });
 
     it('goes back to the start when a photo is picked, because its tile is the first one', async () => {
       launch.mockResolvedValue(picked('file:///cache/cover.jpg'));
       await render(<CoverPicker value="preset:majorka" onChange={() => {}} />);
-      await layOut(screen.getByRole('radio', { name: 'Majorka' }), 480);
+      await layOut(screen.getByRole('radio', { name: 'Miasto nocą' }), 480);
       scrollTo().mockClear();
       await fireEvent.press(screen.getByRole('button', { name: 'Z galerii' }));
       await screen.findByRole('button', { name: 'Z galerii' });
@@ -315,11 +315,11 @@ describe('CoverPicker (trip-covers P1)', () => {
     expect(screen.getByLabelText('Cover photo').props.accessibilityRole).toBe('radiogroup');
     expect(tiles().map((tile) => tile.props.accessibilityLabel)).toEqual([
       'Your photo',
-      'Auckland',
-      'Bali',
-      'Beijing',
-      'Jakarta',
-      'Mallorca',
+      'Mountains',
+      'Beach',
+      'Temple',
+      'Volcanoes',
+      'City at night',
     ]);
     expect(screen.getByRole('button', { name: 'From gallery' })).toBeTruthy();
   });

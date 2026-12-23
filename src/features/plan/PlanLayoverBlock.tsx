@@ -68,7 +68,7 @@ export function PlanLayoverBlock({ layover, places, locations, unnamed, cityName
           const people = resolvePeople(item.forPeople).map((p) => ({ ...p, initial: initialOf(p.name) }));
           return (
             <PlanResultItem key={`${item.placeId}-${i}`} index={startIndex + i} animateInitial={animateInitial} reduceMotion={reduceMotion}>
-              <TimelineRow variant="ai" isLast={i === layover.items.length - 1}>
+              <TimelineRow variant="ai" isLast={i === layover.items.length - 1} railAbove={i > 0}>
                 <AISuggestionCard
                   title={unnamed ? t('plan.result.placeNumber', { n: startIndex + i + 1 }) : (place?.name ?? t('plan.result.unavailable'))}
                   reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}

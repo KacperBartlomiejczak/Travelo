@@ -304,6 +304,7 @@ export function SettingsScreen() {
   return (
     <View testID="settings-screen" style={{ flex: 1, backgroundColor: theme.background }}>
       <ScrollView
+        showsVerticalScrollIndicator={false}
         testID="settings-scroll"
         style={{ flex: 1 }}
         contentContainerStyle={{

@@ -56,7 +56,7 @@ export function TripDetailsSheet({ visible, trip, onClose, onDismissed }: Props)
   return (
     <BottomSheet visible={visible} title={t('tripDetails.title')} onClose={onClose} onDismissed={onDismissed}>
       {/* Scrolls when the cover preview and the keyboard do not fit; the save button below stays in reach. */}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: tokens.spacing[4] }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: tokens.spacing[4] }}>
         <TextField
           label={t('newTrip.summary.name')}
           value={name}
