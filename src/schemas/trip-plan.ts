@@ -204,8 +204,11 @@ export const GenerateTripPlanResponseSchema = z.object({
 });
 export type GenerateTripPlanResponse = z.infer<typeof GenerateTripPlanResponseSchema>;
 
+// The model must write every day within its 80 s; longer trips would fail and refund paid Places/Gemini runs.
+export const MAX_PLAN_DAYS = 30;
+
 export const TripPlanErrorSchema = z.object({
-  error: z.enum(['invalid_input', 'unauthorized', 'forbidden', 'limit_reached', 'no_places', 'upstream_failed', 'pro_required', 'not_found', 'place_unavailable']),
+  error: z.enum(['invalid_input', 'unauthorized', 'forbidden', 'limit_reached', 'no_places', 'upstream_failed', 'pro_required', 'not_found', 'place_unavailable', 'trip_too_long']),
 });
 export type TripPlanError = z.infer<typeof TripPlanErrorSchema>;
 

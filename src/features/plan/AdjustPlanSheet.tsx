@@ -36,6 +36,7 @@ export const ERROR_KEY = {
   forbidden: 'forbidden',
   unauthorized: 'unauthorized',
   pro_required: 'proRequired',
+  trip_too_long: 'failed', // only plan generation returns it
   failed: 'failed',
 } as const satisfies Record<PlanAdjustErrorKind, string>;
 // Sending the same draft again can work after these; after the rest it cannot.

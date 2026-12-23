@@ -48,6 +48,7 @@ describe('generateTripPlan', () => {
   it.each([
     [429, 'limit_reached', 'limit_reached'],
     [422, 'no_places', 'no_places'],
+    [422, 'trip_too_long', 'trip_too_long'],
     [403, 'forbidden', 'forbidden'],
     [401, 'unauthorized', 'unauthorized'],
     [502, 'upstream_failed', 'failed'],

@@ -7,6 +7,7 @@ import { withPlanMatch } from '../../../src/lib/plan-match.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
 import { assignRequiredCities, isHeldByTown, keptPlanItems, withRequiredTowns } from '../../../src/lib/plan-required.ts';
 import { planPlaceIds, turnedDownPlaceIds } from '../../../src/lib/adjust-scope.ts';
+import { tripDayCount } from '../../../src/lib/trip-days.ts';
 import { waitingPlaces } from '../../../src/lib/plan-waiting-places.ts';
 import {
   buildCityPickData,
@@ -40,6 +41,7 @@ import {
   GenerateTripPlanResponseSchema,
   MAX_PLACES_CALLS_PER_PLAN,
   MAX_PLAN_CANDIDATES,
+  MAX_PLAN_DAYS,
   MAX_TOOL_CALLS,
   MAX_TOOL_CALLS_PER_ROUND,
   MAX_TOOL_RESULTS,
@@ -175,6 +177,7 @@ export async function handleGenerateTripPlan(
   }
   // A missing trip and someone else's trip look the same: existence is not leaked. Linked members cannot generate.
   if (!trip || trip.ownerId !== userId) return fail(403, 'forbidden');
+  if (tripDayCount(trip.startDate, trip.endDate) > MAX_PLAN_DAYS) return fail(422, 'trip_too_long');
 
   const requested = request.requiredPlaceIds;
   const hasRequired = requested.length > 0;

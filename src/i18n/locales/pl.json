@@ -383,6 +383,7 @@
     "error": {
       "title": "Nie udało się ułożyć planu",
       "limit": "Wykorzystano dzisiejszy limit planów ({{count}}). Spróbuj jutro.",
+      "tripTooLong": "Plan AI działa dla wyjazdów do {{max}} dni. Ten wyjazd jest dłuższy.",
       "noPlaces": "Nie znaleźliśmy wystarczającej liczby pasujących miejsc. Zmień zainteresowania albo zakres dnia.",
       "offline": "Generowanie planu wymaga internetu.",
       "retry": "Spróbuj ponownie",

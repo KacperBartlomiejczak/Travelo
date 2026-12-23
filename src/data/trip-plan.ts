@@ -24,7 +24,7 @@ import {
 import type { Database } from './database.types';
 
 /** What the screen switches on; `failed` also covers an invalid answer. */
-export type TripPlanErrorKind = 'offline' | 'limit_reached' | 'no_places' | 'forbidden' | 'pro_required' | 'not_found' | 'unauthorized' | 'failed';
+export type TripPlanErrorKind = 'offline' | 'limit_reached' | 'no_places' | 'trip_too_long' | 'forbidden' | 'pro_required' | 'not_found' | 'unauthorized' | 'failed';
 
 export class TripPlanCallError extends Error {
   constructor(
@@ -87,6 +87,7 @@ export async function invoke(
     if (own) throw own;
     if (status === 429 && code === 'limit_reached') throw new TripPlanCallError('limit_reached', error.message);
     if (status === 422 && code === 'no_places') throw new TripPlanCallError('no_places', error.message);
+    if (status === 422 && code === 'trip_too_long') throw new TripPlanCallError('trip_too_long', error.message);
     if (status === 422 && code === 'place_unavailable') throw new TripPlanPlaceUnavailableError(error.message);
     if (status === 403 && code === 'pro_required') throw new TripPlanCallError('pro_required', error.message);
     if (status === 404) throw new TripPlanCallError('not_found', error.message);

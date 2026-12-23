@@ -383,6 +383,7 @@
     "error": {
       "title": "Couldn't build the plan",
       "limit": "You've used today's plan limit ({{count}}). Try again tomorrow.",
+      "tripTooLong": "The AI plan works for trips of up to {{max}} days. This trip is longer.",
       "noPlaces": "We couldn't find enough matching places. Change the interests or the day range.",
       "offline": "Generating a plan requires an internet connection.",
       "retry": "Try again",

@@ -7,6 +7,7 @@ import { GeminiContentSchema, type GeminiContent } from '../../../../src/schemas
 import {
   GenerateTripPlanResponseSchema,
   MAX_PLACES_CALLS_PER_PLAN,
+  MAX_PLAN_DAYS,
   TripPlanErrorSchema,
   type TripPlan,
 } from '../../../../src/schemas/trip-plan';
@@ -213,6 +214,34 @@ describe('handleGenerateTripPlan', () => {
       expect(await handleGenerateTripPlan(req(), ports)).toEqual({ status: 403, body: { error: 'forbidden' } });
       expect(calls).not.toContain('consumeQuota');
     }
+  });
+
+  // End date such that the trip spans `days` calendar days from TRIP.startDate.
+  const endAfter = (days: number) => new Date(Date.parse(`${TRIP.startDate}T00:00:00Z`) + (days - 1) * 86_400_000).toISOString().slice(0, 10);
+
+  it('422 trip_too_long for a trip over MAX_PLAN_DAYS, before Pro, quota, Google and Gemini', async () => {
+    const { ports, calls } = makePorts({ loadTrip: async () => ({ ...TRIP, endDate: endAfter(MAX_PLAN_DAYS + 1) }) });
+    expect(await handleGenerateTripPlan(req(), ports)).toEqual({ status: 422, body: { error: 'trip_too_long' } });
+    for (const c of ['consumeQuota', 'isPro', 'nearbySearch', 'citySearch', 'generateWithTools']) expect(calls).not.toContain(c);
+  });
+
+  it('a trip of exactly MAX_PLAN_DAYS is not refused as too long', async () => {
+    const { ports, calls } = makePorts({ loadTrip: async () => ({ ...TRIP, endDate: endAfter(MAX_PLAN_DAYS) }) });
+    const res = await handleGenerateTripPlan(req(), ports);
+    expect(res.body).not.toEqual({ error: 'trip_too_long' });
+    expect(calls).toContain('consumeQuota');
+  });
+
+  it('422 trip_too_long for an absurd end date with required places, before the Pro check', async () => {
+    const { ports, calls } = makePorts({ loadTrip: async () => ({ ...TRIP, endDate: '9999-12-31' }) });
+    const res = await handleGenerateTripPlan(req({ body: { ...BODY, requiredPlaceIds: ['ChIJ-req-0'] } }), ports);
+    expect(res).toEqual({ status: 422, body: { error: 'trip_too_long' } });
+    expect(calls).not.toContain('isPro');
+  });
+
+  it("someone else's too long trip is still 403 forbidden", async () => {
+    const { ports } = makePorts({ loadTrip: async () => ({ ...TRIP, ownerId: 'someone-else', endDate: '9999-12-31' }) });
+    expect(await handleGenerateTripPlan(req(), ports)).toEqual({ status: 403, body: { error: 'forbidden' } });
   });
 
   it('500 when the trip cannot be loaded', async () => {
