@@ -58,7 +58,7 @@ export const en: Dict = {
       badge: 'AI',
     },
     friends: { t: 'Friends without accounts', d: 'Add them by name and interests. Friends with a code see the trip and add their own expenses.' },
-    trips: { t: 'All your trips at hand', d: 'Upcoming and past trips in the side panel.', alt: 'Side panel with the trip list in the Travelo app' },
+    trips: { t: 'All your trips at hand', d: 'Upcoming and past trips in the side panel.' },
     photos: { t: 'Private trip photos', d: 'A cover and a photo gallery, with GPS location stripped from files.' },
   },
   pro: {
