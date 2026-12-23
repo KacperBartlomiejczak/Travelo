@@ -31,6 +31,12 @@ describe.each(['pl', 'en'] as const)('SHOTS (%s)', (lang) => {
 describe('SHOTS', () => {
   it('has the same screens in both languages', () => {
     expect(Object.keys(SHOTS.pl).sort()).toEqual(Object.keys(SHOTS.en).sort());
-    expect(Object.keys(SHOTS.en)).toEqual(['home', 'flights', 'import', 'expenses', 'discover', 'plan']);
+    expect(Object.keys(SHOTS.en)).toEqual(['home', 'sidePanel', 'flights', 'import', 'expenses', 'discover', 'plan']);
+  });
+  it.each(['pl', 'en'] as const)('points every key to its own file (%s)', (lang) => {
+    const files = { home: 'home', sidePanel: 'side-panel', flights: 'flights', import: 'import', expenses: 'expenses', discover: 'discover', plan: 'plan' };
+    expect(Object.fromEntries(Object.entries(SHOTS[lang]).map(([k, v]) => [k, v.src]))).toEqual(
+      Object.fromEntries(Object.entries(files).map(([k, f]) => [k, `/screenshots/${lang}/${f}.jpg`])),
+    );
   });
 });

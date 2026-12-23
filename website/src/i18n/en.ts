@@ -36,7 +36,7 @@ export const en: Dict = {
     flights: {
       t: 'Flights straight from the ticket',
       d: 'Upload a PDF, a photo or a boarding pass barcode and the app fills in the flights. Layovers are worked out from local times at each airport.',
-      alt: 'Trip details screen with the flights card and a layover in the Travelo app',
+      alt: 'Flight list with a layover in the Travelo app',
       altImport: 'Ticket import screen of the trip wizard in the Travelo app',
       chips: { pdf: 'PDF', photo: 'Photo', pass: 'Boarding pass' },
     },
@@ -58,7 +58,7 @@ export const en: Dict = {
       badge: 'AI',
     },
     friends: { t: 'Friends without accounts', d: 'Add them by name and interests. Friends with a code see the trip and add their own expenses.' },
-    trips: { t: 'All your trips at hand', d: 'Upcoming and past trips in the side panel.' },
+    trips: { t: 'All your trips at hand', d: 'Upcoming and past trips in the side panel.', alt: 'Side panel with the trip list in the Travelo app' },
     photos: { t: 'Private trip photos', d: 'A cover and a photo gallery, with GPS location stripped from files.' },
   },
   pro: {
