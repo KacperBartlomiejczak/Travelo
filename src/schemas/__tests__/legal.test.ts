@@ -113,9 +113,17 @@ describe('legal schemas', () => {
       expect(sections.find((s) => s.heading.startsWith('5.'))?.paragraphs.some((p) => p.includes('Brevo'))).toBe(true);
     });
 
+    it.each([
+      { lang: 'pl', dict: pl, period: 'przez miesiąc od wysłania' },
+      { lang: 'en', dict: en, period: 'for one month after sending' },
+    ] as const)('$lang: section 6 has a Brevo paragraph with the one-month period', ({ dict, period }) => {
+      const s6 = dict.legal.privacy.sections.find((s) => s.heading.startsWith('6.'));
+      expect(s6?.paragraphs.some((p) => p.includes('Brevo') && p.includes(period))).toBe(true);
+    });
+
     it.each(langs)('$lang: the Brevo texts match the markdown source', ({ lang, dict }) => {
       const md = readFileSync(join(__dirname, `../../../docs/legal/privacy-policy.${lang}.md`), 'utf8').replace(/\*\*/g, '');
-      for (const n of ['4.', '5.']) {
+      for (const n of ['4.', '5.', '6.']) {
         const paragraphs = dict.legal.privacy.sections.find((s) => s.heading.startsWith(n))?.paragraphs.filter((p) => p.includes('Brevo')) ?? [];
         expect(paragraphs.length).toBeGreaterThan(0);
         for (const p of paragraphs) expect(md).toContain(p.replace(/^• /, ''));

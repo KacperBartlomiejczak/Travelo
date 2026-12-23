@@ -118,6 +118,7 @@ Supabase, Google, Apple, Discord, Sentry i RevenueCat to firmy z USA (albo ich s
 - Liczniki użyć funkcji AI — przez dobę, której dotyczą, i krótko potem.
 - Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.
 - Raporty błędów i dane o wydajności (Sentry) — nie dłużej niż 90 dni.
+- Historia wysłanych e-maili z kodem logowania (Brevo) — przez miesiąc od wysłania, także po usunięciu konta; potem jest kasowana automatycznie, co może potrwać kilka dni.
 - Dane subskrypcji (RevenueCat) — do usunięcia konta; wtedy prosimy RevenueCat o usunięcie Twojego rekordu. Zapisy zakupów w Google Play i App Store przechowują Google i Apple na własnych zasadach.
 - Korespondencja z nami — do czasu załatwienia sprawy, a jeśli dotyczy reklamacji lub roszczeń — do upływu terminu przedawnienia.
 

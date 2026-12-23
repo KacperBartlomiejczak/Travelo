@@ -1079,6 +1079,7 @@
             "• AI feature use counts — for the day they relate to and briefly after.",
             "• Technical logs — for the period set by the hosting provider, usually a few days.",
             "• Error reports and performance data (Sentry) — no longer than 90 days.",
+            "• History of sent sign-in code e-mails (Brevo) — for one month after sending, also after you delete your account; it is then deleted automatically, which may take a few days.",
             "• Subscription data (RevenueCat) — until you delete your account; we then ask RevenueCat to delete your record. Google and Apple keep their Google Play and App Store purchase records under their own rules.",
             "• Correspondence with us — until the matter is closed; for complaints or claims, until the limitation period ends."
           ]
