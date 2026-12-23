@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { Animated, StyleSheet } from 'react-native';
+import { Animated, processColor, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { TripHero as BareTripHero } from '@/components/TripHero';
@@ -64,14 +64,14 @@ describe('TripHero (1A, O9)', () => {
     expect(screen.getByTestId('trip-hero')).toHaveStyle({ width: '100%', aspectRatio: tripOverview.heroAspectRatio });
   });
 
-  it('shows the cover photo under the header scrim, both hidden from screen readers', async () => {
+  it('shows the cover photo under the hero scrim, both hidden from screen readers', async () => {
     await render(<TripHero trip={{ ...trip, coverImageUri: 'preset:bali' }} />);
     expect(screen.queryByTestId('trip-hero-photo')).toBeNull();
     expect(screen.getByTestId('trip-hero-photo', hidden).props['aria-hidden']).toBe(true);
     expect(screen.getByTestId('trip-hero-image', hidden).props.source).toEqual([{ uri: 'bundled/bali.jpg' }]);
     const scrim = screen.getByTestId('trip-hero-scrim', hidden);
-    expect(scrim.props.locations).toEqual(imageScrims.header.locations);
-    expect(scrim.props.colors).toHaveLength(imageScrims.header.colors.length);
+    expect(scrim.props.locations).toEqual(imageScrims.hero.locations);
+    expect(scrim.props.colors).toEqual(imageScrims.hero.colors.map(processColor));
   });
 
   it("shows a gallery cover from its signed full-size URL, cached under the cover's own id (trip-covers C3)", async () => {
