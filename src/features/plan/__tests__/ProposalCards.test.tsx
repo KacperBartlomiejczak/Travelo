@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, within } from '@testing-library/react-native';
 
 import { ProposalCards } from '@/features/plan/proposalParts';
 import i18n from '@/i18n';
@@ -26,5 +26,13 @@ describe('ProposalCards continuous rail', () => {
     expect(screen.getAllByTestId('timeline-rail-above', hidden)).toHaveLength(3);
     expect(screen.getAllByTestId('timeline-rail', hidden)).toHaveLength(3);
     expect(screen.getByText('Wieczór')).toHaveStyle({ backgroundColor: colors.light.surfaceElevated });
+  });
+
+  it('enters each heading together with the first card of its slot', async () => {
+    await render(
+      <ProposalCards items={items} places={[]} resolvePeople={() => []} onOpenUrl={jest.fn()} enter={(() => undefined) as never} reduceMotion testIDPrefix="p" />,
+    );
+    const headingsIn = (i: number) => within(screen.getByTestId(`p-${i}`, hidden)).queryAllByTestId('slot-heading', hidden);
+    expect([0, 1, 2, 3].map((i) => headingsIn(i).length)).toEqual([1, 1, 0, 1]);
   });
 });

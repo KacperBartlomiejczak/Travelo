@@ -605,4 +605,10 @@ describe('PlanResult continuous rail', () => {
     // no rail below the last row: 4 rows, 3 rails
     expect(screen.getAllByTestId('timeline-rail', hidden)).toHaveLength(3);
   });
+
+  it('enters each slot heading together with the first card of its slot', async () => {
+    await setup(true, '2026-01-01', three);
+    const headingsIn = (i: number) => within(screen.getByTestId(`plan-result-item-${i}`, hidden)).queryAllByTestId('slot-heading', hidden);
+    expect([0, 1, 2, 3].map((i) => headingsIn(i).length)).toEqual([1, 1, 0, 1]);
+  });
 });

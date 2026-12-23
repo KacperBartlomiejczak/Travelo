@@ -44,13 +44,13 @@ Bez zmian.
 
 ## Kroki
 - [x] 1. [frontend] Ciągła linia: `railAbove`, `SlotHeading`, użycie w trzech miejscach — najpierw testy — weryfikacja: czerwone → zielone, cały zestaw, typecheck, lint, verifier
-- [ ] 2. Dokumentacja, sprawdzenie na symulatorze iOS (jasny i ciemny motyw), ui-critic, końcowy verifier, PR
+- [x] 2. Dokumentacja, sprawdzenie na symulatorze iOS (jasny i ciemny motyw), ui-critic, końcowy verifier, PR
 
 ## Weryfikacja
 Verifier po kroku 1; ui-critic i verifier całej gałęzi przed PR. Pełny zestaw testów w jednym procesie: dwa naraz przeciążają komputer i dają fałszywe błędy.
 
 ## Ryzyka i otwarte pytania
-- Przy pierwszym pokazaniu planu karty wchodzą z krótkim opóźnieniem, a nagłówki są od razu. Linia w nagłówkach pojawi się więc chwilę przed kartami; do oceny w kroku 2.
+- Rozwiązane w kroku 2: przy pierwszym pokazaniu planu nagłówek pory dnia i jego odcinek linii wchodzą razem z pierwszą kartą.
 - Szary pasek przewijania po prawej na zrzutach to osobna sprawa (worktree `hide-scrollbar`).
 
 ## Dziennik postępu
@@ -58,3 +58,4 @@ Verifier po kroku 1; ui-critic i verifier całej gałęzi przed PR. Pełny zesta
 - Krok 1 (2026-12-23): testy czerwone (brak odcinka nad kropką i linii w nagłówku) → zielone; `railAbove` w `TimelineRow`, nowy `SlotHeading`, użycie w `PlanResult`, `ProposalCards` i `PlanLayoverBlock`. Verifier PASS: 327 zestawów, 7433 testy, typecheck ✓, lint ✓. Bez odstępstw. Wygląd na urządzeniu jeszcze niesprawdzony (krok 2).
 - Krok 2 (2026-12-23), symulator iPhone 17e, plan z Auckland: linia ciągła w jasnym i ciemnym motywie; przy bardzo dużej czcionce nazwa pory dnia zasłania linię. Znaleziona usterka z kroku 1: nazwa pory dnia stała wyżej niż ikona „Dostosuj” (`alignSelf` w wierszu z przyciskiem); poprawione, najpierw czerwony test. Podgląd propozycji zmian niesprawdzony na ekranie (wymaga PRO), tylko w testach.
 - Końcowy verifier z CodeRabbit (2026-12-23): PASS, 327 zestawów, 7434 testy, typecheck ✓, lint ✓. Poprawione zdanie w `design-context.md`: blok przesiadki i plan dnia mają osobne linie. Uwaga CodeRabbit o rzutowaniu `as never` w teście `ProposalCards` zostaje bez zmian: tak samo robi 37 plików testów w repo.
+- ui-critic (2026-12-23): PASS. Uwaga: nagłówki z linią pojawiały się ok. 0,3 s przed kartami; poprawione (czerwone testy → zielone). „Popołudnie” sprawdzone na symulatorze, ok. 11 pt odstępu od linii. Verifier PASS: 327 zestawów, 7436 testów, typecheck ✓, lint ✓. Animacja wejścia sprawdzona tylko testami.

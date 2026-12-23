@@ -234,44 +234,42 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
               const firstOfSlot = i === 0 || items[i - 1].slot !== item.slot;
               const title = unnamed ? t('plan.result.placeNumber', { n: beforeCount + i + 1 }) : (place?.name ?? t('plan.result.unavailable'));
               return (
-                <View key={`${index}-${i}`}>
-                  {firstOfSlot ? (
-                    <SlotHeading
-                      label={t(`plan.result.slot.${item.slot}`)}
-                      isFirst={i === 0}
-                      background={theme.background}
-                      action={adjustEntry({ kind: 'slot', date: day.date, slot: item.slot }, t('plan.adjust.openLabel', { name: t(`plan.replan.slotName.${item.slot}`) }))}
-                      status={adjustStatus({ kind: 'slot', date: day.date, slot: item.slot })}
-                    />
-                  ) : null}
-                  <PlanResultItem index={beforeCount + i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
-                    <TimelineRow variant={item.addedBy ? 'confirmed' : 'ai'} isLast={i === items.length - 1} railAbove={i > 0}>
-                      {item.addedBy ? (
-                        <AddedStopCard
+                <PlanResultItem key={`${index}-${i}`} index={beforeCount + i} animateInitial={!hasSwitchedDay} reduceMotion={reduceMotion}>
+                    {firstOfSlot ? (
+                      <SlotHeading
+                        label={t(`plan.result.slot.${item.slot}`)}
+                        isFirst={i === 0}
+                        background={theme.background}
+                        action={adjustEntry({ kind: 'slot', date: day.date, slot: item.slot }, t('plan.adjust.openLabel', { name: t(`plan.replan.slotName.${item.slot}`) }))}
+                        status={adjustStatus({ kind: 'slot', date: day.date, slot: item.slot })}
+                      />
+                    ) : null}
+                      <TimelineRow variant={item.addedBy ? 'confirmed' : 'ai'} isLast={i === items.length - 1} railAbove={i > 0}>
+                        {item.addedBy ? (
+                          <AddedStopCard
+                            title={title}
+                            action={adjustEntry({ kind: 'item', date: day.date, slot: item.slot, placeId: item.placeId }, t('plan.adjust.openLabel', { name: title }))}
+                            address={place?.address ?? undefined}
+                            addedBy={addedByText(item.addedBy)}
+                            onOpenMaps={maps ? () => openUrl(maps) : undefined}
+                            onOpenWebsite={website ? () => openUrl(website) : undefined}
+                          />
+                        ) : (
+                        <>
+                        <AISuggestionCard
                           title={title}
                           action={adjustEntry({ kind: 'item', date: day.date, slot: item.slot, placeId: item.placeId }, t('plan.adjust.openLabel', { name: title }))}
+                          reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
                           address={place?.address ?? undefined}
-                          addedBy={addedByText(item.addedBy)}
+                          matches={matchLines(t, item.match)}
                           onOpenMaps={maps ? () => openUrl(maps) : undefined}
                           onOpenWebsite={website ? () => openUrl(website) : undefined}
                         />
-                      ) : (
-                      <>
-                      <AISuggestionCard
-                        title={title}
-                        action={adjustEntry({ kind: 'item', date: day.date, slot: item.slot, placeId: item.placeId }, t('plan.adjust.openLabel', { name: title }))}
-                        reason={item.reason && !mentionsPersonId(item.reason) ? item.reason : ''}
-                        address={place?.address ?? undefined}
-                        matches={matchLines(t, item.match)}
-                        onOpenMaps={maps ? () => openUrl(maps) : undefined}
-                        onOpenWebsite={website ? () => openUrl(website) : undefined}
-                      />
-                      <PickedFor people={people} />
-                      </>
-                      )}
-                    </TimelineRow>
-                  </PlanResultItem>
-                </View>
+                        <PickedFor people={people} />
+                        </>
+                        )}
+                      </TimelineRow>
+                    </PlanResultItem>
               );
             })}
           </View>
