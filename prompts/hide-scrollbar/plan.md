@@ -50,6 +50,7 @@ Brak zmian.
 - 2026-12-23: Kacper poprosił o dokończenie („szary pasek do przewijania usuń wszędzie”). Niezapisane w commicie zmiany z 22 grudnia przeniesione na aktualny `origin/main`; konflikt tylko w `docs/architecture/frontend.md`. Od tego czasu doszły nowe widoki bez wyłączonego paska: `AdjustPlanSheet.tsx`, `ChangeRequestsSheet.tsx`, `RecalculateBar.tsx` (wszystkie w `src/features/plan/`). Dochodzą do kroku 1, bo cel planu to żaden ekran i żaden arkusz.
 - Krok 1, ciąg dalszy (2026-12-23): red ✓ (reguła zgłosiła dokładnie 3 nowe arkusze) → green ✓ (lint i typecheck bez błędów, 466 testów Planu) · użyty skill: `test-driven-development`. Pełny zestaw i verifier przed commitem.
 - Verifier z CodeRabbit (2026-12-23): PASS, 325 zestawów, 7424 testy, typecheck ✓, lint ✓. Dwie drobne luki w regule lintera, bez wpływu na obecny kod: przepuszcza listę pionową z samym propsem poziomym oraz listę, w której props ma dopiero lista zagnieżdżona. Do domknięcia w osobnym commicie.
+- Reguła lintera domknięta (2026-12-23): liczą się tylko własne propsy listy, osobno dla pionowych i poziomych; `horizontal={zmienna}` wymaga obu. Verifier PASS (34 próby, lint ✓, typecheck ✓).
 
 ## Ryzyka i otwarte pytania
 - **Mniej wskazówek:** bez paska nie widać, że treść ma ciąg dalszy. Najbardziej dotyczy to długiego regulaminu i arkuszy; sprawdzamy to w kroku 2.
