@@ -31,7 +31,7 @@ describe.each(['pl', 'en'] as Lang[])('Features (%s)', (lang) => {
     expect(headings).toEqual(tiles.map((t) => esc(t === f.plan ? `${t.t} ${f.plan.badge}` : t.t)));
     for (const t of tiles) expect(html).toContain(esc(t.d));
   });
-  it('shows the six screenshots of the current language with size and alt from the data', () => {
+  it('shows the five screenshots of the current language with size and alt from the data', () => {
     const shots = SHOTS[lang];
     expect(imgs(html)).toEqual([
       shotOf(shots.import, f.flights.altImport),
@@ -39,8 +39,13 @@ describe.each(['pl', 'en'] as Lang[])('Features (%s)', (lang) => {
       shotOf(shots.expenses, f.budget.alt),
       shotOf(shots.discover, f.discover.alt),
       shotOf(shots.plan, f.plan.alt),
-      shotOf(shots.sidePanel, f.trips.alt),
     ]);
+  });
+  it('shows no screenshot in the trips tile (it would show private trips)', () => {
+    const tile = html.split('<article').find((a) => a.includes(esc(f.trips.t))) ?? '';
+    expect(tile).not.toBe('');
+    expect(tile).not.toContain('<img');
+    expect(html).not.toContain('side-panel');
   });
   it('puts a row of chips under the text of the two wide tiles, reusing "evening"', () => {
     const chips = [f.flights.chips.pdf, f.flights.chips.photo, f.flights.chips.pass, f.plan.chips.morning, f.plan.chips.afternoon, dict.home.suggestions.evening];
