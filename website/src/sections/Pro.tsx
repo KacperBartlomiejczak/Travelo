@@ -1,7 +1,7 @@
 import { Icon } from '../components/Icon';
 import { formatPrice, PRICES } from '../config';
 import type { Dict } from '../i18n/pl';
-import type { Lang } from '../i18n/pickLang';
+import type { Lang } from '../i18n';
 
 function List({ title, items }: { title: string; items: string[] }) {
   return (

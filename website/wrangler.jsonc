@@ -1,0 +1,12 @@
+// Without this file `wrangler deploy` configures the project by itself: a single-page fallback that answers 200
+// for every unknown address, and a Vite plugin that breaks scripts/prerender.mjs.
+// The custom domain is managed in the Cloudflare dashboard, so there is no "routes" here (it would override it).
+{
+  "name": "travelo",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

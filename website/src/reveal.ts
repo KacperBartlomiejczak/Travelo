@@ -49,7 +49,7 @@ export function nextTurn(clock: Clock, now: number): number {
 export const rise = (px: number, phone: boolean) => (phone ? Math.min(px, PHONE_RISE_CAP) : px);
 
 // What is held back, mapped to our markup
-const HELD = ['.strip > .tile', '.sec-head', '.friends-panel', '.trow', '.replan', '.bento', '.tiers', '.cmp', '.faq__list', '.close', '.giant'];
+const HELD = ['.strip > .tile', '.sec-head', '.friends-panel', '.trow', '.replan', '.bento', '.tiers', '.cmp', '.why-list', '.faq__list', '.close', '.giant'];
 const BOXES = '.strip,.friends-panel,.suggest,.sec-head,.bento-grid';
 
 export function armReveal(env: RevealEnv): (() => void) | undefined {

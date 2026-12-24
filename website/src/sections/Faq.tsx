@@ -1,6 +1,6 @@
 import { legalUrl } from '../config';
 import type { Dict } from '../i18n/pl';
-import type { Lang } from '../i18n/pickLang';
+import type { Lang } from '../i18n';
 
 const KEYS = ['q1', 'q2', 'q3', 'q4', 'q5'] as const;
 

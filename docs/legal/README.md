@@ -10,17 +10,19 @@ The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` i
 
 ## Public URLs (gettravelo.app)
 
-The website build turns every `<doc>.<lang>.md` in this folder into a static page (`website/src/legal/`); Cloudflare Pages deploys it from `main`. This README is never published. A new language is a new file here plus its line in `website/public/sitemap.xml`.
+The website build turns every `<doc>.<lang>.md` in this folder into a static page (`website/src/legal/`); Cloudflare Workers Builds deploys it from `main`. This README is never published. A new language is a new file here plus its line in `website/public/sitemap.xml`.
 
-- https://gettravelo.app/privacy-policy.pl.html
-- https://gettravelo.app/privacy-policy.en.html
-- https://gettravelo.app/terms.pl.html
-- https://gettravelo.app/terms.en.html
-- https://gettravelo.app/delete-account.pl.html
-- https://gettravelo.app/delete-account.en.html
-- the same three as `*.id.html`
+- https://gettravelo.app/privacy-policy.pl
+- https://gettravelo.app/privacy-policy.en
+- https://gettravelo.app/terms.pl
+- https://gettravelo.app/terms.en
+- https://gettravelo.app/delete-account.pl
+- https://gettravelo.app/delete-account.en
+- the same three as `*.id`
 
-Cloudflare setting (repo owner): the Pages project's Build watch paths must include `docs/legal/*` next to `website/*`, or a change here does not redeploy the site.
+Cloudflare redirects the same addresses with `.html` to these, so old links keep working.
+
+Cloudflare setting (repo owner): the Worker's Build watch paths must include `docs/legal/*` next to `website/*`, or a change here does not redeploy the site.
 
 ## Old URLs (GitHub Pages, until every link is switched)
 

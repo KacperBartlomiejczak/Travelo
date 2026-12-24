@@ -1,7 +1,8 @@
 import { en } from './en';
 import { pl, type Dict } from './pl';
-import type { Lang } from './pickLang';
+
+export type Lang = 'pl' | 'en';
+export const isLang = (v: unknown): v is Lang => v === 'pl' || v === 'en';
 
 export const dicts: Record<Lang, Dict> = { pl, en };
 export type { Dict } from './pl';
-export { isLang, pickLang, type Lang } from './pickLang';

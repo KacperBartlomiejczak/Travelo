@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { PRICES, formatPrice } from '../config';
 import { dicts } from '../i18n';
-import type { Lang } from '../i18n/pickLang';
+import type { Lang } from '../i18n';
 import { Pro } from './Pro';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
