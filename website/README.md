@@ -34,4 +34,4 @@ pnpm preview     # serves dist/ locally
 4. Do not add a top-level `public/404.html`: without one, Pages serves `index.html` for unknown paths.
 5. The CSP in `public/_headers` allows only same-origin resources. If you add analytics, fonts from a CDN or embeds, extend it deliberately. No path may get `Cache-Control` from two rules, because Pages joins repeated headers with a comma.
 
-After the first deploy check: the headers are present (also `X-Robots-Tag: noindex` on the `pages.dev` address), no CSP errors in the console, both languages, an unknown path shows the page, `og-image.png` loads.
+After the first deploy check: the headers are present (also `X-Robots-Tag: noindex` on the `pages.dev` address), no CSP errors in the console, both languages, an unknown path shows the page, `og-pl.jpg` and `og-en.jpg` load.

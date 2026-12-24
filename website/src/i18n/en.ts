@@ -2,9 +2,10 @@ import type { Dict } from './pl';
 
 export const en: Dict = {
   meta: {
-    title: 'Travelo — the trip planner for the organizer',
+    title: 'Travelo: group trip planner for the organizer',
     description:
       'Plan a trip with friends in one app: flights with layovers, an offline budget, places and a day plan. Only the organizer needs the app.',
+    ogAlt: 'Travelo: your whole group, in one calm plan. Next to it, a trip to Innsbruck on a phone.',
   },
   nav: {
     pro: 'PRO',

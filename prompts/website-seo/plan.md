@@ -1,6 +1,6 @@
 # Zadanie: SEO i udostępnianie strony gettravelo.app
 
-Status: zaakceptowany (Kacper, 2026-12-24: „Akceptuję plan SEO”), kroki 1–2 zrobione, następny krok 3
+Status: zaakceptowany (Kacper, 2026-12-24: „Akceptuję plan SEO”), kroki 1–3 zrobione, następny krok 4 (Kacper 2026-12-24: „akceptuje wszystko rob”)
 
 Gałąź: `feature/website-seo` (ze świeżego `origin/main`, 72a30f6e). Start kodu dopiero po merge PR #134 (`feature/legal-on-website`), bo zmienia te same pliki: `vite.config.ts`, `index.html`, `sitemap.xml`.
 
@@ -87,7 +87,7 @@ Usuwane za zgodą w tym planie (S1): `pickLang` i jego testy, bo znika wybór j�
 
 - [x] 1. [frontend] Prerendering i adresy `/` oraz `/en/`, hydratacja, PL/EN jako linki. — testy 1, 3, 4, 5 — weryfikacja: `curl` na `pnpm preview` pokazuje pełną treść bez JS; konsola bez błędów hydratacji i CSP.
 - [x] 2. [frontend] Sekcja „Planer dla organizatora, nie dla całej grupy”. — test 6 — weryfikacja: 375 / 768 / 1280 px, ui-critic.
-- [ ] 3. [frontend] Head dla obu języków: tytuły, OG, `summary_large_image`, `hreflang`, JSON-LD, sitemap, adresy prawne bez `.html` (S5), obrazki 1200×630. — testy 2, 7 — weryfikacja: Kacper ogląda oba obrazki przed commitem.
+- [x] 3. [frontend] Head dla obu języków: tytuły, OG, `summary_large_image`, `hreflang`, JSON-LD, sitemap, adresy prawne bez `.html` (S5), obrazki 1200×630. — testy 2, 7 — weryfikacja: Kacper ogląda oba obrazki przed commitem.
 - [ ] 4. [frontend] `404.html` po polsku i angielsku z linkiem do strony głównej, README i docs. Usuwa z README zakaz dodawania `404.html`. — weryfikacja: po deployu nieznany adres zwraca 404, a `/privacy-policy.pl.html` i `/en/` zwracają 200.
 - [ ] 5. [Kacper] Panel Cloudflare: „Always Use HTTPS” oraz reguła przekierowania `www.gettravelo.app` → `gettravelo.app` (301). Google Search Console: dodać domenę (rekord DNS TXT), wysłać `sitemap.xml`, poprosić o indeksację `/` i `/en/`.
 - [ ] 6. Po deployu: sprawdzenie nagłówków, obu języków i podglądu linku.
@@ -105,6 +105,8 @@ Po każdym kroku verifier; `pnpm --dir website test`, `typecheck` i `build` ziel
 - Uwagi verifiera na później: `/en/` ma jeszcze polski tytuł i opis (krok 3, dlatego nie scalać wcześniej); w starych przeglądarkach cena „30,00 zł” zamiast „30 zł” (Intl).
 - Krok 2 (2026-12-24): testy najpierw (red ✓: 5 testów i `why.test.tsx` bez modułu) · `Why.tsx` między „Funkcje” i „PRO”, teksty z S2, trzy punkty z cienką linią, bez kart i ikon · green ✓ 207/207, typecheck i build w czystej kopii · przeglądarka: 320, 375, 768 i 1280 px bez przewijania w bok, konsola czysta, tekst jest w HTML obu stron · ui-critic PASS, verifier PASS · twarda spacja w nagłówku, żeby „nie dla” się nie rozdzielało.
 - Uwaga o mignięciu treści (z kroku 1) sprawdzona w kodzie: `reveal.ts` ukrywa tylko elementy poniżej ekranu i tylko na nieprzewiniętej stronie, więc nic widocznego nie znika. Bez zmian.
+- Krok 3 (2026-12-24): włączony `origin/main` (strony prawne po indonezyjsku) · testy najpierw (red ✓: 11 testów i `head.test.ts` bez modułu) · `head.ts` + znacznik `<!--head-->`, tytuły S3, Open Graph, `hreflang`, JSON-LD, sitemap i `legalUrl` bez `.html` · green ✓ 229/229, build w czystej kopii, `<head>` obu stron przejrzany · verifier PASS · odstępstwa: obrazki `og-pl.jpg` i `og-en.jpg` (JPG zamiast PNG, bo jest w nich zdjęcie; po 165 KB), `x-default` wskazuje na `/en/`, `pnpm dev` nie ma tytułu. Obrazki wysłane Kacprowi, do obejrzenia przed scaleniem.
+- Skąd bierze się kod 200 dla każdego adresu (2026-12-24, próba w kopii poza repo): w repo nie ma pliku `wrangler`, więc `wrangler deploy` sam ustawia projekt. Dokłada `not_found_handling: "single-page-application"` i wtyczkę `@cloudflare/vite-plugin`. Z tą wtyczką build z prerenderingiem kończy się błędem (`dist-ssr/prerender.js` nie istnieje). Dlatego `website/wrangler.jsonc` jest potrzebny nie tylko dla 404, ale też żeby deploy w ogóle przeszedł.
 
 ## Ryzyka i otwarte pytania
 

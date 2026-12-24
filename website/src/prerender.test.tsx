@@ -5,7 +5,7 @@ import { dicts, type Lang } from './i18n';
 import { buildPage, render } from './prerender';
 
 const template =
-  '<!doctype html><html lang="pl"><head></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>';
+  '<!doctype html><html lang="pl"><head><!--head--></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>';
 const escape = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#x27;');
 const count = (html: string, part: string) => html.split(part).length - 1;
@@ -22,6 +22,13 @@ describe.each(['pl', 'en'] as Lang[])('buildPage (%s)', (lang) => {
   it('contains the why section title in the static html', () => {
     expect(page).toContain(escape(dicts[lang].why.title));
   });
+  it('fills the head once and leaves no marker', () => {
+    expect(page).not.toContain('<!--head-->');
+    expect(count(page, '<title>')).toBe(1);
+    expect(count(page, '<meta name="description"')).toBe(1);
+    expect(count(page, '<link rel="canonical"')).toBe(1);
+    expect(page).toContain(`<title>${escape(dicts[lang].meta.title)}</title>`);
+  });
   it('sets html lang, fills the root and keeps the script tag', () => {
     expect(page).toContain(`<html lang="${lang}">`);
     expect(page).not.toContain('<div id="root"></div>');
@@ -37,6 +44,9 @@ describe('buildPage markers', () => {
   it('throws when the html lang marker is missing', () => {
     expect(() => buildPage(template.replace('<html lang="pl">', '<html>'), 'pl')).toThrow(/lang/);
   });
+  it('throws when the head marker is missing', () => {
+    expect(() => buildPage(template.replace('<!--head-->', ''), 'pl')).toThrow(/head/);
+  });
   it('does not interpret $ patterns in the rendered page', () => {
     expect(buildPage(template, 'en')).toContain('$7.99');
   });
@@ -47,6 +57,12 @@ describe('real index.html', () => {
   it('contains both markers exactly once', () => {
     expect(count(html, '<div id="root"></div>')).toBe(1);
     expect(count(html, '<html lang=')).toBe(1);
+  });
+  it('has the head marker once and no language-specific head tags of its own', () => {
+    expect(count(html, '<!--head-->')).toBe(1);
+    expect(html).not.toContain('<title');
+    expect(html).not.toContain('rel="canonical"');
+    expect(html).not.toContain('og:title');
   });
   it('can be built for both languages', () => {
     expect(() => buildPage(html, 'pl')).not.toThrow();

@@ -44,14 +44,14 @@ describe('legalPages', () => {
     const html = get('privacy-policy.pl.html');
     expect(html).toContain('<html lang="pl">');
     expect(html).toMatch(/<title>Polityka prywatności[^<]* — Travelo<\/title>/);
-    expect(html).toContain(`<link rel="canonical" href="${SITE_URL}/privacy-policy.pl.html">`);
+    expect(html).toContain(`<link rel="canonical" href="${SITE_URL}/privacy-policy.pl">`);
     expect(html).toContain('<link rel="stylesheet" href="/assets/legal-test.css">');
     expect(html).toContain('<meta name="viewport"');
     expect(html).toMatch(/<meta name="description" content="[^"]{20,}">/);
   });
 
   it('matches legalUrl', () => {
-    expect(legalUrl('terms', 'en')).toBe(`${SITE_URL}/terms.en.html`);
+    expect(legalUrl('terms', 'en')).toBe(`${SITE_URL}/terms.en`);
     expect(get('terms.en.html')).toContain(`href="${legalUrl('terms', 'en')}"`);
   });
 
@@ -89,9 +89,13 @@ describe('legalPages', () => {
     expect(html).toContain('href="/"');
   });
 
-  it('lists every built page in the sitemap', () => {
+  it('lists every built page in the sitemap, without .html', () => {
     const sitemap = readFileSync(join(__dirname, '../../public/sitemap.xml'), 'utf8');
-    for (const p of pages) expect(sitemap).toContain(`<loc>${SITE_URL}/${p.fileName}</loc>`);
+    for (const p of pages) expect(sitemap).toContain(`<loc>${SITE_URL}/${p.fileName.replace(/\.html$/, '')}</loc>`);
+  });
+
+  it('gives every page a canonical without .html', () => {
+    for (const p of pages) expect(p.html).toContain(`<link rel="canonical" href="${SITE_URL}/${p.fileName.replace(/\.html$/, '')}">`);
   });
 
   it('escapes the title', () => {

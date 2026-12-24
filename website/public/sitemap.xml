@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://gettravelo.app/</loc></url>
-  <url><loc>https://gettravelo.app/privacy-policy.pl.html</loc></url>
-  <url><loc>https://gettravelo.app/privacy-policy.en.html</loc></url>
-  <url><loc>https://gettravelo.app/privacy-policy.id.html</loc></url>
-  <url><loc>https://gettravelo.app/terms.pl.html</loc></url>
-  <url><loc>https://gettravelo.app/terms.en.html</loc></url>
-  <url><loc>https://gettravelo.app/terms.id.html</loc></url>
-  <url><loc>https://gettravelo.app/delete-account.pl.html</loc></url>
-  <url><loc>https://gettravelo.app/delete-account.en.html</loc></url>
-  <url><loc>https://gettravelo.app/delete-account.id.html</loc></url>
+  <url><loc>https://gettravelo.app/en/</loc></url>
+  <url><loc>https://gettravelo.app/privacy-policy.pl</loc></url>
+  <url><loc>https://gettravelo.app/privacy-policy.en</loc></url>
+  <url><loc>https://gettravelo.app/privacy-policy.id</loc></url>
+  <url><loc>https://gettravelo.app/terms.pl</loc></url>
+  <url><loc>https://gettravelo.app/terms.en</loc></url>
+  <url><loc>https://gettravelo.app/terms.id</loc></url>
+  <url><loc>https://gettravelo.app/delete-account.pl</loc></url>
+  <url><loc>https://gettravelo.app/delete-account.en</loc></url>
+  <url><loc>https://gettravelo.app/delete-account.id</loc></url>
 </urlset>

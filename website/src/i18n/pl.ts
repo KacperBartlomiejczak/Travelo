@@ -1,8 +1,9 @@
 export const pl = {
   meta: {
-    title: 'Travelo — planer wyjazdów dla organizatora',
+    title: 'Travelo: planer wyjazdów ze znajomymi dla organizatora',
     description:
       'Zaplanuj wyjazd ze znajomymi w jednej aplikacji: loty z przesiadkami, budżet offline, miejsca i plan dnia. Tylko organizator potrzebuje aplikacji.',
+    ogAlt: 'Travelo: cała grupa, jeden spokojny plan. Obok ekran wyjazdu do Innsbrucka.',
   },
   nav: {
     pro: 'PRO',
