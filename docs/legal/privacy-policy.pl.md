@@ -1,6 +1,6 @@
 # Polityka prywatności aplikacji Travelo
 
-Wersja z 23 grudnia 2026 r.
+Wersja z 24 grudnia 2026 r.
 
 Ta polityka wyjaśnia, jakie dane osobowe przetwarza aplikacja mobilna Travelo („Aplikacja”), po co, jak długo i jakie masz prawa.
 
@@ -46,7 +46,8 @@ Nie znamy i nie przechowujemy Twojego hasła do Google ani Discorda.
 - **„Przebuduj resztę dnia”** (funkcja PRO) korzysta z Google Places i wysyła do Google Gemini identyfikatory miejsc z planu tego dnia, nowe propozycje z Google (z nazwami), zainteresowania osób oznaczonych symbolami (P1, P2…), wybrane powody (np. zła pogoda, upał, zamknięte miejsce, zmęczenie) oraz — jeśli wybierzesz „Inne” — **tekst, który wpiszesz**. Nie wpisuj tam danych osobowych. Propozycja zmiany jest zapisywana, dopóki jej nie zatwierdzisz albo nie poprosisz o nową; wpisanego tekstu nie zapisujemy. Zanim zaczniemy, nasz serwer sprawdza w RevenueCat, czy masz aktywne PRO.
 - **„Dostosuj”** i dodawanie miejsc z „Odkryj” do planu (funkcje PRO organizatora podróży). Przy „Dostosuj” nasz serwer wysyła do Google Places położenie, wokół którego szuka, rodzaje miejsc pasujące do zainteresowań podróżnych i identyfikatory miejsc z planu, a do Google Gemini: datę i porę dnia, nowe propozycje z Google (z nazwami) albo miejsca z planu (identyfikatory i krótkie uzasadnienia), zainteresowania osób oznaczonych symbolami (P1, P2…) i powód wybrany z gotowej listy. Przy przeliczaniu planu z wybranymi miejscami wysyłamy to samo co przy tworzeniu planu oraz identyfikatory i nazwy tych miejsc. **Nie wysyłamy imion ani nicków.** Serwer sprawdza w RevenueCat, czy organizator podróży ma aktywne PRO, także gdy zmianę proponuje znajomy.
 - **Propozycje zmian w planie** zapisujemy: kto je złożył, czego dotyczą, powód z listy, zmieniane i proponowane miejsca (identyfikatory, krótkie uzasadnienie od AI i dla kogo są), datę i decyzję. Widzi je osoba, która je złożyła, a po wysłaniu także organizator podróży.
-- Zapisujemy liczniki użyć funkcji AI w danym dniu (dzienne limity na konto), żeby chronić usługę przed nadużyciem.
+- **Pogoda** na ekranie głównym: nasz serwer wysyła do Google (Weather API) **tylko położenie lotniska docelowego** i liczbę godzin prognozy. Nie wysyłamy położenia Twojego telefonu, danych konta ani podróżnych. Prognozy nie zapisujemy; Aplikacja trzyma ją w pamięci telefonu najwyżej godzinę.
+- Zapisujemy liczniki użyć funkcji AI i pogody w danym dniu (dzienne limity na konto), żeby chronić usługę przed nadużyciem.
 
 ### 2.7 Dane tylko na telefonie
 Aplikacja trzyma na telefonie kopię Twoich podróży, planów, profilu i wydatków, żeby działała bez internetu, a także wybór motywu i języka. Kopia planu nie zawiera osobno zapisanych nazw miejsc. Współrzędnych miejsc z planu używamy najwyżej 30 dni; starsze Aplikacja kasuje z telefonu przy następnym otwarciu. Przy wylogowaniu i usunięciu konta kopia danych jest kasowana z telefonu (motyw i język zostają).
@@ -80,9 +81,9 @@ Aplikacja **nie używa** narzędzi reklamowych ani analityki marketingowej i **n
 | Założenie i prowadzenie konta, logowanie, profil | art. 6 ust. 1 lit. b — wykonanie umowy (regulaminu) |
 | Planowanie podróży, zdjęcia, wydatki, synchronizacja między telefonem a serwerem | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Przetwarzanie danych znajomych bez konta, które wpisujesz | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: umożliwienie Ci zaplanowania wspólnej podróży |
-| Odkrywanie miejsc, plan podróży, „Przebuduj resztę dnia” i „Dostosuj” (AI), propozycje zmian w planie | art. 6 ust. 1 lit. b — wykonanie umowy |
+| Odkrywanie miejsc, plan podróży, „Przebuduj resztę dnia” i „Dostosuj” (AI), propozycje zmian w planie, pogoda | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Import biletu lotniczego (odczyt danych lotu z pliku) | art. 6 ust. 1 lit. b — wykonanie umowy |
-| Bezpieczeństwo, logi, limit zapytań AI, zapobieganie nadużyciom | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: bezpieczeństwo usługi |
+| Bezpieczeństwo, logi, limit zapytań AI i pogody, zapobieganie nadużyciom | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: bezpieczeństwo usługi |
 | Obsługa subskrypcji PRO: zakup, odnowienia, sprawdzanie dostępu (RevenueCat) | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Wykrywanie i naprawianie błędów, pomiar wydajności (Sentry) | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: stabilne i sprawne działanie Aplikacji |
 | Odpowiedzi na wiadomości, reklamacje, obrona przed roszczeniami | art. 6 ust. 1 lit. f oraz art. 6 ust. 1 lit. c (obowiązki z prawa konsumenckiego) |
@@ -95,7 +96,7 @@ Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym pr
 
 - **Supabase Inc.** — hosting bazy danych, logowania, plików i funkcji serwerowych (podmiot przetwarzający na podstawie umowy powierzenia). Dane są przechowywane w regionie **Irlandia (AWS eu-west-1)**.
 - **Brevo** (spółka francuska, Paryż) — wysyłka e-maili z kodem logowania (podmiot przetwarzający). Dostaje Twój adres e-mail i treść wiadomości z kodem, tylko jeśli logujesz się e-mailem. Dane są przechowywane na serwerach we **Francji i Belgii**.
-- **Google** — (a) jeśli logujesz się przez Google: Google jako osobny administrator uwierzytelnia Cię i przekazuje nam e-mail; (b) Google Places API i Gemini API dostają tylko dane opisane w punkcie 2.6 (miasta, zainteresowania, daty i godziny podróży, miejsca, osoby oznaczone symbolami, tekst wpisany przy powodzie „Inne”), a Gemini API — także plik biletu, gdy automatyczny odczyt nie wystarczy (patrz 2.8). Zapytanie wysyła nasz serwer, nie Twój telefon. Używamy płatnej wersji Gemini API, w której Google nie wykorzystuje zapytań do trenowania modeli.
+- **Google** — (a) jeśli logujesz się przez Google: Google jako osobny administrator uwierzytelnia Cię i przekazuje nam e-mail; (b) Google Places API, Weather API i Gemini API dostają tylko dane opisane w punkcie 2.6 (miasta, położenie lotniska docelowego, zainteresowania, daty i godziny podróży, miejsca, osoby oznaczone symbolami, tekst wpisany przy powodzie „Inne”), a Gemini API — także plik biletu, gdy automatyczny odczyt nie wystarczy (patrz 2.8). Zapytanie wysyła nasz serwer, nie Twój telefon. Używamy płatnej wersji Gemini API, w której Google nie wykorzystuje zapytań do trenowania modeli.
 - **Google Play** i **Apple (App Store)** — jeśli kupujesz PRO, sklep jako osobny administrator obsługuje płatność (patrz 2.10).
 - **Discord Inc.** — jeśli logujesz się przez Discord, jako osobny administrator.
 - **RevenueCat, Inc.** — obsługa subskrypcji PRO (podmiot przetwarzający, patrz 2.10).
@@ -115,7 +116,7 @@ Supabase, Google, Apple, Discord, Sentry i RevenueCat to firmy z USA (albo ich s
 - Po usunięciu konta dane są kasowane od razu z bazy i magazynu plików. Kopie zapasowe dostawcy mogą je zawierać jeszcze przez ograniczony czas wynikający z cyklu kopii, po czym są nadpisywane.
 - Wyjątek: w **cudzych podróżach**, do których należysz, Twój nick i Twoje wydatki zostają jako „znajomy bez konta”, bo są częścią podróży innej osoby.
 - Plan podróży — do jego zastąpienia nowym planem, usunięcia podróży albo usunięcia konta; propozycja z „Przebuduj resztę dnia” — do jej zatwierdzenia albo zastąpienia nową; propozycje zmian w planie — do usunięcia podróży albo konta osoby, która je złożyła.
-- Liczniki użyć funkcji AI — przez dobę, której dotyczą, i krótko potem.
+- Liczniki użyć funkcji AI i pogody — przez dobę, której dotyczą, i krótko potem.
 - Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.
 - Raporty błędów i dane o wydajności (Sentry) — nie dłużej niż 90 dni.
 - Historia wysłanych e-maili z kodem logowania (Brevo) — przez miesiąc od wysłania, także po usunięciu konta; potem jest kasowana automatycznie, co może potrwać kilka dni.

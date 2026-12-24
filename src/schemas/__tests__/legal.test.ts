@@ -33,10 +33,10 @@ describe('legal schemas', () => {
     expect(keyPaths(pl.legal)).toEqual(keyPaths(en.legal));
   });
 
-  it('carries the privacy 23 Dec and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
-    expect(pl.legal.privacy.updated).toBe('Wersja z 23 grudnia 2026 r.');
+  it('carries the privacy 24 Dec and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
+    expect(pl.legal.privacy.updated).toBe('Wersja z 24 grudnia 2026 r.');
     expect(pl.legal.terms.updated).toBe('Wersja z 21 grudnia 2026 r.');
-    expect(en.legal.privacy.updated).toBe('Version of 23 December 2026');
+    expect(en.legal.privacy.updated).toBe('Version of 24 December 2026');
     expect(en.legal.terms.updated).toBe('Version of 21 December 2026');
     expect(pl.legal.privacy.sections.some((s) => s.heading === '2.8 Import biletu lotniczego')).toBe(true);
     expect(en.legal.privacy.sections.some((s) => s.heading === '2.8 Flight ticket import')).toBe(true);
@@ -48,6 +48,43 @@ describe('legal schemas', () => {
     const terms6 = (l: typeof pl) => l.legal.terms.sections.find((s) => s.heading.startsWith('6.'))?.paragraphs ?? [];
     expect(terms6(pl).some((p) => p.startsWith('6. Import biletu'))).toBe(true);
     expect(terms6(en).some((p) => p.startsWith('6. Ticket import'))).toBe(true);
+  });
+
+  describe('weather in the privacy policy (home-weather)', () => {
+    const langs = [
+      { lang: 'pl', dict: pl, only: /tylko położenie lotniska docelowego/, api: 'Weather API' },
+      { lang: 'en', dict: en, only: /only the position of the destination airport/, api: 'Weather API' },
+    ] as const;
+    const sec = (dict: typeof pl, n: string) => dict.legal.privacy.sections.find((s) => s.heading.startsWith(n))?.paragraphs ?? [];
+
+    it.each(langs)('$lang: 2.6 says only the destination airport position goes to Google (Weather API), before the usage-count bullet', ({ dict, only, api }) => {
+      const paragraphs = sec(dict, '2.6');
+      const weather = paragraphs.findIndex((p) => only.test(p));
+      expect(weather).toBeGreaterThan(-1);
+      expect(paragraphs[weather]).toContain(api);
+      expect(paragraphs[weather]).toContain('Google');
+      expect(paragraphs[weather + 1]).toMatch(/pogody|the weather/);
+    });
+
+    it.each(langs)('$lang: section 4 names the Weather API and the airport position', ({ dict, api }) => {
+      const google = sec(dict, '4.').find((p) => p.startsWith('• Google'));
+      expect(google).toContain(`${api}`);
+      expect(google).toMatch(/lotniska docelowego|destination airport/);
+    });
+
+    it.each(langs)('$lang: section 6 keeps the weather use counts as long as the AI ones', ({ dict }) => {
+      expect(sec(dict, '6.')).toContain(
+        dict === pl
+          ? '• Liczniki użyć funkcji AI i pogody — przez dobę, której dotyczą, i krótko potem.'
+          : '• AI feature and weather use counts — for the day they relate to and briefly after.',
+      );
+    });
+
+    it.each(langs)('$lang: section 3 lists weather and its request limit', ({ dict }) => {
+      const rows = sec(dict, '3.').join('\n');
+      expect(rows).toMatch(/propozycje zmian w planie, pogoda|suggested changes to the plan, weather/);
+      expect(rows).toMatch(/limit zapytań AI i pogody|AI and weather request limits/);
+    });
   });
 
   describe('Sentry disclosure in the privacy policy', () => {

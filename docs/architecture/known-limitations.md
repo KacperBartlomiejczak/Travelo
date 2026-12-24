@@ -1,5 +1,12 @@
 # Known limitations and tech debt
 
+- Weather on Home (`prompts/home-weather/plan.md`, 2026-12-24):
+  - Not checked: a real Google Weather answer, the function on the Edge runtime (`AbortSignal.any`, the JSON import of `airports.json`) and the card on a phone. Tests use Google's documented examples.
+  - No card data for China, Cuba, Iran, North Korea, Syria and Vietnam (the card is hidden); Japan and South Korea have 3 days of forecast instead of 10.
+  - The forecast is for the airport, which can be far from the city or at another altitude.
+  - Zones with a half-hour offset assume that Google sends full local hours; check with Delhi after the deployment. A 25-hour day loses its 23:00, which the card does not show.
+  - After a manual change of the phone's clock the weather can stay on screen up to 30 minutes too long.
+  - The terms of use (section 6.4) name place data from Google Maps Platform, not weather data.
 - AI quota refunds and Google spend (`prompts/gemini-places-tool/plan.md` D6; narrowed 2026-12-22 by plan-offline D23): deleting or changing the trip while a plan is generated no longer gives the unit back, nor do invented or far-away places. Still open: a failure of Gemini refunds, and it can be provoked by the free text "Inne" in `replan-day` (PRO only), and an unreadable first answer of the model refunds in `generate-trip-plan` (required places left out count since D30; a very long trip can no longer force one, plans stop at 30 days, audit-fixes D1); `place-details` counts a call, not its ids, so 100 calls a day allow up to 4,000 paid lookups per account; limits are per user, not per trip, so a PRO trip with many linked friends can start up to 3 paid proposals per friend per day. A hard daily quota for the Places API in Google Cloud is the recommended backstop (Kacper sets it).
 - Plan changes and Discover places (`prompts/plan-offline/plan.md`, 2026-12-22):
   - Not checked on a device: "Dostosuj", adding places and the recalculation (they need a PRO account), and a real Google + Gemini run of the functions deployed on 2026-12-22.
