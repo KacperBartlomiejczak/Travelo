@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { AISuggestionCard } from '@/components/AISuggestionCard';
 import { TimelineRow } from '@/components/TimelineRow';
 import { findAirport } from '@/lib/airport-search';
+import { toLocale } from '@/lib/app-locale';
 import { initialOf } from '@/lib/initial-of';
 import { placeMapsUrl } from '@/lib/maps-url';
 import type { PlanPersonView } from '@/lib/plan-people-view';
@@ -46,7 +47,7 @@ export function PlanLayoverBlock({ layover, places, locations, unnamed, cityName
   const dateOf = (local: string) =>
     new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${local.slice(0, 10)}T00:00:00Z`));
   const timeOf = (local: string) =>
-    new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', hour: i18n.language.startsWith('pl') ? '2-digit' : 'numeric', minute: '2-digit' }).format(new Date(`${local}:00Z`));
+    new Intl.DateTimeFormat(i18n.language, { timeZone: 'UTC', hour: toLocale(i18n.language) === 'en' ? 'numeric' : '2-digit', minute: '2-digit' }).format(new Date(`${local}:00Z`));
   const window =
     start.slice(0, 10) === end.slice(0, 10)
       ? t('plan.layover.window', { date: dateOf(start), from: timeOf(start), to: timeOf(end) })

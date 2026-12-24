@@ -2,6 +2,7 @@
 // Same split as plan-prompt.ts: fixed instructions in systemInstruction, everything else JSON-encoded in one
 // DATA block. The free "other" text is untrusted and appears only in DATA as "userNote".
 import type { DayReplanReason } from '../schemas/day-replan.ts';
+import { LOCALE_LANGUAGE_NAMES, type Locale } from '../schemas/common.ts';
 import type { InterestTag } from '../schemas/interests.ts';
 import type { PlaceCategory, PlanSlot } from '../schemas/trip-plan.ts';
 import type { PlanPerson } from './plan-people.ts';
@@ -31,8 +32,8 @@ ${REASON_RULE}
 How to plan:
 ${PLANNING_RULES}`;
 
-export const buildReplanSystemInstruction = (locale: 'pl' | 'en'): string =>
-  SYSTEM_INSTRUCTION.replace('{language}', locale === 'pl' ? 'Polish' : 'English');
+export const buildReplanSystemInstruction = (locale: Locale): string =>
+  SYSTEM_INSTRUCTION.replace('{language}', LOCALE_LANGUAGE_NAMES[locale]);
 
 // Only these constants may reach the prompt for reason codes.
 export const REASON_NOTES: Record<DayReplanReason, string> = {

@@ -20,4 +20,9 @@ describe('formatSavedAt', () => {
     expect(formatSavedAt(justAfterMidnight.toISOString(), 'pl', lateEvening)).toEqual({ today: true, when: '0:10' });
     expect(formatSavedAt(lateEvening.toISOString(), 'pl', lateEvening)).toEqual({ today: true, when: '23:50' });
   });
+
+  it('uses a 24-hour clock and day before month in Indonesian', () => {
+    expect(at(new Date(2026, 11, 22, 14, 30), 'id').when).toMatch(/^14\D30$/);
+    expect(at(new Date(2026, 0, 5, 9, 5), 'id').when).toMatch(/^5 Jan\D+0?9\D05$/);
+  });
 });

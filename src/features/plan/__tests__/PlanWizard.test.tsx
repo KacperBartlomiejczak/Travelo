@@ -230,6 +230,13 @@ describe('PlanWizard', () => {
     expect(onSubmit.mock.calls[0][0].preferences.slice().sort()).toEqual(['more_food', 'no_museums', 'pace_intense']);
   });
 
+  it('sends the Indonesian locale when the app is in Indonesian', async () => {
+    await i18n.changeLanguage('id');
+    const { onSubmit } = await setup();
+    await press(i18n.t('plan.wizard.submit'));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ locale: 'id' }));
+  });
+
   it('works in English and sends the English locale', async () => {
     await i18n.changeLanguage('en');
     const { onSubmit } = await setup();

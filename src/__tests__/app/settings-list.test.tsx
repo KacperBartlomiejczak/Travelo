@@ -54,8 +54,10 @@ async function openSettings() {
 }
 
 const group = (name: string) => within(screen.getByLabelText(name));
-// The chart-style row opens a sheet and is labelled "<name>, <value>"; theme and language are in-row switches (D44).
+// The chart-style and language rows open a sheet and are labelled "<name>, <value>"; theme is an in-row switch (D44).
 const openSheet = (row: string) => fireEvent.press(screen.getByRole('button', { name: new RegExp(`^${row}, `) }));
+// The language row opens a sheet with one radio per language.
+const sheetRadio = (name: string) => within(screen.getByTestId('bottom-sheet')).getByRole('radio', { name });
 
 beforeEach(async () => {
   mockSaved = { theme: 'system', language: 'system' };
@@ -74,7 +76,7 @@ describe('Settings list (profile-settings step 8)', () => {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
     expect(screen.getByLabelText('Motyw').props.accessibilityRole).toBe('radiogroup');
-    expect(screen.getByLabelText('Język').props.accessibilityRole).toBe('radiogroup');
+    expect(screen.getByRole('button', { name: 'Język, Systemowy' })).toBeTruthy();
     expect(screen.getByText('Wersja')).toBeTruthy();
     expect(screen.getByText('1.2.3')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Edytuj profil' })).toBeTruthy();
@@ -92,8 +94,10 @@ describe('Settings list (profile-settings step 8)', () => {
     expect(group('Theme').getByRole('radio', { name: 'System' })).toBeTruthy();
     expect(group('Theme').getByRole('radio', { name: 'Light' })).toBeTruthy();
     expect(group('Theme').getByRole('radio', { name: 'Dark' })).toBeTruthy();
-    expect(group('Language').getByRole('radio', { name: 'Polski' })).toBeTruthy();
-    expect(group('Language').getByRole('radio', { name: 'English' })).toBeTruthy();
+    await openSheet('Language');
+    expect(sheetRadio('Polski')).toBeTruthy();
+    expect(sheetRadio('English')).toBeTruthy();
+    expect(sheetRadio('Bahasa Indonesia')).toBeTruthy();
   });
 
   it('"Edytuj profil" opens /edit-profile', async () => {
@@ -109,14 +113,16 @@ describe('Settings list (profile-settings step 8)', () => {
     await openSettings();
     expect(group('Motyw').getByRole('radio', { name: 'Ciemny' })).toBeChecked();
     expect(group('Motyw').getByRole('radio', { name: 'Jasny' })).not.toBeChecked();
-    expect(group('Język').getByRole('radio', { name: 'Polski' })).not.toBeChecked();
-    expect(group('Język').getByRole('radio', { name: 'English' })).toBeChecked();
+    await openSheet('Język');
+    expect(sheetRadio('Polski')).not.toBeChecked();
+    expect(sheetRadio('English')).toBeChecked();
   });
 
-  it('with nothing saved both switches are on "Systemowy"', async () => {
+  it('with nothing saved the theme switch and the language row are on "Systemowy"', async () => {
     await openSettings();
     expect(group('Motyw').getByRole('radio', { name: 'Systemowy' })).toBeChecked();
-    expect(group('Język').getByRole('radio', { name: 'Systemowy' })).toBeChecked();
+    await openSheet('Język');
+    expect(sheetRadio('Systemowy')).toBeChecked();
   });
 
   it('choosing a theme saves it and moves the selection', async () => {
@@ -128,10 +134,11 @@ describe('Settings list (profile-settings step 8)', () => {
 
   it('choosing a language saves it and switches the screen to it, naming the languages natively (D52)', async () => {
     await openSettings();
-    await fireEvent.press(group('Język').getByRole('radio', { name: 'English' }));
+    await openSheet('Język');
+    await fireEvent.press(sheetRadio('English'));
     expect(writeLanguagePreference).toHaveBeenCalledWith('en');
     expect(await screen.findByText('Edit profile')).toBeTruthy();
-    expect(group('Language').getByRole('radio', { name: 'English' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Language, English' })).toBeTruthy();
   });
 
   it('shows the app version from expo-constants and the links to the legal documents (legal step B2, supersedes D5)', async () => {
@@ -154,9 +161,9 @@ describe('Settings list (profile-settings step 8)', () => {
   it('has rows at least 56dp tall in the order Edytuj profil, Motyw, Język, Wykres budżetu, Mapy offline, Polityka prywatności, Regulamin, Wersja; Wersja is not a button', async () => {
     await openSettings();
     const rows = screen.getAllByTestId('settings-row');
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(7);
     for (const row of rows) expect(StyleSheet.flatten(row.props.style).minHeight).toBe(tokens.components.listRow.minHeight);
-    for (const name of ['Edytuj profil', 'Wykres budżetu, Liniowy', 'Polityka prywatności', 'Regulamin']) {
+    for (const name of ['Edytuj profil', 'Język, Systemowy', 'Wykres budżetu, Liniowy', 'Polityka prywatności', 'Regulamin']) {
       expect(screen.getByRole('button', { name })).toBeTruthy();
     }
     expect(tokens.components.listRow.minHeight).toBe(56);
@@ -170,21 +177,21 @@ describe('Settings list (profile-settings step 8)', () => {
   it('hides the arrow circles from assistive tech and shows one only on button rows', async () => {
     await openSettings();
     const circles = screen.getAllByTestId('settings-row-arrow', { includeHiddenElements: true });
-    expect(circles).toHaveLength(4);
+    expect(circles).toHaveLength(5);
     for (const circle of circles) {
       expect(circle.props['aria-hidden']).toBe(true);
       expect(StyleSheet.flatten(circle.props.style)).toMatchObject({ width: tokens.spacing[8], height: tokens.spacing[8] });
     }
   });
 
-  it('shows the theme and language switches on the main level with the saved choice, not as rows that open a sheet (D44)', async () => {
+  it('shows the theme switch on the main level with the saved choice, and the language as a row with its saved value (D44)', async () => {
     mockSaved = { theme: 'dark', language: 'en' };
     setThemePreference('dark');
     await openSettings();
     expect(screen.queryByRole('button', { name: /^Motyw, / })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Język, / })).toBeNull();
     expect(group('Motyw').getByRole('radio', { name: 'Ciemny' })).toBeChecked();
-    expect(group('Język').getByRole('radio', { name: 'English' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Język, English' })).toBeTruthy();
+    expect(screen.queryByLabelText('Język')).toBeNull();
   });
 
   it('opens the chart-style sheet titled like the row, closes it by the backdrop and by back', async () => {
@@ -210,13 +217,14 @@ describe('Settings list (profile-settings step 8)', () => {
     expect(screen.getByRole('button', { name: 'Wykres budżetu, Słupkowy' })).toBeTruthy();
   });
 
-  it('works offline: both switches work and a choice is saved', async () => {
+  it('works offline: the theme switch and the language sheet work and a choice is saved', async () => {
     setNetwork({ isConnected: false, isInternetReachable: false });
     await openSettings();
     await fireEvent.press(group('Motyw').getByRole('radio', { name: 'Jasny' }));
     expect(writeThemePreference).toHaveBeenCalledWith('light');
-    expect(group('Język').getByRole('radio', { name: 'Systemowy' })).toBeChecked();
-    await fireEvent.press(group('Język').getByRole('radio', { name: 'English' }));
+    await openSheet('Język');
+    expect(sheetRadio('Systemowy')).toBeChecked();
+    await fireEvent.press(sheetRadio('English'));
     expect(writeLanguagePreference).toHaveBeenCalledWith('en');
   });
 });

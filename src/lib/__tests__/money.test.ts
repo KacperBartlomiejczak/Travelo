@@ -93,6 +93,10 @@ describe('formatMoney', () => {
     expect(formatMoney({ amountMinor: 300000, currency: 'EUR' }, 'en')).toBe('3,000\u00a0EUR');
   });
 
+  it('groups with dots in Indonesian and keeps the ISO code after the amount', () => {
+    expect(formatMoney({ amountMinor: 150000000, currency: 'IDR' }, 'id')).toBe('1.500.000\u00a0IDR');
+  });
+
   it('shows minor units only when there are any', () => {
     expect(formatMoney({ amountMinor: 12050, currency: 'PLN' }, 'pl')).toBe('120,50\u00a0PLN');
     expect(formatMoney({ amountMinor: 1000, currency: 'JPY' }, 'en')).toBe('1,000\u00a0JPY');
@@ -130,5 +134,49 @@ describe('formatAmountInput', () => {
     withoutFormatToParts(() => {
       expect(formatAmountInput(amountMinor, currency, locale)).toBe(expected);
     });
+  });
+});
+
+describe('parseAmountToMinor in Indonesian', () => {
+  it.each([
+    ['50.000', 'IDR', 5000000],
+    ['1.500.000,50', 'IDR', 150000050],
+    ['1500,5', 'IDR', 150050],
+    ['50000', 'IDR', 5000000],
+    ['1.5', 'IDR', 150],
+    ['12.50', 'IDR', 1250],
+    ['1.500', 'KWD', 1500000],
+    ['50.000', 'JPY', 50000],
+  ])('parses %p in %s as %p minor units', (text, currency, expected) => {
+    expect(parseAmountToMinor(text, currency, 'id')).toBe(expected);
+  });
+
+  it.each(['1.50,0', '1.50.000', '1,500.00'])('rejects %p', (text) => {
+    expect(parseAmountToMinor(text, 'IDR', 'id')).toBeNull();
+  });
+
+  it.each([
+    [150000050, 'IDR'],
+    [5000000, 'IDR'],
+    [50000, 'JPY'],
+    [1500, 'KWD'],
+    [1500500, 'KWD'],
+  ])('round-trips %p %s through formatAmountInput', (amountMinor, currency) => {
+    expect(parseAmountToMinor(formatAmountInput(amountMinor, currency, 'id'), currency, 'id')).toBe(amountMinor);
+  });
+});
+
+describe('parseAmountToMinor in Indonesian with a leading zero', () => {
+  it.each([
+    ['0.500', 'KWD', 500],
+    ['0.50', 'IDR', 50],
+    ['50.000', 'IDR', 5000000],
+    ['1.500.000,50', 'IDR', 150000050],
+  ])('parses %p in %s as %p minor units', (text, currency, expected) => {
+    expect(parseAmountToMinor(text, currency, 'id')).toBe(expected);
+  });
+
+  it.each(['0.500', '0.500,5'])('rejects %p in IDR', (text) => {
+    expect(parseAmountToMinor(text, 'IDR', 'id')).toBeNull();
   });
 });

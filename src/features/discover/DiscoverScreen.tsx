@@ -15,6 +15,7 @@ import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { usePlaceRecommendations } from '@/hooks/usePlaceRecommendations';
 import { useMyProfile } from '@/hooks/useProfile';
 import { findAirport } from '@/lib/airport-search';
+import { toLocale } from '@/lib/app-locale';
 import { useIsOffline } from '@/providers/BudgetSync';
 import {
   RecommendPlacesRequestSchema,
@@ -75,7 +76,7 @@ export function DiscoverScreen({
   const [searched, setSearched] = useState<RecommendPlacesRequest | null>(null);
 
   const interests = profile.data?.profile.interests;
-  const locale = i18n.language.startsWith('pl') ? 'pl' : 'en';
+  const locale = toLocale(i18n.language);
   const request = useMemo(
     () =>
       RecommendPlacesRequestSchema.safeParse({

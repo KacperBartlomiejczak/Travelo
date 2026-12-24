@@ -14,6 +14,9 @@ export function currencyMinorDigits(currency: string): number {
   return MINOR_DIGITS[currency] ?? 2;
 }
 
+// Thousands-grouped whole part in id; a leading zero is never a group ("0.500" is a decimal).
+const ID_GROUPED = '[1-9]\\d{0,2}(\\.\\d{3})+';
+
 function decimalSeparator(locale: string): string {
   return /[^\d]/.exec(new Intl.NumberFormat(locale).format(1.5))?.[0] ?? '.';
 }
@@ -21,12 +24,16 @@ function decimalSeparator(locale: string): string {
 /**
  * Parses a typed amount into integer minor units, or null if it is not a valid non-negative amount.
  * Spaces are ignored. With a "," decimal locale (pl) a "." is accepted as the decimal separator too;
- * with a "." decimal locale (en) a single "," followed by one or two final digits is a decimal comma
- * ("12,50"), otherwise "," is a thousands separator ("1,234"). Why: iOS's decimal keypad follows the
- * phone's region, and the app is in English for every language but Polish.
+ * with a "." decimal locale (en) "," is only accepted as a thousands separator.
+ * In id "." groups thousands ("50.000", "1.500.000,50"); a dot not followed by groups of exactly three digits
+ * ("1.5", "12.50") still reads as decimal, because a phone's number pad may only offer a dot.
  */
 export function parseAmountToMinor(text: string, currency: string, locale: string): number | null {
   let normalized = text.replace(/\s/g, '');
+  if (locale === 'id' && normalized.includes('.') && (normalized.includes(',') || new RegExp(`^${ID_GROUPED}$`).test(normalized))) {
+    if (!new RegExp(`^${ID_GROUPED}(,\\d*)?$`).test(normalized)) return null;
+    normalized = normalized.replace(/\./g, '');
+  }
   if (decimalSeparator(locale) === ',') {
     if (normalized.includes(',') && normalized.includes('.')) return null;
     normalized = normalized.replace(',', '.');

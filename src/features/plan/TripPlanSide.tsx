@@ -22,6 +22,7 @@ import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useToday } from '@/hooks/useToday';
 import { useTripPlan } from '@/hooks/useTripPlan';
 import { findAirport } from '@/lib/airport-search';
+import { toLocale } from '@/lib/app-locale';
 import { planPeopleView } from '@/lib/plan-people-view';
 import { slotsFrom } from '@/lib/replan-slots';
 import { deviceToday } from '@/lib/trip-sections';
@@ -70,7 +71,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const offline = useIsOffline();
   const owner = useIsTripOwner(trip.ownerId);
   const me = useMyProfile().data?.profile;
-  const locale = i18n.language.startsWith('pl') ? 'pl' : 'en';
+  const locale = toLocale(i18n.language);
   const plan = useTripPlan(trip.id);
   const placeIds = plan.data ? planPlaceIds(plan.data) : [];
   const details = usePlaceDetails(placeIds, locale);
