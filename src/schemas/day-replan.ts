@@ -1,10 +1,9 @@
 import { z } from 'zod';
 
 // Deno resolves relative imports only with an explicit extension. Imported by the Edge Functions too.
-import { IsoDateSchema } from './common.ts';
+import { IsoDateSchema, LocaleSchema } from './common.ts';
 import {
   GeneratedPlanItemSchema,
-  LocaleSchema,
   PlaceDetailsSchema,
   PlanSlotSchema,
   StoredPlanItemSchema,

@@ -1,4 +1,6 @@
 import { buildCityPickData, buildCityPickInstruction, buildPlanData, buildSystemInstruction, localTime, type PlanDataInput } from '../plan-prompt';
+import { buildAdjustSystemInstruction } from '../adjust-prompt';
+import { buildReplanSystemInstruction } from '../replan-prompt';
 
 const input: PlanDataInput = {
   dates: ['2026-12-01', '2026-12-02', '2026-12-03'],
@@ -209,5 +211,16 @@ describe('layovers in the prompt', () => {
     expect(text).toContain('use that "layoverId" as "cityId"');
     expect(text).toContain('Never use a layover place on a trip day');
     expect(text).toMatch(/never state visa rules, opening hours or booking links/i);
+  });
+});
+
+describe('Indonesian prompts', () => {
+  it('asks every builder to write in Indonesian for id and keeps pl/en', () => {
+    expect(buildSystemInstruction('id')).toContain('in Indonesian, at most 150 characters');
+    expect(buildReplanSystemInstruction('id')).toContain('Indonesian');
+    expect(buildAdjustSystemInstruction('id')).toContain('Indonesian');
+    expect(buildAdjustSystemInstruction('pl')).toContain('Polish');
+    expect(buildAdjustSystemInstruction('en')).toContain('English');
+    expect(buildAdjustSystemInstruction('en')).not.toContain('Indonesian');
   });
 });

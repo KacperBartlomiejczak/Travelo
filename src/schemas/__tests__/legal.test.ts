@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { LegalDocSchema, LegalDocumentSchema } from '../legal';
 import en from '@/i18n/locales/en.json';
+import id from '@/i18n/locales/id.json';
 import pl from '@/i18n/locales/pl.json';
 
 function keyPaths(value: unknown, prefix = ''): string[] {
@@ -25,19 +26,27 @@ describe('legal schemas', () => {
   it.each(['privacy', 'terms'] as const)('%s parses in both languages with the same number of sections', (doc) => {
     const parsedPl = LegalDocumentSchema.parse(pl.legal[doc]);
     const parsedEn = LegalDocumentSchema.parse(en.legal[doc]);
+    const parsedId = LegalDocumentSchema.parse(id.legal[doc]);
+    expect(parsedId.sections).toHaveLength(parsedEn.sections.length);
+    parsedId.sections.forEach((s, i) => expect(s.paragraphs).toHaveLength(parsedEn.sections[i].paragraphs.length));
     expect(parsedPl.sections).toHaveLength(parsedEn.sections.length);
     parsedPl.sections.forEach((s, i) => expect(s.paragraphs).toHaveLength(parsedEn.sections[i].paragraphs.length));
   });
 
   it('every legal key path exists in both dictionaries', () => {
     expect(keyPaths(pl.legal)).toEqual(keyPaths(en.legal));
+    expect(keyPaths(id.legal)).toEqual(keyPaths(en.legal));
   });
 
-  it('carries the privacy 23 Dec and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
-    expect(pl.legal.privacy.updated).toBe('Wersja z 23 grudnia 2026 r.');
+  it('carries the privacy 24 Dec and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
+    expect(pl.legal.privacy.updated).toBe('Wersja z 24 grudnia 2026 r.');
     expect(pl.legal.terms.updated).toBe('Wersja z 21 grudnia 2026 r.');
-    expect(en.legal.privacy.updated).toBe('Version of 23 December 2026');
+    expect(en.legal.privacy.updated).toBe('Version of 24 December 2026');
     expect(en.legal.terms.updated).toBe('Version of 21 December 2026');
+    expect(id.legal.privacy.updated).toMatch(/^Versi 24 Desember 2026\./);
+    expect(id.legal.terms.updated).toMatch(/^Versi 21 Desember 2026\./);
+    for (const doc of ['privacy', 'terms'] as const) expect(id.legal[doc].updated).toContain('versi bahasa Polandia yang berlaku');
+    expect(id.legal.privacy.sections.some((s) => s.heading.startsWith('2.8'))).toBe(true);
     expect(pl.legal.privacy.sections.some((s) => s.heading === '2.8 Import biletu lotniczego')).toBe(true);
     expect(en.legal.privacy.sections.some((s) => s.heading === '2.8 Flight ticket import')).toBe(true);
     const sec = (l: typeof pl, h: string) => l.legal.privacy.sections.find((s) => s.heading.startsWith(h))?.paragraphs ?? [];
@@ -50,10 +59,51 @@ describe('legal schemas', () => {
     expect(terms6(en).some((p) => p.startsWith('6. Ticket import'))).toBe(true);
   });
 
+  describe('weather in the privacy policy (home-weather)', () => {
+    const langs = [
+      { lang: 'pl', dict: pl, only: /tylko położenie lotniska docelowego/, api: 'Weather API' },
+      { lang: 'en', dict: en, only: /only the position of the destination airport/, api: 'Weather API' },
+      { lang: 'id', dict: id, only: /hanya posisi bandara tujuan/, api: 'Weather API' },
+    ] as const;
+    const sec = (dict: { legal: typeof pl.legal }, n: string) => dict.legal.privacy.sections.find((s) => s.heading.startsWith(n))?.paragraphs ?? [];
+
+    it.each(langs)('$lang: 2.6 says only the destination airport position goes to Google (Weather API), before the usage-count bullet', ({ dict, only, api }) => {
+      const paragraphs = sec(dict, '2.6');
+      const weather = paragraphs.findIndex((p) => only.test(p));
+      expect(weather).toBeGreaterThan(-1);
+      expect(paragraphs[weather]).toContain(api);
+      expect(paragraphs[weather]).toContain('Google');
+      expect(paragraphs[weather + 1]).toMatch(/pogody|the weather|cuaca/);
+    });
+
+    it.each(langs)('$lang: section 4 names the Weather API and the airport position', ({ dict, api }) => {
+      const google = sec(dict, '4.').find((p) => p.startsWith('• Google'));
+      expect(google).toContain(`${api}`);
+      expect(google).toMatch(/lotniska docelowego|destination airport|bandara tujuan/);
+    });
+
+    it.each(langs)('$lang: section 6 keeps the weather use counts as long as the AI ones', ({ dict }) => {
+      expect(sec(dict, '6.')).toContain(
+        dict === pl
+          ? '• Liczniki użyć funkcji AI i pogody — do usunięcia konta.'
+          : dict === id
+            ? '• Hitungan penggunaan fitur AI dan cuaca — sampai Anda menghapus akun.'
+            : '• AI feature and weather use counts — until you delete your account.',
+      );
+    });
+
+    it.each(langs)('$lang: section 3 lists weather and its request limit', ({ dict }) => {
+      const rows = sec(dict, '3.').join('\n');
+      expect(rows).toMatch(/propozycje zmian w planie, pogoda|suggested changes to the plan, weather|cuaca/);
+      expect(rows).toMatch(/limit zapytań AI i pogody|AI and weather request limits|cuaca/);
+    });
+  });
+
   describe('Sentry disclosure in the privacy policy', () => {
     const langs = [
       { lang: 'pl', dict: pl },
       { lang: 'en', dict: en },
+      { lang: 'id', dict: id },
     ] as const;
 
     it.each(langs)('$lang: has section 2.9 about Sentry and mentions Sentry in sections 3, 4, 5, 6', ({ dict }) => {
@@ -105,6 +155,7 @@ describe('legal schemas', () => {
     const langs = [
       { lang: 'pl', dict: pl },
       { lang: 'en', dict: en },
+      { lang: 'id', dict: id },
     ] as const;
 
     it.each(langs)('$lang: section 4 has a Brevo paragraph and section 5 mentions Brevo', ({ dict }) => {
@@ -116,6 +167,7 @@ describe('legal schemas', () => {
     it.each([
       { lang: 'pl', dict: pl, period: 'przez miesiąc od wysłania' },
       { lang: 'en', dict: en, period: 'for one month after sending' },
+      { lang: 'id', dict: id, period: 'selama satu bulan setelah pengiriman' },
     ] as const)('$lang: section 6 has a Brevo paragraph with the one-month period', ({ dict, period }) => {
       const s6 = dict.legal.privacy.sections.find((s) => s.heading.startsWith('6.'));
       expect(s6?.paragraphs.some((p) => p.includes('Brevo') && p.includes(period))).toBe(true);
@@ -129,5 +181,17 @@ describe('legal schemas', () => {
         for (const p of paragraphs) expect(md).toContain(p.replace(/^• /, ''));
       }
     });
+  });
+
+  it.each(['privacy', 'terms'] as const)('id %s: every heading and paragraph appears in the markdown source', (doc) => {
+    const norm = (t: string) => t.replace(/\*\*/g, '').replace(/^• /, '').replace(/\s+/g, ' ').trim();
+    const file = doc === 'privacy' ? 'privacy-policy' : 'terms';
+    const source = readFileSync(join(__dirname, `../../../docs/legal/${file}.id.md`), 'utf8')
+      .replace(/\[([^\]]*)\]\(([^)]*)\)/g, (_, text: string, url: string) => `${text} (${url.startsWith('http') ? url : `https://gettravelo.app/${url}`})`) // links become "text (url)"
+      .replace(/^\|(.*)\|\s*$/gm, (_, row: string) => row.split('|').map((c) => c.trim()).join(' — ')); // table rows
+    const md = norm(source);
+    const { title, updated, sections } = id.legal[doc];
+    const missing = [title, updated, ...sections.flatMap((s) => [s.heading, ...s.paragraphs])].filter((t) => t && !md.includes(norm(t)));
+    expect(missing).toEqual([]);
   });
 });

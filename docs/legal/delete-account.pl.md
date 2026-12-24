@@ -26,7 +26,7 @@ Jeśli nie masz już aplikacji, napisz na **kacperbartlomiejczak@proton.me** z a
 - konto i dane logowania,
 - profil (nick, zainteresowania, kod znajomego) i zdjęcie profilowe,
 - wszystkie podróże, które organizujesz, z lotami, osobami, planem, wydatkami i zdjęciami — także dla dodanych znajomych,
-- liczniki zapytań AI,
+- liczniki użyć funkcji AI i pogody,
 - Twój rekord subskrypcji w RevenueCat (naszym serwisie subskrypcji) — prosimy o to automatycznie; jeśli ta prośba się nie powiedzie, napisz do nas, a usuniemy go ręcznie.
 
 ## Co może zostać

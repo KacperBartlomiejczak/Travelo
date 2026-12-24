@@ -13,7 +13,7 @@ describe('ThemePreferenceSchema', () => {
 });
 
 describe('LanguagePreferenceSchema', () => {
-  it.each(['system', 'pl', 'en'])('accepts %s', (value) => {
+  it.each(['system', 'pl', 'en', 'id'])('accepts %s', (value) => {
     expect(LanguagePreferenceSchema.safeParse(value).success).toBe(true);
   });
 

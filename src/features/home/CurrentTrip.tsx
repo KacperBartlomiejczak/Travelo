@@ -15,12 +15,12 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react-native';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, type ComponentRef, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
-  AppState,
   Pressable,
+  ScrollView,
   Text,
   useWindowDimensions,
   View,
@@ -43,14 +43,15 @@ import { usePillClearance } from '@/features/nav/usePillClearance';
 import { TicketImportFlow } from '@/features/ticket-import/TicketImportFlow';
 import { PhotoStrip } from '@/features/trip-photos/PhotoStrip';
 import { useExpenses } from '@/hooks/useExpenses';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { useIsTripOwner, useMyProfile, useMyProfileId } from '@/hooks/useProfile';
+import { useToday } from '@/hooks/useToday';
 import { useTripPhotos } from '@/hooks/useTripPhotos';
 import { findAirport } from '@/lib/airport-search';
 import { computeExpenseBudget, dailySpend } from '@/lib/expense-budget';
 import { initialOf } from '@/lib/initial-of';
 import { savedLayoverMinutes } from '@/lib/layovers';
 import { formatMoney } from '@/lib/money';
-import { todayIn } from '@/lib/time';
 import { tripDayCount } from '@/lib/trip-days';
 import { useIsOffline, useRequestBudgetSync } from '@/providers/BudgetSync';
 import type { FlightSegment, InterestGroup, InterestTag, SyncStatus, TripOverview } from '@/schemas';
@@ -73,6 +74,7 @@ import { TripDetailsSheet } from './TripDetailsSheet';
 import { TripMenuButton } from './TripMenuButton';
 import { TripMenuSheet } from './TripMenuSheet';
 import { TripSpendChart } from './TripSpendChart';
+import { WeatherCard } from './WeatherCard';
 
 const { spacing, layout, typography, components, radii, elevation, iconography, screenMetrics } = tokens;
 const BUDGET_SKELETON_HEIGHT = 2 * spacing[16] + spacing[4]; // 144 dp, matching TripSpendChart
@@ -127,6 +129,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
   const [pastHero, setPastHero] = useState(false);
   const handleScroll = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      scrolledTo.current = event.nativeEvent.contentOffset.y;
       const next = event.nativeEvent.contentOffset.y >= heroScrollThreshold;
       setPastHero((prev) => (prev === next ? prev : next));
     },
@@ -134,12 +137,33 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
   );
   // Drives the hero title fade on the native thread (D41); the listener keeps the status bar threshold above.
   const [scrollY] = useState(() => new Animated.Value(0));
+  // Keeping an opened weather card in view (home-weather): where the list is scrolled to, how tall it is, and when the user last dragged it.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrolledTo = useRef(0);
+  const viewportHeight = useRef(0);
+  const draggedAt = useRef(0);
+  const reduceMotion = useReduceMotion() !== false;
+  // The listener only writes a ref when a scroll event arrives; nothing reads it while rendering.
   const onScroll = useMemo(
+    // eslint-disable-next-line react-hooks/refs
     () => Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true, listener: handleScroll }),
     [scrollY, handleScroll],
   );
   const themeBarStyle = theme.mode === 'dark' ? 'light' : 'dark';
   const offline = useIsOffline();
+  // Opening the weather card: scroll just enough that its bottom clears the pill (offline the banner sits below the list, so only
+  // the card gap), never past the card's own top, and never if the user began scrolling after the tap.
+  const revealWeather = (card: ComponentRef<typeof View> | null, cardHeight: number, pressedAt: number) => {
+    const inner = scrollRef.current?.getInnerViewRef();
+    if (!inner) return;
+    card?.measureLayout(inner, (_x, top) => {
+      if (draggedAt.current >= pressedAt) return;
+      const covered = (offline ? 0 : clearance) + layout.cardGap;
+      const hidden = top + cardHeight - (scrolledTo.current + viewportHeight.current - covered);
+      const y = Math.min(scrolledTo.current + hidden, top - insets.top);
+      if (hidden > 0 && y > scrolledTo.current) scrollRef.current?.scrollTo({ y, animated: !reduceMotion });
+    });
+  };
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -170,8 +194,15 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
       {/* O1: online cards clear the floating pill plus 24 dp; offline the banner below clears the pill. */}
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
+        ref={scrollRef}
         testID="home-scroll"
         onScroll={onScroll}
+        onScrollBeginDrag={() => {
+          draggedAt.current = Date.now();
+        }}
+        onLayout={(event) => {
+          viewportHeight.current = event.nativeEvent.layout.height;
+        }}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: offline ? spacing[6] : clearance + layout.scrollBottomExtra }}
       >
@@ -223,6 +254,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
               organizerInterests={myProfile?.interests ?? []}
               myProfile={myProfile}
             />
+            <WeatherCard trip={trip} onReveal={revealWeather} />
             <BudgetCard
               trip={trip}
               members={members}
@@ -695,15 +727,7 @@ function BudgetCard({ trip, members, days, syncStatus, onChangeBudget }: BudgetP
   // State refreshed on focus: React Compiler caches a bare render-time read once per instance.
   const [chartStyle, setChartStyle] = useState(readChartStylePreference);
   useFocusEffect(useCallback(() => setChartStyle(readChartStylePreference()), []));
-  // "Today" is state too: Home stays mounted across midnight, so it is read again on focus and foreground return.
-  const timeZone = findAirport(trip.destination)?.timezone ?? 'UTC';
-  const [today, setToday] = useState(() => todayIn(timeZone));
-  const refreshToday = useCallback(() => setToday(todayIn(timeZone)), [timeZone]);
-  useFocusEffect(refreshToday);
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => state === 'active' && refreshToday());
-    return () => subscription.remove();
-  }, [refreshToday]);
+  const today = useToday(findAirport(trip.destination)?.timezone ?? 'UTC');
 
   const ownMemberId = owner ? null : (members.find((member) => member.userId === myId)?.id ?? undefined);
   const list = expenses.data;

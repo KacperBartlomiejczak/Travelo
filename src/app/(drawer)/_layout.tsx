@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Platform, useWindowDimensions, View } from 'react-native';
 
 import { TripsDrawer } from '@/features/drawer/TripsDrawer';
+import { useToday } from '@/hooks/useToday';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -50,9 +51,12 @@ export default function DrawerLayout() {
 // panel's content would count as visible in tests.
 function Panel({ navigation }: DrawerContentComponentProps) {
   const open = useDrawerStatus() === 'open';
+  // Opening the panel moves no focus, but it re-renders Panel through useDrawerStatus, which reads the date again.
+  const today = useToday();
   return (
     <View testID="drawer-panel" style={{ flex: 1 }} aria-hidden={!open}>
       <TripsDrawer
+        today={today}
         onClose={() => navigation.closeDrawer()}
         onCreate={() => {
           navigation.closeDrawer();

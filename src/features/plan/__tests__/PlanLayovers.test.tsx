@@ -59,6 +59,12 @@ describe('layover block in the plan', () => {
     expect(order('Zakazane Miasto', 'Park Guell')).toEqual(['Park Guell', 'Zakazane Miasto']);
   });
 
+  it('shows the layover window on a 24-hour clock with two-digit hours in Indonesian', async () => {
+    await i18n.changeLanguage('id');
+    await setup(plan([day('2026-11-20', [item('a')], [pek]), day('2026-11-21', [])]));
+    expect(screen.getByText(/^20 Nov\D+22\D30 – 21 Nov\D+04\D10$/)).toBeOnTheScreen();
+  });
+
   it('shows the window in airport local time with both dates when they differ, whatever the device zone', async () => {
     const previous = process.env.TZ;
     process.env.TZ = 'America/Los_Angeles';

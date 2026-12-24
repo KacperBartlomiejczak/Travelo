@@ -19,9 +19,10 @@ import { usePillClearance } from '@/features/nav/usePillClearance';
 import { usePickAvatar } from '@/hooks/usePickAvatar';
 import { useChangeAvatar, useMyProfile } from '@/hooks/useProfile';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { useToday } from '@/hooks/useToday';
 import { useCurrentTrip, useSelectTrip, useTripList } from '@/hooks/useTrips';
 import { travelStats } from '@/lib/travel-stats';
-import { deviceToday, tripSections } from '@/lib/trip-sections';
+import { tripSections } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { components, iconography, layout, motion, radii, semantic, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -92,9 +93,10 @@ export function ProfileScreen() {
     if (wasOffline.current && !offline) void refetchProfile();
     wasOffline.current = offline;
   }, [offline, refetchProfile]);
-  const stats = useMemo(() => (trips.data ? travelStats(trips.data, deviceToday(new Date()), AIRPORTS) : undefined), [trips.data]);
+  const today = useToday();
+  const stats = useMemo(() => (trips.data ? travelStats(trips.data, today, AIRPORTS) : undefined), [trips.data, today]);
 
-  const pastTrips = useMemo(() => (trips.data ? tripSections(trips.data, deviceToday(new Date())).past : []), [trips.data]);
+  const pastTrips = useMemo(() => (trips.data ? tripSections(trips.data, today).past : []), [trips.data, today]);
   // Like the trips drawer: the open trip is not selected again, only shown.
   const openTrip = (tripId: string) => {
     if (tripId !== currentId) select(tripId);

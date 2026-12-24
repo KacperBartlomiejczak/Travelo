@@ -59,4 +59,4 @@ Before touching any code, write the plan into `prompts/<feature-name>/plan.md` a
 - Do not add dependencies without asking. Never edit an applied migration — write a new one.
 
 ## Design
-Before building any UI, read [`context/design-context.md`](../../context/design-context.md). Colors, spacing, radii and typography come from theme tokens; all user-facing text goes through i18n keys (Polish and English). Every screen has loading, empty, error and (if relevant) offline states. Rules: [`docs/architecture/frontend.md`](../architecture/frontend.md).
+Before building any UI, read [`context/design-context.md`](../../context/design-context.md). Colors, spacing, radii and typography come from theme tokens; all user-facing text goes through i18n keys (Polish, English and Indonesian). Every screen has loading, empty, error and (if relevant) offline states. Rules: [`docs/architecture/frontend.md`](../architecture/frontend.md).

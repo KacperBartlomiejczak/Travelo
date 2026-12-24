@@ -14,6 +14,7 @@ import { useIsTripOwner } from '@/hooks/useProfile';
 import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useTripPlan } from '@/hooks/useTripPlan';
 import { planPlaceIds } from '@/lib/adjust-scope';
+import { toLocale } from '@/lib/app-locale';
 import { waitingPlaces } from '@/lib/plan-waiting-places';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro } from '@/providers/Purchases';
@@ -120,7 +121,7 @@ export function PlaceAction({ tripId, ownerId, members, place, picks, onPick, on
       if (busy.current) return;
       busy.current = true;
       propose.mutate(
-        { action: 'propose', tripId, target: { kind: 'place', placeId: place.placeId }, locale: i18n.language.startsWith('pl') ? 'pl' : 'en' },
+        { action: 'propose', tripId, target: { kind: 'place', placeId: place.placeId }, locale: toLocale(i18n.language) },
         { onSettled: () => (busy.current = false) },
       );
     } else if (locked) {

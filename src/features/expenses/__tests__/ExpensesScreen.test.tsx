@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -19,6 +20,7 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useNavigation: () => ({ openDrawer: mockOpenDrawer }),
   useRouter: () => ({ push: jest.fn() }),
+  useIsFocused: () => true,
 }));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/hooks/useExpenses');
@@ -332,6 +334,21 @@ describe('ExpensesScreen floating add button (expenses step 10, D14)', () => {
   it('captions the trip day during the trip (step 16)', async () => {
     await setup({ today: '2026-11-05', expenses: { data: [expense(null, 10000)] } });
     expect(screen.getByText(`Wydano ${money(10000)} z ${money(300000)} · dzień 3 z 10`)).toBeOnTheScreen();
+  });
+
+  it('moves the trip day and "left today" on when the app returns to the foreground after midnight, with no other re-render', async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+      listeners.push(listener);
+      return { remove: jest.fn() } as never;
+    });
+    await setup({ today: '2026-11-04', expenses: { data: [expense(null, 10000)] } });
+    expect(screen.getByText(`Wydano ${money(10000)} z ${money(300000)} · dzień 2 z 10`)).toBeOnTheScreen();
+    const before = screen.getByText(/^Zostało dziś/).props.children;
+    jest.mocked(todayIn).mockReturnValue('2026-11-05'); // the destination's midnight passes
+    await act(async () => listeners.forEach((listener) => listener('active')));
+    expect(screen.getByText(`Wydano ${money(10000)} z ${money(300000)} · dzień 3 z 10`)).toBeOnTheScreen();
+    expect(screen.getByText(/^Zostało dziś/).props.children).not.toEqual(before);
   });
 
   it('a trip that ends before it starts: no day caption, no NaN', async () => {

@@ -140,7 +140,7 @@ Root Stack
 
 The pill is hidden in the wizard and in the photo viewer. The Trip tab and the rest of the app follow the phone's light or dark theme, unless Settings overrides it (system, light or dark). Only the welcome screen, the photo viewer and the full-screen profile photo are always dark.
 
-The look is the **Alpine Origin** design system ([`context/design-context.md`](context/design-context.md)). Every color, spacing and type value is a theme token, and all text goes through i18n, so the whole app is available in **Polish and English** and follows the device language (Settings has a language switch).
+The look is the **Alpine Origin** design system ([`context/design-context.md`](context/design-context.md)). Every color, spacing and type value is a theme token, and all text goes through i18n, so the whole app is available in **Polish, English and Indonesian** and follows the device language (Settings has a language switch).
 
 ## Offline behavior
 
@@ -306,7 +306,7 @@ src/
   lib/           Pure logic: time zones, layovers, money, airport search
   schemas/       Zod schemas, the single source of truth
   providers/     App-wide providers (session, query client, repository, budget sync, purchases)
-  i18n/          Polish and English dictionaries
+  i18n/          Polish, English and Indonesian dictionaries
   theme/         Design tokens, light and dark themes
   test/          Test helpers and fakes (node-sqlite adapter, fake Supabase)
   __tests__/app/ Route tests

@@ -208,6 +208,8 @@ export const partnerBrand = {
     border: '#747775',
     text: '#1F1F1F',
     pressed: '#E4E4E4',
+    // The "Google Maps" attribution next to weather data: Google allows only #5E5E5E, #1F1F1F or white, so grey on light surfaces and white on dark.
+    attribution: { light: '#5E5E5E', dark: '#FFFFFF' },
     logo: { red: '#EA4335', blue: '#4285F4', yellow: '#FBBC05', green: '#34A853' },
   },
   discord: { background: '#5865F2', pressed: '#4752C4', text: '#FFFFFF' },

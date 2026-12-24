@@ -627,6 +627,16 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
       expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     });
 
+    it('propose sends the id locale in Indonesian', async () => {
+      mockPro = true;
+      proposed();
+      await openReplan();
+      await fireEvent.press(screen.getByRole('checkbox', { name: 'Deszcz / zła pogoda' }));
+      await act(async () => void (await i18n.changeLanguage('id')));
+      await fireEvent.press(screen.getByRole('button', { name: i18n.t('plan.replan.submit') }));
+      expect(jest.mocked(proposeAppDayReplan).mock.calls[0]![0]).toEqual(expect.objectContaining({ locale: 'id' }));
+    });
+
     it('propose success shows the preview with the new places', async () => {
       mockPro = true;
       proposed();

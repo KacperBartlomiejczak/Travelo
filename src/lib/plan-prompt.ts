@@ -1,6 +1,7 @@
 // Shared with the Deno Edge Function: import only schema files and lib files with explicit .ts extensions.
 // Instructions go to systemInstruction, all trip data goes JSON-encoded into one DATA block: untrusted text
 // (place names) is never concatenated into instructions. Member names never reach this file.
+import { LOCALE_LANGUAGE_NAMES, type Locale } from '../schemas/common.ts';
 import type { InterestTag } from '../schemas/interests.ts';
 import { MAX_LAYOVER_ITEMS, MAX_PICKED_CITIES, type LayoverId, type PlaceCategory, type PlanPreference } from '../schemas/trip-plan.ts';
 import type { CityPickEntry, PlanCity } from './plan-cities.ts';
@@ -98,8 +99,8 @@ export const buildCityPickData = (entries: readonly CityPickEntry[]): string =>
     cities: entries.map((e) => ({ id: e.id, name: e.city.displayName.text, distanceKm: e.distanceKm, address: e.city.formattedAddress })),
   });
 
-export const buildSystemInstruction = (locale: 'pl' | 'en', { hasLayovers = false, hasRequired = false } = {}): string =>
-  SYSTEM_INSTRUCTION.replace('{language}', locale === 'pl' ? 'Polish' : 'English') +
+export const buildSystemInstruction = (locale: Locale, { hasLayovers = false, hasRequired = false } = {}): string =>
+  SYSTEM_INSTRUCTION.replace('{language}', LOCALE_LANGUAGE_NAMES[locale]) +
   (hasLayovers ? LAYOVER_RULES : '') +
   (hasRequired ? REQUIRED_RULES : '');
 
