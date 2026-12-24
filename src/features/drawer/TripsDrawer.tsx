@@ -14,13 +14,13 @@ import { TextButton } from '@/components/TextButton';
 import { usePressScale } from '@/components/usePressScale';
 import { useCurrentTrip, useSelectTrip, useTripList } from '@/hooks/useTrips';
 import { formatDateRange } from '@/lib/date-time';
-import { deviceToday, tripSections } from '@/lib/trip-sections';
+import { tripSections } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { TripListItem } from '@/schemas';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-type Props = { onClose: () => void; onCreate: () => void };
+type Props = { onClose: () => void; onCreate: () => void; today: string };
 
 const SKELETON_ROWS = 3;
 
@@ -32,7 +32,7 @@ const listInset = { paddingHorizontal: spacing[4], gap: spacing[1] };
 
 // The side panel (trips-drawer D4, P1; Alpine "Your trips" drawer): every trip in "Nadchodzące" / "Minione", the open
 // one marked, "Nowa podróż" pinned at the bottom. Follows the system theme (A7).
-export function TripsDrawer({ onClose, onCreate }: Props) {
+export function TripsDrawer({ onClose, onCreate, today }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -58,7 +58,7 @@ export function TripsDrawer({ onClose, onCreate }: Props) {
       </View>
     );
   } else if (trips.data) {
-    const { upcoming, past } = tripSections(trips.data, deviceToday(new Date()));
+    const { upcoming, past } = tripSections(trips.data, today);
     body = (
       <>
         <Section id="upcoming" title={t('drawer.upcoming')} trips={upcoming} currentId={currentId} onOpen={open} />

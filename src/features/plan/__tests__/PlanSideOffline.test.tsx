@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
-import { Linking, View } from 'react-native';
+import { AppState, type AppStateStatus, Linking, View } from 'react-native';
 
 import { appLocalStore } from '@/data/app-local-store';
 import { fetchAppPlaceDetails, fetchAppTripPlan } from '@/data/app-trip-plan';
@@ -378,6 +378,51 @@ describe('saved plan offline (plan-offline step 4)', () => {
     await store.cachePlan(plan, savedAt.toISOString());
     await open();
     expect(await screen.findByText(banner('offlineSaved', saved))).toBeTruthy();
+  });
+
+  /** Collects the foreground listeners before the screen mounts; the midnight itself is `jest.setSystemTime`. */
+  const trackForeground = () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+      listeners.push(listener);
+      return { remove: jest.fn() } as never;
+    });
+    return async () => {
+      jest.setSystemTime(new Date(2026, 11, 23, 12, 0));
+      await act(async () => listeners.forEach((listener) => listener('active')));
+    };
+  };
+
+  it('moves to the new day, and the day rebuild with it, when the app returns to the foreground after midnight', async () => {
+    mockPro = true;
+    const twoDays: TripPlan = {
+      ...plan,
+      days: [
+        { date: '2026-12-22', cityIata: 'LIS', items: [item('p1', 'Nice view')] },
+        { date: '2026-12-23', cityIata: 'LIS', items: [item('p3', 'Second day')] },
+      ],
+    };
+    await store.cachePlan(twoDays, SAVED_AT);
+    jest.mocked(fetchAppTripPlan).mockRejectedValue(unreachable);
+    const midnight = trackForeground();
+    await open();
+    await screen.findByRole('header', { name: /^Dzień 1 ·/ });
+    expect(screen.getAllByRole('button', { name: 'Przebuduj resztę dnia' })).toHaveLength(1);
+    await midnight();
+    expect(await screen.findByRole('header', { name: /^Dzień 2 ·/ })).toBeTruthy();
+    expect(screen.queryByRole('header', { name: /^Dzień 1 ·/ })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Przebuduj resztę dnia' })).toHaveLength(1);
+  });
+
+  it('says "Zapisano 22 gru, 14:30" instead of "dziś" once midnight has passed and the app is back in the foreground', async () => {
+    // Online by the phone, server unreachable: no network change re-renders the screen, only the foreground event can.
+    await store.cachePlan(plan, new Date(2026, 11, 22, 14, 30).toISOString());
+    jest.mocked(fetchAppTripPlan).mockRejectedValue(unreachable);
+    const midnight = trackForeground();
+    await open();
+    expect(await screen.findByText(banner('unreachableSaved', 'Zapisano dziś, 14:30'))).toBeTruthy();
+    await midnight();
+    expect(await screen.findByText(banner('unreachableSaved', 'Zapisano 22 gru, 14:30'))).toBeTruthy();
   });
 
   it('adds no time when the copy does not say when it was saved', async () => {

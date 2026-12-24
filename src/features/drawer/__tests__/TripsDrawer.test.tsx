@@ -76,9 +76,9 @@ function current(item: TripListItem): CurrentTrip {
   };
 }
 
-type Setup = { list?: () => Promise<TripListItem[]>; currentId?: string | null };
+type Setup = { list?: () => Promise<TripListItem[]>; currentId?: string | null; today?: string };
 
-function setup({ list = async () => [BANGKOK, LISBON, ROME, OSLO], currentId = ROME.id }: Setup = {}) {
+function setup({ list = async () => [BANGKOK, LISBON, ROME, OSLO], currentId = ROME.id, today = '2026-10-08' }: Setup = {}) {
   let chosen = currentId;
   const all = [LISBON, OSLO, ROME, BANGKOK];
   const repository: TripRepository = {
@@ -113,7 +113,7 @@ function setup({ list = async () => [BANGKOK, LISBON, ROME, OSLO], currentId = R
       </AppProviders>
     </SafeAreaProvider>
   );
-  const rendered = render(<TripsDrawer onClose={onClose} onCreate={onCreate} />, { wrapper });
+  const rendered = render(<TripsDrawer onClose={onClose} onCreate={onCreate} today={today} />, { wrapper });
   return { repository, queryClient, onClose, onCreate, rendered };
 }
 
@@ -150,6 +150,18 @@ describe('TripsDrawer (trips-drawer D4)', () => {
       'Oslo, 10 sie – 14 sie 2026',
       'Lizbona, 1 maj – 8 maj 2026',
     ]);
+  });
+
+  it('sorts the sections by the "today" it is given, not by the clock', async () => {
+    // The clock says 8 Oct (Rome is still on); the owner of the panel says it is already 13 Oct.
+    await setup({ today: '2026-10-13' }).rendered;
+    const past = within(await screen.findByTestId('drawer-section-past'));
+    expect(past.getAllByRole('button').map((row) => row.props.accessibilityLabel)).toEqual([
+      'Rzym, 5 paź – 12 paź 2026',
+      'Oslo, 10 sie – 14 sie 2026',
+      'Lizbona, 1 maj – 8 maj 2026',
+    ]);
+    expect(within(screen.getByTestId('drawer-section-upcoming')).getAllByRole('button')).toHaveLength(1);
   });
 
   it('leaves out a section with no trips', async () => {

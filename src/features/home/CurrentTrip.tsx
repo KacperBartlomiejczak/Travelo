@@ -15,11 +15,10 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react-native';
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Animated,
-  AppState,
   Pressable,
   Text,
   useWindowDimensions,
@@ -44,13 +43,13 @@ import { TicketImportFlow } from '@/features/ticket-import/TicketImportFlow';
 import { PhotoStrip } from '@/features/trip-photos/PhotoStrip';
 import { useExpenses } from '@/hooks/useExpenses';
 import { useIsTripOwner, useMyProfile, useMyProfileId } from '@/hooks/useProfile';
+import { useToday } from '@/hooks/useToday';
 import { useTripPhotos } from '@/hooks/useTripPhotos';
 import { findAirport } from '@/lib/airport-search';
 import { computeExpenseBudget, dailySpend } from '@/lib/expense-budget';
 import { initialOf } from '@/lib/initial-of';
 import { savedLayoverMinutes } from '@/lib/layovers';
 import { formatMoney } from '@/lib/money';
-import { todayIn } from '@/lib/time';
 import { tripDayCount } from '@/lib/trip-days';
 import { useIsOffline, useRequestBudgetSync } from '@/providers/BudgetSync';
 import type { FlightSegment, InterestGroup, InterestTag, SyncStatus, TripOverview } from '@/schemas';
@@ -695,15 +694,7 @@ function BudgetCard({ trip, members, days, syncStatus, onChangeBudget }: BudgetP
   // State refreshed on focus: React Compiler caches a bare render-time read once per instance.
   const [chartStyle, setChartStyle] = useState(readChartStylePreference);
   useFocusEffect(useCallback(() => setChartStyle(readChartStylePreference()), []));
-  // "Today" is state too: Home stays mounted across midnight, so it is read again on focus and foreground return.
-  const timeZone = findAirport(trip.destination)?.timezone ?? 'UTC';
-  const [today, setToday] = useState(() => todayIn(timeZone));
-  const refreshToday = useCallback(() => setToday(todayIn(timeZone)), [timeZone]);
-  useFocusEffect(refreshToday);
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) => state === 'active' && refreshToday());
-    return () => subscription.remove();
-  }, [refreshToday]);
+  const today = useToday(findAirport(trip.destination)?.timezone ?? 'UTC');
 
   const ownMemberId = owner ? null : (members.find((member) => member.userId === myId)?.id ?? undefined);
   const list = expenses.data;

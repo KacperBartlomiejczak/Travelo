@@ -195,3 +195,19 @@ describe('Side panel look (trips-drawer P1, A7)', () => {
     expect(mockStatusBarStyle).toBe('dark');
   });
 });
+
+describe('Side panel sections after midnight', () => {
+  afterEach(() => jest.useRealTimers());
+
+  // A guard more than a red test: Jest does not run React Compiler, so this may pass before the fix.
+  it('puts a trip that ended while the panel was closed in "Minione" once the panel opens, with no foreground event', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 9, 12, 12, 0), advanceTimers: true }); // Rome's last day
+    await renderApp();
+    await screen.findByRole('header', { name: 'Rzym' });
+    jest.setSystemTime(new Date(2026, 9, 13, 12, 0)); // midnight passes while the panel is closed
+    await fireEvent.press(screen.getByRole('button', { name: 'Otwórz listę podróży' }));
+    const past = within(await screen.findByTestId('drawer-section-past'));
+    expect(past.getByRole('button', { name: 'Rzym, 5 paź – 12 paź 2026' })).toBeTruthy();
+    expect(screen.queryByTestId('drawer-section-upcoming')).toBeNull();
+  });
+});

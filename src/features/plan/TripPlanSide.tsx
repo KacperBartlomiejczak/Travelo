@@ -19,6 +19,7 @@ import { replanErrorCode, useReplanDay } from '@/hooks/useReplanDay';
 import { usePlanChangeRequests } from '@/hooks/usePlanChangeRequests';
 import { useIsTripOwner, useMyProfile } from '@/hooks/useProfile';
 import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
+import { useToday } from '@/hooks/useToday';
 import { useTripPlan } from '@/hooks/useTripPlan';
 import { findAirport } from '@/lib/airport-search';
 import { planPeopleView } from '@/lib/plan-people-view';
@@ -65,6 +66,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const focused = useIsFocused();
+  const today = useToday();
   const offline = useIsOffline();
   const owner = useIsTripOwner(trip.ownerId);
   const me = useMyProfile().data?.profile;
@@ -289,6 +291,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
       : details.data || numbered
         ? <PlanResult
             plan={plan.data}
+            today={today}
             places={details.data ?? {}}
             locations={locations}
             unnamed={numbered}
@@ -356,7 +359,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   // The default text promises a sync, so a shown plan gets its own wording, with the time its copy was saved (D17).
   let bannerText: string | undefined;
   if (showsPlan) {
-    const saved = plan.data?.savedAt ? formatSavedAt(plan.data.savedAt, locale) : null;
+    const saved = plan.data?.savedAt ? formatSavedAt(plan.data.savedAt, locale, new Date(`${today}T12:00`)) : null;
     const savedText = saved && (saved.today ? t('plan.side.savedToday', { time: saved.when }) : t('plan.side.savedOn', { date: saved.when }));
     bannerText = [serverUnreachable ? t('plan.side.unreachableSaved') : t('plan.side.offlineSaved'), savedText].filter(Boolean).join(' ');
   }
