@@ -11,15 +11,24 @@ const pages = legalPages(files, '/assets/legal-test.css');
 const get = (n: string) => pages.find((p) => p.fileName === n)!.html;
 
 describe('legal plugin', () => {
-  const run = (dir: string) => {
-    const ctx = { error: (m: string): never => { throw new Error(m); }, emitFile: () => '' };
+  const run = (folder: string) => {
+    const emitted: { fileName?: string; source?: unknown }[] = [];
+    const ctx = { error: (m: string): never => { throw new Error(m); }, emitFile: (f: (typeof emitted)[number]) => (emitted.push(f), '') };
     const bundle = { 'assets/legal-x.css': { type: 'asset', names: ['legal.css'], fileName: 'assets/legal-x.css' } };
-    const hook = legalPlugin(dir).generateBundle as unknown as (this: typeof ctx, o: object, b: object) => void;
-    return () => hook.call(ctx, {}, bundle);
+    // Cast: Rollup types the hook as a function-or-object with a plugin `this`; the test supplies a minimal context.
+    const hook = legalPlugin(folder).generateBundle as unknown as (this: typeof ctx, o: object, b: object) => void;
+    return { emitted, call: () => hook.call(ctx, {}, bundle) };
   };
   it('fails the build when the folder is missing or has no page', () => {
-    expect(run(join(dir, 'nope'))).toThrow(/not found/);
-    expect(run(join(__dirname))).toThrow(/No legal pages/);
+    expect(run(join(dir, 'nope')).call).toThrow(/not found/);
+    expect(run(__dirname).call).toThrow(/No legal pages/);
+  });
+  it('emits every built page', () => {
+    const r = run(dir);
+    r.call();
+    const expected = legalPages(files, '/assets/legal-x.css');
+    expect(expected.length).toBeGreaterThan(0);
+    expect(r.emitted.map((f) => [f.fileName, f.source])).toEqual(expected.map((p) => [p.fileName, p.html]));
   });
 });
 
