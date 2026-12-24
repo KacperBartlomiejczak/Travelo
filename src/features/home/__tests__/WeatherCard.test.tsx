@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Moon, Sun } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Dimensions, StyleSheet } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 
 import { fetchAppWeather } from '@/data/app-weather';
@@ -120,7 +120,9 @@ describe('WeatherCard states', () => {
   it('loading: a skeleton in place of the temperature and a skeleton strip when open', async () => {
     fetchMock.mockImplementation(() => new Promise(() => {}));
     await show();
-    expect(screen.getByLabelText('Ładowanie pogody')).toBeOnTheScreen();
+    expect(header().props.accessibilityLabel).toBe('Ładowanie pogody');
+    expect(header().props.accessibilityState).toMatchObject({ busy: true });
+    expect(screen.getByTestId('home-weather-loading', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByText('Google Maps', { includeHiddenElements: true })).toBeNull();
     await open();
     expect(screen.queryByTestId('home-weather-strip')).toBeNull();
@@ -153,11 +155,11 @@ describe('WeatherCard states', () => {
 
   it('the header is a button that says whether it is expanded', async () => {
     await show();
-    expect(screen.getByRole('button', { expanded: false, name: /^Rozwiń/ })).toBe(header());
-    expect(screen.getByLabelText('Rozwiń, pogoda, 31°, Google Maps')).toBe(header());
+    expect(screen.getByRole('button', { expanded: false, name: /^Pogoda/ })).toBe(header());
+    expect(screen.getByLabelText('Pogoda, 31°, Google Maps')).toBe(header());
     await open();
-    expect(screen.getByRole('button', { expanded: true, name: /^Zwiń/ })).toBe(header());
-    expect(screen.getByLabelText('Zwiń, pogoda, 31°, Google Maps')).toBe(header());
+    expect(screen.getByRole('button', { expanded: true, name: /^Pogoda/ })).toBe(header());
+    expect(screen.getByLabelText('Pogoda, 31°, Google Maps')).toBe(header());
     await open();
     expect(screen.queryByTestId('home-weather-strip')).toBeNull();
   });
@@ -414,7 +416,7 @@ describe('WeatherCard hour selection', () => {
     expect(screen.getByText('15:00 · Burza')).toBeOnTheScreen();
     expect(screen.queryByText('Teraz · Częściowe zachmurzenie')).toBeNull();
     expect(screen.getByText('Odczuwalna 33° · Maks. 31° · Min. 8°')).toBeOnTheScreen();
-    expect(header()).toBe(screen.getByLabelText('Zwiń, pogoda, 28°, Google Maps'));
+    expect(header()).toBe(screen.getByLabelText('Pogoda, 28°, Google Maps'));
     expect(hour('15:00').props.accessibilityState).toMatchObject({ selected: true });
     expect(hour('12:00').props.accessibilityState).toMatchObject({ selected: false });
   });
@@ -425,7 +427,7 @@ describe('WeatherCard hour selection', () => {
     await open();
     await pickHour('15:00');
     await open();
-    expect(header()).toBe(screen.getByLabelText('Rozwiń, pogoda, 31°, Google Maps'));
+    expect(header()).toBe(screen.getByLabelText('Pogoda, 31°, Google Maps'));
     await open();
     expect(screen.getByText('Teraz · Częściowe zachmurzenie')).toBeOnTheScreen();
     expect(hour('12:00').props.accessibilityState).toMatchObject({ selected: true });
@@ -481,7 +483,7 @@ describe('WeatherCard hour selection', () => {
     await view.rerender(<WeatherCard trip={{ ...trip, endDate: '2026-11-16' }} />);
     await flush();
     expect(body()).toBeNull();
-    expect(header()).toBe(screen.getByLabelText('Rozwiń, pogoda, 31°, Google Maps'));
+    expect(header()).toBe(screen.getByLabelText('Pogoda, 31°, Google Maps'));
     await open();
     expect(hour('12:00').props.accessibilityState).toMatchObject({ selected: true });
   });
@@ -779,5 +781,100 @@ describe('WeatherCard wrapper and period', () => {
     expect(header().props.accessibilityState).toMatchObject({ expanded: false });
     await open();
     expect(hour('12:00').props.accessibilityState).toMatchObject({ selected: true });
+  });
+});
+
+describe('WeatherCard header label for screen readers', () => {
+  it('is title and summary, the same open or closed; the state comes from accessibilityState', async () => {
+    await show();
+    expect(header().props.accessibilityLabel).toBe('Pogoda, 31°, Google Maps');
+    await open();
+    expect(header().props.accessibilityLabel).toBe('Pogoda, 31°, Google Maps');
+    expect(header().props.accessibilityRole).toBe('button');
+    expect(header().props.accessibilityState).toMatchObject({ expanded: true });
+  });
+
+  it('says what is missing after the title', async () => {
+    fetchMock.mockRejectedValue(new WeatherFetchError('failed', 'x'));
+    await show();
+    expect(header().props.accessibilityLabel).toBe('Pogoda, Brak danych');
+  });
+
+  it('too early: title and "Wkrótce"', async () => {
+    await show({ ...trip, startDate: '2026-12-20', endDate: '2026-12-30' });
+    expect(header().props.accessibilityLabel).toBe('Pogoda, Wkrótce');
+  });
+
+  it('while loading it is just "Ładowanie pogody"', async () => {
+    fetchMock.mockImplementation(() => new Promise(() => {}));
+    await show();
+    expect(header().props.accessibilityLabel).toBe('Ładowanie pogody');
+  });
+
+  it('in English, and the old expand and collapse texts are gone', async () => {
+    await i18n.changeLanguage('en');
+    await show();
+    expect(header().props.accessibilityLabel).toBe('Weather, 31°, Google Maps');
+    for (const key of ['weather.expand', 'weather.collapse']) {
+      expect(i18n.exists(key, { lng: 'en' })).toBe(false);
+      expect(i18n.exists(key, { lng: 'pl' })).toBe(false);
+    }
+  });
+});
+
+// Large text: the strip's text lines grow with the system font scale, so its geometry must follow (ui-critic).
+describe('WeatherCard strip at large text', () => {
+  const { caption, scheduleTime } = tokens.typography.scale;
+  const { spacing, iconography } = tokens;
+  const showAt = async (fontScale: number, width: number) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 800, scale: 3, fontScale });
+    await show();
+    await open();
+    await measure();
+  };
+  const first = () => within(hour('12:00'));
+  const geometry = (fontScale: number) => {
+    const label = StyleSheet.flatten(first().getByText('31°').props.style) as { top: number };
+    const curve = StyleSheet.flatten(screen.getByTestId('home-weather-curve', { includeHiddenElements: true }).props.style) as { top: number };
+    const slot = StyleSheet.flatten(hour('12:00').props.style) as { height: number };
+    // The icon sits under the hour's time line, which grows with the font scale.
+    const iconBottom = spacing[2] + caption.lineHeight * fontScale + spacing[1] + iconography.size.sm;
+    const dotTop = curve.top + 26 - 3.5;
+    return { labelTop: label.top, iconGap: label.top - iconBottom, dotGap: dotTop - (label.top + scheduleTime.lineHeight * fontScale), curveTop: curve.top, slotHeight: slot.height };
+  };
+
+  it.each([
+    [360, 1],
+    [390, 1],
+    [360, 1.3],
+    [390, 1.3],
+  ])('at %i dp and scale %s the warmest label clears its icon and sits as close to its dot as at scale 1', async (width, fontScale) => {
+    await showAt(fontScale, width);
+    const now = geometry(fontScale);
+    expect(now.iconGap).toBeGreaterThanOrEqual(10);
+    expect(now.dotGap).toBeCloseTo(4.5, 1);
+    expect(now.slotHeight).toBeGreaterThanOrEqual(148);
+    if (fontScale === 1) expect(now.slotHeight).toBe(148);
+  });
+
+  it('the temperature label stays on one line, with the padding that balances the degree sign', async () => {
+    await showAt(1, 390);
+    const label = first().getByText('31°');
+    expect(label.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(label.props.style).paddingLeft).toBe(spacing[1]);
+  });
+
+  it('draws the rain drop up to 1.15', async () => {
+    fetchMock.mockImplementation(async () => forecast({ rainChance: 100 }));
+    await showAt(1.15, 390);
+    expect(screen.getAllByTestId('home-weather-drop', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+  });
+
+  it('above 1.15 only the percent stays, and the hour label still carries the chance', async () => {
+    fetchMock.mockImplementation(async () => forecast({ rainChance: 100 }));
+    await showAt(1.3, 360);
+    expect(screen.queryByTestId('home-weather-drop', { includeHiddenElements: true })).toBeNull();
+    expect(first().getByText('100%')).toBeOnTheScreen();
+    expect(hour('12:00').props.accessibilityLabel).toContain('100% szans na deszcz');
   });
 });

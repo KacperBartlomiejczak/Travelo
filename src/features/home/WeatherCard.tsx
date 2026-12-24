@@ -18,7 +18,7 @@ import {
 } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -52,6 +52,8 @@ const CURVE_MIN_Y = 26;
 const CURVE_RANGE = 26;
 const DOT_RADIUS = 3.5;
 const RAIN_SHOWN_FROM = 30;
+// Above this system font scale the drop beside the rain chance would run into the next hour; the percent alone stays.
+const LARGE_TEXT_FROM = 1.15;
 
 const ICONS: Record<WeatherCondition, { day: LucideIcon; night: LucideIcon }> = {
   clear: { day: Sun, night: Moon },
@@ -81,12 +83,12 @@ const focusOutline = (color: string) => ({
 });
 
 // One hour of the strip: a button with the chip press feedback and the same focus ring as the header.
-function HourSlot({ testID, label, selected, onPress, children }: { testID: string; label: string; selected: boolean; onPress: () => void; children: ReactNode }) {
+function HourSlot({ testID, label, selected, height, onPress, children }: { testID: string; label: string; selected: boolean; height: number; onPress: () => void; children: ReactNode }) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const press = usePressScale(motion.press.chip);
   return (
-    <Animated.View style={[{ flex: 1, minWidth: 0, height: STRIP_HEIGHT }, press.style]}>
+    <Animated.View style={[{ flex: 1, minWidth: 0, height }, press.style]}>
       <Pressable
         testID={testID}
         accessibilityRole="button"
@@ -97,7 +99,7 @@ function HourSlot({ testID, label, selected, onPress, children }: { testID: stri
         onPressOut={press.onPressOut}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={[{ height: STRIP_HEIGHT, alignItems: 'center', paddingVertical: spacing[2], borderRadius: radii.md }, focused && focusOutline(semantic.info[theme.mode])]}
+        style={[{ height, alignItems: 'center', paddingVertical: spacing[2], borderRadius: radii.md }, focused && focusOutline(semantic.info[theme.mode])]}
       >
         {children}
       </Pressable>
@@ -106,7 +108,7 @@ function HourSlot({ testID, label, selected, onPress, children }: { testID: stri
 }
 
 // The highlight behind the chosen hour; it slides (transform only) instead of jumping, and jumps under reduced motion.
-function SelectionPill({ index, width, reduceMotion }: { index: number; width: number; reduceMotion: boolean }) {
+function SelectionPill({ index, width, height, reduceMotion }: { index: number; width: number; height: number; reduceMotion: boolean }) {
   const theme = useTheme();
   const slot = useSharedValue(index);
   useEffect(() => {
@@ -125,7 +127,7 @@ function SelectionPill({ index, width, reduceMotion }: { index: number; width: n
           top: 0,
           left: 0,
           width,
-          height: STRIP_HEIGHT,
+          height,
           borderRadius: radii.md,
           borderWidth: components.card.borderWidth,
           borderColor: theme.primary,
@@ -152,6 +154,13 @@ export function WeatherCard({ trip, onReveal }: Props) {
   const theme = useTheme();
   const weather = useWeather(trip);
   const reduceMotion = useReduceMotion() !== false;
+  // The strip's text lines grow with the system font scale: the curve band moves down by the time and temperature lines' growth,
+  // the temperature label moves up by its own, and the strip gets the missing height, so nothing touches at large text.
+  const { fontScale } = useWindowDimensions();
+  const growth = Math.max(0, fontScale - 1);
+  const curveTop = CURVE_TOP + (typography.scale.caption.lineHeight + typography.scale.scheduleTime.lineHeight) * growth;
+  const stripHeight = STRIP_HEIGHT + (2 * typography.scale.caption.lineHeight + typography.scale.scheduleTime.lineHeight) * growth;
+  const labelLift = typography.scale.scheduleTime.lineHeight * growth;
   const [open, setOpen] = useState(false);
   // The body stays mounted while it closes; `open` is what the user asked for, `mounted` what is on screen.
   const [mounted, setMounted] = useState(false);
@@ -239,7 +248,7 @@ export function WeatherCard({ trip, onReveal }: Props) {
     right = <Text style={[typography.scale.numericLarge, { color: theme.textPrimary }]}>{degrees(shown.temperatureC)}</Text>;
   } else if (status === 'loading') {
     right = (
-      <View testID="home-weather-loading" accessible accessibilityLabel={t('weather.loading')} accessibilityState={{ busy: true }}>
+      <View testID="home-weather-loading" aria-hidden>
         <SkeletonBlock width={SKELETON_WIDTH} height={24} radius={radii.sm} />
       </View>
     );
@@ -306,13 +315,13 @@ export function WeatherCard({ trip, onReveal }: Props) {
         <View
           testID="home-weather-strip"
           onLayout={(event: LayoutChangeEvent) => setStripWidth(event.nativeEvent.layout.width)}
-          style={{ flexDirection: 'row', height: STRIP_HEIGHT }}
+          style={{ flexDirection: 'row', height: stripHeight }}
         >
           {stripWidth > 0 && points.some((point) => point.time === shown.time) && (
-            <SelectionPill index={points.findIndex((point) => point.time === shown.time)} width={step} reduceMotion={reduceMotion} />
+            <SelectionPill index={points.findIndex((point) => point.time === shown.time)} width={step} height={stripHeight} reduceMotion={reduceMotion} />
           )}
           {stripWidth > 0 && (
-            <Svg aria-hidden width={stripWidth} height={CURVE_HEIGHT} style={{ position: 'absolute', left: 0, top: CURVE_TOP }} pointerEvents="none">
+            <Svg testID="home-weather-curve" aria-hidden width={stripWidth} height={CURVE_HEIGHT} style={{ position: 'absolute', left: 0, top: curveTop }} pointerEvents="none">
               <Path d={curve.join(' ')} stroke={theme.primary} strokeWidth={iconography.strokeWidth} strokeLinecap="round" fill="none" />
               {dots.map((dot, index) => (
                 <Circle key={points[index]!.time} cx={dot.x} cy={dot.y} r={DOT_RADIUS} fill={theme.primary} stroke={theme.surface} strokeWidth={iconography.strokeWidth} />
@@ -329,6 +338,7 @@ export function WeatherCard({ trip, onReveal }: Props) {
                 testID={`home-weather-hour-${time}`}
                 label={t('weather.hour', { time, condition: conditionText(point), temp: degrees(point.temperatureC), chance: point.rainChance })}
                 selected={chosen}
+                height={stripHeight}
                 onPress={() => setSelected(point.time)}
               >
                 <Text style={[typography.scale.caption, { color: chosen ? theme.textPrimary : theme.textSecondary, fontVariant: ['tabular-nums'] }]}>{time}</Text>
@@ -344,14 +354,25 @@ export function WeatherCard({ trip, onReveal }: Props) {
                 <Text
                   style={[
                     typography.scale.scheduleTime,
-                    { position: 'absolute', top: CURVE_TOP + yOf(point.temperatureC) - CURVE_MIN_Y, left: 0, right: 0, textAlign: 'center', color: theme.textPrimary },
+                    {
+                      position: 'absolute',
+                      top: curveTop + yOf(point.temperatureC) - CURVE_MIN_Y - labelLift,
+                      left: 0,
+                      right: 0,
+                      paddingLeft: spacing[1], // balances the degree sign, so the number sits over its dot
+                      textAlign: 'center',
+                      color: theme.textPrimary,
+                    },
                   ]}
+                  numberOfLines={1}
                 >
                   {degrees(point.temperatureC)}
                 </Text>
                 {point.rainChance >= RAIN_SHOWN_FROM && (
                   <View style={{ position: 'absolute', bottom: spacing[2], flexDirection: 'row', alignItems: 'center', gap: layout.tightGap }}>
-                    <Droplet aria-hidden size={iconography.size.xxs} strokeWidth={iconography.strokeWidth} color={semantic.info[theme.mode]} />
+                    {fontScale <= LARGE_TEXT_FROM && (
+                      <Droplet testID="home-weather-drop" aria-hidden size={iconography.size.xxs} strokeWidth={iconography.strokeWidth} color={semantic.info[theme.mode]} />
+                    )}
                     <Text style={[typography.scale.caption, { color: semantic.info[theme.mode], fontVariant: ['tabular-nums'] }]}>{point.rainChance}%</Text>
                   </View>
                 )}
@@ -433,8 +454,9 @@ export function WeatherCard({ trip, onReveal }: Props) {
         <Pressable
           testID="home-weather-header"
           accessibilityRole="button"
-          accessibilityLabel={t(open ? 'weather.collapse' : 'weather.expand', { state: summary })}
-          accessibilityState={{ expanded: open }}
+          // Title and summary only: the screen reader says "button" and expanded or collapsed by itself.
+        accessibilityLabel={status === 'loading' ? summary : `${t('weather.title')}, ${summary}`}
+          accessibilityState={{ expanded: open, busy: status === 'loading' }}
           onPress={toggle}
           onLayout={(event: LayoutChangeEvent) => {
             headerHeight.current = event.nativeEvent.layout.height;
