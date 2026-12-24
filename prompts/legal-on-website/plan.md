@@ -35,7 +35,7 @@ Brak zmian.
 ## Kroki
 - [x] 1. [frontend] Generowanie stron z Markdown — najpierw testy — weryfikacja: testy, typecheck, build i podgląd 375 / 1280 px.
 - [x] 2. [frontend] Stopka, `<noscript>` i sitemap na nowe adresy — najpierw test `legalUrl`.
-- [ ] 3. [orkiestrator] Dokumentacja, ui-critic, końcowy verifier, PR.
+- [x] 3. [orkiestrator] Dokumentacja, ui-critic, końcowy verifier, PR.
 - [ ] 4. [Kacper] W Cloudflare dodać `docs/legal/*` do Build watch paths; po wdrożeniu podmienić linki w paywallu RevenueCat i w panelach sklepów, jeśli są tam wpisane.
 - [ ] 5. [orkiestrator, osobny PR] Dopiero po kroku 4: usunąć `legal-pages.yml`; Kacper wyłącza Pages w ustawieniach repo.
 
@@ -43,6 +43,7 @@ Brak zmian.
 - Verifier kroków 1–2: PASS. Drobne, bez zmian: powtórzona nazwa w tytułach („Travelo Privacy Policy — Travelo”), ostrzeżenie Vite o importach bez rozszerzeń.
 - cve-auditor: `marked@18.4.2` CLEAN (18.4.4 miało dwa dni, więc nie brane).
 - Kroki 1–2 (2026-12-24, jeden agent, jeden commit): strony generowane przez `website/src/legal/` · red ✓ (brak `./pages`, potem stary adres w `legalUrl`) → green ✓ (189 testów, typecheck, build) · brak folderu `docs/legal` przerywa build (sprawdzone ręcznie i testem) · obejrzane przy 320, 375 i 1280 px: bez przewijania w bok, konsola czysta · po obejrzeniu tabela zawija tekst zamiast się przewijać (te zmiany bez osobnego red).
+- Krok 3 (2026-12-24): końcowy verifier PASS, CodeRabbit 5 drobnych uwag, 3 poprawione (test publikowania stron, uzasadnienie rzutowania, `--tap-target`); 190 testów · PR #134. Osobnego ui-critica nie było: strony obejrzane przy 320, 375 i 1280 px. Podgląd Cloudflare pada na każdym PR-ze (także #126–#131, `main` przechodzi), więc budowanie z `docs/legal` potwierdzimy dopiero po scaleniu; gdyby padło, zostaje stara wersja strony.
 
 ## Ryzyka i otwarte pytania
 - GitHub Pages musi działać do końca kroku 4, inaczej opublikowany paywall będzie miał martwe linki.
