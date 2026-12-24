@@ -34,7 +34,7 @@ export const pl = {
     flights: {
       t: 'Loty prosto z biletu',
       d: 'Wgraj PDF, zdjęcie albo kod z karty pokładowej, a aplikacja uzupełni loty. Przesiadki wyliczy z godzin w strefach czasowych lotnisk.',
-      alt: 'Ekran szczegółów wyjazdu z kartą lotów i przesiadką w aplikacji Travelo',
+      alt: 'Lista lotów z przesiadką w aplikacji Travelo',
       altImport: 'Ekran importu biletu w kreatorze wyjazdu w aplikacji Travelo',
       chips: { pdf: 'PDF', photo: 'Zdjęcie', pass: 'Karta pokładowa' },
     },
@@ -56,7 +56,7 @@ export const pl = {
       badge: 'AI',
     },
     friends: { t: 'Znajomi bez kont', d: 'Dodajesz ich po imieniu i zainteresowaniach. Znajomi z kodem widzą podróż i dopisują swoje wydatki.' },
-    trips: { t: 'Wszystkie wyjazdy pod ręką', d: 'Nadchodzące i minione wyjazdy w panelu bocznym.' },
+    trips: { t: 'Wszystkie wyjazdy pod ręką', d: 'Nadchodzące i minione wyjazdy w panelu bocznym.', alt: 'Panel boczny z listą wyjazdów w aplikacji Travelo' },
     photos: { t: 'Prywatne zdjęcia z wyjazdu', d: 'Okładka i galeria zdjęć, bez lokalizacji GPS w plikach.' },
   },
   pro: {

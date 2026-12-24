@@ -24,6 +24,8 @@ import { tokens } from '@/theme/tokens';
 
 // Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
 const mockPressIn = jest.fn();
+// Home's weather card never calls the Edge Function in these tests.
+jest.mock('@/data/app-weather', () => ({ fetchAppWeather: jest.fn(() => new Promise(() => {})) }));
 jest.mock('@/components/usePressScale', () => {
   const actual: typeof import('@/components/usePressScale') = jest.requireActual('@/components/usePressScale');
   return {

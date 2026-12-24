@@ -19,6 +19,11 @@
 .bento-media img { width: 100%; height: auto; }
 .bento-pair { display: contents; }
 .bento-media--extra { display: none; }
+/* On a phone the flights tile shows one screen cropped to the top half; its sheet starts at about 42%, so show the part from there down instead */
+@media (max-width: 767px) {
+  .bento-pair .bento-media:last-child { height: calc(var(--bento-media-height) + var(--space-2)); }
+  .bento-pair .bento-media:last-child img { height: 100%; object-fit: cover; object-position: 50% 85%; }
+}
 .bento-text:has(+ .chips) { margin-bottom: 0; }
 .nowrap { white-space: nowrap; }
 .bento-ai { display: inline-block; margin-left: var(--space-1); padding-bottom: var(--border-width-thick); background: var(--ai-signature) bottom / 100% var(--border-width-thick) no-repeat; color: var(--color-text); font: 800 var(--text-xs) / var(--lh-label) var(--font-body); letter-spacing: 0.06em; vertical-align: middle; }

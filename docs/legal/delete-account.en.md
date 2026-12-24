@@ -26,7 +26,7 @@ If you no longer have the app, write to **kacperbartlomiejczak@proton.me** from 
 - your account and sign-in data,
 - your profile (nickname, interests, friend code) and profile photo,
 - every trip you organize, with its flights, people, plan, expenses and photos — also for friends added to it,
-- your AI request counters,
+- your AI feature and weather use counters,
 - your subscription record at RevenueCat (our subscription service) — we request this automatically; if that request fails, write to us and we remove it by hand.
 
 ## What may be kept
