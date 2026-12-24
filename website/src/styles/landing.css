@@ -126,11 +126,11 @@
 /* Footer */
 .foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 var(--space-4); padding-block: var(--space-3); font: 500 var(--text-xs) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); }
 .foot-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
-.foot a, .foot-lang button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--hit-area); min-width: var(--tap-target); border-radius: var(--radius-xs); color: inherit; text-decoration: none; }
+.foot a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--hit-area); min-width: var(--tap-target); border-radius: var(--radius-xs); color: inherit; text-decoration: none; }
 .foot-lang { display: flex; margin-right: calc(var(--space-3) * -1); }
-.foot-lang button { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; transition: transform var(--dur-instant) var(--ease-out), color var(--dur-fast) var(--ease-out); }
-.foot-lang button[aria-pressed='true'] { color: var(--color-text); font-weight: 700; cursor: default; }
-.foot-lang button:active { transform: scale(0.97); }
+.foot .foot-lang a[aria-current] { color: var(--color-text); font-weight: 700; cursor: default; }
+.foot-lang a { transition: transform var(--dur-instant) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.foot-lang a:active { transform: scale(0.97); }
 .giant { height: 19.5vw; overflow: hidden; text-align: center; font: 800 28.5vw / var(--lh-giant) var(--font-display); letter-spacing: -0.065em; color: var(--neutral-100); user-select: none; white-space: nowrap; }
 .giant span { display: block; margin-left: -0.034em; }
 
@@ -200,7 +200,7 @@
   .btn:hover::after, .icon-btn:hover::after { opacity: 1; }
   .cta:hover svg { transform: translate(var(--space-0-5), calc(var(--space-0-5) * -1)); }
   .menu nav a:hover { background: var(--neutral-100); }
-  .links a:hover, .foot a:hover, .foot-lang button[aria-pressed='false']:hover, .ulink:hover { color: var(--brand-pine); }
+  .links a:hover, .foot a:hover, .ulink:hover { color: var(--brand-pine); }
   .ulink:hover { text-decoration-thickness: var(--border-width-thick); }
   .dashes button:hover i { background: var(--color-icon); }
 }
@@ -214,8 +214,7 @@
 /* Page load, pure CSS, one gesture over about 1.6 s (ms from the start, then length):
    0 / 120 / 220 headline lines 1100, 100 photo window 1200, 400 phone 1200, 520 CTA row 700, 900 / 980 / 1040 tiles 600, 1050 badge 300, 1180 its tick 350.
    Every rule says where a piece comes from and its normal style is the finished page, so nothing stays hidden if this fails.
-   The stage is clipped at its bottom edge only while the phone rises out of it (top and sides stay open, the phone stands above the photo).
-   The entrance waits (data-enter on <html>, see useEntrance) until the pictures and fonts are ready. */
+   The stage is clipped at its bottom edge only while the phone rises out of it (top and sides stay open, the phone stands above the photo). */
 :root { --lift-r: 0deg; --from-line: var(--space-3); --from-line-o: 0; --from-cta: var(--space-2); --from-phone-r: 0deg; --from-tile: var(--space-2); }
 @media (min-width: 768px) {
   :root { --lift-r: 1deg; --from-line: 105%; --from-line-o: 1; --from-cta: var(--space-4); --from-phone-r: 3.5deg; --from-tile: var(--space-4); }
@@ -239,7 +238,6 @@
   .strip > .tile-2 { --at: 980ms; }
   .strip > .tile-3 { --at: 1040ms; }
   .strip > .tile > * { animation: lp-lift var(--dur-enter-tile) var(--ease-enter) var(--at) backwards; }
-  html[data-enter='hold'] :is(.h-hero > span > span, .h-badge, .h-badge path, .cta-row, .stage, .stage-photo, .stage-photo > img, .phone-move, .strip > .tile, .strip > .tile > *) { animation-play-state: paused; }
 }
 @keyframes lp-line { from { opacity: var(--from-line-o); transform: translateY(var(--from-line)); } }
 @keyframes lp-pop { from { opacity: 0; transform: scale(0.85); } }
@@ -259,6 +257,6 @@
 
 /* Reduced motion: nothing travels or scales; the highlight tiles only fade, and the page fades in at once */
 @media (prefers-reduced-motion: reduce) {
-  .btn:active, .icon-btn:active, .foot-lang button:active, .cta:hover svg { transform: none; }
+  .btn:active, .icon-btn:active, .foot-lang a:active, .cta:hover svg { transform: none; }
   body { animation: lp-fade var(--dur-fast) linear; }
 }

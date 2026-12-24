@@ -19,7 +19,7 @@ pnpm preview     # serves dist/ locally
 - Store links, prices, contact email, legal URLs: `src/config.ts`
 - Screenshots: `src/screenshots.ts` and `public/screenshots/`
 - SEO tags: `index.html` (keep in sync with `meta` in the dictionaries); `public/robots.txt`, `public/sitemap.xml`
-- Motion timing: page load in `src/styles/landing.css` and `src/entrance.ts` (start gate); scroll reveals in `src/reveal.ts`; floating scroll and anchor glide in `src/smoothScroll.ts`
+- Motion timing: page load in `src/styles/landing.css`; scroll reveals in `src/reveal.ts`; floating scroll and anchor glide in `src/smoothScroll.ts`
 - Legal pages (`/privacy-policy.pl.html`, `terms`, `delete-account`, each in every language that has a file): generated at build time from `../docs/legal/<doc>.<lang>.md` by `src/legal/` (renderer `pages.ts`, Vite plugin `plugin.ts`, style `legal.css`). A new language is just a new `.md` file there; `docs/legal/README.md` is never published. They exist in `build` and `preview` but not in `dev` (dev serves the home page for these paths). The build fails if `docs/legal` is missing or yields no page.
 - Security and cache headers: `public/_headers` (applied by Cloudflare Pages only, not by `pnpm preview`)
 

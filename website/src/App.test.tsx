@@ -1,17 +1,13 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { App } from './App';
 import { Header } from './sections/Header';
-import { dicts } from './i18n';
-import type { Lang } from './i18n/pickLang';
+import { dicts, type Lang } from './i18n';
 
 const ids = (html: string) => [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
 
 describe.each(['pl', 'en'] as Lang[])('App (%s)', (lang) => {
-  vi.stubGlobal('location', { search: `?lang=${lang}` });
-  vi.stubGlobal('navigator', { languages: [lang] });
-  vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
-  const page = renderToStaticMarkup(<App />);
+  const page = renderToStaticMarkup(<App lang={lang} />);
 
   it('renders #features once, between suggestions and pro, and no longer budget or street', () => {
     const all = ids(page);

@@ -1,4 +1,4 @@
-import type { Lang } from './i18n/pickLang';
+import type { Lang } from './i18n';
 
 // Single place for screenshot paths and pixel sizes, one set per language; swap files here when fresh ones land.
 const jpg = (lang: Lang, name: string, height = 1739) => ({ src: `/screenshots/${lang}/${name}.jpg`, width: 800, height });

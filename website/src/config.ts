@@ -1,4 +1,4 @@
-import type { Lang } from './i18n/pickLang';
+import type { Lang } from './i18n';
 
 export const SITE_URL = 'https://gettravelo.app';
 export const CONTACT_EMAIL = 'kacperbartlomiejczak@proton.me';
@@ -14,6 +14,9 @@ export function heroCta(stores: { googlePlay: string | null; appStore: string | 
   const href = stores.googlePlay ?? stores.appStore;
   return href ? { key: 'get' as const, href } : { key: 'see' as const, href: '#friends' };
 }
+
+// Each language has its own URL; the root is Polish.
+export const homePath = (lang: Lang) => (lang === 'pl' ? '/' : '/en/');
 
 export type LegalDoc = 'privacy-policy' | 'terms' | 'delete-account';
 export const legalUrl = (doc: LegalDoc, lang: Lang) => `${SITE_URL}/${doc}.${lang}.html`;

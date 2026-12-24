@@ -4,7 +4,7 @@ import { STORES, heroCta } from '../config';
 import { splitHeadline } from '../headline';
 import { SHOTS } from '../screenshots';
 import type { Dict } from '../i18n/pl';
-import type { Lang } from '../i18n/pickLang';
+import type { Lang } from '../i18n';
 
 export function Hero({ lang, dict }: { lang: Lang; dict: Dict }) {
   const h = dict.home.hero;

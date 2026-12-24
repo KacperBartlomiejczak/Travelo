@@ -1,6 +1,6 @@
 # Zadanie: SEO i udostępnianie strony gettravelo.app
 
-Status: zaakceptowany (Kacper, 2026-12-24: „Akceptuję plan SEO”), krok 1 czeka na merge PR #134
+Status: zaakceptowany (Kacper, 2026-12-24: „Akceptuję plan SEO”), krok 1 zrobiony, następny krok 2
 
 Gałąź: `feature/website-seo` (ze świeżego `origin/main`, 72a30f6e). Start kodu dopiero po merge PR #134 (`feature/legal-on-website`), bo zmienia te same pliki: `vite.config.ts`, `index.html`, `sitemap.xml`.
 
@@ -28,6 +28,8 @@ Decyzje (potwierdzone przez Kacpra 2026-12-24, wszystkie zgodnie z rekomendacją
 | S1 | Adresy języków. Zmienia D4 z `landing-page` (język z przeglądarki) | `/` zawsze po polsku, `/en/` zawsze po angielsku, PL/EN w stopce to zwykłe linki. Bez automatycznego przekierowania, bo Google je odradza. Koszt: Anglik, który wejdzie na `/`, zobaczy polski i musi kliknąć EN |
 | S2 | Treść nowej sekcji | tekst poniżej |
 | S3 | Tytuł strony | pl: `Travelo: planer wyjazdów ze znajomymi dla organizatora`, en: `Travelo: group trip planner for the organizer`. Dodaje frazę „wyjazdy ze znajomymi” / „group trip”. Nie mam danych o liczbie wyszukiwań, to wybór na podstawie treści strony |
+| S4 | Animacja wejścia po prerenderingu (Kacper, 2026-12-24) | Gra od razu, bez czekania na zdjęcia i fonty. `useEntrance`, `entrance` i ich testy znikają |
+| S5 | Adresy stron prawnych (Kacper, 2026-12-24) | Canonical, sitemap i linki w stopce bez `.html`, bo Cloudflare przekierowuje `/x.html` na `/x`. Krok 3 |
 
 Tekst sekcji (S2), między „Funkcje” a „PRO”:
 
@@ -64,7 +66,7 @@ Vitest w `website/`, najpierw czerwone:
 4. Stopka: PL/EN to linki do `/` i `/en/`, bieżący ma `aria-current="page"`.
 5. Render po stronie serwera i pierwszy render klienta są takie same. Dziś psuje to `canShare` w `Friends.tsx` i `new Date().getFullYear()` w `Footer.tsx` przy zmianie roku.
 6. Słowniki: parytet pl/en (istniejący test) obejmuje nowe klucze.
-7. `sitemap.xml` zawiera `/` i `/en/`.
+7. `sitemap.xml` zawiera `/` i `/en/`; żaden adres w sitemap, canonical ani `legalUrl` nie kończy się na `.html` (S5).
 
 Usuwane za zgodą w tym planie (S1): `pickLang` i jego testy, bo znika wybór języka z przeglądarki. Zastępuje je test 4 i test języka z `<html lang>`.
 
@@ -83,9 +85,9 @@ Usuwane za zgodą w tym planie (S1): `pickLang` i jego testy, bo znika wybór j�
 
 ## Kroki
 
-- [ ] 1. [frontend] Prerendering i adresy `/` oraz `/en/`, hydratacja, PL/EN jako linki. — testy 1, 3, 4, 5 — weryfikacja: `curl` na `pnpm preview` pokazuje pełną treść bez JS; konsola bez błędów hydratacji i CSP.
+- [x] 1. [frontend] Prerendering i adresy `/` oraz `/en/`, hydratacja, PL/EN jako linki. — testy 1, 3, 4, 5 — weryfikacja: `curl` na `pnpm preview` pokazuje pełną treść bez JS; konsola bez błędów hydratacji i CSP.
 - [ ] 2. [frontend] Sekcja „Planer dla organizatora, nie dla całej grupy”. — test 6 — weryfikacja: 375 / 768 / 1280 px, ui-critic.
-- [ ] 3. [frontend] Head dla obu języków: tytuły, OG, `summary_large_image`, `hreflang`, JSON-LD, sitemap, obrazki 1200×630. — testy 2, 7 — weryfikacja: Kacper ogląda oba obrazki przed commitem.
+- [ ] 3. [frontend] Head dla obu języków: tytuły, OG, `summary_large_image`, `hreflang`, JSON-LD, sitemap, adresy prawne bez `.html` (S5), obrazki 1200×630. — testy 2, 7 — weryfikacja: Kacper ogląda oba obrazki przed commitem.
 - [ ] 4. [frontend] `404.html` po polsku i angielsku z linkiem do strony głównej, README i docs. Usuwa z README zakaz dodawania `404.html`. — weryfikacja: po deployu nieznany adres zwraca 404, a `/privacy-policy.pl.html` i `/en/` zwracają 200.
 - [ ] 5. [Kacper] Panel Cloudflare: „Always Use HTTPS” oraz reguła przekierowania `www.gettravelo.app` → `gettravelo.app` (301). Google Search Console: dodać domenę (rekord DNS TXT), wysłać `sitemap.xml`, poprosić o indeksację `/` i `/en/`.
 - [ ] 6. Po deployu: sprawdzenie nagłówków, obu języków i podglądu linku.
@@ -98,10 +100,13 @@ Po każdym kroku verifier; `pnpm --dir website test`, `typecheck` i `build` ziel
 
 - 2026-12-24: audyt żywej strony i plan.
 - 2026-12-24: Kacper zaakceptował plan razem z S1–S3 (adresy, tekst sekcji, tytuły). Start po merge PR #134.
+- 2026-12-24: PR #134 scalony, ale build Cloudflare padł: w `website/` brakowało `@types/node`. Naprawa: PR #137 (zgoda Kacpra na zależność), build ✓, sześć stron prawnych działa na żywo. Wniosek: przed merge build strony sprawdzamy w kopii poza repo.
+- Krok 1 (2026-12-24): testy najpierw (red ✓: 5 testów i 2 pliki bez modułu) · `prerender.tsx`, `scripts/prerender.mjs`, `homePath`, linki PL/EN, `hydrateRoot`, usunięte `pickLang`, `useLang` i czekanie animacji (S4) · green ✓ 194/194, typecheck i build w czystej kopii poza repo · przeglądarka: `/` i `/en/` bez błędów w konsoli, na opóźnionym serwerze animacja już nie staje · w HTML nie ma `style=` ani skryptów inline, więc CSP nic nie blokuje · verifier PASS · skill: test-driven-development · odstępstwo: usunięty `<noscript>`, bo treść jest już w HTML.
+- Uwagi verifiera na później: `/en/` ma jeszcze polski tytuł i opis (krok 3, dlatego nie scalać wcześniej); na wolnym łączu treść poniżej ekranu może mignąć przed animacją przewijania (sprawdzić w kroku 2); w starych przeglądarkach cena „30,00 zł” zamiast „30 zł” (Intl).
 
 ## Ryzyka i otwarte pytania
 
-- **Animacja wejścia.** Dziś czeka na zdjęcia i fonty, bo startuje z JS. Po prerenderze CSS ruszy przy pierwszym malowaniu, zanim JS ją wstrzyma. Do sprawdzenia w kroku 1 na wolnym łączu; jeśli widać skok, wracam z pytaniem.
+- **Animacja wejścia.** Rozstrzygnięte w S4. Pomiar na opóźnionym serwerze (JS 600 ms, zdjęcia 2 s): animacja ruszała po 0,1 s i stała w połowie od 0,6 do 1,2 s.
 - **Hosting to Workers, nie Pages.** Build w GitHubie nazywa się „Workers Builds: travelo”, a `website/README.md` opisuje Pages. W Workers stronę 404 włącza ustawienie `not_found_handling: "404-page"`, sam plik `404.html` nie wystarczy. W repo nie ma konfiguracji `wrangler`, więc przed krokiem 4 trzeba ustalić, skąd bierze się obecne ustawienie (panel Cloudflare). Jeśli potrzebny będzie plik konfiguracyjny albo zmiana w panelu, pytam Kacpra. README poprawiam w kroku 4.
 - **Kolejność z #133.** Indonezyjski dotyka stron prawnych i sitemapy; możliwy mały konflikt. Strona marketingowa zostaje w pl i en.
 - **Nazwa.** W wynikach wyszukiwania jest dużo produktów o nazwie „Travelo” i podobnych, więc na samą nazwę będzie trudno się wybić. Prerendering tego nie zmieni.
