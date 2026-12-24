@@ -161,6 +161,7 @@ describe('PlanWizard', () => {
       preferences: ['more_food'],
       locale: 'pl',
       requiredPlaceIds: [],
+      townPlaceIds: [],
     });
   });
 

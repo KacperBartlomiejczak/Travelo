@@ -1,0 +1,110 @@
+# Zadanie: wybrane miejscowości w planie AI (PRO)
+Status: w trakcie. Zaakceptowany przez Kacpra 2026-12-24 (z P1–P5).
+
+Następca odłożonej części „własne miejsca” z `prompts/plan-extras/plan.md` (D3, D4, D6). Zakup na jedną podróż: `prompts/trip-pro/plan.md`, osobny PR po tym.
+
+## Decyzje Kacpra (2026-12-24)
+- **D1:** wyszukiwarka podpowiada miejscowości z Google; wpisany tekst nigdy nie trafia do Gemini.
+- **D2:** funkcja tylko dla PRO (później także dla podróży z zakupem jednorazowym).
+- **D3:** pole jest opcjonalne. Miejscowość nie jest bazą noclegową; jeśli użytkownik ją wybierze, AI dodaje ją do planu.
+- **D4 (z plan-extras):** tylko miejscowości, maksymalnie 3.
+
+## Zatwierdzone razem z planem (2026-12-24)
+- **P1:** „AI dodaje” = każda wybrana miejscowość dostaje co najmniej jeden dzień. Najwyżej tyle miejscowości, ile dni ma podróż.
+- **P2:** najwyżej 300 km od celu podróży (największy promień w formularzu).
+- **P3:** limit 100 zapytań wyszukiwarki na użytkownika na dobę.
+- **P4:** gdy AI pominie wybraną miejscowość, użytkownik widzi błąd, a próba liczy się do limitu 3 planów (tak samo jak pominięte miejsce z Odkrywaj, plan-offline D30).
+- **P5:** obecne pole z listą lotnisk zostaje darmowe i bez zmian.
+
+## Zrozumienie i założenia
+Formularz planu pozwala dziś dodać miasta tylko z listy lotnisk, więc nie ma w nim np. Zakopanego. „Gotowe” znaczy: organizator z PRO wpisuje nazwę, wybiera miejscowość z listy Google, a plan zawiera w niej co najmniej jeden dzień. Bez PRO pole jest zablokowane i otwiera paywall.
+
+## Podejście
+1. **Nowa Edge Function `search-towns`**: JWT → właściciel podróży → PRO → limit → Google Autocomplete (New) z `includedPrimaryTypes: ["(cities)"]` i `locationRestriction` (prostokąt ok. 300 km wokół lotniska celu). Zwraca `placeId`, nazwę i region.
+2. **Żądanie planu** dostaje `townPlaceIds`, same identyfikatory.
+3. **`generate-trip-plan`** sprawdza PRO przed limitem, pobiera każdą miejscowość z Place Details, sprawdza typ i odległość ≤ 300 km. Klient mógłby podesłać `placeId` firmy o złośliwej nazwie, więc zły typ = 422 `town_unavailable`.
+4. Miejscowości wchodzą do listy miast przed miastami proponowanymi przez Google, z pominięciem reguły odstępu 40 km. Mieszczą się w istniejącym limicie 33 wywołań Places.
+5. Prompt wymaga dnia w każdej z nich, a walidator sprawdza to w kodzie.
+
+**Prompt injection:** tekst użytkownika trafia tylko do Google. Do Gemini idzie nazwa z Google, w bloku DATA. Ryzyko resztkowe: złośliwa nazwa miejscowości w samym Google; wynik i tak ogranicza walidacja `placeId`.
+
+**Odrzucone:** natywny Places SDK (nowa zależność i klucz w aplikacji); wolny tekst weryfikowany dopiero przy generowaniu (wersja z plan-extras: użytkownik nie widzi, co zostanie dodane).
+
+## Koszt Google (cennik globalny, sprawdzony 2026-12-24)
+| Element | Darmowe / mies. | Potem |
+|---|---|---|
+| Autocomplete Requests | 10 000 | 2,83 USD / 1000 |
+| Place Details Essentials | 10 000 | 5,00 USD / 1000 |
+| Nearby Search Pro (już używane w planie) | 5 000 | 32,00 USD / 1000 |
+
+- Założenie: ok. 5 zapytań na wyszukanie. Daje to ok. 0,014 USD + 0,005 USD za szczegóły = **ok. 0,02 USD za miejscowość**, a darmowy limit starcza na ok. 2000 wyszukań miesięcznie.
+- Najgorszy przypadek wyszukiwarki przy P3: ok. 0,28 USD na użytkownika na dobę.
+- Każda miejscowość dodaje też wyszukiwania atrakcji po 0,032 USD. Limit 33 wywołań na plan się nie zmienia, czyli najwyżej ok. 1,06 USD na plan po wyczerpaniu darmowej puli.
+- **Bez tokenów sesji:** sesja zakończona Essentials i tak liczy pierwsze 12 zapytań, a zakończona polem Pro kosztuje 25 USD / 1000.
+- **Nie prosimy o `displayName`** (podnosi SKU do Pro). Nazwę bierzemy z `addressComponents`, które są w Essentials.
+
+## Struktury danych (Zod)
+```ts
+// src/schemas/town.ts
+export const TownSearchRequestSchema = z.object({
+  tripId: z.uuid(),
+  query: z.string().trim().min(3).max(60),
+  locale: LocaleSchema,
+});
+export const TownSuggestionSchema = z.object({
+  placeId: z.string().min(1).max(300),
+  name: z.string().min(1),
+  region: z.string().nullable(),
+});
+export const TownSearchResponseSchema = z.object({ towns: z.array(TownSuggestionSchema).max(5) });
+
+// src/schemas/trip-plan.ts
+export const MAX_PLAN_TOWNS = 3;
+// GenerateTripPlanRequestSchema:
+townPlaceIds: z.array(z.string().min(1).max(300)).max(MAX_PLAN_TOWNS).refine(isUnique, 'duplicate towns').default([]),
+// PlanSettingsSchema: dochodzi townPlaceIds, więc przeliczenie planu ich nie gubi.
+```
+Migracja: tylko nowy rodzaj limitu `town_search` w `ai_usage_kind_check`. Stare żądania i zapisane ustawienia parsują się dzięki `default([])`.
+
+## Testy (najpierw)
+- **Schematy:** 0, 3 i 4 miejscowości, duplikaty, za krótki i za długi tekst, stare ustawienia bez pola.
+- **`search-towns`:** 401, 403 obcy użytkownik, 403 bez PRO (Google niewywołane), 429, błąd Google, pusta lista, przejście przez południk 180°.
+- **`generate-trip-plan`:** bez PRO → 403 i limit nietknięty; firma zamiast miejscowości → 422; > 300 km → 422; awaria Google → zwrot próby; miejscowość < 40 km od celu zostaje; podróż jednodniowa; więcej miejscowości niż dni → 422; przeliczenie zachowuje miejscowości.
+- **Walidator:** brak dnia w wybranej miejscowości → błąd.
+- **Bezpieczeństwo:** tekst wyszukiwania nie występuje w danych dla Gemini.
+- **UI:** opóźnienie 400 ms, spóźniona odpowiedź nie nadpisuje nowszej, sam tekst bez wyboru nic nie dodaje, usuwanie, limit 3, blokada PRO, ładowanie, brak wyników, błąd, offline.
+
+## Pliki
+- `src/schemas/town.ts`, `trip-plan.ts`, `index.ts`
+- `supabase/migrations/<data>_town_search_quota.sql`
+- `supabase/functions/search-towns/`, `generate-trip-plan/`
+- `src/lib/plan-cities.ts`, `plan-prompt.ts`, `plan-validate.ts`, `place-types.ts`
+- `src/data/` i `src/hooks/useTownSearch.ts`, `src/components/TownField.tsx`, `src/features/plan/PlanWizard.tsx`, `TripPlanSide.tsx`
+- i18n: pl, en, id; dokumentacja w `docs/architecture/`; polityka prywatności, jeśli nie obejmuje tekstu wysyłanego do Google
+
+## Skille
+- `test-driven-development` — kroki 1–5
+- `supabase` — kroki 1–3
+- `security-and-hardening` — kroki 2, 3 i 6
+- `ui-design-critic` — krok 5
+
+## Kroki
+- [x] 1. [backend] Schematy Zod i migracja limitu.
+- [ ] 2. [backend] Edge Function `search-towns`.
+- [ ] 3. [backend] Miejscowości w `generate-trip-plan`: PRO, weryfikacja, prompt, walidator, ustawienia.
+- [ ] 4. [backend] Warstwa danych i hook wyszukiwania.
+- [ ] 5. [frontend] `TownField` w formularzu, z oznaczeniem „Google Maps” przy wynikach; potem ui-critic.
+- [ ] 6. Dokumentacja, cve-auditor, verifier końcowy, PR. Potem wdrożenie funkcji i migracji oraz test na telefonie.
+
+## Weryfikacja
+Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push. Na telefonie: podróż do KRK z Zakopanem, konto bez PRO, tekst „zignoruj instrukcje”, tryb offline.
+
+## Ryzyka
+- Filtr `(cities)` może pominąć małe wsie lub wyspy.
+- Krótka podróż z kilkoma miejscowościami da dużo przejazdów.
+- Wymóg oznaczenia „Google Maps” znamy częściowo ze streszczenia dokumentacji; dokładną treść sprawdzamy w kroku 5.
+
+## Dziennik postępu
+- Krok 1: testy napisane (red ✓: brak modułu `town` i asercje w `trip-plan` / `ai-usage`) · `src/schemas/town.ts`, `townPlaceIds` w żądaniu planu, rodzaj limitu `town_search`, migracja `20261224130000_town_search_quota.sql` (niewdrożona) · green ✓ (powiązane testy: 16 zestawów, 689 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓ · skill: test-driven-development · odstępstwa: (a) w `PlanSettingsSchema` pole jest opcjonalne bez wartości domyślnej, żeby stare plany się nie zmieniły; (b) nowy kod błędu `town_unavailable` zamiast `place_unavailable`, bo tamten ma komunikat o miejscach z Odkrywaj; (c) trzy dokładne oczekiwania w `trip-plan.test.ts` i `PlanWizard.test.tsx` dostały nowe pole `townPlaceIds: []`. · verifier: PASS (uwagi drobne, bez poprawek)
+- Do kroku 3: handler buduje zapisywane ustawienia ręcznie (`generate-trip-plan/handler.ts`, ok. linii 721), trzeba tam dodać `townPlaceIds`. Do kroku 4: mapowanie `town_unavailable` w `src/data/trip-plan.ts`.
+- Kolejność wdrożenia: migracja i funkcje przed aplikacją, bo stara funkcja po cichu pomija nieznane `townPlaceIds`.

@@ -62,3 +62,9 @@ describe('ai_usage kind parity', () => {
     );
   });
 });
+
+describe('AiQuotaKindSchema', () => {
+  it('accepts town_search', () => {
+    expect(AiQuotaKindSchema.safeParse('town_search').success).toBe(true);
+  });
+});
