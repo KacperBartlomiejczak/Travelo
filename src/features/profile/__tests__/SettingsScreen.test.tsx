@@ -1,8 +1,10 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { AccessibilityInfo, processColor, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { readLanguagePreference } from '@/data/preferences';
 import { createInMemoryProfileRepository, type ProfileRepository } from '@/data/profile-repository';
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
@@ -19,6 +21,14 @@ import { SettingsScreen } from '../SettingsScreen';
 const findBannerLine = async (line: string) =>
   within(await screen.findByTestId('offline-banner')).getByText(new RegExp(`^${line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'), { normalizer: (text) => text });
 
+
+// The device store is not available in tests: the language choice lives in this variable instead.
+let mockLanguage = 'system';
+jest.mock('@/data/preferences', () => ({
+  ...jest.requireActual('@/data/preferences'),
+  readLanguagePreference: () => mockLanguage,
+  writeLanguagePreference: (value: string) => { mockLanguage = value; },
+}));
 
 // Records the scale each pressIn asks the shared press hook for (ui-polish-motion M2).
 const mockPressIn = jest.fn();
@@ -450,6 +460,68 @@ describe('Settings chart style row (trip-spend-chart step 4)', () => {
   });
 });
 
+describe('Settings language picker (indonesian step 4)', () => {
+  const rowName = (label: string, value: string) => ({ name: `${label}, ${value}` });
+  const openSheet = async (label = 'Język', value = 'Systemowy') => {
+    await fireEvent.press(await screen.findByRole('button', rowName(label, value)));
+    const group = await screen.findByLabelText(label);
+    expect(group.props.accessibilityRole).toBe('radiogroup');
+    return group;
+  };
+  const closed = () => waitFor(() => expect(screen.queryByRole('radio', { name: 'Polski' })).toBeNull());
+
+  beforeEach(() => {
+    mockLanguage = 'system';
+    jest.mocked(Haptics.selectionAsync).mockClear();
+  });
+
+  it('shows the current language as the row value', async () => {
+    mockLanguage = 'pl';
+    await renderSettings();
+    expect(await screen.findByRole('button', rowName('Język', 'Polski'))).toBeTruthy();
+  });
+
+  it('lists the four options with the current one checked, and no check on the others', async () => {
+    await renderSettings();
+    const group = await openSheet();
+    const radios = within(group).getAllByRole('radio');
+    expect(radios.map((r) => r.props.accessibilityLabel)).toEqual(['Systemowy', 'Polski', 'English', 'Bahasa Indonesia']);
+    expect(radios.map((r) => r.props.accessibilityState.checked)).toEqual([true, false, false, false]);
+    expect(within(group).getAllByTestId('language-check', hidden)).toHaveLength(1);
+    for (const radio of radios) expect(StyleSheet.flatten(radio.props.style)).toMatchObject({ minHeight: tokens.components.listRow.minHeight });
+  });
+
+  it('chooses Bahasa Indonesia: saves id, switches the language at once, closes the sheet and gives a selection haptic', async () => {
+    await renderSettings();
+    const group = await openSheet();
+    await fireEvent.press(within(group).getByRole('radio', { name: 'Bahasa Indonesia' }));
+    expect(readLanguagePreference()).toBe('id');
+    expect(i18n.language).toBe('id');
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('button', rowName('Bahasa', 'Bahasa Indonesia'))).toBeTruthy();
+    await closed();
+  });
+
+  it('chooses System again after another language', async () => {
+    mockLanguage = 'en';
+    await i18n.changeLanguage('en');
+    await renderSettings();
+    const group = await openSheet('Language', 'English');
+    await fireEvent.press(within(group).getByRole('radio', { name: 'System' }));
+    expect(readLanguagePreference()).toBe('system');
+    await closed();
+  });
+
+  it('only closes the sheet when the selected row is tapped', async () => {
+    await renderSettings();
+    const group = await openSheet();
+    await fireEvent.press(within(group).getByRole('radio', { name: 'Systemowy' }));
+    expect(readLanguagePreference()).toBe('system');
+    expect(Haptics.selectionAsync).not.toHaveBeenCalled();
+    await closed();
+  });
+});
+
 describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
   it.each([
     ['light', lightTheme],
@@ -470,16 +542,14 @@ describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
     expect(screen.getByRole('header', { name: 'Legal & app info' })).toBeTruthy();
   });
 
-  it('shows theme and language as in-row switches with System first, and no sheet (D44)', async () => {
+  it('shows theme as an in-row switch with System first, and language as a row that opens a sheet (D44)', async () => {
     await renderSettings();
     const theme = await screen.findByLabelText('Motyw');
     expect(within(theme).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual(['Systemowy', 'Jasny', 'Ciemny']);
     expect(theme.props.accessibilityRole).toBe('radiogroup');
-    const language = screen.getByLabelText('Język');
-    expect(language.props.accessibilityRole).toBe('radiogroup');
-    expect(within(language).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual(['Systemowy', 'Polski', 'English']);
+    expect(screen.queryByRole('radiogroup', { name: 'Język' })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Motyw/ })).toBeNull();
-    expect(screen.queryByRole('button', { name: /^Język/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Język, Systemowy' })).toBeTruthy();
   });
 
   it.each([
@@ -502,8 +572,9 @@ describe('Settings Alpine layout (alpine-redesign step 21, D44-D47)', () => {
   ] as const)('names the languages natively in %s, only "System" is translated (D52)', async (lang, group, system) => {
     await i18n.changeLanguage(lang);
     await renderSettings();
+    await fireEvent.press(await screen.findByRole('button', { name: `${group}, ${system}` }));
     const language = await screen.findByLabelText(group);
-    expect(within(language).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual([system, 'Polski', 'English']);
+    expect(within(language).getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual([system, 'Polski', 'English', 'Bahasa Indonesia']);
   });
 
   it('shows "Mapy offline" in English', async () => {
