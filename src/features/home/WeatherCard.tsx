@@ -479,7 +479,16 @@ export function WeatherCard({ trip, onReveal }: Props) {
         >
           <CloudSun aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.icon} />
           <View style={{ flex: 1, flexShrink: 1 }}>
-            <Text style={[typography.scale.h4, { color: theme.textPrimary }]}>{t('weather.title')}</Text>
+            {/* Without data the second line is empty: the title drops half of it to sit level with the icon, label and chevron. */}
+            <Text
+              style={[
+                typography.scale.h4,
+                { color: theme.textPrimary },
+                status !== 'data' && status !== 'loading' && { transform: [{ translateY: (typography.scale.label.lineHeight * fontScale) / 2 }] },
+              ]}
+            >
+              {t('weather.title')}
+            </Text>
             {/* Same line without data (a no-break space), so the header never changes height. */}
             <Text numberOfLines={1} aria-hidden={status !== 'data'} style={[typography.scale.label, { color: partnerBrand.google.attribution[theme.mode] }]}>
               {status === 'data' ? ATTRIBUTION : '\u00A0'}

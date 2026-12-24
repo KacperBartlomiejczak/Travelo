@@ -236,6 +236,35 @@ describe('WeatherCard states', () => {
     await show();
     expect(screen.getByText('\u00A0', { includeHiddenElements: true })).toBeOnTheScreen();
   });
+
+  describe('title centring', () => {
+    const shift = () => StyleSheet.flatten(screen.getByText('Pogoda').props.style).transform?.[0]?.translateY;
+    const half = (fontScale: number) => (tokens.typography.scale.label.lineHeight * fontScale) / 2;
+
+    it('too early: the title moves down by half the credit line, level with the label', async () => {
+      jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 390, height: 800, scale: 3, fontScale: 1 });
+      await show({ ...trip, startDate: '2026-12-20', endDate: '2026-12-30' });
+      expect(shift()).toBe(half(1));
+    });
+
+    it('no data: the title moves down by half the credit line, also at a larger font scale', async () => {
+      jest.spyOn(Dimensions, 'get').mockReturnValue({ width: 390, height: 800, scale: 3, fontScale: 1.3 });
+      fetchMock.mockRejectedValue(new WeatherFetchError('failed', 'x'));
+      await show();
+      expect(shift()).toBe(half(1.3));
+    });
+
+    it('data leaves the title where it is', async () => {
+      await show();
+      expect(shift()).toBeUndefined();
+    });
+
+    it('loading leaves the title where it is', async () => {
+      fetchMock.mockImplementation(() => new Promise(() => {}));
+      await show();
+      expect(shift()).toBeUndefined();
+    });
+  });
 });
 
 // The curve's dots, from the rendered SVG tree.
@@ -405,7 +434,7 @@ describe('WeatherCard hour selection', () => {
     const second = screen.getByRole('button', { name: '15:00, Burza, 28°, 10% szans na deszcz' });
     expect(first.props.accessibilityState).toMatchObject({ selected: true });
     expect(second.props.accessibilityState).toMatchObject({ selected: false });
-    expect(StyleSheet.flatten(second.props.style).height ?? 148).toBeGreaterThanOrEqual(48);
+    expect(StyleSheet.flatten(second.props.style).height).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
   });
 
   it('choosing an hour changes the readout, the header temperature and the selected state; max and min stay', async () => {

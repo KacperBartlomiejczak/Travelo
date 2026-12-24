@@ -150,11 +150,16 @@ describe('useWeather data', () => {
     const { result } = await render();
     await flush();
     fetchMock.mockRejectedValue(new WeatherFetchError('failed', 'boom'));
-    await advance(59 * MIN);
-    expect(result.current.status).toBe('data'); // a failed refresh keeps data under an hour old
-    await advance(MIN);
+    await advance(31 * MIN);
+    await act(async () => appStateHandler?.('active')); // a real refresh, 30+ minutes old
     await flush();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.current.status).toBe('data'); // a failed refresh keeps data under an hour old
+    await advance(27 * MIN); // about 59 minutes since the data arrived
+    expect(result.current.status).toBe('data');
+    await advance(2 * MIN);
+    await flush();
+    expect(fetchMock).toHaveBeenCalledTimes(3); // the expired data is dropped and asked for once more
     expect(result.current.status).toBe('error');
     expect(cached()).toHaveLength(0);
   });

@@ -190,9 +190,10 @@ describe('handleWeather', () => {
   });
 
   it('ignores coordinates sent by the client', async () => {
-    const { ports } = makePorts();
+    const { ports, queries } = makePorts();
     const res = await handleWeather(req({ airport: 'LIS', date: null, latitude: 1, longitude: 2 }), ports);
     expect(res.status).toBe(200);
+    expect(queries).toEqual([{ latitude: 38.77, longitude: -9.13, hours: 24 }]);
   });
 
   it('maps an hour', async () => {
