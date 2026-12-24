@@ -60,7 +60,7 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 - [x] 2. [frontend] `id.json` bez dokumentów prawnych (ok. 760 tekstów), wykrywanie języka, liczba mnoga — najpierw testy.
 - [x] 3. [frontend] Ekrany planu i „Odkryj” wysyłają `id`; daty i godziny — najpierw testy.
 - [x] 4. [frontend] Wiersz i lista języków w Ustawieniach — najpierw testy.
-- [ ] 5. [orkiestrator + frontend] Polityka, regulamin i usuwanie konta po indonezyjsku — najpierw testy zgodności.
+- [x] 5. [orkiestrator + frontend] Polityka, regulamin i usuwanie konta po indonezyjsku — najpierw testy zgodności.
 - [ ] 6. [orkiestrator] ui-critic, cve-auditor, test na telefonie (długie teksty, duża czcionka, 360 dp), dokumentacja, końcowy verifier, PR.
 - [ ] 7. [po zgodzie Kacpra] Wdrożenie `generate-trip-plan`, `replan-day`, `adjust-plan`, `place-details`, `recommend-places` **przed** wydaniem aplikacji. Stare wersje działają dalej.
 
@@ -72,6 +72,7 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 - Zgoda na krok 7 (Kacper, 2026-12-24, „tak mozesz”): po testach wdrożyć na produkcyjny Supabase `generate-trip-plan`, `replan-day`, `adjust-plan`, `place-details`, `recommend-places`. Potem instalacja gotowej wersji na iPhonie i Androidzie („jak wszystko skonczysz masz to zainstalowac”).
 - Krok 3 (2026-12-24): jeden `toLocale` (`src/lib/app-locale.ts`) zamiast pięciu warunków pl/en; godziny transitu 24 h z dwiema cyframi · red ✓ (wysyłane `en`, `4.10`) → green ✓ · pamięć podręczna miejsc ma język w kluczu, bez zmian · kwoty w IDR pokazują kod waluty (`1.500.000 IDR`), jak w innych językach.
 - Krok 4 (2026-12-24): wiersz „Język” otwiera panel z czterema opcjami · red ✓ (8 testów, brak panelu) → green ✓ · kroki 3–4: 331/331 plików, 7533/7533 testów · verifier: PASS. Do sprawdzenia na telefonie: `Bahasa Indonesia` w wierszu przy 360 dp i dużej czcionce.
+- Krok 5 (2026-12-24): `legal` w `id.json` wygenerowany z `docs/legal/*.id.md` skryptem, który odtwarza pl i en bez różnic · red ✓ (17 testów, brak `legal`) → green ✓ · 331/331 plików, 7543/7543 testów · verifier: PASS (fakty, terminy, limity i nazwy firm zgodne z en i pl). Link do usuwania konta w `id` prowadzi na gettravelo.app; ta strona zadziała po scaleniu `feature/legal-on-website` i tej gałęzi.
 
 ## Ryzyka i otwarte pytania
 - P1 (zaakceptowane z planem): indonezyjskie dokumenty mówią, że przy rozbieżności obowiązuje wersja polska; do sprawdzenia przez prawnika.

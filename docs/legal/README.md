@@ -1,12 +1,12 @@
 # Legal documents
 
-Privacy policy and terms of use, Polish and English:
+Privacy policy and terms of use, Polish, English and Indonesian (`*.id.md`, a translation: the Polish version prevails, as its version line says):
 
 - `privacy-policy.pl.md`, `privacy-policy.en.md`
 - `terms.pl.md`, `terms.en.md`
 - `delete-account.pl.md`, `delete-account.en.md` (public account-deletion page required by Google Play; web only, not shown in the app)
 
-The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` in `src/i18n/locales/{pl,en}.json`). When a document changes, change both the file here and the i18n keys, and bump the version date.
+The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` in `src/i18n/locales/{pl,en,id}.json`). When a document changes, change both the file here and the i18n keys, and bump the version date.
 
 ## Public URLs (GitHub Pages, D13)
 
@@ -55,7 +55,7 @@ Nothing here is in code; each item is a setting in a dashboard.
 
 ## New external APIs (legal-launch D3)
 
-A feature plan that sends data to a new external service updates the privacy policy (sections 2, 3, 4, 5 and 6), the terms if users see that service's data, both languages, the i18n copy (`legal.*`) and this README, in the same plan, before release. Check the provider's attribution and caching rules at that time and record them here. Draft clauses for the planned services (to adapt to what the feature really sends):
+A feature plan that sends data to a new external service updates the privacy policy (sections 2, 3, 4, 5 and 6), the terms if users see that service's data, all three languages, the i18n copy (`legal.*`) and this README, in the same plan, before release. Check the provider's attribution and caching rules at that time and record them here. Draft clauses for the planned services (to adapt to what the feature really sends):
 
 - **Google Routes API** (Google Maps Platform, already a recipient): "To show travel times between places in the plan, our server sends Google the coordinates of those places and the travel mode. We do not send your location or personal data." Terms section 6.4 already covers Google Maps data; mention that times are estimates. Check the Google Maps Platform terms on caching route results.
 - **WeatherAPI.com** (weather forecast): "To show the weather for a trip day, our server sends WeatherAPI.com the city (or its coordinates) and the dates. We do not send personal data." Add the provider as a recipient in section 4 with its legal entity and country, and the transfer basis in section 5 if it is outside the EEA. Check whether the plan in use requires a visible attribution link.

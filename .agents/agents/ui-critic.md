@@ -34,7 +34,7 @@ Typical UI step: 2–3 skills. List the ones you used.
 3. Layout: gutters 20dp (16dp < 360dp), no overlaps on narrow / iPad / web widths, targets ≥ 48dp (primary CTA ≥ 52dp), primary actions in the thumb zone.
 4. AI vs human: AI surfaces only `aiSignature` / `aiSurface` / `aiButton` tokens, AI estimates as labelled ranges.
 5. Motion: Alpine Origin duration/easing tokens only, interruptible, clean exit, reduced motion ≤ 120ms opacity only.
-6. States, copy, a11y: loading / empty / error / offline; i18n pl + en; money with currency; labels, roles, states.
+6. States, copy, a11y: loading / empty / error / offline; i18n pl + en + id; money with currency; labels, roles, states.
 
 # Return format
 ```
