@@ -14,6 +14,7 @@ Feature flows live in [`features/`](features/), one file per feature that exists
 | Trip cover (presets, gallery photo) | [trip-cover.md](features/trip-cover.md) | presets: no; gallery photo: yes |
 | Friend invite (friend code) | [friend-invite.md](features/friend-invite.md) | yes |
 | Home screen, trip list, side panel | [trip-home.md](features/trip-home.md) | no (copies) |
+| Weather on Home (Google Weather, `weather`) | [trip-home.md](features/trip-home.md) | yes (shown up to 1 hour offline, memory only) |
 | Edit and delete a trip | [trip-edit.md](features/trip-edit.md) | yes |
 | Trip budget | [trip-budget.md](features/trip-budget.md) | no (offline write) |
 | Trip photos | [trip-photos.md](features/trip-photos.md) | add/delete: yes |

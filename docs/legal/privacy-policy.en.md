@@ -1,6 +1,6 @@
 # Travelo Privacy Policy
 
-Version of 23 December 2026
+Version of 24 December 2026
 
 This policy explains what personal data the Travelo mobile app (the "App") processes, why, for how long, and what rights you have.
 
@@ -46,7 +46,8 @@ We never see or store your Google or Discord password.
 - **"Rebuild the rest of today"** (a PRO feature) uses Google Places and sends Google Gemini the identifiers of the places in that day's plan, new suggestions from Google (with names), the interests of people marked by symbols (P1, P2…), the reasons you chose (e.g. bad weather, heat, a closed place, tiredness) and — if you choose "Other" — **the text you type**. Do not type personal data there. The proposed change is saved until you confirm it or ask for a new one; we do not save the text you typed. Before starting, our server checks with RevenueCat whether you have an active PRO subscription.
 - **"Adjust"** and adding places from "Discover" to the plan (PRO features of the trip organizer). With "Adjust", our server sends Google Places the location it searches around, the kinds of places that match the travellers' interests and the identifiers of places in the plan, and sends Google Gemini: the date and time of day, new suggestions from Google (with names) or the places in the plan (identifiers and short reasons), the interests of people marked by symbols (P1, P2…) and the reason chosen from a fixed list. When a plan is recalculated with chosen places, we send the same data as when creating a plan, plus the identifiers and names of those places. **We do not send people's names or nicknames.** Our server checks with RevenueCat whether the trip organizer has an active PRO subscription, also when a friend suggests the change.
 - **Suggested changes to the plan** are saved with: who made them, what they are about, the reason from the list, the places being changed and suggested (identifiers, a short reason from the AI and who they are for), the date and the decision. The person who made a suggestion can see it and, once it is sent, so can the trip organizer.
-- We keep a count of your uses of AI features per day (daily limits per account) to protect the service from abuse.
+- **Weather** on the home screen: our server sends Google (Weather API) **only the position of the destination airport** and the number of forecast hours. We do not send your phone's location, account data or travellers' data. We do not store the forecast; the App keeps it in the phone's memory for at most one hour.
+- We keep a count of your uses of AI features and the weather per day (daily limits per account) to protect the service from abuse.
 
 ### 2.7 Data on your phone only
 The App keeps a copy of your trips, plans, profile and expenses on your phone so it works without internet, plus your theme and language choice. The copy of a plan does not hold the names of places as separate data. We use the coordinates of places in the plan for at most 30 days; the App erases older ones from your phone the next time you open it. When you sign out or delete your account, the copy of your data is erased from the phone (theme and language stay).
@@ -80,9 +81,9 @@ The App **does not use** advertising tools or marketing analytics and **does not
 | Creating and running your account, sign-in, profile | Art. 6(1)(b) — performance of a contract (the Terms) |
 | Trip planning, photos, expenses, syncing between phone and server | Art. 6(1)(b) — performance of a contract |
 | Processing the details of friends without an account that you enter | Art. 6(1)(f) — legitimate interest: letting you plan a shared trip |
-| Discovering places, the trip plan, "Rebuild the rest of today" and "Adjust" (AI), suggested changes to the plan | Art. 6(1)(b) — performance of a contract |
+| Discovering places, the trip plan, "Rebuild the rest of today" and "Adjust" (AI), suggested changes to the plan, weather | Art. 6(1)(b) — performance of a contract |
 | Flight ticket import (reading flight details from a file) | Art. 6(1)(b) — performance of a contract |
-| Security, logs, the AI request limit, preventing abuse | Art. 6(1)(f) — legitimate interest: security of the service |
+| Security, logs, the AI and weather request limits, preventing abuse | Art. 6(1)(f) — legitimate interest: security of the service |
 | Managing the PRO subscription: purchase, renewals, access checks (RevenueCat) | Art. 6(1)(b) — performance of the contract |
 | Detecting and fixing errors, measuring performance (Sentry) | Art. 6(1)(f) — legitimate interest: a stable and smooth App |
 | Replying to messages, complaints, defending against claims | Art. 6(1)(f) and Art. 6(1)(c) (consumer-law obligations) |
@@ -95,7 +96,7 @@ We do not make decisions about you based solely on automated processing that pro
 
 - **Supabase Inc.** — hosting of the database, sign-in, files and server functions (a processor under a data processing agreement). Data is stored in **Ireland (AWS eu-west-1)**.
 - **Brevo** (a French company, Paris) — sending the sign-in code e-mails (processor). It receives your e-mail address and the message with the code, only if you sign in by e-mail. The data is stored on servers in **France and Belgium**.
-- **Google** — (a) if you sign in with Google: Google, as a separate controller, authenticates you and passes us your e-mail; (b) the Google Places API and the Gemini API receive only the data described in section 2.6 (cities, interests, trip dates and times, places, people marked by symbols, the text typed with the "Other" reason), and the Gemini API also receives the ticket file when automatic reading is not enough (see 2.8). The request is sent by our server, not by your phone. We use the paid tier of the Gemini API, where Google does not use requests to train its models.
+- **Google** — (a) if you sign in with Google: Google, as a separate controller, authenticates you and passes us your e-mail; (b) the Google Places API, the Weather API and the Gemini API receive only the data described in section 2.6 (cities, the position of the destination airport, interests, trip dates and times, places, people marked by symbols, the text typed with the "Other" reason), and the Gemini API also receives the ticket file when automatic reading is not enough (see 2.8). The request is sent by our server, not by your phone. We use the paid tier of the Gemini API, where Google does not use requests to train its models.
 - **Google Play** and **Apple (App Store)** — if you buy PRO, the store handles the payment as a separate controller (see 2.10).
 - **Discord Inc.** — if you sign in with Discord, as a separate controller.
 - **RevenueCat, Inc.** — managing the PRO subscription (processor, see 2.10).
@@ -115,7 +116,7 @@ Supabase, Google, Apple, Discord, Sentry and RevenueCat are US companies (or the
 - When you delete your account, the data is erased from the database and file storage at once. The provider's backups may still contain it for a limited time set by the backup cycle, after which they are overwritten.
 - Exception: in **other people's trips** you belong to, your nickname and your expenses stay as a "friend without an account", because they are part of another person's trip.
 - Trip plan — until it is replaced by a new plan, the trip is deleted or you delete your account; a "Rebuild the rest of today" proposal — until you confirm it or it is replaced by a new one; suggested changes to the plan — until the trip or the account of the person who made them is deleted.
-- AI feature use counts — for the day they relate to and briefly after.
+- AI feature and weather use counts — until you delete your account.
 - Technical logs — for the period set by the hosting provider, usually a few days.
 - Error reports and performance data (Sentry) — no longer than 90 days.
 - History of sent sign-in code e-mails (Brevo) — for one month after sending, also after you delete your account; it is then deleted automatically, which may take a few days.

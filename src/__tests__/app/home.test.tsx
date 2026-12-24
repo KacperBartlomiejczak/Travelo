@@ -2,7 +2,7 @@ import { formatMoney } from '@/lib/money';
 import { useFonts } from 'expo-font';
 import { router } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { AccessibilityInfo, AppState, StyleSheet, type AppStateStatus } from 'react-native';
+import { AccessibilityInfo, AppState, ScrollView, StyleSheet, type AppStateStatus } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
 
 import DrawerLayout from '@/app/(drawer)/_layout';
@@ -91,6 +91,9 @@ jest.mock('react-native-gifted-charts', () => {
     };
   return { LineChart: stub('line-chart'), BarChart: stub('bar-chart'), PieChart: stub('pie-chart') };
 });
+// Weather comes from the Edge Function; Home tests never reach it. Tests that want data replace the answer.
+const mockWeatherFetch = jest.fn();
+jest.mock('@/data/app-weather', () => ({ fetchAppWeather: (request: unknown) => mockWeatherFetch(request) }));
 // The device-only chart style (trip-spend-chart A1): tests pick it here.
 let mockChartStyle: 'line' | 'bar' | 'donut' = 'line';
 jest.mock('@/data/preferences', () => ({ ...jest.requireActual('@/data/preferences'), readChartStylePreference: () => mockChartStyle }));
@@ -156,6 +159,8 @@ beforeEach(async () => {
   mockFromCache = false;
   mockChartStyle = 'line';
   mockExpensesResult = null;
+  mockWeatherFetch.mockReset();
+  mockWeatherFetch.mockReturnValue(new Promise(() => {}));
   mockPhotos = () => Promise.resolve([]);
   mockSetBudget.mockReset();
   mockSyncBudgets.mockClear();
@@ -2008,3 +2013,182 @@ describe('Home screen — import a ticket into this trip (ticket-import-gaps #99
   });
 });
 
+
+describe('Home screen — weather card (home-weather)', () => {
+  it('sits between the travellers and the budget while the trip is on', async () => {
+    jest.useFakeTimers({ advanceTimers: true, now: new Date('2026-11-10T05:00:00Z') });
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await screen.findByTestId('home-weather');
+    const ids = ['home-travellers', 'home-weather', 'home-budget'];
+    const tree = JSON.stringify(screen.toJSON());
+    const positions = ids.map((testID) => tree.indexOf(`"testID":"${testID}"`));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(mockWeatherFetch).toHaveBeenCalledWith({ airport: 'BKK', date: null });
+  });
+
+  it('is not there after the trip, and nothing is requested', async () => {
+    jest.useFakeTimers({ advanceTimers: true, now: new Date('2026-12-24T05:00:00Z') });
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await screen.findByTestId('home-budget');
+    expect(screen.queryByTestId('home-weather')).toBeNull();
+    expect(screen.queryByTestId('home-weather-reveal')).toBeNull(); // no wrapper, so no extra card gap
+    expect(mockWeatherFetch).not.toHaveBeenCalled();
+  });
+});
+
+// home-weather step 5: opening the card scrolls just enough to keep its bottom clear of the navigation pill.
+describe('Home screen — weather card in view (home-weather)', () => {
+  const NOW = new Date('2026-11-10T05:00:00Z');
+  const VIEWPORT = 800;
+  const HEADER = 62;
+  const TOP = 500; // the card's top in the scrolled content
+  const forecast = () => ({
+    hours: Array.from({ length: 24 }, (_, i) => ({
+      time: `${new Date(NOW.getTime() + (i + 7) * 3_600_000).toISOString().slice(0, 13)}:00:00+07:00`,
+      temperatureC: 30,
+      feelsLikeC: 33,
+      condition: 'clear',
+      isDaytime: true,
+      rainChance: 0,
+    })),
+    fetchedAt: '2026-11-10T05:00:00+00:00',
+  });
+  let scrollTo: jest.SpyInstance;
+
+  // Holds back the end of the opening animation, as on a device where it runs for 220 ms.
+  const holdOpening = () => {
+    const ends: ((finished?: boolean) => void)[] = [];
+    jest.spyOn(Reanimated, 'withTiming').mockImplementation((toValue, _config, done) => {
+      if (done) ends.push(done);
+      return toValue;
+    });
+    return async () => {
+      await act(async () => {
+        ends.forEach((end) => end(true));
+        await jest.advanceTimersByTimeAsync(0);
+      });
+    };
+  };
+
+  let finishOpening: () => Promise<void>;
+
+  // Shows Home with the weather card measured at TOP, the scroll view VIEWPORT tall and scrolled to `offset`.
+  async function showCard(offset = 0, viewport = VIEWPORT, reduceMotion = false) {
+    jest.useFakeTimers({ advanceTimers: true, now: NOW });
+    mockWeatherFetch.mockResolvedValue(forecast());
+    mockCurrent = () => Promise.resolve(overview());
+    scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    scrollTo.mockClear(); // the preset's scrollTo is one shared jest.fn, restoring a spy keeps its calls
+    jest.spyOn(ScrollView.prototype, 'getInnerViewRef').mockReturnValue({} as never);
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduceMotion);
+    finishOpening = holdOpening(); // like a device: the opening ends 220 ms after the tap, not at once
+    await renderHome();
+    await screen.findByTestId('home-weather');
+    const scroll = screen.getByTestId('home-scroll');
+    await fireEvent(scroll, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: viewport } } });
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: offset } } });
+    // Every View of the jest preset shares one jest.fn measureLayout; answer it with the card's place.
+    const { default: nativeMethods } = jest.requireActual<{ default: { measureLayout: jest.Mock } }>('@react-native/jest-preset/jest/MockNativeMethods');
+    nativeMethods.measureLayout.mockImplementation((_to: unknown, done: (x: number, y: number, w: number, h: number) => void) => done(0, TOP, 358, HEADER));
+    await fireEvent(screen.getByTestId('home-weather-header'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 358, height: HEADER } } });
+    return scroll;
+  }
+  const clearanceOf = (scroll: ReturnType<typeof screen.getByTestId>) =>
+    Number(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom) - tokens.layout.scrollBottomExtra + tokens.layout.cardGap;
+  const content = (height: number) =>
+    fireEvent(screen.getByTestId('home-weather-content'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 358, height } } });
+  const openCard = async (height: number) => {
+    await fireEvent.press(screen.getByTestId('home-weather-header'));
+    await content(height);
+    await act(async () => void (await jest.advanceTimersByTimeAsync(0)));
+  };
+
+  it('scrolls just enough to show the opened card above the pill', async () => {
+    const scroll = await showCard();
+    const covered = clearanceOf(scroll);
+    await openCard(300); // bottom at 500 + 62 + 300 = 862
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    expect(scrollTo).toHaveBeenCalledWith({ y: TOP + HEADER + 300 - (VIEWPORT - covered), animated: true });
+  });
+
+  it('counts from where the user has scrolled to', async () => {
+    const scroll = await showCard(150);
+    const covered = clearanceOf(scroll);
+    await openCard(300);
+    expect(scrollTo).toHaveBeenCalledWith({ y: 150 + (TOP + HEADER + 300 - (150 + VIEWPORT - covered)), animated: true });
+  });
+
+  it('does not scroll when the card already fits', async () => {
+    await showCard(0, 1400);
+    await openCard(300);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('never scrolls the card header off the top, however tall the card is', async () => {
+    await showCard();
+    await openCard(3000);
+    expect(scrollTo).toHaveBeenCalledWith({ y: TOP, animated: true });
+  });
+
+  it('does not scroll when the header is already above the top on a card that is taller than the screen', async () => {
+    await showCard(TOP + 40);
+    await openCard(3000);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('offline: the banner sits below the scroll view, so only the card gap is kept clear', async () => {
+    setNetwork({ isConnected: false, isInternetReachable: false });
+    const scroll = await showCard();
+    expect(StyleSheet.flatten(scroll.props.contentContainerStyle).paddingBottom).toBe(tokens.spacing[6]);
+    await openCard(300);
+    expect(scrollTo).toHaveBeenCalledWith({ y: TOP + HEADER + 300 - (VIEWPORT - tokens.layout.cardGap), animated: true });
+  });
+
+  it('jumps without animation when the system asks for reduced motion', async () => {
+    await showCard(0, VIEWPORT, true);
+    await openCard(300);
+    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ animated: false }));
+  });
+
+  it('does not scroll on closing, nor when the data refreshes while open', async () => {
+    await showCard();
+    await openCard(300);
+    scrollTo.mockClear();
+    await content(340); // the content got taller (a refresh)
+    await fireEvent.press(screen.getByTestId('home-weather-header'));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(0)));
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('does not scroll when the user has started scrolling since the tap', async () => {
+    const scroll = await showCard();
+    await fireEvent.press(screen.getByTestId('home-weather-header'));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(5)));
+    await fireEvent(scroll, 'scrollBeginDrag');
+    await content(300);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('asks again when the opening has finished: a first scroll the platform clamped gets the rest', async () => {
+    const scroll = await showCard();
+    await openCard(300);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    const first = (scrollTo.mock.calls[0] as [{ y: number }])[0].y;
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: first - 40 } } }); // the list was still short
+    await finishOpening();
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: first, animated: true });
+  });
+
+  it('asks again when the opening has finished, and moves nothing when the first scroll arrived', async () => {
+    const scroll = await showCard();
+    await openCard(300);
+    const first = (scrollTo.mock.calls[0] as [{ y: number }])[0].y;
+    await fireEvent.scroll(scroll, { nativeEvent: { contentOffset: { x: 0, y: first } } });
+    await finishOpening();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+});

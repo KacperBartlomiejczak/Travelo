@@ -18,6 +18,8 @@ import { setNetwork } from '@/test/mock-network';
 import { darkTheme as alpineDarkTheme } from '@/theme/theme';
 import { neutral, scrimInk, tokens as alpineTokens } from '@/theme/tokens';
 
+// Home's weather card never calls the Edge Function in these tests.
+jest.mock('@/data/app-weather', () => ({ fetchAppWeather: jest.fn(() => new Promise(() => {})) }));
 jest.mock('expo-font', () => ({ ...jest.requireActual('expo-font'), useFonts: jest.fn() }));
 jest.mocked(useFonts).mockReturnValue([true, null]);
 
