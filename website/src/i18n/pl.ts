@@ -70,6 +70,9 @@ export const pl = {
   pro: {
     title: "Travelo PRO",
     lead: "Podstawy są darmowe. PRO dodaje więcej elastyczności przy planie.",
+    trip: "Jedna podróż",
+    perTrip: "/ podróż",
+    tripNote: "Płacisz raz, bez odnawiania.",
     monthly: "Miesięcznie",
     perMonth: "/ mies.",
     yearly: "Rocznie",
@@ -87,7 +90,7 @@ export const pl = {
     pro2: "Przebudowa reszty dnia",
     pro3: "Dostosuj: zmiana miejsca, części dnia albo całego dnia",
     pro4: "Dodawanie miejsc z Odkrywania do planu",
-    fine: "Subskrypcję kupisz i anulujesz w aplikacji, przez Google Play lub App Store.",
+    fine: "PRO kupisz w aplikacji, przez Google Play lub App Store. Subskrypcję anulujesz tam w dowolnej chwili, a zakup na jedną podróż nie odnawia się i działa tylko w wybranej podróży.",
   },
   faq: {
     title: "Najczęstsze pytania",
@@ -105,7 +108,7 @@ export const pl = {
     },
     q4: {
       q: "Co daje PRO i jak je anulować?",
-      a: "PRO odblokowuje trzy rzeczy: przebudowę reszty dnia, dostosowanie miejsca, części dnia albo całego dnia („Dostosuj”) i dodawanie miejsc z Odkrywania do planu. Subskrypcję anulujesz w ustawieniach Google Play lub App Store.",
+      a: "PRO odblokowuje trzy rzeczy: przebudowę reszty dnia, dostosowanie miejsca, części dnia albo całego dnia („Dostosuj”) i dodawanie miejsc z Odkrywania do planu. Subskrypcję anulujesz w ustawieniach Google Play lub App Store. PRO na jedną podróż kupujesz raz: działa tylko w tej podróży i nie trzeba go anulować.",
     },
     q5: {
       q: "Kiedy aplikacja będzie w sklepach?",

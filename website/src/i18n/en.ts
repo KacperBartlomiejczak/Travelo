@@ -72,6 +72,9 @@ export const en: Dict = {
   pro: {
     title: "Travelo PRO",
     lead: "The basics are free. PRO adds flexibility to your plan.",
+    trip: "One trip",
+    perTrip: "/ trip",
+    tripNote: "Pay once, no renewal.",
     monthly: "Monthly",
     perMonth: "/ month",
     yearly: "Yearly",
@@ -89,7 +92,7 @@ export const en: Dict = {
     pro2: "Rebuild the rest of a day",
     pro3: "Adjust: change a place, a part of the day or a whole day",
     pro4: "Add places from Discover to the plan",
-    fine: "Buy and cancel the subscription in the app, through Google Play or the App Store.",
+    fine: "Buy PRO in the app, through Google Play or the App Store. You can cancel the subscription there at any time; a one-trip purchase does not renew and works only for the trip you choose.",
   },
   faq: {
     title: "Frequently asked questions",
@@ -107,7 +110,7 @@ export const en: Dict = {
     },
     q4: {
       q: "What does PRO include and how do I cancel?",
-      a: "PRO unlocks three things: rebuilding the rest of a day, adjusting a place, a part of the day or a whole day (\"Adjust\"), and adding places from Discover to the plan. Cancel in your Google Play or App Store subscription settings.",
+      a: "PRO unlocks three things: rebuilding the rest of a day, adjusting a place, a part of the day or a whole day (\"Adjust\"), and adding places from Discover to the plan. Cancel in your Google Play or App Store subscription settings. PRO for one trip is a one-time purchase: it works only for that trip and there is nothing to cancel.",
     },
     q5: {
       q: "When will the app be in the stores?",
