@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://gettravelo.app/</loc></url>
+  <url><loc>https://gettravelo.app/privacy-policy.pl.html</loc></url>
+  <url><loc>https://gettravelo.app/privacy-policy.en.html</loc></url>
+  <url><loc>https://gettravelo.app/terms.pl.html</loc></url>
+  <url><loc>https://gettravelo.app/terms.en.html</loc></url>
+  <url><loc>https://gettravelo.app/delete-account.pl.html</loc></url>
+  <url><loc>https://gettravelo.app/delete-account.en.html</loc></url>
 </urlset>
