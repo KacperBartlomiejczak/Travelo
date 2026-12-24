@@ -37,6 +37,8 @@ export function parseAmountToMinor(text: string, currency: string, locale: strin
   if (decimalSeparator(locale) === ',') {
     if (normalized.includes(',') && normalized.includes('.')) return null;
     normalized = normalized.replace(',', '.');
+  } else if (/^\d+,\d{1,2}$/.test(normalized)) {
+    normalized = normalized.replace(',', '.');
   } else if (normalized.includes(',')) {
     if (!/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(normalized)) return null;
     normalized = normalized.replace(/,/g, '');

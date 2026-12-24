@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Clipboard from 'expo-clipboard';
-import { AccessibilityInfo, Share } from 'react-native';
+import { AccessibilityInfo, AppState, type AppStateStatus, Share } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import i18n from '@/i18n';
@@ -43,6 +43,7 @@ const mockOpenDrawer = jest.fn();
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, navigate: mockNavigate }),
   useNavigation: () => ({ openDrawer: mockOpenDrawer }),
+  useIsFocused: () => true,
 }));
 
 const METRICS = { frame: { x: 0, y: 0, width: 375, height: 812 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
@@ -279,6 +280,30 @@ describe('ProfileScreen — border token (U6, R19)', () => {
     const source = readFileSync(join(__dirname, '..', 'ProfileScreen.tsx'), 'utf8');
     expect(source).not.toMatch(/borderWidth:\s*\d/);
     expect(source).toContain('borderWidth: components.card.borderWidth');
+  });
+});
+
+describe('ProfileScreen — "today" after midnight', () => {
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  it('moves a trip that ended today into the past trips and the stats when the app returns to the foreground after midnight', async () => {
+    const listeners: ((state: AppStateStatus) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, listener) => {
+      listeners.push(listener);
+      return { remove: jest.fn() } as never;
+    });
+    jest.useFakeTimers({ now: new Date(2026, 10, 10, 12, 0) });
+    mockTrips = { data: [{ ...PAST(A, 'Ends today'), startDate: '2026-11-06', endDate: '2026-11-10' }], isPending: false, isError: false };
+    await renderScreen();
+    expect(screen.queryByTestId(`past-trip-card-${A}`, { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByLabelText('1 Podróże')).toBeNull();
+    jest.setSystemTime(new Date(2026, 10, 11, 12, 0)); // midnight passes while the app stays in memory
+    await act(async () => listeners.forEach((listener) => listener('active')));
+    expect(await screen.findByTestId(`past-trip-card-${A}`, { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByLabelText('1 Podróże')).toBeTruthy();
   });
 });
 

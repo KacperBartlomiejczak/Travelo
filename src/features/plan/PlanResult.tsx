@@ -42,8 +42,8 @@ type Props = {
   isViewer?: (ref: PlanPersonRef) => boolean;
   onRegenerate: () => void;
   canRegenerate: boolean;
-  /** Local `YYYY-MM-DD`; picks the opening day when it is a plan day. Injectable for tests. */
-  today?: string;
+  /** The phone's date, `YYYY-MM-DD`; picks the opening day when it is a plan day. */
+  today: string;
   isPro?: boolean;
   /** Replan entry (day-replan); the button is not rendered without it. */
   onOpenReplan?: () => void;
@@ -62,11 +62,6 @@ const { spacing, typography, motion } = tokens;
 const [x1, y1, x2, y2] = motion.easing.easeOutStrong;
 const SLOTS = PlanSlotSchema.options;
 
-const localToday = () => {
-  const now = new Date();
-  return `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-};
-
 // The generated plan (PlanAI.dc.html, 4A): AI badge + basis, day pills, day header, then slot sections of AI timeline
 // rows. Every item is an AI proposal (DESIGN §12); no times, transit or Add yet (Part B). Cards stagger in once
 // on initial reveal with easeOutStrong; switching days runs a fast 160 ms opacity crossfade instead of re-staggering.
@@ -78,8 +73,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
   const [picked, setPicked] = useState<number | null>(null);
   const [hasSwitchedDay, setHasSwitchedDay] = useState(false);
 
-  const todayDate = today ?? localToday();
-  const todayIndex = plan.days.findIndex((d) => d.date === todayDate);
+  const todayIndex = plan.days.findIndex((d) => d.date === today);
   const index = picked !== null && picked < plan.days.length ? picked : Math.max(0, todayIndex);
   const day = plan.days[index];
   const city = day.cityPlaceId ? (places[day.cityPlaceId]?.name ?? (unnamed ? null : t('plan.result.cityUnknown'))) : cityName(day.cityIata ?? '');
@@ -167,7 +161,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
       pro: adjust.locked,
     });
   }
-  if (onOpenReplan && day.date === todayDate && day.cityIata) {
+  if (onOpenReplan && day.date === today && day.cityIata) {
     dayActions.push({
       icon: RotateCcw,
       label: t('plan.replan.open'),
@@ -217,7 +211,7 @@ export function PlanResult({ plan, places, cityName, resolvePeople, onRegenerate
         <View testID="day-actions">
           <DayActions actions={dayActions} />
         </View>
-        {onOpenReplan && day.date === todayDate && !day.cityIata ? (
+        {onOpenReplan && day.date === today && !day.cityIata ? (
           <Text style={[typography.scale.caption, secondary, { marginTop: spacing[1] }]}>{t('plan.replan.unavailableNearbyCity')}</Text>
         ) : null}
       </View>
