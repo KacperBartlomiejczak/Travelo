@@ -41,6 +41,7 @@ Brak zmian.
 
 ## Dziennik postępu
 - Krok 1 (2026-12-24): testy najpierw (red ✓: dostał 480 zamiast 476 i 4 zamiast 0) · stała `RING_SPACE` w `CoverPicker.tsx`, przewijanie do `layout.x - RING_SPACE`, nie mniej niż 0 · green ✓ (7463 testy, typecheck, lint) · verifier PASS; w jego pełnym przebiegu `Checkbox` przekroczył limit 15 s pod obciążeniem, powtórzony osobno przeszedł 17/17 · skill: `test-driven-development` · do zrobienia: zrzuty na urządzeniu.
+- Koniec planu (2026-12-24): końcowy verifier PASS, CodeRabbit 2 uwagi do planu, obie zamknięte tutaj: pełny zestaw puszczony jeszcze raz (329 plików, 7463 testy, 0 błędów); zrzuty z urządzenia jeszcze nie zrobione, wersja z poprawką jest na iPhonie Kacpra do obejrzenia.
 
 ## Ryzyka i otwarte pytania
 - P1: w kreatorze trzeci kafelek jest dziś ucięty z prawej o ok. 2 dp, a po przesunięciu będzie o ok. 6 dp (15 px). Zgodnie z D1 zostaje; alternatywa to rząd dociągnięty do krawędzi karty.
