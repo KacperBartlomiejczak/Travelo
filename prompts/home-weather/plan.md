@@ -97,7 +97,7 @@ Jeden subagent naraz. Po każdym kroku verifier, commit i push.
 2. **Przed testem na telefonie, w Google Cloud Console** (projekt z kluczem do miejsc):
    - włącz **Weather API**;
    - jeśli klucz ma ograniczenie do wybranych API, dopisz do niego Weather API;
-   - ustaw dzienny limit zapytań dla Weather API, żeby błąd nie wygenerował kosztów (propozycja: 1000).
+   - ustaw dzienny limit zapytań dla Weather API: 330 mieści się w darmowych 10 000 miesięcznie; 1000 to najwyżej ok. 3 USD miesięcznie (po audycie; wcześniej proponowane 1000).
 3. **Po kroku 5:** wdróż migrację i funkcję `weather` na Supabase albo daj mi na to osobną zgodę. Kolejność: najpierw migracja, potem funkcja, na końcu aplikacja.
 4. **Test:** podłącz telefon i oceń, czy rozwijanie jest płynne.
 5. **Na końcu:** przeczytaj zmianę w polityce prywatności i scal PR.
@@ -111,6 +111,7 @@ Jeden subagent naraz. Po każdym kroku verifier, commit i push.
 - 2026-12-24, krok 5: gotowy. Rozwijanie, wybór godziny i dosuwanie ekranu. Pierwszy verifier dał FAIL: karta otwarta w trakcie ładowania nie dosuwała ekranu po nadejściu danych, zostawał odstęp 12 dp bez karty, a test czytnika ekranu nic nie wykrywał. Po poprawkach PASS. Pełny zestaw: jeden przebieg miał 118 błędów, gdy równolegle działały testy innej sesji; drugi, na tym samym kodzie, jest zielony (336 zestawów, 7740 testów).
 - 2026-12-24, ui-critic po kroku 5: zgodność z projektem, trzy poprawki (kropla i temperatury przy dużej czcionce, etykieta nagłówka dla czytnika). Nieprzyjęte: szara część wykresu (w projekcie oznaczała minione godziny, z których zrezygnowaliśmy) i mniejszy margines karty (zostaje jak w `Card`).
 - 2026-12-24, krok 6 w toku: dokumentacja i polityka prywatności (pl, en, w dokumentach i w aplikacji) gotowe. Verifier PASS: 336 zestawów, 7760 testów. Zostały: audyt bezpieczeństwa, wdrożenie, test na telefonie, verifier końcowy, PR.
+- 2026-12-24, audyt bezpieczeństwa: czysto, można wdrażać i testować na telefonie. Jedno średnie ryzyko: jedno zapytanie o odległy dzień to do 10 płatnych stron Google, więc jedno konto może wywołać 500 na dobę. Twardą granicą kosztów jest dzienny limit w Google Cloud.
 
 ## Ryzyka i otwarte pytania
 - P1–P5 rozstrzygnięte: D1–D5.
@@ -123,6 +124,7 @@ Jeden subagent naraz. Po każdym kroku verifier, commit i push.
 - Niesprawdzone na serwerze: `AbortSignal.any` i import `airports.json` w funkcji `weather` (brak Deno lokalnie). Wyjdzie przy wdrożeniu.
 - Do oceny na telefonie: dosuwanie ekranu używa systemowego przewijania, więc może trwać inaczej niż 220 ms karty; sprawdzić też otwarcie na samym końcu listy.
 - Po ręcznym przestawieniu zegara telefonu pogoda może zostać na ekranie do 30 minut za długo.
+- Po wyczerpaniu dziennego limitu w Google Cloud pogoda nie działa nikomu do końca doby, a jedno złośliwe konto może go zużyć. Jeśli to się zdarzy: liczyć limit użytkownika od każdej strony Google. Klucz jest wspólny z miejscami.
 - Osobne zadanie: `place-details` też nie zwraca limitu, gdy czas minie w trakcie czytania odpowiedzi.
 - Osobne zadanie: polityka prywatności mówi, że liczniki użyć trzymamy „przez dobę, której dotyczą, i krótko potem”, ale żadna migracja ich nie kasuje (tabela `ai_usage`); znikają dopiero z kontem. Tak było przed pogodą. Do decyzji: kasowanie starych liczników albo zmiana tekstu.
 - Do decyzji: regulamin (punkt 6.4) wymienia od Google tylko dane o miejscach. Dopisanie pogody wymaga zapowiedzi w aplikacji 14 dni wcześniej, więc regulamin zostaje bez zmian.
