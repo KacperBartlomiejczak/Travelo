@@ -274,12 +274,18 @@ describe('CoverPicker (trip-covers P1)', () => {
       expect(scrollTo()).not.toHaveBeenCalled(); // nothing is laid out yet
       await layOut(screen.getByRole('radio', { name: 'Miasto nocą' }), 480);
       expect(scrollTo()).toHaveBeenCalledTimes(1);
-      expect(scrollTo()).toHaveBeenLastCalledWith({ x: 480, animated: false });
+      expect(scrollTo()).toHaveBeenLastCalledWith({ x: 476, animated: false }); // 480 minus the 4 dp selection ring
     });
 
     it('opens at the start when the first tile is selected', async () => {
       await render(<CoverPicker value={DEFAULT_COVER} onChange={() => {}} />);
       await layOut(screen.getByRole('radio', { name: 'Góry' }), 0);
+      expect(scrollTo()).toHaveBeenLastCalledWith({ x: 0, animated: false });
+    });
+
+    it('opens at the start when the first tile sits at its real position, after the ring padding', async () => {
+      await render(<CoverPicker value={DEFAULT_COVER} onChange={() => {}} />);
+      await layOut(screen.getByRole('radio', { name: 'Góry' }), 4);
       expect(scrollTo()).toHaveBeenLastCalledWith({ x: 0, animated: false });
     });
 
