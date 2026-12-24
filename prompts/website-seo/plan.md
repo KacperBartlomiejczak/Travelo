@@ -1,6 +1,6 @@
 # Zadanie: SEO i udostępnianie strony gettravelo.app
 
-Status: zaakceptowany (Kacper, 2026-12-24: „Akceptuję plan SEO”), kroki 1–3 zrobione, następny krok 4 (Kacper 2026-12-24: „akceptuje wszystko rob”)
+Status: zaakceptowany (Kacper, 2026-12-24: „Akceptuję plan SEO”), kroki 1–4 zrobione; zostają merge, krok 5 (Kacper) i krok 6 (Kacper 2026-12-24: „akceptuje wszystko rob”)
 
 Gałąź: `feature/website-seo` (ze świeżego `origin/main`, 72a30f6e). Start kodu dopiero po merge PR #134 (`feature/legal-on-website`), bo zmienia te same pliki: `vite.config.ts`, `index.html`, `sitemap.xml`.
 
@@ -88,7 +88,7 @@ Usuwane za zgodą w tym planie (S1): `pickLang` i jego testy, bo znika wybór j�
 - [x] 1. [frontend] Prerendering i adresy `/` oraz `/en/`, hydratacja, PL/EN jako linki. — testy 1, 3, 4, 5 — weryfikacja: `curl` na `pnpm preview` pokazuje pełną treść bez JS; konsola bez błędów hydratacji i CSP.
 - [x] 2. [frontend] Sekcja „Planer dla organizatora, nie dla całej grupy”. — test 6 — weryfikacja: 375 / 768 / 1280 px, ui-critic.
 - [x] 3. [frontend] Head dla obu języków: tytuły, OG, `summary_large_image`, `hreflang`, JSON-LD, sitemap, adresy prawne bez `.html` (S5), obrazki 1200×630. — testy 2, 7 — weryfikacja: Kacper ogląda oba obrazki przed commitem.
-- [ ] 4. [frontend] `404.html` po polsku i angielsku z linkiem do strony głównej, README i docs. Usuwa z README zakaz dodawania `404.html`. — weryfikacja: po deployu nieznany adres zwraca 404, a `/privacy-policy.pl.html` i `/en/` zwracają 200.
+- [x] 4. [frontend] `404.html` po polsku i angielsku z linkiem do strony głównej, README i docs. Usuwa z README zakaz dodawania `404.html`. — weryfikacja: po deployu nieznany adres zwraca 404, a `/privacy-policy.pl.html` i `/en/` zwracają 200.
 - [ ] 5. [Kacper] Panel Cloudflare: „Always Use HTTPS” oraz reguła przekierowania `www.gettravelo.app` → `gettravelo.app` (301). Google Search Console: dodać domenę (rekord DNS TXT), wysłać `sitemap.xml`, poprosić o indeksację `/` i `/en/`.
 - [ ] 6. Po deployu: sprawdzenie nagłówków, obu języków i podglądu linku.
 
@@ -107,11 +107,12 @@ Po każdym kroku verifier; `pnpm --dir website test`, `typecheck` i `build` ziel
 - Uwaga o mignięciu treści (z kroku 1) sprawdzona w kodzie: `reveal.ts` ukrywa tylko elementy poniżej ekranu i tylko na nieprzewiniętej stronie, więc nic widocznego nie znika. Bez zmian.
 - Krok 3 (2026-12-24): włączony `origin/main` (strony prawne po indonezyjsku) · testy najpierw (red ✓: 11 testów i `head.test.ts` bez modułu) · `head.ts` + znacznik `<!--head-->`, tytuły S3, Open Graph, `hreflang`, JSON-LD, sitemap i `legalUrl` bez `.html` · green ✓ 229/229, build w czystej kopii, `<head>` obu stron przejrzany · verifier PASS · odstępstwa: obrazki `og-pl.jpg` i `og-en.jpg` (JPG zamiast PNG, bo jest w nich zdjęcie; po 165 KB), `x-default` wskazuje na `/en/`, `pnpm dev` nie ma tytułu. Obrazki wysłane Kacprowi, do obejrzenia przed scaleniem.
 - Skąd bierze się kod 200 dla każdego adresu (2026-12-24, próba w kopii poza repo): w repo nie ma pliku `wrangler`, więc `wrangler deploy` sam ustawia projekt. Dokłada `not_found_handling: "single-page-application"` i wtyczkę `@cloudflare/vite-plugin`. Z tą wtyczką build z prerenderingiem kończy się błędem (`dist-ssr/prerender.js` nie istnieje). Dlatego `website/wrangler.jsonc` jest potrzebny nie tylko dla 404, ale też żeby deploy w ogóle przeszedł.
+- Krok 4 (2026-12-24): testy najpierw (red ✓: 3 pliki bez modułu i bez konfiguracji) · `src/legal/notFound.ts` (404 po polsku i angielsku, budowane przez wtyczkę stron prawnych, bo potrzebuje CSS z hashem; dlatego nie `public/404.html`) · `wrangler.jsonc`: `404-page`, `workers_dev: false`, bez `routes`, domena zostaje w panelu · `_headers`: `noindex` dla `workers.dev` zamiast martwych reguł `pages.dev` · README i `docs/` opisują Workers · green ✓ 236/236, build i `wrangler deploy --dry-run` w czystej kopii · lokalnie w `wrangler dev`: `/` i `/en/` 200, nieznane adresy 404, `/x.html` → `/x`, CSP nic nie blokuje · ui-critic PASS (404 i obrazki). Końcowy verifier całej gałęzi z CodeRabbit: PASS; z 7 uwag żadna nie blokuje.
 
 ## Ryzyka i otwarte pytania
 
 - **Animacja wejścia.** Rozstrzygnięte w S4. Pomiar na opóźnionym serwerze (JS 600 ms, zdjęcia 2 s): animacja ruszała po 0,1 s i stała w połowie od 0,6 do 1,2 s.
-- **Hosting to Workers, nie Pages.** Build w GitHubie nazywa się „Workers Builds: travelo”, a `website/README.md` opisuje Pages. W Workers stronę 404 włącza ustawienie `not_found_handling: "404-page"`, sam plik `404.html` nie wystarczy. W repo nie ma konfiguracji `wrangler`, więc przed krokiem 4 trzeba ustalić, skąd bierze się obecne ustawienie (panel Cloudflare). Jeśli potrzebny będzie plik konfiguracyjny albo zmiana w panelu, pytam Kacpra. README poprawiam w kroku 4.
+- **Pierwszy deploy z `wrangler.jsonc`.** Nazwa Workera (`travelo`) i komenda deployu są w panelu Cloudflare, którego nie widzę; nazwę potwierdza check „Workers Builds: travelo”. Według dokumentacji brak `routes` i `workers_dev: false` zostawia domenę ustawioną w panelu. Po merge sprawdzamy to od razu (krok 6); powrót: revert PR albo Rollback w panelu.
 - **Kolejność z #133.** Indonezyjski dotyka stron prawnych i sitemapy; możliwy mały konflikt. Strona marketingowa zostaje w pl i en.
 - **Nazwa.** W wynikach wyszukiwania jest dużo produktów o nazwie „Travelo” i podobnych, więc na samą nazwę będzie trudno się wybić. Prerendering tego nie zmieni.
 - **Poza zakresem:** blog i strony pod konkretne frazy, konwersja zdjęć do WebP/AVIF (`mountains.jpg` ma 339 KB), analityka.

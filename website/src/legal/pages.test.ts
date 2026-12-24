@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SITE_URL, legalUrl } from '../config';
+import { notFoundPage } from './notFound';
 import { legalPages } from './pages';
 import { legalPlugin } from './plugin';
 
@@ -28,7 +29,9 @@ describe('legal plugin', () => {
     r.call();
     const expected = legalPages(files, '/assets/legal-x.css');
     expect(expected.length).toBeGreaterThan(0);
-    expect(r.emitted.map((f) => [f.fileName, f.source])).toEqual(expected.map((p) => [p.fileName, p.html]));
+    const emitted = r.emitted.map((f) => [f.fileName, f.source]);
+    expect(emitted.filter(([n]) => n === '404.html')).toEqual([['404.html', notFoundPage('/assets/legal-x.css')]]);
+    expect(emitted.filter(([n]) => n !== '404.html')).toEqual(expected.map((p) => [p.fileName, p.html]));
   });
 });
 
