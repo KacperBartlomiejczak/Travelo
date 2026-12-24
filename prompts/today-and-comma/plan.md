@@ -1,5 +1,5 @@
 # Zadanie: „dziś” po północy i przecinek w kwocie po angielsku
-Status: w trakcie
+Status: zrobione
 
 Gałąź: `fix/today-and-comma` (z `origin/main` 72a30f6e, potem wciągnięty `main` z PR 132). Dwa błędy z audytu z 2026-12-24, dwa osobne commity.
 
@@ -72,7 +72,7 @@ Krok 2 (najpierw czerwone): `12,50` i `12,5` USD oraz `0,99` EUR w `en`. Do tego
 - [x] 0. `pnpm install --frozen-lockfile` w tym worktree (nie ma w nim `node_modules`; bez nowych zależności)
 - [x] 1. [frontend] Hook `useToday` i jego użycie w pięciu miejscach — skill: test-driven-development — najpierw testy: jak wyżej — commit
 - [x] 2. [backend] Przecinek dziesiętny w `en` — skill: test-driven-development — najpierw testy: jak wyżej — commit
-- [ ] 3. Końcowy verifier całej gałęzi z przeglądem CodeRabbit, potem PR
+- [x] 3. Końcowy verifier całej gałęzi z przeglądem CodeRabbit, potem PR
 
 ## Weryfikacja
 - Testy, typecheck i lint uruchamia tylko główna sesja, jedno naraz na całym Macu, po sprawdzeniu, że nie działa cudzy jest / tsc / eslint. Tylko testy powiązane: `pnpm exec jest --maxWorkers=2 --runTestsByPath ...`.
@@ -97,3 +97,4 @@ Krok 2 (najpierw czerwone): `12,50` i `12,5` USD oraz `0,99` EUR w `en`. Do tego
 - Krok 2 (2026-12-24): testy napisane (red ✓: dokładnie cztery wiersze, `12,50` i `12,5` USD oraz `0,99` i `1234,56` EUR w `en`); wiersz `12,50` przeniesiony z „odrzuca” do „czyta” (P1). Jedna nowa gałąź w `parseAmountToMinor`. Green ✓: 15 zestawów, 524 testy, typecheck ✓, lint ✓. Reguła zapisana w `decisions.md`. Verifier: PASS; każdy wpis, który teraz jest kwotą, był wcześniej odrzucany, więc żadna kwota nie zmieniła znaczenia. Skill: test-driven-development.
 - Scalenie z `main` (2026-12-24): PR 132 wszedł do `main`, konflikt w jednej linii importu w `CurrentTrip.tsx` rozwiązany (`ComponentRef` zostaje, `useEffect` znika). Pierwszy bieg po scaleniu miał 135 błędów, bo ruszył równolegle z testami innej sesji (mój błąd); powtórzony samotnie: 52 zestawy, 1925/1925 ✓. Typecheck ✓, lint ✓.
 - Końcowy verifier (2026-12-24): lista kontrolna gałęzi PASS; CodeRabbit za pierwszym razem odmówił z powodu limitu, powtórka po scaleniu.
+- CodeRabbit (2026-12-24, cała gałąź po scaleniu): dwie drobne uwagi, obie odrzucone. (1) „Uruchom pełny zestaw testów”: Kacper kazał puszczać tylko powiązane. (2) Rzutowanie `as never` w atrapach `AppState`: ten sam wzór jest już w `home.test.tsx`.
