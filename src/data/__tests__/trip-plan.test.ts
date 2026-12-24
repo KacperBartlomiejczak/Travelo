@@ -1,4 +1,4 @@
-import { applyDayReplan, fetchPlaceDetails, fetchTripPlan, generateTripPlan, proposeDayReplan, TripPlanCallError, TripPlanPlaceUnavailableError, TripPlanTimeoutError } from '@/data/trip-plan';
+import { applyDayReplan, fetchPlaceDetails, fetchTripPlan, generateTripPlan, proposeDayReplan, TripPlanCallError, TripPlanPlaceUnavailableError, TripPlanTimeoutError, TripPlanTownUnavailableError } from '@/data/trip-plan';
 import type { GenerateTripPlanRequest, ReplanDayApply, ReplanDayPropose } from '@/schemas';
 import { fakeSupabase, NETWORK_FAILURE } from '@/test/fake-supabase';
 
@@ -87,6 +87,25 @@ describe('generateTripPlan with required places', () => {
     s.invoke.mockResolvedValueOnce({ data: null, error: httpError(422, 'place_unavailable') });
     await expect(generateTripPlan(s.client, { ...REQUEST, requiredPlaceIds: ['p1'] })).rejects.toBeInstanceOf(TripPlanPlaceUnavailableError);
     expect(s.invoke.mock.calls[0]?.[1]).toEqual({ body: { ...REQUEST, requiredPlaceIds: ['p1'], townPlaceIds: [] } });
+  });
+});
+
+describe('generateTripPlan with picked towns', () => {
+  it('an unavailable town is its own error, "failed" to everyone else and not an unavailable place', async () => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: null, error: httpError(422, 'town_unavailable') });
+    const error = await generateTripPlan(s.client, { ...REQUEST, townPlaceIds: ['t1'] }).catch((failure: unknown) => failure);
+    expect(error).toBeInstanceOf(TripPlanTownUnavailableError);
+    expect(error).toBeInstanceOf(TripPlanCallError);
+    expect(error).not.toBeInstanceOf(TripPlanPlaceUnavailableError);
+    expect((error as TripPlanCallError).kind).toBe('failed');
+  });
+
+  it('an unavailable place is not an unavailable town', async () => {
+    const s = fakeSupabase();
+    s.invoke.mockResolvedValueOnce({ data: null, error: httpError(422, 'place_unavailable') });
+    const error = await generateTripPlan(s.client, { ...REQUEST, requiredPlaceIds: ['p1'] }).catch((failure: unknown) => failure);
+    expect(error).not.toBeInstanceOf(TripPlanTownUnavailableError);
   });
 });
 
