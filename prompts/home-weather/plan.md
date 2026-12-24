@@ -113,6 +113,7 @@ Jeden subagent naraz. Po każdym kroku verifier, commit i push.
 - 2026-12-24, krok 6 w toku: dokumentacja i polityka prywatności (pl, en, w dokumentach i w aplikacji) gotowe. Verifier PASS: 336 zestawów, 7760 testów. Zostały: audyt bezpieczeństwa, wdrożenie, test na telefonie, verifier końcowy, PR.
 - 2026-12-24, audyt bezpieczeństwa: czysto, można wdrażać i testować na telefonie. Jedno średnie ryzyko: jedno zapytanie o odległy dzień to do 10 płatnych stron Google, więc jedno konto może wywołać 500 na dobę. Twardą granicą kosztów jest dzienny limit w Google Cloud.
 - 2026-12-24, wdrożenie (zgoda Kacpra: „Wdrażaj”): migracja `20261224120000` i funkcja `weather` są na Supabase Travelo. Funkcja startuje na serwerze i odrzuca niezalogowanych (401 z naszego kodu). Prawdziwa odpowiedź Google wymaga zalogowanej aplikacji, więc sprawdzi ją test na telefonie.
+- 2026-12-24, symulator iPhone 17e (Expo Go, konto Kacpra, trwająca podróż do Auckland): prawdziwa prognoza z Google działa, godziny są w strefie celu, wybór godziny, zamykanie, dosuwanie ekranu, jasny i ciemny motyw oraz największa zwykła czcionka działają; po angielsku. Kilka otwarć karty to 1 zapytanie w bazie. Niesprawdzone: podróż przed wyjazdem, za miesiąc i do kraju bez danych (na koncie jest jedna podróż), offline, Android, płynność na prawdziwym telefonie.
 
 ## Ryzyka i otwarte pytania
 - P1–P5 rozstrzygnięte: D1–D5.
