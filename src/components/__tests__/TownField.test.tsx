@@ -349,9 +349,22 @@ describe('TownField other states', () => {
     await type('Zako');
     await settle();
     expect(screen.getByText('Wybór miejscowości to funkcja PRO.')).toBeOnTheScreen();
-    expect(retryButton()).toBeNull();
+    expect(retryButton()).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Zobacz PRO' }));
     expect(onUpgrade).toHaveBeenCalledTimes(1);
+  });
+
+  it('pro_required: after buying PRO, "Spróbuj ponownie" searches the same text and shows the towns', async () => {
+    failWith('pro_required');
+    await setup();
+    await type('Zako');
+    await settle();
+    expect(searchMock).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    await advance(LATENCY + 100);
+    expect(searchMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText('Wybór miejscowości to funkcja PRO.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Zakopane, województwo małopolskie' })).toBeOnTheScreen();
   });
 
   it('each message sits in the list box under the field', async () => {
@@ -619,6 +632,27 @@ describe('TownField announces for the screen reader', () => {
     await type('Zako');
     await settle();
     expect(announce).not.toHaveBeenCalled();
+  });
+
+  describe('on Android (TalkBack)', () => {
+    beforeEach(() => jest.replaceProperty(Platform, 'OS', 'android'));
+
+    it('says the town names once when results arrive, and nothing while loading', async () => {
+      await setup();
+      await type('Zako');
+      await advance(TOWN_SEARCH_DELAY_MS);
+      expect(said()).toEqual([]);
+      await advance(LATENCY + 100);
+      expect(said()).toEqual(['Zakopane, Sintra']);
+    });
+
+    it('does not say a failure message through the announcement, its live region does', async () => {
+      failWith('limit_reached');
+      await setup();
+      await type('Zako');
+      await settle();
+      expect(announce).not.toHaveBeenCalled();
+    });
   });
 
   it('gives the empty title a polite live region like the other messages', async () => {

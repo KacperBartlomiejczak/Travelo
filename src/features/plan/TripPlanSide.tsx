@@ -102,6 +102,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const [wizard, setWizard] = useState(false);
   const [wizardPlaces, setWizardPlaces] = useState<string[]>([]);
   // The last form's choices, in memory only: Google's terms forbid storing place names. Only "Change settings" reopens the form with them.
+  // A recalculation from the saved settings replaces them with those settings, keeping only the towns whose ids it saved.
   const [choices, setChoices] = useState<PlanWizardChoices | undefined>();
   const [wizardInitial, setWizardInitial] = useState<PlanWizardChoices | undefined>();
   const [confirmReplace, setConfirmReplace] = useState(false);
@@ -207,8 +208,16 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     onRecalculateTaken?.();
     const settings = plan.data?.settings;
     if (!isPro) upgrade();
-    else if (settings) start({ tripId: trip.id, ...settings, locale, requiredPlaceIds: placeIds });
-    else openWizard(placeIds);
+    else if (settings) {
+      setChoices({
+        scope: settings.scope.kind,
+        radiusKm: settings.scope.kind === 'nearby' ? settings.scope.radiusKm : 100,
+        cities: settings.extraCities.flatMap((iata) => findAirport(iata) ?? []),
+        towns: (choices?.towns ?? []).filter((town) => settings.townPlaceIds?.includes(town.placeId)),
+        preferences: settings.preferences,
+      });
+      start({ tripId: trip.id, ...settings, locale, requiredPlaceIds: placeIds });
+    } else openWizard(placeIds);
   });
   useEffect(() => {
     if (!recalculate || plan.isPending) return;

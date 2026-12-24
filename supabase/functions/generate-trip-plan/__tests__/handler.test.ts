@@ -2388,6 +2388,66 @@ describe('handleGenerateTripPlan: picked towns', () => {
     });
   });
 
+  // The app gives up after 120 s; Gemini must finish within 110 s of the request start, whatever came before it.
+  describe('the request-wide deadline', () => {
+    const START = 1_000_000;
+    // Stages before Gemini that take `ms` in total, split over authenticate, loadTrip and consumeQuota.
+    const slowStart = (ms: number, gemini?: GeneratePlanPorts['generateWithTools']) => {
+      const clock = { now: START };
+      const base = makePorts().ports;
+      const after = <A extends unknown[], R>(share: number, fn: (...a: A) => Promise<R>) =>
+        async (...a: A) => {
+          clock.now += ms * share;
+          return fn(...a);
+        };
+      return {
+        clock,
+        over: {
+          now: () => clock.now,
+          authenticate: after(0.25, base.authenticate),
+          loadTrip: after(0.25, base.loadTrip),
+          consumeQuota: after(0.5, base.consumeQuota),
+          ...(gemini ? { generateWithTools: gemini } : {}),
+        } satisfies Partial<GeneratePlanPorts>,
+      };
+    };
+
+    it('60 s spent before Gemini: the first call gets 50 s, ending 110 s after the request start', async () => {
+      const t = setup([T1], [obedient], slowStart(60_000).over);
+      await t.run();
+      expect(t.seen.toolInputs[0]!.timeoutMs).toBe(50_000);
+    });
+
+    it.each([
+      ['without towns', [] as GoogleCity[], 80_000],
+      ['with a town', [T1], 70_000],
+    ])('quick stages before Gemini (5 s), %s: the first call keeps its full budget', async (_name, towns, budget) => {
+      const t = setup(towns, [obedient], slowStart(5_000).over);
+      expect((await t.run()).status).toBe(200);
+      expect(t.seen.toolInputs[0]!.timeoutMs).toBe(budget);
+    });
+
+    it('110 s spent before Gemini: no Gemini call, 502 and one refund', async () => {
+      const t = setup([T1], [obedient], slowStart(110_000).over);
+      expect(await t.run()).toEqual(upstream);
+      expect(t.calls).not.toContain('generateWithTools');
+      expect(t.count('refundQuota')).toBe(1);
+    });
+
+    it('a slow start and a town left out: the follow-up call also ends 110 s after the request start', async () => {
+      const inputs: GenerateWithToolsInput[] = [];
+      const s = slowStart(60_000, async (input) => {
+        inputs.push(structuredClone(input));
+        s.clock.now += 20_000;
+        return { role: 'model', parts: [{ text: (inputs.length === 1 ? atHome : obedient)(input) }] };
+      });
+      const t = setup([T1], [], s.over);
+      expect((await t.run()).status).toBe(200);
+      expect(inputs).toHaveLength(2);
+      expect(inputs[1]!.timeoutMs).toBe(30_000);
+    });
+  });
+
   describe('a picked town that is an airport city', () => {
     // Lisbon's centre, 6.5 km from the airport; its Polish name differs from the English airport city name.
     const lisboa = (id: string, name: string, north = -6.5): GoogleCity => townAt(id, name, north, 0);

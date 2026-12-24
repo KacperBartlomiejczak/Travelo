@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
-import { StyleSheet, View, AccessibilityInfo } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View, AccessibilityInfo } from 'react-native';
 
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 
@@ -17,6 +18,7 @@ import { setNetwork } from '@/test/mock-network';
 import { colors, tokens } from '@/theme/tokens';
 
 import { PlanScreen } from '../PlanScreen';
+import { TripPlanSide } from '../TripPlanSide';
 
 jest.mock('react-native-safe-area-context', () => ({
   ...jest.requireActual('react-native-safe-area-context'),
@@ -83,7 +85,7 @@ jest.mock('../PlanWizard', () => ({
     requiredPlaceIds?: string[];
     onUpgrade?: () => void;
     keyboardOffset?: number;
-    initial?: { scope: string; towns: { name: string }[] };
+    initial?: { scope: string; radiusKm: number; cities: { iata: string }[]; towns: { name: string }[]; preferences: string[] };
     onChoices?: (choices: unknown) => void;
   }) => {
     const { Pressable, Text, View } = jest.requireActual('react-native');
@@ -94,6 +96,7 @@ jest.mock('../PlanWizard', () => ({
         <Text>{`days:${String(tripDays)}`}</Text>
         <Text>{`offset:${String(keyboardOffset)}`}</Text>
         <Text>{`initial:${initial ? `${initial.scope} ${initial.towns.map((town) => town.name).join(',')}` : 'none'}`}</Text>
+        <Text>{`rest:${initial ? `${initial.radiusKm}|${initial.cities.map((city) => city.iata).join(',')}|${initial.preferences.join(',')}` : 'none'}`}</Text>
         <Text>{`places:${(requiredPlaceIds ?? []).join(',')}`}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="stub-submit" onPress={() => onSubmit(mockRequest)} />
         <Pressable accessibilityRole="button" accessibilityLabel="stub-submit-places" onPress={() => onSubmit(mockTownRequest)} />
@@ -866,5 +869,91 @@ describe('Plan side: specific towns', () => {
       expect(await screen.findByRole('button', { name: 'Spróbuj ponownie' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'Zmień ustawienia' })).toBeNull();
     });
+  });
+});
+
+// A recalculation from Discover that cannot add a town: "Change settings" opens the form with the settings of that attempt.
+describe('Plan side: "Zmień ustawienia" after a failed recalculation', () => {
+  const savedSettings = {
+    scope: { kind: 'nearby' as const, radiusKm: 50 as const },
+    extraCities: ['OPO', 'ZZZ'],
+    preferences: ['pace_relaxed' as const],
+    townPlaceIds: ['g-zakopane', 'g-other'],
+  };
+  const SAVED_REST = 'rest:50|OPO|pace_relaxed';
+
+  function Harness() {
+    const [recalculate, setRecalculate] = useState<string[] | null>(null);
+    return (
+      <View>
+        <Pressable accessibilityRole="button" accessibilityLabel="harness-recalculate" onPress={() => setRecalculate(['p1', 'p2'])} />
+        <TripPlanSide
+          trip={{ id: TRIP_ID, ownerId: LOCAL_PROFILE_ID, destination: 'LIS', startDate: '2026-12-01', endDate: '2026-12-04' }}
+          members={[]}
+          recalculate={recalculate}
+          onRecalculateTaken={() => setRecalculate(null)}
+        />
+      </View>
+    );
+  }
+
+  const openSide = async (settings: object) => {
+    mockPro = true;
+    jest.mocked(fetchAppTripPlan).mockResolvedValue({ ...plan, settings } as TripPlan);
+    jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanTownUnavailableError('town_unavailable'));
+    setAppProfileRepository(await repositoryWithProfile());
+    await renderRouter({ _layout: Layout, plan: Harness }, { initialUrl: '/plan' });
+    await screen.findByRole('button', { name: 'Ułóż od zera' });
+  };
+  const recalculateAndChange = async () => {
+    const before = jest.mocked(generateAppTripPlan).mock.calls.length;
+    await fireEvent.press(button('harness-recalculate'));
+    await waitFor(() => {
+      expect(generateAppTripPlan).toHaveBeenCalledTimes(before + 1);
+      expect(jest.mocked(generateAppTripPlan).mock.calls.at(-1)![0].requiredPlaceIds).toEqual(['p1', 'p2']);
+    });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Zmień ustawienia' }));
+    await screen.findByTestId('wizard');
+  };
+
+  it('opens with the saved scope, radius, known cities, preferences and the places, and no towns when none were chosen before', async () => {
+    await openSide(savedSettings);
+    await recalculateAndChange();
+    expect(screen.getByText('initial:nearby ')).toBeTruthy();
+    expect(screen.getByText(SAVED_REST)).toBeTruthy();
+    expect(screen.getByText('places:p1,p2')).toBeTruthy();
+  });
+
+  it('uses the form default radius when the saved scope is the city only', async () => {
+    await openSide({ ...savedSettings, scope: { kind: 'city_only' } });
+    await recalculateAndChange();
+    expect(screen.getByText('initial:city_only ')).toBeTruthy();
+    expect(screen.getByText('rest:100|OPO|pace_relaxed')).toBeTruthy();
+  });
+
+  it('does not reuse unrelated choices from an earlier form', async () => {
+    await openSide({ ...savedSettings, townPlaceIds: ['g-other'] });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
+    await fireEvent.press(button('Zastąp'));
+    await fireEvent.press(button('stub-submit-choices'));
+    await screen.findByRole('button', { name: 'Zmień ustawienia' });
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Anuluj' })[0]);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Zmień ustawienia' })).toBeNull());
+    await recalculateAndChange();
+    expect(screen.getByText('initial:nearby ')).toBeTruthy();
+    expect(screen.getByText(SAVED_REST)).toBeTruthy();
+  });
+
+  it('keeps a town from the earlier form only when its id is in the saved settings', async () => {
+    await openSide(savedSettings);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
+    await fireEvent.press(button('Zastąp'));
+    await fireEvent.press(button('stub-submit-choices'));
+    await screen.findByRole('button', { name: 'Zmień ustawienia' });
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Anuluj' })[0]);
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Zmień ustawienia' })).toBeNull());
+    await recalculateAndChange();
+    expect(screen.getByText('initial:nearby Zakopane')).toBeTruthy();
+    expect(screen.getByText(SAVED_REST)).toBeTruthy();
   });
 });

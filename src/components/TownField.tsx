@@ -66,15 +66,18 @@ export function TownField({ tripId, label, onSelect, onUpgrade, error, onQueryCh
   const refreshing = status === 'loading' && rows.length > 0;
 
   const messageKey = MESSAGE_KEY[status];
-  // iOS has no live regions; loading is not announced, it would talk over every typed letter.
-  useAnnounce(status === 'results' ? towns.map((town) => town.name).join(', ') : messageKey ? t(messageKey) : null);
+  // iOS has no live regions, so it announces every message; Android only the suggestions (the messages have a live region).
+  // Loading is not announced, it would talk over every typed letter.
+  useAnnounce(status === 'results' ? towns.map((town) => town.name).join(', ') : messageKey ? t(messageKey) : null, status === 'results');
 
-  const message = (action?: { label: string; onPress: () => void }) => (
+  const message = (...actions: { label: string; onPress: () => void }[]) => (
     <View style={{ padding: listRow.horizontalPadding, gap: tokens.spacing[2], alignItems: 'flex-start' }}>
       <Text accessibilityLiveRegion="polite" style={[scale.body, { color: theme.textPrimary }]}>
         {t(messageKey ?? '')}
       </Text>
-      {action && <TextButton variant="secondary" label={action.label} onPress={action.onPress} />}
+      {actions.map((action) => (
+        <TextButton key={action.label} variant="secondary" label={action.label} onPress={action.onPress} />
+      ))}
     </View>
   );
   const tryAgain = { label: t('plan.side.retry'), onPress: retry };
@@ -134,13 +137,14 @@ export function TownField({ tripId, label, onSelect, onUpgrade, error, onQueryCh
     );
   } else if (status === 'offline') {
     // Offline for real: nothing to retry. The call failed as offline but the phone is online again: trying again can work.
-    body = message(offline ? undefined : tryAgain);
+    body = offline ? message() : message(tryAgain);
   } else if (status === 'limit') {
     body = message();
   } else if (status === 'error') {
     body = message(tryAgain);
   } else if (status === 'pro_required') {
-    body = message({ label: t('plan.replan.seePro'), onPress: onUpgrade });
+    // After buying PRO the same text can be searched again: no automatic retry.
+    body = message({ label: t('plan.replan.seePro'), onPress: onUpgrade }, tryAgain);
   }
 
   return (

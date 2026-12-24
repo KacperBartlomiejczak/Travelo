@@ -133,8 +133,10 @@ export interface HandlerResponse {
   body: GenerateTripPlanResponse | TripPlanError;
 }
 
-// Same as the former single Gemini timeout, so the 120 s app budget holds; the reserve keeps room for the final call.
+// Same as the former single Gemini timeout, capped by REQUEST_BUDGET_MS when earlier stages were slow; the reserve keeps room for the final call.
 const TOOL_LOOP_BUDGET_MS = 80_000;
+// The app stops waiting after 120 s: Gemini must be done 110 s after the request started, however long the earlier stages took.
+const REQUEST_BUDGET_MS = 110_000;
 // Per Places request (ports use it as the fetch timeout); a tool round needs this much before the reserve.
 export const PLACES_TIMEOUT_MS = 10_000;
 const FINAL_CALL_RESERVE_MS = 25_000;
@@ -171,6 +173,8 @@ export async function handleGenerateTripPlan(
   { method, authorization, body }: GenerateTripPlanRequest,
   ports: GeneratePlanPorts,
 ): Promise<HandlerResponse> {
+  const now = () => ports.now?.() ?? Date.now();
+  const requestStart = now();
   if (method !== 'POST') return fail(405, 'invalid_input');
   const jwt = /^Bearer (\S+)$/.exec(authorization ?? '')?.[1];
   if (!jwt) return fail(401, 'unauthorized');
@@ -656,8 +660,10 @@ export async function handleGenerateTripPlan(
       }
     };
 
-    const now = () => ports.now?.() ?? Date.now();
-    const deadline = now() + TOOL_LOOP_BUDGET_MS - (hasRequired || hasTowns ? REQUIRED_RESERVE_MS : 0);
+    const deadline = Math.min(
+      now() + TOOL_LOOP_BUDGET_MS - (hasRequired || hasTowns ? REQUIRED_RESERVE_MS : 0),
+      requestStart + REQUEST_BUDGET_MS,
+    );
     const tools = [
       {
         functionDeclarations: [

@@ -28,4 +28,21 @@ describe('useAnnounce', () => {
     await renderHook(() => useAnnounce('Gotowe'));
     expect(announce).not.toHaveBeenCalled();
   });
+
+  it('on Android with the flag, announces once per change', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const { rerender } = await renderHook((message: string | null) => useAnnounce(message, true), { initialProps: null as string | null });
+    expect(announce).not.toHaveBeenCalled();
+    await rerender('Gotowe');
+    await rerender('Gotowe');
+    expect(announce.mock.calls).toEqual([['Gotowe']]);
+    await rerender('Błąd');
+    expect(announce.mock.calls).toEqual([['Gotowe'], ['Błąd']]);
+  });
+
+  it('on Android with the flag off, stays silent', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    await renderHook(() => useAnnounce('Gotowe', false));
+    expect(announce).not.toHaveBeenCalled();
+  });
 });
