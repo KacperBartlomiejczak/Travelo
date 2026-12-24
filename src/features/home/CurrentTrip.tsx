@@ -73,6 +73,7 @@ import { TripDetailsSheet } from './TripDetailsSheet';
 import { TripMenuButton } from './TripMenuButton';
 import { TripMenuSheet } from './TripMenuSheet';
 import { TripSpendChart } from './TripSpendChart';
+import { WeatherCard } from './WeatherCard';
 
 const { spacing, layout, typography, components, radii, elevation, iconography, screenMetrics } = tokens;
 const BUDGET_SKELETON_HEIGHT = 2 * spacing[16] + spacing[4]; // 144 dp, matching TripSpendChart
@@ -223,6 +224,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
               organizerInterests={myProfile?.interests ?? []}
               myProfile={myProfile}
             />
+            <WeatherCard trip={trip} />
             <BudgetCard
               trip={trip}
               members={members}

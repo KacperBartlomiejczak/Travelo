@@ -91,6 +91,9 @@ jest.mock('react-native-gifted-charts', () => {
     };
   return { LineChart: stub('line-chart'), BarChart: stub('bar-chart'), PieChart: stub('pie-chart') };
 });
+// Weather comes from the Edge Function; Home tests never reach it. Tests that want data replace the answer.
+const mockWeatherFetch = jest.fn();
+jest.mock('@/data/app-weather', () => ({ fetchAppWeather: (request: unknown) => mockWeatherFetch(request) }));
 // The device-only chart style (trip-spend-chart A1): tests pick it here.
 let mockChartStyle: 'line' | 'bar' | 'donut' = 'line';
 jest.mock('@/data/preferences', () => ({ ...jest.requireActual('@/data/preferences'), readChartStylePreference: () => mockChartStyle }));
@@ -156,6 +159,8 @@ beforeEach(async () => {
   mockFromCache = false;
   mockChartStyle = 'line';
   mockExpensesResult = null;
+  mockWeatherFetch.mockReset();
+  mockWeatherFetch.mockReturnValue(new Promise(() => {}));
   mockPhotos = () => Promise.resolve([]);
   mockSetBudget.mockReset();
   mockSyncBudgets.mockClear();
@@ -2008,3 +2013,27 @@ describe('Home screen — import a ticket into this trip (ticket-import-gaps #99
   });
 });
 
+
+describe('Home screen — weather card (home-weather)', () => {
+  it('sits between the travellers and the budget while the trip is on', async () => {
+    jest.useFakeTimers({ advanceTimers: true, now: new Date('2026-11-10T05:00:00Z') });
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await screen.findByTestId('home-weather');
+    const ids = ['home-travellers', 'home-weather', 'home-budget'];
+    const tree = JSON.stringify(screen.toJSON());
+    const positions = ids.map((testID) => tree.indexOf(`"testID":"${testID}"`));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect(positions).toEqual([...positions].sort((a, b) => a - b));
+    expect(mockWeatherFetch).toHaveBeenCalledWith({ airport: 'BKK', date: null });
+  });
+
+  it('is not there after the trip, and nothing is requested', async () => {
+    jest.useFakeTimers({ advanceTimers: true, now: new Date('2026-12-24T05:00:00Z') });
+    mockCurrent = () => Promise.resolve(overview());
+    await renderHome();
+    await screen.findByTestId('home-budget');
+    expect(screen.queryByTestId('home-weather')).toBeNull();
+    expect(mockWeatherFetch).not.toHaveBeenCalled();
+  });
+});

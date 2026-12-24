@@ -1282,6 +1282,38 @@
     "body": "Dziękujemy, że wspierasz Travelo. Twoja subskrypcja jest już aktywna.",
     "done": "Super!"
   },
+  "weather": {
+    "title": "Pogoda",
+    "loading": "Ładowanie pogody",
+    "now": "Teraz",
+    "soon": "Wkrótce",
+    "noData": "Brak danych",
+    "dayLine": "{{city}} · {{date}}",
+    "firstDayLine": "{{city}} · 1. dzień podróży, {{date}}",
+    "headline": "{{when}} · {{condition}}",
+    "details": "Odczuwalna {{feels}} · Maks. {{max}} · Min. {{min}}",
+    "rain": "Deszcz ok. {{start}}–{{end}}",
+    "saved": "Zapisano {{time}}",
+    "offline": "Pogoda wymaga internetu.",
+    "error": "Nie udało się pobrać pogody.",
+    "errorHint": "Reszta podróży działa normalnie.",
+    "retry": "Spróbuj ponownie",
+    "early": "Prognozy jeszcze nie ma.",
+    "earlyHint": "Pojawi się tutaj bliżej wyjazdu.",
+    "hour": "{{time}}, {{condition}}, {{temp}}, {{chance}}% szans na deszcz",
+    "expand": "Rozwiń, pogoda, {{state}}",
+    "collapse": "Zwiń, pogoda, {{state}}",
+    "conditions": {
+      "clear": "Słonecznie",
+      "clearNight": "Bezchmurnie",
+      "partly_cloudy": "Częściowe zachmurzenie",
+      "cloudy": "Pochmurno",
+      "wind": "Wietrznie",
+      "rain": "Deszcz",
+      "thunderstorm": "Burza",
+      "snow": "Śnieg"
+    }
+  },
   "timeline": {
     "next": "Następny"
   }

@@ -39,6 +39,7 @@ D6 (Kacper, 2026-12-24): zostajemy przy Google. WeatherAPI.com sprawdzone i odrz
 | Dane | temperatura | opis, odczuwalna, maks./min., 6 godzin, deszcz |
 | Offline, dane sprzed najwyżej godziny | temperatura | to samo i „Zapisano 08:10” |
 | Offline bez świeżych danych | „Brak danych” | „Pogoda wymaga internetu.” |
+| Telefon zgłasza internet, ale go nie ma | „Brak danych” | „Pogoda wymaga internetu.” i „Spróbuj ponownie” |
 | Błąd albo limit | „Brak danych” | „Nie udało się pobrać pogody. Reszta podróży działa normalnie.” i „Spróbuj ponownie” |
 | Za wcześnie | „Wkrótce” | „Prognozy jeszcze nie ma. Pojawi się tutaj bliżej wyjazdu.” |
 
@@ -79,7 +80,7 @@ Jeden subagent naraz. Po każdym kroku verifier, commit i push.
 - [x] 1. [backend] Schematy `weather.ts`, rodzaj limitu `weather` i migracja — skill: test-driven-development, supabase — najpierw testy: poprawne i błędne dane każdego schematu; zgodność rodzajów limitu z bazą — weryfikacja: verifier.
 - [x] 2. [backend] Edge Function `weather` — skill: test-driven-development, security-and-hardening — najpierw testy: 405, 401, 400, 429; nieznane lotnisko; data poza zasięgiem; kilka stron; błąd na drugiej stronie; zwrot limitu tylko przy awarii Google; błędna odpowiedź Google; mapowanie wszystkich typów i typu nieznanego; klucz nie trafia do logów — weryfikacja: verifier.
 - [x] 3. [backend] `src/lib/weather.ts` i `src/data/weather.ts`: okres (za wcześnie, przed, w trakcie, po, kraj bez danych), wybór sześciu godzin, maks./min., okno deszczu, pobranie danych — skill: test-driven-development — najpierw testy: 10 i 9 dni przed; Japonia 3 i 2 dni przed; ostatni dzień i dzień po; strefa inna niż telefonu; przejście przez północ i zmiana czasu; deszcz na początku, na końcu i brak — weryfikacja: verifier.
-- [ ] 4. [frontend] `useWeather` i `WeatherCard` ze wszystkimi stanami, wstawiona w `CurrentTrip`, teksty pl i en — skill: frontend-ui-engineering, test-driven-development — najpierw testy: każdy stan z tabeli; dane starsze niż godzina znikają offline; odświeżenie po powrocie sieci i aplikacji; zmiana podróży; podpis Google; przycisk z informacją rozwinięte/zwinięte — weryfikacja: verifier.
+- [x] 4. [frontend] `useWeather` i `WeatherCard` ze wszystkimi stanami, wstawiona w `CurrentTrip`, teksty pl i en — skill: frontend-ui-engineering, test-driven-development — najpierw testy: każdy stan z tabeli; dane starsze niż godzina znikają offline; odświeżenie po powrocie sieci i aplikacji; zmiana podróży; podpis Google; przycisk z informacją rozwinięte/zwinięte — weryfikacja: verifier.
 - [ ] 5. [frontend] Rozwijanie, wybór godziny i dosuwanie ekranu, żeby karta nie chowała się pod paskiem — skill: emil-design-eng, choreograph — najpierw testy: wybór godziny zmienia odczyt; zamknięcie wraca do „teraz”; szybkie stuknięcia; ograniczony ruch; pełna etykieta godziny dla czytnika — weryfikacja: verifier, potem ui-critic.
 - [ ] 6. [orkiestrator] Dokumentacja (`backend.md`, `frontend.md`, `shared.md`, `overview.md`, `decisions.md`, `known-limitations.md`), polityka prywatności pl i en (Google dostaje położenie lotniska docelowego), cve-auditor, wdrożenie, tester na telefonie, verifier końcowy z CodeRabbit, PR — skill: documentation-and-adrs.
 
@@ -106,6 +107,7 @@ Jeden subagent naraz. Po każdym kroku verifier, commit i push.
 - 2026-12-24, krok 1: gotowy. 26 nowych testów (czerwone, potem zielone), kod zgodny z planem według verifiera. Dwa pełne przebiegi padły na limicie 15 s w niezwiązanych testach (`SettingsScreen`, `friends`) przy obciążonym Macu; te zestawy osobno przechodzą, a trzeci pełny przebieg jest zielony (330 zestawów, 7488 testów). Migracja niesprawdzona na bazie, tylko testem zgodności.
 - 2026-12-24, krok 2: gotowy. Funkcja `weather`: 50 zapytań na dobę, 10 s na stronę i 15 s na całość. Testy `handler` nie były najpierw czerwone; zamiast tego celowo zepsuto kod na 9 sposobów i testy wykryły wszystkie. Pierwszy verifier dał FAIL: limit nie wracał, gdy czas minął w trakcie czytania odpowiedzi, i brakowało testów przypadków brzegowych. Po poprawce PASS: 333 zestawy, 7600 testów. Uwaga: nie uruchamiać `jest weather`, bo ścieżka worktree zawiera „weather” i wzorzec łapie wszystkie zestawy.
 - 2026-12-24, krok 3: gotowy. Okres, godziny, maks./min., okno deszczu i pobieranie danych. Verifier PASS: 334 zestawy, 7638 testów; potem doszły testy strefy telefonu, zmiany czasu w trakcie deszczu i dwóch błędów serwera. Przed podróżą maks./min. i deszcz liczymy z całej doby, nie tylko z godzin 07–22.
+- 2026-12-24, krok 4: gotowy. `useWeather` i `WeatherCard` na Home. Przegląd kodu wykrył pętlę płatnych zapytań (870 w 29 minut przy opóźnieniu sieci 2 s), niewidoczną w testach z natychmiastową odpowiedzią; naprawiona, a testy mają teraz opóźnienie. Pierwszy verifier dał FAIL: spóźniony zegar po „Spróbuj ponownie” i puste testy podpisu Google. Po poprawkach PASS: 336 zestawów, 7699 testów. Testy samej karty powstały po kodzie; sprawdzono je mutacjami. Podpis „Google Maps” jest szary (#5E5E5E) w jasnym motywie i biały w ciemnym, bo Google dopuszcza tylko te kolory i #1F1F1F.
 
 ## Ryzyka i otwarte pytania
 - P1–P5 rozstrzygnięte: D1–D5.
@@ -116,6 +118,7 @@ Jeden subagent naraz. Po każdym kroku verifier, commit i push.
 - Strefy z półgodzinnym przesunięciem (Indie, Nepal): zakładamy, że Google podaje pełne godziny lokalne. Sprawdzić po wdrożeniu zapytaniem dla Delhi (DEL); jeśli zwraca np. 13:30, trzeba dodać minuty do schematu.
 - W dobie 25-godzinnej wypada godzina 23:00. Karta kończy się na 22:00, więc tego nie widać.
 - Niesprawdzone na serwerze: `AbortSignal.any` i import `airports.json` w funkcji `weather` (brak Deno lokalnie). Wyjdzie przy wdrożeniu.
+- Po ręcznym przestawieniu zegara telefonu pogoda może zostać na ekranie do 30 minut za długo.
 - Osobne zadanie: `place-details` też nie zwraca limitu, gdy czas minie w trakcie czytania odpowiedzi.
 
 Źródła (sprawdzone 2026-12-24): [prognoza godzinowa](https://developers.google.com/maps/documentation/weather/reference/rest/v1/forecast.hours/lookup), [kraje](https://developers.google.com/maps/documentation/weather/coverage), [cennik](https://developers.google.com/maps/billing-and-pricing/pricing), [podpis](https://developers.google.com/maps/documentation/weather/policies), [warunki EOG, pkt 23](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms), [Open-Meteo](https://open-meteo.com/en/pricing), [WeatherKit](https://developer.apple.com/weatherkit/).

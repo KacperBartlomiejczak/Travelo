@@ -1282,6 +1282,38 @@
     "body": "Thanks for supporting Travelo. Your subscription is now active.",
     "done": "Great!"
   },
+  "weather": {
+    "title": "Weather",
+    "loading": "Loading weather",
+    "now": "Now",
+    "soon": "Soon",
+    "noData": "No data",
+    "dayLine": "{{city}} · {{date}}",
+    "firstDayLine": "{{city}} · trip day 1, {{date}}",
+    "headline": "{{when}} · {{condition}}",
+    "details": "Feels like {{feels}} · High {{max}} · Low {{min}}",
+    "rain": "Rain around {{start}}–{{end}}",
+    "saved": "Saved {{time}}",
+    "offline": "Weather needs internet.",
+    "error": "Couldn't load the weather.",
+    "errorHint": "The rest of your trip works as usual.",
+    "retry": "Try again",
+    "early": "No forecast yet.",
+    "earlyHint": "It will appear here closer to departure.",
+    "hour": "{{time}}, {{condition}}, {{temp}}, {{chance}}% chance of rain",
+    "expand": "Expand, weather, {{state}}",
+    "collapse": "Collapse, weather, {{state}}",
+    "conditions": {
+      "clear": "Sunny",
+      "clearNight": "Clear",
+      "partly_cloudy": "Partly cloudy",
+      "cloudy": "Cloudy",
+      "wind": "Windy",
+      "rain": "Rain",
+      "thunderstorm": "Thunderstorm",
+      "snow": "Snow"
+    }
+  },
   "timeline": {
     "next": "Next"
   }
