@@ -52,6 +52,11 @@ describe('parseAmountToMinor', () => {
     ['1000', 'JPY', 'en', 1000],
     ['3000', 'HUF', 'pl', 300000],
     ['0', 'PLN', 'pl', 0],
+    ['12,50', 'USD', 'en', 1250],
+    ['12,5', 'USD', 'en', 1250],
+    ['0,99', 'EUR', 'en', 99],
+    ['1234,56', 'EUR', 'en', 123456],
+    ['1,234', 'USD', 'en', 123400],
   ])('parses %p in %s (%s) as %p minor units', (text, currency, locale, expected) => {
     expect(parseAmountToMinor(text, currency, locale)).toBe(expected);
   });
@@ -64,8 +69,10 @@ describe('parseAmountToMinor', () => {
     ['1.5', 'JPY', 'en'],
     ['1,2,3', 'USD', 'en'],
     ['12..5', 'USD', 'en'],
-    ['12,50', 'USD', 'en'],
     ['3.000', 'PLN', 'pl'],
+    ['1,5', 'JPY', 'en'],
+    ['12,', 'USD', 'en'],
+    ['1.234,56', 'EUR', 'en'],
   ])('rejects %p in %s (%s)', (text, currency, locale) => {
     expect(parseAmountToMinor(text, currency, locale)).toBeNull();
   });

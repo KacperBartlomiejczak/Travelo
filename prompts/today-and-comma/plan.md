@@ -71,7 +71,7 @@ Krok 2 (najpierw czerwone): `12,50` i `12,5` USD oraz `0,99` EUR w `en`. Do tego
 ## Kroki
 - [x] 0. `pnpm install --frozen-lockfile` w tym worktree (nie ma w nim `node_modules`; bez nowych zależności)
 - [x] 1. [frontend] Hook `useToday` i jego użycie w pięciu miejscach — skill: test-driven-development — najpierw testy: jak wyżej — commit
-- [ ] 2. [backend] Przecinek dziesiętny w `en` — skill: test-driven-development — najpierw testy: jak wyżej — commit
+- [x] 2. [backend] Przecinek dziesiętny w `en` — skill: test-driven-development — najpierw testy: jak wyżej — commit
 - [ ] 3. Końcowy verifier całej gałęzi z przeglądem CodeRabbit, potem PR
 
 ## Weryfikacja
@@ -94,3 +94,4 @@ Krok 2 (najpierw czerwone): `12,50` i `12,5` USD oraz `0,99` EUR w `en`. Do tego
   - Odstępstwo: atrapa `useIsFocused` doszła też w `ExpenseSheet.test.tsx` (renderuje `ExpensesScreen`).
   - PR 132: scalenie na próbę daje konflikt w jednej linii, imporcie Reacta w `CurrentTrip.tsx` (tu znika `useEffect`, tam dochodzi `ComponentRef`).
   - Poza zakresem, od verifiera: `fallbackSuggestion()` w `DateTimeFieldBase.tsx:22` też czyta datę w renderze. Puste pole daty otwarte po północy może zacząć kalendarz od wczoraj; zapisanej wartości to nie zmienia.
+- Krok 2 (2026-12-24): testy napisane (red ✓: dokładnie cztery wiersze, `12,50` i `12,5` USD oraz `0,99` i `1234,56` EUR w `en`); wiersz `12,50` przeniesiony z „odrzuca” do „czyta” (P1). Jedna nowa gałąź w `parseAmountToMinor`. Green ✓: 15 zestawów, 524 testy, typecheck ✓, lint ✓. Reguła zapisana w `decisions.md`. Verifier: PASS; każdy wpis, który teraz jest kwotą, był wcześniej odrzucany, więc żadna kwota nie zmieniła znaczenia. Skill: test-driven-development.

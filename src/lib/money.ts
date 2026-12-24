@@ -21,12 +21,16 @@ function decimalSeparator(locale: string): string {
 /**
  * Parses a typed amount into integer minor units, or null if it is not a valid non-negative amount.
  * Spaces are ignored. With a "," decimal locale (pl) a "." is accepted as the decimal separator too;
- * with a "." decimal locale (en) "," is only accepted as a thousands separator.
+ * with a "." decimal locale (en) a single "," followed by one or two final digits is a decimal comma
+ * ("12,50"), otherwise "," is a thousands separator ("1,234"). Why: iOS's decimal keypad follows the
+ * phone's region, and the app is in English for every language but Polish.
  */
 export function parseAmountToMinor(text: string, currency: string, locale: string): number | null {
   let normalized = text.replace(/\s/g, '');
   if (decimalSeparator(locale) === ',') {
     if (normalized.includes(',') && normalized.includes('.')) return null;
+    normalized = normalized.replace(',', '.');
+  } else if (/^\d+,\d{1,2}$/.test(normalized)) {
     normalized = normalized.replace(',', '.');
   } else if (normalized.includes(',')) {
     if (!/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(normalized)) return null;
