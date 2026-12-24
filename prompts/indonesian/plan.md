@@ -58,8 +58,8 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 ## Kroki
 - [x] 1. [backend] Schematy, kwoty, prompty i Edge Functions — najpierw testy.
 - [x] 2. [frontend] `id.json` bez dokumentów prawnych (ok. 760 tekstów), wykrywanie języka, liczba mnoga — najpierw testy.
-- [ ] 3. [frontend] Ekrany planu i „Odkryj” wysyłają `id`; daty i godziny — najpierw testy.
-- [ ] 4. [frontend] Wiersz i lista języków w Ustawieniach — najpierw testy.
+- [x] 3. [frontend] Ekrany planu i „Odkryj” wysyłają `id`; daty i godziny — najpierw testy.
+- [x] 4. [frontend] Wiersz i lista języków w Ustawieniach — najpierw testy.
 - [ ] 5. [orkiestrator + frontend] Polityka, regulamin i usuwanie konta po indonezyjsku — najpierw testy zgodności.
 - [ ] 6. [orkiestrator] ui-critic, cve-auditor, test na telefonie (długie teksty, duża czcionka, 360 dp), dokumentacja, końcowy verifier, PR.
 - [ ] 7. [po zgodzie Kacpra] Wdrożenie `generate-trip-plan`, `replan-day`, `adjust-plan`, `place-details`, `recommend-places` **przed** wydaniem aplikacji. Stare wersje działają dalej.
@@ -69,6 +69,9 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 - Krok 2 (2026-12-24): `src/i18n/locales/id.json` (722 teksty, bez `legal`), stary kod Androida `in` → `id`, liczba mnoga dla `id` · kod powstał przed testami; red odtworzony przez cofnięcie plików, potem green ✓ · orkiestrator przeczytał całość i poprawił 4 teksty · 330/330 plików, 7509/7509 testów · verifier: PASS. Krok 5 musi świadomie zmienić dwa testy, które pilnują braku `legal`.
 - Do przejrzenia przez osobę mówiącą po indonezyjsku (najmniej pewne): powody w „Sesuaikan” (`Bukan selera kami`, `Jadwal terlalu padat`), tempo planu (`Santai`, `Jadwal padat`), „pasuje do” (`aktivitas fisik`, `bersantai, belanja, atau fotografi`), `Landmark & arsitektur`, `Jajanan kaki lima & pasar`, `Rombongan lelah`, budżet (`Terpakai`, `Sisa`), wiadomość z kodem teman, `Edit` przy zainteresowaniach.
 - Do sprawdzenia na telefonie (dłuższe niż pl/en): `Pengeluaran` w dolnym pasku, `Buat rencana dengan AI`, `Tampilkan anggaran`, `Pertahankan yang lama`, `Tambah penerbangan (n)`, `Sudah pernah ke sana`, `Siapa yang membayar`.
+- Zgoda na krok 7 (Kacper, 2026-12-24, „tak mozesz”): po testach wdrożyć na produkcyjny Supabase `generate-trip-plan`, `replan-day`, `adjust-plan`, `place-details`, `recommend-places`. Potem instalacja gotowej wersji na iPhonie i Androidzie („jak wszystko skonczysz masz to zainstalowac”).
+- Krok 3 (2026-12-24): jeden `toLocale` (`src/lib/app-locale.ts`) zamiast pięciu warunków pl/en; godziny transitu 24 h z dwiema cyframi · red ✓ (wysyłane `en`, `4.10`) → green ✓ · pamięć podręczna miejsc ma język w kluczu, bez zmian · kwoty w IDR pokazują kod waluty (`1.500.000 IDR`), jak w innych językach.
+- Krok 4 (2026-12-24): wiersz „Język” otwiera panel z czterema opcjami · red ✓ (8 testów, brak panelu) → green ✓ · kroki 3–4: 331/331 plików, 7533/7533 testów · verifier: PASS. Do sprawdzenia na telefonie: `Bahasa Indonesia` w wierszu przy 360 dp i dużej czcionce.
 
 ## Ryzyka i otwarte pytania
 - P1 (zaakceptowane z planem): indonezyjskie dokumenty mówią, że przy rozbieżności obowiązuje wersja polska; do sprawdzenia przez prawnika.
