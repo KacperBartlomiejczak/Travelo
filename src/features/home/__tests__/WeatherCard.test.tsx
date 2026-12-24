@@ -2,16 +2,50 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Moon, Sun } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { Easing } from 'react-native-reanimated';
 
 import { fetchAppWeather } from '@/data/app-weather';
 import { WeatherFetchError } from '@/data/weather';
 import i18n from '@/i18n';
 import type { WeatherHour, WeatherResponse } from '@/schemas';
 import { setNetwork } from '@/test/mock-network';
-import { partnerBrand } from '@/theme/tokens';
+import { partnerBrand, tokens } from '@/theme/tokens';
 
 import { WeatherCard } from '../WeatherCard';
+
+// The Reanimated mock finishes every animation at once, makes new shared values on every render and renders styles only once.
+// These stand-ins record each timing, let a test hold back its end, keep shared values alive and evaluate styles when read.
+type Config = { duration?: number; easing?: unknown };
+type Done = ((finished?: boolean) => void) | undefined;
+const finishAtOnce = (toValue: number, _config?: object, done?: Done) => {
+  done?.(true);
+  return toValue;
+};
+const mockWithTiming = jest.fn(finishAtOnce);
+jest.mock('react-native-reanimated', () => ({
+  ...jest.requireActual('react-native-reanimated/mock'),
+  withTiming: (toValue: number, config?: object, done?: Done) => mockWithTiming(toValue, config, done),
+  useSharedValue: (init: number) => {
+    const { useRef } = jest.requireActual<typeof import('react')>('react');
+    const shared = useRef<{ value: number; get: () => number; set: (next: number) => void } | null>(null);
+    shared.current ??= {
+      value: init,
+      get() {
+        return this.value;
+      },
+      set(next: number) {
+        this.value = next;
+      },
+    };
+    return shared.current;
+  },
+  useAnimatedStyle: (updater: () => Record<string, unknown>) => {
+    const live = {};
+    for (const key of Object.keys(updater())) Object.defineProperty(live, key, { enumerable: true, get: () => updater()[key] });
+    return live;
+  },
+}));
 
 jest.mock('@/data/app-weather', () => ({ fetchAppWeather: jest.fn() }));
 jest.mock('expo-router', () => ({ useFocusEffect: (callback: () => void) => jest.requireActual('react').useEffect(callback, [callback]) }));
@@ -56,9 +90,12 @@ beforeEach(async () => {
   client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
   fetchMock.mockReset();
   fetchMock.mockImplementation(async () => forecast());
+  mockWithTiming.mockClear().mockImplementation(finishAtOnce);
+  jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   await i18n.changeLanguage('pl');
 });
 afterEach(() => {
+  jest.restoreAllMocks();
   client.clear();
   jest.useRealTimers();
 });
@@ -323,5 +360,424 @@ describe('WeatherCard contents', () => {
     expect(text).toHaveStyle({ color: partnerBrand.google.attribution.light });
     expect(StyleSheet.flatten(text.props.style).fontSize).toBeGreaterThanOrEqual(12);
     expect(text.props.numberOfLines).toBe(1);
+  });
+});
+
+// ---- home-weather step 5: choosing an hour, the opening motion and keeping the card in view ----
+const bodyStyle = () => StyleSheet.flatten(screen.getByTestId('home-weather-body', { includeHiddenElements: true }).props.style);
+const timings = () => mockWithTiming.mock.calls.map(([to, config]) => ({ to, duration: (config as Config).duration }));
+const durations = () => timings().map((call) => call.duration).sort();
+const hour = (time: string) => screen.getByTestId(`home-weather-hour-${time}`);
+const pickHour = async (time: string) => {
+  await fireEvent.press(hour(time));
+  await flush();
+};
+const body = () => screen.queryByTestId('home-weather-body', { includeHiddenElements: true });
+const content = (height: number) =>
+  fireEvent(screen.getByTestId('home-weather-content', { includeHiddenElements: true }), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 316, height } } });
+// Holds back the end of every timing; `end(i, finished)` plays the callback of the i-th timing that has one.
+const hold = () => {
+  const ends: Done[] = [];
+  mockWithTiming.mockImplementation((toValue, _config, done) => {
+    if (done) ends.push(done);
+    return toValue;
+  });
+  return ends;
+};
+// Plays the end of timings; the Reanimated mock hands the follow-up to the JS thread through a timer.
+const finish = (ends: (Done | undefined)[], finished: boolean) =>
+  act(async () => {
+    ends.forEach((end) => end?.(finished));
+    await jest.advanceTimersByTimeAsync(0);
+  });
+const at = (hours: number) => new Date(NOW.getTime() + (hours + 7) * 3_600_000).toISOString().slice(0, 13) + ':00:00+07:00';
+
+describe('WeatherCard hour selection', () => {
+  const storm = (i: number): Partial<WeatherHour> => (i === 3 ? { condition: 'thunderstorm' } : {});
+
+  it('every hour is a button with its full label and a selected state', async () => {
+    fetchMock.mockImplementation(async () => forecast(storm));
+    await show();
+    await open();
+    const first = screen.getByRole('button', { name: '12:00, Częściowe zachmurzenie, 31°, 10% szans na deszcz' });
+    const second = screen.getByRole('button', { name: '15:00, Burza, 28°, 10% szans na deszcz' });
+    expect(first.props.accessibilityState).toMatchObject({ selected: true });
+    expect(second.props.accessibilityState).toMatchObject({ selected: false });
+    expect(StyleSheet.flatten(second.props.style).height ?? 148).toBeGreaterThanOrEqual(48);
+  });
+
+  it('choosing an hour changes the readout, the header temperature and the selected state; max and min stay', async () => {
+    fetchMock.mockImplementation(async () => forecast(storm));
+    await show();
+    await open();
+    await pickHour('15:00');
+    expect(screen.getByText('15:00 · Burza')).toBeOnTheScreen();
+    expect(screen.queryByText('Teraz · Częściowe zachmurzenie')).toBeNull();
+    expect(screen.getByText('Odczuwalna 33° · Maks. 31° · Min. 8°')).toBeOnTheScreen();
+    expect(header()).toBe(screen.getByLabelText('Zwiń, pogoda, 28°, Google Maps'));
+    expect(hour('15:00').props.accessibilityState).toMatchObject({ selected: true });
+    expect(hour('12:00').props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it('closing returns to the headline hour, and so does opening again', async () => {
+    fetchMock.mockImplementation(async () => forecast(storm));
+    await show();
+    await open();
+    await pickHour('15:00');
+    await open();
+    expect(header()).toBe(screen.getByLabelText('Rozwiń, pogoda, 31°, Google Maps'));
+    await open();
+    expect(screen.getByText('Teraz · Częściowe zachmurzenie')).toBeOnTheScreen();
+    expect(hour('12:00').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('the readout stays a polite live region', async () => {
+    await show();
+    await open();
+    expect(screen.getByText('Teraz · Częściowe zachmurzenie').parent?.props.accessibilityLiveRegion).toBe('polite');
+  });
+
+  it('before the trip the headline hour is 13:00 and says so by its time, not "Teraz"', async () => {
+    fetchMock.mockImplementation(async () => forecast((i) => ({ time: `2026-11-12T${String((i + 7) % 24).padStart(2, '0')}:00:00+07:00` })));
+    await show({ ...trip, startDate: '2026-11-12', endDate: '2026-11-20' });
+    await open();
+    await pickHour('16:00');
+    expect(screen.getByText(/^16:00 · /)).toBeOnTheScreen();
+    await open();
+    await open();
+    expect(screen.getByText(/^13:00 · /)).toBeOnTheScreen();
+    expect(hour('13:00').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('a refresh keeps the chosen hour when it still exists, with its new values', async () => {
+    await show();
+    await open();
+    await pickHour('15:00');
+    fetchMock.mockImplementation(async () => forecast((i) => ({ temperatureC: 20 - i, feelsLikeC: 22 - i })));
+    await act(async () => void (await client.invalidateQueries()));
+    await flush();
+    expect(hour('15:00').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByText('15:00 · Częściowe zachmurzenie')).toBeOnTheScreen();
+    expect(screen.getByText('Odczuwalna 19° · Maks. 20° · Min. -3°')).toBeOnTheScreen();
+  });
+
+  it('a refresh without the chosen hour goes back to the headline', async () => {
+    await show();
+    await open();
+    await pickHour('15:00');
+    fetchMock.mockImplementation(async () => forecast((i) => ({ time: at(i + 1) })));
+    await act(async () => void (await client.invalidateQueries()));
+    await flush();
+    expect(screen.queryByTestId('home-weather-hour-15:00')).toBeNull();
+    expect(screen.getByText('Teraz · Częściowe zachmurzenie')).toBeOnTheScreen();
+    expect(screen.getAllByRole('button', { selected: true }).filter((node) => node !== header())).toHaveLength(1);
+  });
+
+  it('changing the trip closes the card and clears the choice', async () => {
+    const view = await render(<WeatherCard trip={trip} />, { wrapper });
+    await flush();
+    await open();
+    await pickHour('15:00');
+    await view.rerender(<WeatherCard trip={{ ...trip, endDate: '2026-11-16' }} />);
+    await flush();
+    expect(body()).toBeNull();
+    expect(header()).toBe(screen.getByLabelText('Rozwiń, pogoda, 31°, Google Maps'));
+    await open();
+    expect(hour('12:00').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('the highlight slides to the chosen hour with a 220 ms transform', async () => {
+    await show();
+    await open();
+    await measure();
+    mockWithTiming.mockClear();
+    await pickHour('15:00');
+    expect(timings()).toEqual([{ to: 1, duration: tokens.motion.duration.standard }]);
+    const pill = screen.getByTestId('home-weather-pill', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(pill.props.style).transform).toEqual([{ translateX: expect.closeTo(316 / 6, 3) }]);
+  });
+
+  it('the highlight jumps under reduced motion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await show();
+    await open();
+    await measure();
+    mockWithTiming.mockClear();
+    await pickHour('15:00');
+    expect(timings()).toEqual([]);
+    const pill = screen.getByTestId('home-weather-pill', { includeHiddenElements: true });
+    expect(StyleSheet.flatten(pill.props.style).transform).toEqual([{ translateX: expect.closeTo(316 / 6, 3) }]);
+  });
+
+  it('pressing an hour gives the chip press feedback', async () => {
+    await show();
+    await open();
+    mockWithTiming.mockClear();
+    await fireEvent(hour('15:00'), 'pressIn');
+    expect(timings()).toEqual([{ to: tokens.motion.press.chip, duration: tokens.motion.duration.instant }]);
+  });
+});
+
+describe('WeatherCard opening motion', () => {
+  it('opens in one gesture: height, opacity and chevron over 220 ms, height on the emphasis curve', async () => {
+    const bezier = jest.spyOn(Easing, 'bezier');
+    await show();
+    mockWithTiming.mockClear();
+    await open();
+    expect(timings()).toEqual([
+      { to: 1, duration: 220 },
+      { to: 1, duration: 220 },
+      { to: 1, duration: 220 },
+    ]);
+    expect(bezier).toHaveBeenCalledWith(...tokens.motion.easing.emphasis);
+  });
+
+  it('closes in one gesture: height and chevron 180 ms, opacity 120 ms', async () => {
+    await show();
+    await open();
+    mockWithTiming.mockClear();
+    await open();
+    expect(durations()).toEqual([120, 180, 180]);
+    expect(timings().every((call) => call.to === 0)).toBe(true);
+  });
+
+  it('turns the chevron half a turn when open', async () => {
+    await show();
+    const turn = () => StyleSheet.flatten(screen.getByTestId('home-weather-chevron', { includeHiddenElements: true }).props.style).transform;
+    expect(turn()).toEqual([{ rotate: '0deg' }]);
+    await open();
+    expect(turn()).toEqual([{ rotate: '180deg' }]);
+    await open();
+    expect(turn()).toEqual([{ rotate: '0deg' }]);
+  });
+
+  it('keeps the body until the closing animation ends, hidden from screen readers and touch meanwhile, then removes it', async () => {
+    await show();
+    await open();
+    const shown = screen.getByTestId('home-weather-body');
+    expect(shown.props.accessibilityElementsHidden).toBe(false);
+    expect(shown.props.importantForAccessibility).toBe('auto');
+    expect(shown.props.pointerEvents).toBe('auto');
+    const ends = hold();
+    await open();
+    const closing = screen.getByTestId('home-weather-body', { includeHiddenElements: true });
+    expect(closing.props.accessibilityElementsHidden).toBe(true);
+    expect(closing.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(closing.props.pointerEvents).toBe('none');
+    expect(screen.queryByTestId('home-weather-strip')).toBeNull();
+    expect(screen.queryByText('Teraz · Częściowe zachmurzenie')).toBeNull();
+    await finish(ends.slice(-1), true);
+    expect(body()).toBeNull();
+  });
+
+  it('a closed card has no body at all', async () => {
+    await show();
+    expect(body()).toBeNull();
+    expect(screen.queryByTestId('home-weather-hour-12:00', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('open, close, open: the last tap wins and a late end of the closing does not remove the body', async () => {
+    await show();
+    const ends = hold();
+    await open();
+    await open();
+    await open();
+    expect(header().props.accessibilityState).toMatchObject({ expanded: true });
+    await finish(ends, true);
+    expect(body()).not.toBeNull();
+    expect(screen.getByTestId('home-weather-strip')).toBeOnTheScreen();
+  });
+
+  it('five quick taps end open with the body there, four end closed with the body gone', async () => {
+    await show();
+    const ends = hold();
+    for (let tap = 0; tap < 5; tap++) await open();
+    await finish(ends.slice(0, -1), false);
+    expect(body()).not.toBeNull();
+    expect(header().props.accessibilityState).toMatchObject({ expanded: true });
+    await open();
+    await finish(ends.slice(-1), true);
+    expect(body()).toBeNull();
+    expect(header().props.accessibilityState).toMatchObject({ expanded: false });
+  });
+
+  it('the height follows the content: loading to data, then a taller content', async () => {
+    await show();
+    await open();
+    await content(200);
+    expect(bodyStyle().height).toBe(200);
+    await content(260);
+    expect(bodyStyle().height).toBe(260);
+    await content(180);
+    expect(bodyStyle().height).toBe(180);
+  });
+
+  it('the Google Maps credit is there collapsed, opening, open and closing', async () => {
+    await show();
+    expect(screen.getByText('Google Maps')).toBeOnTheScreen();
+    const ends = hold();
+    await open();
+    expect(screen.getByText('Google Maps')).toBeOnTheScreen();
+    await finish(ends, true);
+    expect(screen.getByText('Google Maps')).toBeOnTheScreen();
+    await open();
+    expect(screen.getByText('Google Maps')).toBeOnTheScreen();
+  });
+});
+
+describe('WeatherCard reduced motion', () => {
+  it.each([true, null])('%s: no height, rotation or slide animation, only opacity within the reduced limit', async (reduced) => {
+    jest
+      .spyOn(AccessibilityInfo, 'isReduceMotionEnabled')
+      .mockImplementation(() => (reduced === null ? new Promise<boolean>(() => {}) : Promise.resolve(reduced)));
+    await show();
+    mockWithTiming.mockClear();
+    await open();
+    expect(timings()).toEqual([{ to: 1, duration: tokens.motion.reducedMaxDuration }]);
+    expect(StyleSheet.flatten(screen.getByTestId('home-weather-chevron', { includeHiddenElements: true }).props.style).transform).toEqual([{ rotate: '180deg' }]);
+    await content(200);
+    expect(bodyStyle().height).toBe(200);
+    mockWithTiming.mockClear();
+    const ends = hold();
+    await open();
+    expect(timings().every((call) => (call.duration ?? 0) <= tokens.motion.reducedMaxDuration)).toBe(true);
+    expect(body()).not.toBeNull();
+    await finish(ends.slice(-1), true);
+    expect(body()).toBeNull();
+  });
+
+  it('false: the full motion', async () => {
+    await show();
+    mockWithTiming.mockClear();
+    await open();
+    expect(durations()).toEqual([220, 220, 220]);
+  });
+});
+
+describe('WeatherCard keeping in view', () => {
+  const layoutHeader = (height: number) => fireEvent(header(), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 316, height } } });
+
+  it('tells its owner the card height it opens to, once per opening and never on closing or refresh', async () => {
+    const onReveal = jest.fn();
+    await render(<WeatherCard trip={trip} onReveal={onReveal} />, { wrapper });
+    await flush();
+    await layoutHeader(62);
+    await open();
+    expect(onReveal).not.toHaveBeenCalled();
+    await content(200);
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    expect(onReveal).toHaveBeenCalledWith(expect.anything(), 262, expect.any(Number));
+    await content(240);
+    fetchMock.mockImplementation(async () => forecast({ temperatureC: 1 }));
+    await act(async () => void (await client.invalidateQueries()));
+    await flush();
+    await open();
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    await open();
+    await content(200);
+    expect(onReveal).toHaveBeenCalledTimes(2);
+  });
+
+  const resolvable = () => {
+    let resolve: (value: WeatherResponse) => void = () => {};
+    fetchMock.mockImplementation(() => new Promise<WeatherResponse>((done) => (resolve = done)));
+    return (value: WeatherResponse) => resolve(value);
+  };
+
+  it('opened while loading it tells again when the data arrives, once, and not on later changes', async () => {
+    const onReveal = jest.fn();
+    const arrive = resolvable();
+    await render(<WeatherCard trip={trip} onReveal={onReveal} />, { wrapper });
+    await flush();
+    await layoutHeader(62);
+    await open();
+    await content(148);
+    expect(onReveal).toHaveBeenLastCalledWith(expect.anything(), 62 + 148, expect.any(Number));
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    arrive(forecast());
+    await flush();
+    await content(260);
+    expect(onReveal).toHaveBeenCalledTimes(2);
+    expect(onReveal).toHaveBeenLastCalledWith(expect.anything(), 62 + 260, expect.any(Number));
+    await content(300);
+    expect(onReveal).toHaveBeenCalledTimes(2);
+  });
+
+  it('after "Spróbuj ponownie" it tells again when the data arrives', async () => {
+    const onReveal = jest.fn();
+    fetchMock.mockRejectedValueOnce(new WeatherFetchError('failed', 'x'));
+    await render(<WeatherCard trip={trip} onReveal={onReveal} />, { wrapper });
+    await flush();
+    await layoutHeader(62);
+    await open();
+    await content(120);
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    const arrive = resolvable();
+    await fireEvent.press(screen.getByRole('button', { name: 'Spróbuj ponownie' }));
+    await flush();
+    await content(148);
+    expect(onReveal).toHaveBeenCalledTimes(2);
+    arrive(forecast());
+    await flush();
+    await content(260);
+    expect(onReveal).toHaveBeenCalledTimes(3);
+    expect(onReveal).toHaveBeenLastCalledWith(expect.anything(), 62 + 260, expect.any(Number));
+    await content(280);
+    expect(onReveal).toHaveBeenCalledTimes(3);
+  });
+
+  it('checks once more when the opening has ended, with the measured height, and not after closing', async () => {
+    const onReveal = jest.fn();
+    await render(<WeatherCard trip={trip} onReveal={onReveal} />, { wrapper });
+    await flush();
+    await layoutHeader(62);
+    const ends = hold();
+    await open();
+    await content(200);
+    expect(onReveal).toHaveBeenCalledTimes(1);
+    await finish(ends, true);
+    expect(onReveal).toHaveBeenCalledTimes(2);
+    expect(onReveal).toHaveBeenLastCalledWith(expect.anything(), 262, expect.any(Number));
+    await open();
+    await finish(ends, true);
+    expect(onReveal).toHaveBeenCalledTimes(2);
+  });
+
+  it('under reduced motion the second check follows the fade', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    const onReveal = jest.fn();
+    await render(<WeatherCard trip={trip} onReveal={onReveal} />, { wrapper });
+    await flush();
+    await layoutHeader(62);
+    const ends = hold();
+    await open();
+    await content(200);
+    await finish(ends, true);
+    expect(onReveal).toHaveBeenCalledTimes(2);
+    expect(onReveal).toHaveBeenLastCalledWith(expect.anything(), 262, expect.any(Number));
+  });
+});
+
+describe('WeatherCard wrapper and period', () => {
+  it('has no wrapper at all when there is nothing to show', async () => {
+    await show({ ...trip, endDate: '2026-11-09' });
+    expect(screen.queryByTestId('home-weather-reveal')).toBeNull();
+  });
+
+  it('comes back collapsed with no choice after the period was "none" while it was open', async () => {
+    await show();
+    await open();
+    await pickHour('15:00');
+    jest.setSystemTime(new Date('2026-11-20T05:00:00Z'));
+    await act(async () => void (await jest.advanceTimersByTimeAsync(31 * 60_000)));
+    expect(screen.queryByTestId('home-weather')).toBeNull();
+    jest.setSystemTime(NOW);
+    await act(async () => void (await jest.advanceTimersByTimeAsync(31 * 60_000)));
+    await flush();
+    expect(screen.getByTestId('home-weather')).toBeOnTheScreen();
+    expect(body()).toBeNull();
+    expect(header().props.accessibilityState).toMatchObject({ expanded: false });
+    await open();
+    expect(hour('12:00').props.accessibilityState).toMatchObject({ selected: true });
   });
 });
