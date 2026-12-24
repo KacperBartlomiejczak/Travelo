@@ -2,9 +2,9 @@
 
 Privacy policy and terms of use, Polish, English and Indonesian (`*.id.md`, a translation: the Polish version prevails, as its version line says):
 
-- `privacy-policy.pl.md`, `privacy-policy.en.md`
-- `terms.pl.md`, `terms.en.md`
-- `delete-account.pl.md`, `delete-account.en.md` (public account-deletion page required by Google Play; web only, not shown in the app)
+- `privacy-policy.pl.md`, `privacy-policy.en.md`, `privacy-policy.id.md`
+- `terms.pl.md`, `terms.en.md`, `terms.id.md`
+- `delete-account.pl.md`, `delete-account.en.md`, `delete-account.id.md` (public account-deletion page required by Google Play; web only, not shown in the app)
 
 The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` in `src/i18n/locales/{pl,en,id}.json`). When a document changes, change both the file here and the i18n keys, and bump the version date.
 
@@ -18,6 +18,7 @@ The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` i
 - https://kacperbartlomiejczak.github.io/Travelo/terms.en.html
 - https://kacperbartlomiejczak.github.io/Travelo/delete-account.pl.html
 - https://kacperbartlomiejczak.github.io/Travelo/delete-account.en.html
+- the same three as `*.id.html`; the Indonesian in-app text links to `https://gettravelo.app/delete-account.id.html`, which works once the website serves these documents (`prompts/legal-on-website/plan.md`)
 
 One-time setup (repo owner): GitHub → repo `Travelo` → Settings → Pages → Build and deployment → Source: **GitHub Actions**. The pages go live after the workflow first runs on `main`.
 

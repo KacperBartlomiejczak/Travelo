@@ -1326,7 +1326,7 @@ interpolation keys for counts and names.
 -   Respect reduced motion for all transitions and AI animations.
 -   Do not make swipe, drag or color the only way to perform an action.
 -   Form errors are announced and associated with the relevant field.
--   Polish and English labels must be localized; do not expose internal
+-   Polish, English and Indonesian labels must be localized; do not expose internal
     IDs or untranslated enum values.
 
 ------------------------------------------------------------------------
@@ -1388,7 +1388,7 @@ reader - Reduced motion
 -   [ ] Uses tokens only; no hardcoded hex, dp, radius, shadow or motion
     values.
 -   [ ] Light and dark themes both implemented.
--   [ ] Polish and English strings use i18n keys.
+-   [ ] Polish, English and Indonesian strings use i18n keys.
 -   [ ] Touch targets are at least 48dp.
 -   [ ] Contrast meets WCAG AA for text and controls.
 -   [ ] Text scales without clipping.
@@ -1433,7 +1433,7 @@ A release is visually aligned with Alpine Origin when:
 -   Read-only friend-code access is clearly labeled.
 -   Light and dark themes are complete.
 -   Offline states preserve the last saved itinerary.
--   Both Polish and English copy are present.
+-   Polish, English and Indonesian copy are present.
 -   No hardcoded visual values exist outside the token source of truth.
 
 **Final product rule:** Travelo should make planning feel lighter. If a
