@@ -1,17 +1,23 @@
 // Town autocomplete for the AI plan form (plan-towns plan). Shared with Deno: relative imports with .ts.
 import type { Locale } from '../schemas/common.ts';
+import type { GoogleCity } from '../schemas/place.ts';
 import {
   GoogleAutocompleteResponseSchema,
+  GoogleTownDetailsSchema,
   MAX_TOWN_DISTANCE_KM,
   MAX_TOWN_SUGGESTIONS,
   TownSuggestionSchema,
   type TownSuggestion,
 } from '../schemas/town.ts';
+import { placeMapsUrl } from './maps-url.ts';
 
 // Explicit instead of "(cities)", whose contents Google does not document; a picked place is verified against the same list.
 export const TOWN_TYPES = ['locality', 'postal_town', 'administrative_area_level_3'] as const;
 export const TOWN_SEARCH_FIELD_MASK =
   'suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat.mainText.text,suggestions.placePrediction.structuredFormat.secondaryText.text,suggestions.placePrediction.distanceMeters';
+
+// Essentials SKU only: displayName or googleMapsUri would raise the price, so the name and link are derived.
+export const TOWN_DETAILS_FIELD_MASK = 'types,location,formattedAddress,addressComponents';
 
 const EARTH_KM = 6371;
 const toDeg = (r: number) => (r * 180) / Math.PI;
@@ -47,4 +53,17 @@ export function parseTownSearch(raw: unknown): TownSuggestion[] {
     )
     .flatMap((r) => (r.success ? [r.data] : []))
     .slice(0, MAX_TOWN_SUGGESTIONS);
+}
+
+/** A picked town from Place Details; null for a wrong shape, a place that is not a town, or no name. */
+export function parseTownDetails(placeId: string, raw: unknown): GoogleCity | null {
+  const parsed = GoogleTownDetailsSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const { types, location, formattedAddress, addressComponents } = parsed.data;
+  const own = TOWN_TYPES.filter((t) => types.includes(t));
+  if (own.length === 0) return null;
+  const named = own.map((t) => addressComponents.find((c) => c.types.includes(t))).find((c) => c !== undefined);
+  const name = (named ?? addressComponents[0])?.longText;
+  if (!name) return null;
+  return { id: placeId, displayName: { text: name }, location, types, formattedAddress, googleMapsUri: placeMapsUrl(placeId, undefined, location)! };
 }

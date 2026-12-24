@@ -1,5 +1,5 @@
 import { MAX_TOWN_DISTANCE_KM, MAX_TOWN_SUGGESTIONS } from '../../schemas/town';
-import { buildTownSearchBody, parseTownSearch, TOWN_SEARCH_FIELD_MASK, TOWN_TYPES } from '../town-search';
+import { buildTownSearchBody, parseTownDetails, parseTownSearch, TOWN_DETAILS_FIELD_MASK, TOWN_SEARCH_FIELD_MASK, TOWN_TYPES } from '../town-search';
 
 const EARTH_KM = 6371;
 const rad = (deg: number) => (deg * Math.PI) / 180;
@@ -126,5 +126,68 @@ describe('parseTownSearch', () => {
 
   it.each([null, 'x', { suggestions: 'no' }, { suggestions: [{ placePrediction: { placeId: 1 } }] }])('throws on a wrong shape: %p', (raw) => {
     expect(() => parseTownSearch(raw)).toThrow();
+  });
+});
+
+describe('parseTownDetails', () => {
+  const location = { latitude: 50.06, longitude: 19.94 };
+  const component = (longText: string, ...types: string[]) => ({ longText, types });
+  const raw = (types: string[], addressComponents: unknown[], over: object = {}) => ({
+    types,
+    location,
+    formattedAddress: 'Somewhere, Country',
+    addressComponents,
+    ...over,
+  });
+  const MAPS = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent('50.06,19.94')}&query_place_id=ChIJ-town`;
+
+  it.each([
+    ['locality', [component('Street 1', 'route'), component('Wieliczka', 'locality', 'political')]],
+    ['postal_town', [component('Area', 'sublocality'), component('Bath', 'postal_town')]],
+    ['administrative_area_level_3', [component('Gmina', 'administrative_area_level_2'), component('Sintra', 'administrative_area_level_3')]],
+  ])('names a %s place by the component of its own type', (type, components) => {
+    const town = parseTownDetails('ChIJ-town', raw([type, 'political'], components));
+    expect(town).toEqual({
+      id: 'ChIJ-town',
+      displayName: { text: components[1]!.longText },
+      location,
+      types: [type, 'political'],
+      formattedAddress: 'Somewhere, Country',
+      googleMapsUri: MAPS,
+    });
+  });
+
+  it('follows TOWN_TYPES order among the types the place itself has', () => {
+    const components = [component('Level3', 'administrative_area_level_3'), component('Town', 'locality')];
+    expect(parseTownDetails('ChIJ-town', raw(['administrative_area_level_3', 'locality'], components))?.displayName.text).toBe('Town');
+    // A component of a type the place does not have is not its name.
+    expect(parseTownDetails('ChIJ-town', raw(['administrative_area_level_3'], components))?.displayName.text).toBe('Level3');
+  });
+
+  it('falls back to the first component without one of its own type', () => {
+    expect(parseTownDetails('ChIJ-town', raw(['locality'], [component('First', 'colloquial_area'), component('Second')]))?.displayName.text).toBe(
+      'First',
+    );
+  });
+
+  it('keeps the requested id, whatever the answer carries', () => {
+    expect(parseTownDetails('ChIJ-asked', raw(['locality'], [component('X', 'locality')], { id: 'ChIJ-other' }))?.id).toBe('ChIJ-asked');
+  });
+
+  it.each([
+    ['a business', raw(['restaurant', 'establishment'], [component('X', 'locality')])],
+    ['no types', raw([], [component('X', 'locality')])],
+    ['no name', raw(['locality'], [])],
+    ['no location', raw(['locality'], [component('X', 'locality')], { location: undefined })],
+    ['null', null],
+    ['a string', 'x'],
+    ['bad components', raw(['locality'], [{ longText: 1 }])],
+  ])('null for %s', (_name, body) => {
+    expect(parseTownDetails('ChIJ-town', body)).toBeNull();
+  });
+
+  it('requests only Essentials fields: no displayName and no googleMapsUri', () => {
+    expect(TOWN_DETAILS_FIELD_MASK).toBe('types,location,formattedAddress,addressComponents');
+    expect(TOWN_DETAILS_FIELD_MASK).not.toMatch(/displayName|googleMapsUri/);
   });
 });

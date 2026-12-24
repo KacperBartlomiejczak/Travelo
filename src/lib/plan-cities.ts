@@ -37,6 +37,7 @@ export function planCandidateCities(input: {
   dayCount: number;
   airports: readonly Airport[];
   nearbyCities: readonly GoogleCity[]; // Google relevance order
+  towns?: readonly GoogleCity[]; // picked by people: always kept, for any scope and above the cap
 }): PlanCity[] {
   const { airports } = input;
   const origin = airports.find((a) => a.iata === input.destination);
@@ -57,6 +58,14 @@ export function planCandidateCities(input: {
   const add = (a: Airport | undefined) => {
     if (a && result.length < cap && !result.some((r) => cityKey(r) === cityKey(a))) result.push(a);
   };
+  const toPlace = (c: GoogleCity): PlanCity => ({
+    kind: 'place',
+    cityId: c.id,
+    name: c.displayName.text,
+    distanceKm: Math.round(distanceKm(origin, c.location)),
+    ...c.location,
+  });
+  const towns = input.towns ?? [];
   const places: PlanCity[] = [];
 
   if (input.dayCount > 1) {
@@ -65,17 +74,17 @@ export function planCandidateCities(input: {
     }
     if (input.scope.kind === 'nearby') {
       const { radiusKm } = input.scope;
-      const chosen: Point[] = [...result];
+      const chosen: Point[] = [...result, ...towns.map((t) => t.location)];
       for (const c of input.nearbyCities) {
         if (chosen.length >= cap) break;
         const d = distanceKm(origin, c.location);
         if (d > radiusKm || chosen.some((p) => distanceKm(p, c.location) < MIN_CITY_GAP_KM)) continue;
         chosen.push(c.location);
-        places.push({ kind: 'place', cityId: c.id, name: c.displayName.text, distanceKm: Math.round(d), ...c.location });
+        places.push(toPlace(c));
       }
     }
   }
-  return [...result.map(toCity), ...places];
+  return [...result.map(toCity), ...towns.map(toPlace), ...places];
 }
 
 export interface CityPickEntry {
@@ -106,4 +115,25 @@ export function cityPickList(input: {
 export function pickNearbyCities(entries: readonly CityPickEntry[], cityIds: readonly string[]): GoogleCity[] {
   const byId = new Map(entries.map((e) => [e.id, e.city]));
   return [...new Set(cityIds)].flatMap((id) => byId.get(id) ?? []);
+}
+
+const MIN_TOWN_RADIUS_METERS = 2000;
+
+// A town near another plan city would lose its sights to it (both circles overlap), so its circle stops halfway.
+export function townSearchRadiusMeters(town: Point, others: readonly Point[]): number {
+  const nearest = Math.min(Infinity, ...others.map((o) => distanceKm(town, o) * 1000));
+  return Math.max(MIN_TOWN_RADIUS_METERS, Math.min(SEARCH_RADIUS_METERS, nearest / 2));
+}
+
+/** The nearest picked town whose search circle holds the point, whichever search found the place. */
+export function owningTownId(
+  location: Point,
+  towns: readonly (Point & { cityId: string; radiusMeters: number })[],
+): string | undefined {
+  let best: { cityId: string; meters: number } | undefined;
+  for (const t of towns) {
+    const meters = distanceKm(t, location) * 1000;
+    if (meters <= t.radiusMeters && (!best || meters < best.meters)) best = { cityId: t.cityId, meters };
+  }
+  return best?.cityId;
 }

@@ -2,7 +2,14 @@
 // Jest tests it with fakes. index.ts wires the real ones. Logs carry event names only: never prompts, names or ids.
 import type { Locale } from '../../../src/schemas/common.ts';
 import { placeCategory } from '../../../src/lib/plan-categories.ts';
-import { cityPickList, distanceKm, pickNearbyCities, planCandidateCities } from '../../../src/lib/plan-cities.ts';
+import {
+  cityPickList,
+  distanceKm,
+  owningTownId,
+  pickNearbyCities,
+  planCandidateCities,
+  townSearchRadiusMeters,
+} from '../../../src/lib/plan-cities.ts';
 import { planLayovers } from '../../../src/lib/plan-layovers.ts';
 import { withPlanMatch } from '../../../src/lib/plan-match.ts';
 import { planPeople } from '../../../src/lib/plan-people.ts';
@@ -14,12 +21,13 @@ import {
   buildCityPickData,
   buildCityPickInstruction,
   buildMissingPlacesText,
+  buildMissingTownsText,
   buildPlanData,
   buildSystemInstruction,
   localTime,
   type PlanDataInput,
 } from '../../../src/lib/plan-prompt.ts';
-import { mentionsPersonId, parseGeneratedPlan, validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
+import { mentionsPersonId, parseGeneratedPlan, townsWithoutDay, validateGeneratedPlan } from '../../../src/lib/plan-validate.ts';
 import {
   buildCitySearchBodies,
   buildNearbySearchBody,
@@ -30,12 +38,15 @@ import {
   parseTextSearch,
   PLAN_NEARBY_FIELD_MASK,
   planSearchGroups,
+  INTEREST_PLACE_TYPES,
   SEARCH_RADIUS_METERS,
   textSearchTypeFor,
 } from '../../../src/lib/place-types.ts';
+import { fold } from '../../../src/lib/text.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import type { GeminiContent, GeminiPart } from '../../../src/schemas/gemini.ts';
 import type { GoogleCity, Place } from '../../../src/schemas/place.ts';
+import { MAX_TOWN_DISTANCE_KM } from '../../../src/schemas/town.ts';
 import {
   CityPickSchema,
   GenerateTripPlanRequestSchema,
@@ -81,6 +92,8 @@ export interface GeneratePlanPorts
     Pick<AdjustPorts, 'listRequests' | 'friendMemberIds'> {
   /** Place Details of a required place; null when Google has no such place or no location. */
   placeDetails(placeId: string, locale: Locale): Promise<RequiredPlace | null>;
+  /** Place Details of a town people picked; null when Google has no such place or it is not a town. */
+  townDetails(placeId: string, locale: Locale): Promise<GoogleCity | null>;
   /** The Gemini model id from env; stored with the plan. */
   model: string;
   airports: readonly Airport[];
@@ -126,10 +139,14 @@ const TOOL_LOOP_BUDGET_MS = 80_000;
 export const PLACES_TIMEOUT_MS = 10_000;
 const FINAL_CALL_RESERVE_MS = 25_000;
 const MAX_LAYOVER_CANDIDATES = 15;
-// Required places add the Pro check (5 s). It comes out of the tool loop with 5 s more, so that at least 10 s of the
+// Required places and picked towns add the Pro check (5 s). It comes out of the tool loop with 5 s more, so that at least 10 s of the
 // app's 120 s stay for start-up and the database.
 const REQUIRED_RESERVE_MS = 10_000;
 const MAX_DAY_ITEMS = 6;
+// A picked town this close to an airport city of the plan may be that city: an airport can lie far from its centre.
+const SAME_CITY_KM = 60;
+// A few meals for a town with nothing else, so it never stays empty, without crowding the plan.
+const MAX_FALLBACK_RESTAURANTS = 4;
 const SEARCH_PLACES = 'search_places';
 const SEARCH_PLACES_DESCRIPTION =
   'Searches Google Places in one of the trip cities. Use only places returned here or in the candidates list; never name a place you did not get.';
@@ -184,8 +201,11 @@ export async function handleGenerateTripPlan(
   const hasRequired = requested.length > 0;
   const capacity = Math.min(MAX_TOTAL_REQUIRED_PLACES, datesBetween(trip.startDate, trip.endDate).length * MAX_DAY_ITEMS);
   if (requested.length > capacity) return fail(422, 'place_unavailable');
-  // Required places are a Pro feature (D13); checked before the quota, so an outage spends nothing. The caller is the owner.
-  if (hasRequired) {
+  const townIds = request.townPlaceIds;
+  const hasTowns = townIds.length > 0;
+  if (townIds.length > datesBetween(trip.startDate, trip.endDate).length) return fail(422, 'town_unavailable');
+  // Required places and towns are a Pro feature (D13); checked before the quota, so an outage spends nothing. The caller is the owner.
+  if (hasRequired || hasTowns) {
     let pro: boolean;
     try {
       pro = await ports.isPro(userId);
@@ -247,7 +267,7 @@ export async function handleGenerateTripPlan(
     };
   };
 
-  const failCounted = (error: 'no_places' | 'place_unavailable', event: string): HandlerResponse => {
+  const failCounted = (error: 'no_places' | 'place_unavailable' | 'town_unavailable', event: string): HandlerResponse => {
     console.error(event);
     return fail(422, error);
   };
@@ -274,6 +294,10 @@ export async function handleGenerateTripPlan(
 
     // Runs next to the city stages, so it adds no time of its own. Never rejects.
     const verifying = hasRequired ? verifyRequired().catch(() => null) : undefined;
+    // Next to the city searches too; a failed call is an outage, a null an unusable town.
+    const fetchingTowns = hasTowns
+      ? Promise.all(townIds.map((id) => ports.townDetails(id, request.locale))).catch(() => 'failed' as const)
+      : undefined;
 
     // Google cities near the destination airport (P8: a failed search just leaves the airport cities).
     let nearbyCities: GoogleCity[] = [];
@@ -296,13 +320,48 @@ export async function handleGenerateTripPlan(
     }
     const googleCityCount = nearbyCities.length;
 
+    // Towns with a circle of their own in `cities`, and the distinct city ids people require (place ids or IATA codes).
+    let userTowns: GoogleCity[] = [];
+    let requiredCityIds: string[] = [];
+    let townDetailsCalls = 0;
+    if (fetchingTowns) {
+      const found = await fetchingTowns;
+      if (found === 'failed') return failRefunded(502, 'upstream_failed', 'town_failed');
+      // Google measures on an ellipsoid, we on a sphere: the 1% keeps a town the search offered from being refused here.
+      const tooFar = (t: GoogleCity | null) => !t || distanceKm(airportCities[0]!, t.location) > MAX_TOWN_DISTANCE_KM * 1.01;
+      const verifiedTowns = found.flatMap((t) => (tooFar(t) ? [] : [t!]));
+      if (verifiedTowns.length < found.length) return failCounted('town_unavailable', 'town_unavailable');
+      // A town that is an airport city of the plan becomes that city; airport city names are English.
+      const nearAirports = verifiedTowns.map((t) => airportCities.filter((a) => distanceKm(a, t.location) <= SAME_CITY_KM));
+      let english: (GoogleCity | null)[];
+      try {
+        english = await Promise.all(
+          verifiedTowns.map((t, i) =>
+            request.locale === 'en' || nearAirports[i]!.length === 0 ? t : ports.townDetails(t.id, 'en'),
+          ),
+        );
+      } catch {
+        return failRefunded(502, 'upstream_failed', 'town_failed');
+      }
+      townDetailsCalls =
+        found.length + (request.locale === 'en' ? 0 : nearAirports.filter((near) => near.length > 0).length);
+      const airportIds = verifiedTowns.map((_, i) => {
+        const name = english[i] && fold(english[i]!.displayName.text);
+        return name ? nearAirports[i]!.find((a) => fold(a.name) === name)?.cityId : undefined;
+      });
+      userTowns = verifiedTowns.filter((_, i) => !airportIds[i]);
+      requiredCityIds = [...new Set(verifiedTowns.map((t, i) => airportIds[i] ?? t.id))];
+    }
+    // Airport cities plus the picked towns: the base every later city stage builds on.
+    const baseCities = hasTowns ? planCandidateCities({ ...cityInput, nearbyCities: [], towns: userTowns }) : airportCities;
+
     // Gemini picks the towns that matter to tourists; any failure keeps the Google order.
     let picked = 0;
     let pickFailed = false;
     const pickList = cityPickList({
       origin: airportCities[0]!,
       radiusKm: request.scope.kind === 'nearby' ? request.scope.radiusKm : 0,
-      airportCities,
+      airportCities: baseCities,
       nearbyCities,
     });
     if (citySearchOk && pickList.length > 0) {
@@ -330,11 +389,18 @@ export async function handleGenerateTripPlan(
     const towns = pickList.map((entry) => entry.city);
     if (verified && picked > 0) {
       const locations = verified.places.flatMap(({ place }) => (place ? [place.location] : []));
-      nearbyCities = withRequiredTowns(locations, towns, nearbyCities, airportCities);
+      nearbyCities = withRequiredTowns(locations, towns, nearbyCities, baseCities);
     }
 
-    const cities = nearbyCities.length > 0 ? planCandidateCities({ ...cityInput, nearbyCities }) : airportCities;
-    const googleCityById = new Map(nearbyCities.map((c) => [c.id, c]));
+    const cities =
+      nearbyCities.length > 0 ? planCandidateCities({ ...cityInput, nearbyCities, towns: userTowns }) : baseCities;
+    const googleCityById = new Map([...userTowns, ...nearbyCities].map((c) => [c.id, c]));
+    const townAreas = userTowns.map((t) => ({
+      cityId: t.id,
+      ...t.location,
+      radiusMeters: townSearchRadiusMeters(t.location, cities.filter((c) => c.cityId !== t.id)),
+    }));
+    const radiusOf = (cityId: string) => townAreas.find((a) => a.cityId === cityId)?.radiusMeters ?? SEARCH_RADIUS_METERS;
 
     const { people, refs } = planPeople({ interests: trip.ownerInterests }, trip.members);
     const interests = [...new Set(people.flatMap((p) => p.interests))];
@@ -349,16 +415,18 @@ export async function handleGenerateTripPlan(
 
     // Requested places first, then the kept ones; a kept place that cannot be used is dropped, a requested one fails.
     const required: { placeId: string; cityId: string; place: RequiredPlace }[] = [];
-    const perCity = new Map<string, number>();
+    // Every picked town needs a day, even without a required place in it.
+    const perCity = new Map<string, number>(requiredCityIds.map((id) => [id, 0]));
     const found = (verified?.places ?? []).flatMap(({ placeId, place }) => (place ? [{ placeId, location: place.location }] : []));
     const assigned = assignRequiredCities(found.map((p) => p.location), cities);
-    const cityByPlace = new Map(found.map((p, i) => [p.placeId, assigned[i]]));
+    // A place in a picked town's circle belongs to the town, which would otherwise lose it to a nearby city.
+    const cityByPlace = new Map(found.map((p, i) => [p.placeId, owningTownId(p.location, townAreas) ?? assigned[i]]));
     for (const { placeId, place } of verified?.places ?? []) {
       const cityId = cityByPlace.get(placeId);
       // Every city needs days of its own, six places each.
       const count = (perCity.get(cityId ?? '') ?? 0) + 1;
       const daysNeeded = [...new Map(perCity).set(cityId ?? '', count).values()].reduce(
-        (sum, n) => sum + Math.ceil(n / MAX_DAY_ITEMS),
+        (sum, n) => sum + (Math.ceil(n / MAX_DAY_ITEMS) || 1),
         0,
       );
       if (place && cityId && required.length < capacity && daysNeeded <= dates.length) {
@@ -381,10 +449,31 @@ export async function handleGenerateTripPlan(
     const groups = planSearchGroups(interests, dates.length);
     const typeLists = groups.length > 0 ? groups.map((g) => g.types) : [[]];
     const [home, ...others] = cities;
+    // Order: the destination's first group, each required city's first, the destination's other groups, then the rest
+    // group by group, so trimming hits a required city last. When every day goes to a required city, a search elsewhere
+    // would be paid for nothing and take half of the candidate cap.
+    const isRequiredCity = (c: (typeof cities)[number]) => requiredCityIds.includes(c.cityId);
+    const onlyRequired = requiredCityIds.length === dates.length;
+    const firstGroup = (city: (typeof cities)[number]) => ({ city, types: typeLists[0]! });
     const searches = [
-      ...typeLists.map((types) => ({ city: home!, types })),
-      ...typeLists.flatMap((types) => others.map((city) => ({ city, types }))),
-    ].slice(0, Math.max(1, MAX_PLACES_CALLS_PER_PLAN - citySearchCalls - layovers.length - (verified?.places.length ?? 0)));
+      firstGroup(home!),
+      ...others.filter(isRequiredCity).map(firstGroup),
+      ...typeLists.slice(1).map((types) => ({ city: home!, types })),
+      ...typeLists.flatMap((types, g) => others.filter((c) => g > 0 || !isRequiredCity(c)).map((city) => ({ city, types }))),
+    ]
+      .filter(({ city }) => !onlyRequired || isRequiredCity(city))
+      .slice(
+        0,
+        Math.max(
+          1,
+          MAX_PLACES_CALLS_PER_PLAN -
+            citySearchCalls -
+            layovers.length -
+            (verified?.places.length ?? 0) -
+            townDetailsCalls -
+            requiredCityIds.length, // one restaurant fallback call reserved per required city
+        ),
+      );
 
     // Runs next to the trip searches and never rejects: a failure leaves that layover without starting candidates.
     const layoverSearches = Promise.all(
@@ -412,6 +501,7 @@ export async function handleGenerateTripPlan(
 
     const candidates: PlanDataInput['candidates'][number][] = [];
     const placesById = new Map<string, Place>();
+    const alsoIn: { placeId: string; cityId: string }[] = [];
     for (const { placeId, cityId, place } of required) {
       placesById.set(placeId, { ...place, placeId, photoRefs: [] });
       candidates.push({ placeId, cityId, name: place.name, category: placeCategory(place.types), types: place.types });
@@ -427,6 +517,7 @@ export async function handleGenerateTripPlan(
                 interests,
                 locale: request.locale,
                 types,
+                radiusMeters: radiusOf(city.cityId),
               }),
               PLAN_NEARBY_FIELD_MASK,
             ),
@@ -445,7 +536,7 @@ export async function handleGenerateTripPlan(
             placesById.set(place.placeId, place);
             candidates.push({
               placeId: place.placeId,
-              cityId: searches[i]!.city.cityId,
+              cityId: owningTownId(place.location, townAreas) ?? searches[i]!.city.cityId,
               name: place.name,
               category: placeCategory(place.types),
               types: place.types,
@@ -455,6 +546,38 @@ export async function handleGenerateTripPlan(
           }
         });
       }
+      // A place a town owns stays allowed in every city whose search returned it, whichever list reached it first.
+      const townOwned = new Set(candidates.filter((c) => townAreas.some((a) => a.cityId === c.cityId)).map((c) => c.placeId));
+      lists.forEach((places, i) => {
+        for (const p of places) if (townOwned.has(p.placeId)) alsoIn.push({ placeId: p.placeId, cityId: searches[i]!.city.cityId });
+      });
+      // P6: a required city with no candidate at all gets restaurants, even above the cap.
+      const emptyCityIds = requiredCityIds.filter((id) => !candidates.some((c) => c.cityId === id));
+      const restaurantLists = await Promise.all(
+        emptyCityIds.map(async (cityId) => {
+          const city = cities.find((c) => c.cityId === cityId)!;
+          return parseNearbySearch(
+            await ports.nearbySearch(
+              buildNearbySearchBody({
+                latitude: city.latitude,
+                longitude: city.longitude,
+                interests,
+                locale: request.locale,
+                types: [...INTEREST_PLACE_TYPES.local_cuisine],
+                radiusMeters: radiusOf(cityId),
+              }),
+              PLAN_NEARBY_FIELD_MASK,
+            ),
+          );
+        }),
+      );
+      emptyCityIds.forEach((cityId, i) => {
+        const fresh = restaurantLists[i]!.filter((p) => !placesById.has(p.placeId) && !excluded.has(p.placeId));
+        for (const place of fresh.slice(0, MAX_FALLBACK_RESTAURANTS)) {
+          placesById.set(place.placeId, place);
+          candidates.push({ placeId: place.placeId, cityId, name: place.name, category: placeCategory(place.types), types: place.types });
+        }
+      });
     } catch {
       return failRefunded(502, 'upstream_failed', 'places_failed');
     }
@@ -478,13 +601,13 @@ export async function handleGenerateTripPlan(
     const placesByCity: Record<string, Set<string>> = Object.fromEntries(
       cities.map((c) => [c.cityId, new Set<string>()]),
     );
-    for (const c of candidates) placesByCity[c.cityId]!.add(c.placeId);
+    for (const c of [...candidates, ...alsoIn]) placesByCity[c.cityId]!.add(c.placeId);
     layovers.forEach(({ layoverId }, i) => {
       placesByCity[layoverId] = new Set(layoverPlaces[i]!.map((p) => p.placeId));
     });
     // Where search_places may look: the trip cities, plus the layovers with their wider radius.
     const searchAreas = [
-      ...cities.map(({ cityId, latitude, longitude }) => ({ cityId, latitude, longitude, radiusMeters: SEARCH_RADIUS_METERS })),
+      ...cities.map(({ cityId, latitude, longitude }) => ({ cityId, latitude, longitude, radiusMeters: radiusOf(cityId) })),
       ...layovers.map(({ layoverId, airport: { latitude, longitude } }) => ({
         cityId: layoverId,
         latitude,
@@ -534,7 +657,7 @@ export async function handleGenerateTripPlan(
     };
 
     const now = () => ports.now?.() ?? Date.now();
-    const deadline = now() + TOOL_LOOP_BUDGET_MS - (hasRequired ? REQUIRED_RESERVE_MS : 0);
+    const deadline = now() + TOOL_LOOP_BUDGET_MS - (hasRequired || hasTowns ? REQUIRED_RESERVE_MS : 0);
     const tools = [
       {
         functionDeclarations: [
@@ -547,7 +670,7 @@ export async function handleGenerateTripPlan(
       },
     ];
     const responseJsonSchema = planResponseJsonSchema(cities.map((c) => c.cityId));
-    const systemInstruction = buildSystemInstruction(request.locale, { hasLayovers: layovers.length > 0, hasRequired });
+    const systemInstruction = buildSystemInstruction(request.locale, { hasLayovers: layovers.length > 0, hasRequired, hasTowns });
     const contents: unknown[] = [
       {
         role: 'user',
@@ -564,6 +687,7 @@ export async function handleGenerateTripPlan(
               people,
               preferences: request.preferences,
               requiredPlaceIds: requiredIds,
+              requiredCityIds,
               candidates,
               layovers: layovers.map(({ layoverId, airport, start, end }, i) => ({
                 layoverId,
@@ -673,9 +797,16 @@ export async function handleGenerateTripPlan(
     let days = daysOf(answer!);
     if (!days) return failRefunded(502, 'upstream_failed', 'plan_invalid');
     const missing = missingFrom(days);
-    if (missing.length > 0) {
-      console.warn('required_missing');
-      contents.push(answer, { role: 'user', parts: [{ text: buildMissingPlacesText(missing) }] });
+    const townsMissing = townsWithoutDay(days, requiredCityIds);
+    if (missing.length > 0 || townsMissing.length > 0) {
+      if (missing.length > 0) console.warn('required_missing');
+      if (townsMissing.length > 0) console.warn('towns_missing');
+      // One follow-up turn covers both.
+      const parts = [
+        ...(missing.length > 0 ? [{ text: buildMissingPlacesText(missing) }] : []),
+        ...(townsMissing.length > 0 ? [{ text: buildMissingTownsText(townsMissing) }] : []),
+      ];
+      contents.push(answer, { role: 'user', parts });
       const timeoutMs = deadline - now();
       // No time to ask again is not a failed service: it ends like a second answer without the places.
       days = null;
@@ -689,7 +820,8 @@ export async function handleGenerateTripPlan(
         }
       }
       // D30: counts, or leaving places out would buy unlimited paid runs.
-      if (!days || missingFrom(days).length > 0) return failCounted('place_unavailable', 'required_left_out');
+      if (!days ? missing.length > 0 : missingFrom(days).length > 0) return failCounted('place_unavailable', 'required_left_out');
+      if (!days || townsWithoutDay(days, requiredCityIds).length > 0) return failCounted('town_unavailable', 'town_left_out');
     }
     if (citySearchOk) {
       // Counts only: diagnoses why nearby plans stay in the destination city.
@@ -718,7 +850,7 @@ export async function handleGenerateTripPlan(
       })),
       model: ports.model,
       createdAt: new Date().toISOString(),
-      settings: { scope, extraCities, preferences },
+      settings: { scope, extraCities, preferences, ...(townIds.length > 0 ? { townPlaceIds: townIds } : {}) },
     };
     // websiteUri is not requested here (Pro SKU); the app loads links through place-details.
     const details = (id: string): PlaceDetails[] => {

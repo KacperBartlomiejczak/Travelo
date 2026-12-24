@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { LocaleSchema } from './common.ts';
+import { PlaceLocationSchema } from './place.ts';
 
 // Town autocomplete for the AI plan form (plan-towns plan): only the picked placeId reaches the plan generator.
 export const TOWN_SEARCHES_PER_DAY = 100; // per user per UTC day
@@ -51,3 +52,12 @@ export const GoogleAutocompleteResponseSchema = z.object({
     .default([]),
 });
 export type GoogleAutocompleteResponse = z.infer<typeof GoogleAutocompleteResponseSchema>;
+
+/** The raw Place Details answer for a picked town, only the fields in TOWN_DETAILS_FIELD_MASK. */
+export const GoogleTownDetailsSchema = z.object({
+  types: z.array(z.string()).default([]),
+  location: PlaceLocationSchema,
+  formattedAddress: z.string().optional(),
+  addressComponents: z.array(z.object({ longText: z.string(), types: z.array(z.string()).default([]) })).default([]),
+});
+export type GoogleTownDetails = z.infer<typeof GoogleTownDetailsSchema>;

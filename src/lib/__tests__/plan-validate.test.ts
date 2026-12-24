@@ -1,7 +1,7 @@
-import { type GeneratedPlan, type PlanCity, StoredPlanDaySchema } from '../../schemas/trip-plan.ts';
+import { type GeneratedPlan, type PlanCity, type StoredPlanDay, StoredPlanDaySchema } from '../../schemas/trip-plan.ts';
 import { AIRPORTS } from '../../data/airports';
 import type { PlanLayover } from '../plan-layovers';
-import { mentionsPersonId, parseGeneratedPlan, placeNameMatcher, validateGeneratedPlan } from '../plan-validate';
+import { mentionsPersonId, parseGeneratedPlan, placeNameMatcher, townsWithoutDay, validateGeneratedPlan } from '../plan-validate';
 
 const M1 = '11111111-1111-4111-8111-111111111111';
 const refs = { P1: 'owner', P2: M1 } as const;
@@ -240,5 +240,25 @@ describe('parseGeneratedPlan', () => {
 
   it.each([null, 'x', {}, { days: [] }])('is null for bad days: %j', (raw) => {
     expect(parseGeneratedPlan(raw)).toBeNull();
+  });
+});
+
+describe('townsWithoutDay', () => {
+  const day = (city: { cityIata: string } | { cityPlaceId: string }, items: StoredPlanDay['items'] = []): StoredPlanDay =>
+    StoredPlanDaySchema.parse({ date: '2026-12-01', ...city, items });
+  const days = [day({ cityIata: 'LIS' }), day({ cityPlaceId: 't1' })];
+
+  it('returns the towns no day is in, in their order', () => {
+    expect(townsWithoutDay(days, ['t2', 't1', 't3'])).toEqual(['t2', 't3']);
+  });
+
+  it('a day without items still counts for its town', () => {
+    expect(townsWithoutDay(days, ['t1'])).toEqual([]);
+  });
+
+  it('an airport day counts for its IATA id, not for a place id, and no towns means none missing', () => {
+    expect(townsWithoutDay(days, ['LIS'])).toEqual([]);
+    expect(townsWithoutDay([day({ cityIata: 'LIS' })], ['t1'])).toEqual(['t1']);
+    expect(townsWithoutDay(days, [])).toEqual([]);
   });
 });

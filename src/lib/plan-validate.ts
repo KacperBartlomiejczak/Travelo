@@ -126,3 +126,7 @@ export function validateGeneratedPlan(input: {
   }
   return { ok: true, days };
 }
+
+// Separate from validateGeneratedPlan: its failures are refunded, a town left out counts (plan P4).
+export const townsWithoutDay = (days: readonly StoredPlanDay[], townIds: readonly string[]): string[] =>
+  townIds.filter((id) => !days.some((d) => d.cityPlaceId === id || d.cityIata === id));

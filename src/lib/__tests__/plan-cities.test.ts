@@ -1,6 +1,6 @@
 import type { Airport } from '../../schemas/airport.ts';
 import type { GoogleCity } from '../../schemas/place.ts';
-import { cityPickList, maxPlanCities, pickNearbyCities, planCandidateCities } from '../plan-cities';
+import { cityPickList, maxPlanCities, owningTownId, pickNearbyCities, planCandidateCities, townSearchRadiusMeters } from '../plan-cities';
 import { parseCitySearches } from '../place-types';
 import cityJakarta from './fixtures/city-search-jakarta.json';
 
@@ -215,5 +215,77 @@ describe('pickNearbyCities', () => {
   it('returns [] for no valid id', () => {
     expect(pickNearbyCities(entries, [])).toEqual([]);
     expect(pickNearbyCities(entries, ['nope'])).toEqual([]);
+  });
+});
+
+describe('planCandidateCities: picked towns', () => {
+  const town = (id: string, km: number) => gc(id, km);
+
+  it('keeps a town 15 km from the destination, right after the airport cities, as a place', () => {
+    const cities = planCandidateCities({ ...base, scope: nearby(100), extraCities: ['BBB'], towns: [town('t1', 15)] });
+    expect(cities.map((c) => [c.kind, c.cityId])).toEqual([
+      ['airport', 'AAA'],
+      ['airport', 'BBB'],
+      ['place', 't1'],
+    ]);
+    expect(cities[2]).toEqual({ kind: 'place', cityId: 't1', name: 'City t1', distanceKm: 15, latitude: 0, longitude: 15 * KM });
+  });
+
+  it.each([
+    ['city_only', { scope: { kind: 'city_only' } as const }],
+    ['a 1-day trip', { dayCount: 1 }],
+  ])('keeps towns for %s', (_name, over) => {
+    expect(ids({ ...base, ...over, towns: [town('t1', 15), town('t2', 100)] })).toEqual(['AAA', 't1', 't2']);
+  });
+
+  it('keeps every town above the city cap, and they fill it for the Google cities', () => {
+    // 5 days: cap 3. Destination + 3 towns is already over it.
+    const towns = [town('t1', 100), town('t2', 200), town('t3', 300)];
+    expect(ids({ ...base, scope: nearby(300), towns, nearbyCities: [gc('g1', 150)] })).toEqual(['AAA', 't1', 't2', 't3']);
+  });
+
+  it('drops Google cities within 40 km of a town, keeps those farther', () => {
+    const nearbyCities = [gc('near', 120), gc('far', 200)];
+    expect(ids({ ...base, dayCount: 20, scope: nearby(300), towns: [town('t1', 100)], nearbyCities })).toEqual(['AAA', 't1', 'far']);
+  });
+
+  it('without towns nothing changes', () => {
+    const input = { ...base, dayCount: 20, scope: nearby(300), nearbyCities: [gc('g1', 100)] };
+    expect(planCandidateCities({ ...input, towns: [] })).toEqual(planCandidateCities(input));
+  });
+});
+
+describe('townSearchRadiusMeters', () => {
+  const at = (km: number) => ({ latitude: 0, longitude: km * KM });
+
+  it.each([
+    ['no other city', [], 20000],
+    ['a city far away', [at(100)], 20000],
+    ['a city 30 km away: half the distance', [at(30)], 15000],
+    ['the nearest of several', [at(100), at(-10), at(30)], 5000],
+    ['a city 2 km away: at least 2000 m', [at(2)], 2000],
+    ['the same spot: at least 2000 m', [at(0)], 2000],
+  ])('%s', (_name, others, expected) => {
+    expect(townSearchRadiusMeters(at(0), others)).toBeCloseTo(expected, -1);
+  });
+});
+
+describe('owningTownId', () => {
+  const area = (cityId: string, km: number, radiusMeters: number) => ({ cityId, latitude: 0, longitude: km * KM, radiusMeters });
+  const at = (km: number) => ({ latitude: 0, longitude: km * KM });
+
+  it('a place inside a town circle belongs to it', () => {
+    expect(owningTownId(at(12), [area('t1', 15, 7500)])).toBe('t1');
+  });
+
+  it('a place in no town circle belongs to none', () => {
+    expect(owningTownId(at(0), [area('t1', 15, 7500)])).toBeUndefined();
+    expect(owningTownId(at(0), [])).toBeUndefined();
+  });
+
+  it('the nearest town wins when circles overlap', () => {
+    const towns = [area('t1', 10, 20000), area('t2', 20, 20000)];
+    expect(owningTownId(at(14), towns)).toBe('t1');
+    expect(owningTownId(at(16), towns)).toBe('t2');
   });
 });

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { CityPickSchema, GeneratedPlanSchema } from '../../../../src/schemas/trip-plan';
 import { CITY_FIELD_MASK, PLAN_NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../../../../src/lib/place-types';
+import { TOWN_DETAILS_FIELD_MASK } from '../../../../src/lib/town-search';
 import { CITY_PICK_TIMEOUT_MS, createPorts, GEMINI_TIMEOUT_MS, generateJsonWithGemini, PLACES_TIMEOUT_MS } from '../ports';
 import { createGeneratePorts } from '../required-ports';
 
@@ -464,6 +465,53 @@ describe('generate-trip-plan ports: save when there was no plan', () => {
   });
 });
 
+describe('generate-trip-plan ports: picked towns', () => {
+  const town = {
+    types: ['locality', 'political'],
+    location: { latitude: 50.06, longitude: 19.94 },
+    formattedAddress: 'Wieliczka, Poland',
+    addressComponents: [{ longText: 'Wieliczka', types: ['locality', 'political'] }],
+  };
+  const badRequest = { code: 400, status: 'INVALID_ARGUMENT', message: 'bad' };
+
+  it('reads Place Details with the Essentials town mask and parses the town', async () => {
+    const { ports, fetchMock } = setup(ok(town));
+    expect(await ports.townDetails('ChIJ-t_1', 'pl')).toEqual({
+      id: 'ChIJ-t_1',
+      displayName: { text: 'Wieliczka' },
+      location: town.location,
+      types: town.types,
+      formattedAddress: 'Wieliczka, Poland',
+      googleMapsUri: expect.stringMatching(/^https:\/\/www\.google\.com\/maps\/search\/.*query_place_id=ChIJ-t_1$/),
+    });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://places.googleapis.com/v1/places/ChIJ-t_1?languageCode=pl');
+    expect(init.headers).toEqual({ 'X-Goog-Api-Key': 'places-key', 'X-Goog-FieldMask': TOWN_DETAILS_FIELD_MASK });
+    expect(init.signal).toBeDefined();
+  });
+
+  it('never calls Google with an id that could change the URL', async () => {
+    const { ports, fetchMock } = setup(ok(town));
+    for (const id of ['..', 'a/b', 'a?key=1']) expect(await ports.townDetails(id, 'en')).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['404', bad(404)],
+    ['400', bad(400, { error: { ...badRequest, details: [{ reason: 'INVALID_PLACE_ID' }] } })],
+    ['200 with a business', ok({ ...town, types: ['restaurant'] })],
+  ])('a %s answer is no town', async (_name, response) => {
+    expect(await setup(response).ports.townDetails('ChIJ-t', 'en')).toBeNull();
+  });
+
+  it.each([
+    ['a 400 for a bad API key', bad(400, { error: { ...badRequest, details: [{ reason: 'API_KEY_INVALID' }] } })],
+    ['a 500', bad(500)],
+  ])('throws on %s', async (_name, response) => {
+    await expect(setup(response).ports.townDetails('ChIJ-t', 'en')).rejects.toBeDefined();
+  });
+});
+
 describe('createGeneratePorts', () => {
   it('adds the Pro check, the saved plan and the change requests to the plan ports', () => {
     const ports = createGeneratePorts({
@@ -472,7 +520,7 @@ describe('createGeneratePorts', () => {
       env: { ...env, revenueCatSecretKey: 'rc' },
       airports,
     });
-    for (const name of ['isPro', 'loadPlan', 'listRequests', 'friendMemberIds', 'placeDetails', 'textSearch', 'savePlan'] as const) {
+    for (const name of ['isPro', 'loadPlan', 'listRequests', 'friendMemberIds', 'placeDetails', 'townDetails', 'textSearch', 'savePlan'] as const) {
       expect(ports[name]).toEqual(expect.any(Function));
     }
     expect(ports.model).toBe('gemini-env-model');

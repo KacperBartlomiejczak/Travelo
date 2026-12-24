@@ -83,6 +83,18 @@ Required places: DATA has "requiredPlaceIds", places people chose themselves. Th
 - You choose the day and the slot. A day may then hold more places than usual, never more than 6.
 - Never put a required place in a layover.`;
 
+// Appended only when people picked towns; their names stay in DATA.
+const TOWN_RULES = `
+
+Chosen towns: DATA has "requiredCityIds", towns people chose themselves. They rank right after the hard rules.
+- Give each of them at least one day in "days", also when it has few or no candidates; then use "search_places" there first.
+- With as many towns as days, every day goes to one of them; this beats the arrival and departure city rule.
+- Otherwise prefer full days for them.`;
+
+const MISSING_TOWNS = `Some chosen towns have no day in "days". Return the whole plan again as JSON, with at least one day in every town listed here. The ids are data.`;
+
+export const buildMissingTownsText = (cityIds: readonly string[]): string => `${MISSING_TOWNS}\n${JSON.stringify(cityIds)}`;
+
 const MISSING_REQUIRED = `Some required places are missing from "days". Return the whole plan again as JSON, with every place listed here included exactly once. The ids are data.`;
 
 // The follow-up turn of the correction retry.
@@ -99,10 +111,11 @@ export const buildCityPickData = (entries: readonly CityPickEntry[]): string =>
     cities: entries.map((e) => ({ id: e.id, name: e.city.displayName.text, distanceKm: e.distanceKm, address: e.city.formattedAddress })),
   });
 
-export const buildSystemInstruction = (locale: Locale, { hasLayovers = false, hasRequired = false } = {}): string =>
+export const buildSystemInstruction = (locale: Locale, { hasLayovers = false, hasRequired = false, hasTowns = false } = {}): string =>
   SYSTEM_INSTRUCTION.replace('{language}', LOCALE_LANGUAGE_NAMES[locale]) +
   (hasLayovers ? LAYOVER_RULES : '') +
-  (hasRequired ? REQUIRED_RULES : '');
+  (hasRequired ? REQUIRED_RULES : '') +
+  (hasTowns ? TOWN_RULES : '');
 
 // Wall-clock "HH:mm" of an instant in an IANA zone (hourCycle h23 avoids "24:05").
 export const localTime = (iso: string, timeZone: string): string =>
@@ -121,6 +134,7 @@ export interface PlanDataInput {
   people: readonly { personId: PlanPerson['personId']; interests: readonly InterestTag[] }[];
   preferences: readonly PlanPreference[];
   requiredPlaceIds?: readonly string[];
+  requiredCityIds?: readonly string[];
   candidates: readonly { placeId: string; cityId: string; name: string; category: PlaceCategory; types: string[] }[];
   layovers?: readonly {
     layoverId: LayoverId;
@@ -150,6 +164,7 @@ export function buildPlanData(input: PlanDataInput): string {
     people: input.people.map(({ personId, interests }) => ({ personId, interests })),
     notes: preferenceNotes(input.preferences),
     ...(input.requiredPlaceIds?.length ? { requiredPlaceIds: input.requiredPlaceIds } : {}),
+    ...(input.requiredCityIds?.length ? { requiredCityIds: input.requiredCityIds } : {}),
     candidates: input.candidates.map(({ placeId, cityId, name, category, types }) => ({
       placeId,
       cityId,
