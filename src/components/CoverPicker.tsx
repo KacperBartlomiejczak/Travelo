@@ -24,6 +24,8 @@ type Props = {
 
 // Crop and preview shape of a cover photo (Android crops to it; iOS always crops square).
 const ASPECT: [number, number] = [16, 9];
+// Room for a tile's selection outline, which is drawn outside the tile.
+const RING_SPACE = focusRing.width + focusRing.offset;
 const { coverPicker, destinationHeader, chip } = components;
 
 // A cover is always chosen (trip-covers D1, P1; mockup NewTrip3): a large preview of the selected one, under it a row of square tiles — a photo
@@ -44,7 +46,7 @@ export function CoverPicker({ value, onChange, urls }: Props) {
   function showSelected(event: LayoutChangeEvent) {
     if (opened.current) return;
     opened.current = true;
-    row.current?.scrollTo({ x: event.nativeEvent.layout.x, animated: false });
+    row.current?.scrollTo({ x: Math.max(0, event.nativeEvent.layout.x - RING_SPACE), animated: false });
   }
 
   async function pick() {
@@ -79,7 +81,7 @@ export function CoverPicker({ value, onChange, urls }: Props) {
           style={{ width: '100%', aspectRatio: destinationHeader.aspectRatio, borderRadius: radii.md }}
         />
         <View accessibilityRole="radiogroup" accessibilityLabel={t('coverPicker.label')}>
-          <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing[2], padding: focusRing.width + focusRing.offset }}>
+          <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing[2], padding: RING_SPACE }}>
             {custom && (
               <CoverTile cover={custom} urls={urls} label={t('coverPicker.yourPhoto')} checked={custom === value} onLayout={showSelected} onPress={() => onChange(custom)} />
             )}
