@@ -50,7 +50,11 @@ export function createPorts({ admin, fetch, env }: PortsConfig): PlaceDetailsPor
         throw new PlaceDetailsUpstreamError(null);
       });
       if (!res.ok) throw new PlaceDetailsUpstreamError(res.status);
-      const place = GooglePlaceDetailsSchema.parse(await res.json());
+      // A body that is not JSON is malformed, not an outage; an abort or drop while reading it is an outage.
+      const body: unknown = await res.json().catch((e: unknown) => {
+        throw e instanceof SyntaxError ? e : new PlaceDetailsUpstreamError(null);
+      });
+      const place = GooglePlaceDetailsSchema.parse(body);
       return {
         placeId: place.id,
         name: place.displayName.text,
