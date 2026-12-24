@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { dicts } from '../i18n';
-import type { Lang } from '../i18n/pickLang';
+import type { Lang } from '../i18n';
 import { SHOTS } from '../screenshots';
 import { Features } from './Features';
 

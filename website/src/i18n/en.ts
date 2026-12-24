@@ -2,9 +2,10 @@ import type { Dict } from './pl';
 
 export const en: Dict = {
   meta: {
-    title: 'Travelo — the trip planner for the organizer',
+    title: 'Travelo: group trip planner for the organizer',
     description:
       'Plan a trip with friends in one app: flights with layovers, an offline budget, places and a day plan. Only the organizer needs the app.',
+    ogAlt: 'Travelo: your whole group, in one calm plan. Next to it, a trip to Innsbruck on a phone.',
   },
   nav: {
     pro: 'PRO',
@@ -60,6 +61,13 @@ export const en: Dict = {
     friends: { t: 'Friends without accounts', d: 'Add them by name and interests. Friends with a code see the trip and add their own expenses.' },
     trips: { t: 'All your trips at hand', d: 'Upcoming and past trips in the side panel.', alt: 'Side panel with the trip list in the Travelo app' },
     photos: { t: 'Private trip photos', d: 'A cover and a photo gallery, with GPS location stripped from files.' },
+  },
+  why: {
+    title: "A planner for the organizer, not\u00a0the whole group",
+    lead: "Many group trip planners expect everyone to install the app and fill something in. With Travelo, one person runs the trip.",
+    one: { t: "One person, one app", d: "Friends don’t have to install anything or create an account." },
+    group: { t: "A plan for the whole group", d: "Mark what each person enjoys, and AI builds the days from real places on Google Maps." },
+    together: { t: "Flights and budget next to the plan", d: "Your ticket, layovers, daily budget and expenses are in one place. You can add expenses offline too." },
   },
   pro: {
     title: "Travelo PRO",

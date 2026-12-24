@@ -25,7 +25,7 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
-Marketing site (`website/`, a separate Vite project, not part of the app's tsc/lint/Jest): `pnpm --dir website install`, then `pnpm --dir website dev` (localhost:5173, never `--host`), `test` (Vitest), `typecheck`, `build` (→ `website/dist/`). Deployment to Cloudflare Pages: `website/README.md`.
+Marketing site (`website/`, a separate Vite project, not part of the app's tsc/lint/Jest): `pnpm --dir website install`, then `pnpm --dir website dev` (localhost:5173, never `--host`), `test` (Vitest), `typecheck`, `build` (→ `website/dist/`). Deployment (Cloudflare Workers): `website/README.md`.
 
 ## Navigation & Routing
 

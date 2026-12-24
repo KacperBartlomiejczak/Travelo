@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../components/Icon';
 import type { Dict } from '../i18n/pl';
-import type { Lang } from '../i18n/pickLang';
+import type { Lang } from '../i18n';
 import { SHOTS } from '../screenshots';
 
 type Shot = (typeof SHOTS)['en'][keyof (typeof SHOTS)['en']];

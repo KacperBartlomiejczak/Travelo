@@ -1,8 +1,9 @@
 export const pl = {
   meta: {
-    title: 'Travelo — planer wyjazdów dla organizatora',
+    title: 'Travelo: planer wyjazdów ze znajomymi dla organizatora',
     description:
       'Zaplanuj wyjazd ze znajomymi w jednej aplikacji: loty z przesiadkami, budżet offline, miejsca i plan dnia. Tylko organizator potrzebuje aplikacji.',
+    ogAlt: 'Travelo: cała grupa, jeden spokojny plan. Obok ekran wyjazdu do Innsbrucka.',
   },
   nav: {
     pro: 'PRO',
@@ -58,6 +59,13 @@ export const pl = {
     friends: { t: 'Znajomi bez kont', d: 'Dodajesz ich po imieniu i zainteresowaniach. Znajomi z kodem widzą podróż i dopisują swoje wydatki.' },
     trips: { t: 'Wszystkie wyjazdy pod ręką', d: 'Nadchodzące i minione wyjazdy w panelu bocznym.', alt: 'Panel boczny z listą wyjazdów w aplikacji Travelo' },
     photos: { t: 'Prywatne zdjęcia z wyjazdu', d: 'Okładka i galeria zdjęć, bez lokalizacji GPS w plikach.' },
+  },
+  why: {
+    title: "Planer dla organizatora, nie\u00a0dla całej grupy",
+    lead: "Wiele planerów wyjazdów grupowych zakłada, że każdy zainstaluje aplikację i coś w niej uzupełni. W Travelo wyjazd prowadzi jedna osoba.",
+    one: { t: "Jedna osoba, jedna aplikacja", d: "Znajomi nie muszą niczego instalować ani zakładać konta." },
+    group: { t: "Plan pod całą grupę", d: "Zaznaczasz, co kto lubi, a AI układa dni z prawdziwych miejsc z Map Google." },
+    together: { t: "Loty i budżet obok planu", d: "Bilet, przesiadki, dzienny budżet i wydatki masz w jednym miejscu. Wydatki zapiszesz też bez internetu." },
   },
   pro: {
     title: "Travelo PRO",

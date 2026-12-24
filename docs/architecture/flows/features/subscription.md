@@ -1,6 +1,6 @@
 # PRO subscription (RevenueCat)
 
-Entry: the "Go PRO" banner (subtitle "More from Travelo") and the "Subscription" row on Settings (`/settings`); the "PRO" badge on "Profile" (spoken as "PRO account"). PRO unlocks nothing yet (`prompts/revenuecat/plan.md` D1).
+Entry: the "Go PRO" banner (subtitle "More from Travelo") and the "Subscription" row on Settings (`/settings`); the "PRO" badge on "Profile" (spoken as "PRO account"). PRO unlocks the day replan ([day-replan.md](day-replan.md)), "Adjust" and places from Discover in the plan ([plan-adjust.md](plan-adjust.md)); the Edge Functions check it again on the server.
 
 - **SDK setup:** `PurchasesProvider` (`src/providers/Purchases.tsx`, inside `SessionProvider` in `AppProviders`) calls `configurePurchases()` (`src/data/purchases.ts`) once per app run with `EXPO_PUBLIC_REVENUECAT_API_KEY`, validated by `RevenueCatConfigSchema` (`test_` / `appl_` / `goog_` keys only). A missing or invalid key is swallowed by the provider: everyone is non-PRO, nothing crashes.
 - **Status:** `useIsPro()` = an active `travelo_pro` entitlement (`hasPro` in `src/lib/pro.ts`) on the RevenueCat `CustomerInfo`. The status lives only in the app (no server copy, no webhook, D1).

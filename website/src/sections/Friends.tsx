@@ -58,7 +58,9 @@ export function Friends({ dict }: { dict: Dict }) {
       selectCode();
     }
   };
-  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  // Set in an effect, not read during render, so the first client render matches the prerendered HTML.
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => setCanShare(typeof navigator.share === 'function'), []);
   const share = async () => {
     try {
       await navigator.share({ text: f.codeCard.shareText.replace('{code}', DEMO_CODE) });

@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PRICES, formatPrice, heroCta, legalUrl } from './config';
+import { PRICES, formatPrice, heroCta, homePath, legalUrl } from './config';
 
 const norm = (s: string) => s.replace(/[\u00A0\u202F]/g, ' ');
 
 describe('legalUrl', () => {
   it.each(['privacy-policy', 'terms', 'delete-account'] as const)('%s', (doc) => {
-    expect(legalUrl(doc, 'pl')).toBe(`https://gettravelo.app/${doc}.pl.html`);
-    expect(legalUrl(doc, 'en')).toBe(`https://gettravelo.app/${doc}.en.html`);
+    expect(legalUrl(doc, 'pl')).toBe(`https://gettravelo.app/${doc}.pl`);
+    expect(legalUrl(doc, 'en')).toBe(`https://gettravelo.app/${doc}.en`);
   });
 });
 
@@ -46,5 +46,12 @@ describe('heroCta', () => {
       key: 'get',
       href: 'https://apps.example/app',
     });
+  });
+});
+
+describe('homePath', () => {
+  it('is / for pl and /en/ for en', () => {
+    expect(homePath('pl')).toBe('/');
+    expect(homePath('en')).toBe('/en/');
   });
 });

@@ -37,7 +37,7 @@ function render({ text }: Source, doc: string, lang: string, siblings: string[],
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)} — Travelo</title>
 <meta name="description" content="${esc(description)}">
-<link rel="canonical" href="${SITE_URL}/${fileName}">
+<link rel="canonical" href="${SITE_URL}/${doc}.${lang}">
 <meta name="theme-color" content="#FFFFFF">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" href="/favicon.png">

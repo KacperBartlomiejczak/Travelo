@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { dicts } from '../i18n';
-import type { Lang } from '../i18n/pickLang';
+import type { Lang } from '../i18n';
 import { Faq } from './Faq';
 
 const count = (html: string, part: string) => html.split(part).length - 1;
