@@ -61,7 +61,7 @@ function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disa
         <Text style={[typography.scale.bodyLarge, { color: disabled ? theme.textTertiary : theme.textPrimary }]}>{label}</Text>
         {caption !== undefined && <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{caption}</Text>}
       </View>
-      {value !== undefined && <Text style={[typography.scale.body, { color: theme.textSecondary }]}>{value}</Text>}
+      {value !== undefined && <Text style={[typography.scale.body, { color: theme.textSecondary, maxWidth: '40%', textAlign: 'right' }]}>{value}</Text>}
       {onPress && (
         <View
           aria-hidden
@@ -219,7 +219,7 @@ function LanguageOption({ label, selected, onPress }: { label: string; selected:
           flexDirection: 'row',
           alignItems: 'center',
           gap: spacing[3],
-          paddingHorizontal: components.listRow.horizontalPadding,
+          borderRadius: radii.md,
           backgroundColor: pressed ? theme.surfaceTertiary : undefined,
           ...(focused && { outlineWidth: focusRing.width, outlineOffset: -focusRing.width, outlineColor: semantic[focusRing.color][theme.mode] }),
         })}
@@ -300,7 +300,7 @@ function IdentityBlock({ loading, profile, email, failed, onRetry }: { loading: 
 // Offline the button is disabled with the reason next to it. After "Wyloguj" the gate moves to the welcome screen by itself; when
 // the sign-out fails and the user is still signed in, the snackbar says so (see useSignOut).
 export function SettingsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -315,6 +315,9 @@ export function SettingsScreen() {
   // The kind stays when the sheet closes, so its content does not change during the slide-out.
   const [chartSheet, setChartSheet] = useState(false);
   const [languageSheet, setLanguageSheet] = useState(false);
+  // The sheet's own text stays in the language it was opened in, so it does not flip while it slides out.
+  const [sheetLanguage, setSheetLanguage] = useState(i18n.language);
+  const tSheet = i18n.getFixedT(sheetLanguage);
   // Deleting needs the own nick (to type it) and the server; without a loaded profile there is nothing to confirm against.
   const myProfile = useMyProfile();
   const hasProfile = Boolean(myProfile.data);
@@ -384,7 +387,7 @@ export function SettingsScreen() {
                   { value: 'dark', label: t('settings.dark') },
                 ]}
               />
-              <SettingsRow icon={Languages} label={t('settings.language')} value={t(LANGUAGE_KEYS[preferences.language])} onPress={() => setLanguageSheet(true)} divider />
+              <SettingsRow icon={Languages} label={t('settings.language')} value={t(LANGUAGE_KEYS[preferences.language])} onPress={() => { setSheetLanguage(i18n.language); setLanguageSheet(true); }} divider />
               <SettingsRow icon={ChartLine} label={t('settings.chartStyle')} value={t(`settings.chart.${preferences.chartStyle}`)} onPress={() => setChartSheet(true)} divider />
               <SettingsRow icon={MapIcon} label={t('settings.offlineMaps.title')} caption={t('settings.offlineMaps.soon')} disabled />
             </SettingsGroup>
@@ -433,12 +436,12 @@ export function SettingsScreen() {
           ]}
         />
       </BottomSheet>
-      <BottomSheet visible={languageSheet} title={t('settings.language')} onClose={() => setLanguageSheet(false)}>
-        <View accessibilityRole="radiogroup" accessibilityLabel={t('settings.language')}>
+      <BottomSheet visible={languageSheet} title={tSheet('settings.language')} onClose={() => setLanguageSheet(false)}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={tSheet('settings.language')}>
           {LANGUAGE_ORDER.map((language) => (
             <LanguageOption
               key={language}
-              label={t(LANGUAGE_KEYS[language])}
+              label={tSheet(LANGUAGE_KEYS[language])}
               selected={language === preferences.language}
               onPress={() => {
                 if (language !== preferences.language) {

@@ -42,6 +42,13 @@ jest.mock('@/components/usePressScale', () => {
   };
 });
 
+// The mocked sheet unmounts at once, so the props it gets while closing are recorded here (the real BottomSheet still renders).
+const mockSheetProps: { visible: boolean; title: string; children: { props: { accessibilityLabel: string; children: { props: { label: string } }[] } } }[] = [];
+jest.mock('@/components/BottomSheet', () => {
+  const { createElement } = jest.requireActual('react');
+  const actual = jest.requireActual('@/components/BottomSheet');
+  return { BottomSheet: (props: (typeof mockSheetProps)[number]) => { mockSheetProps.push(props); return createElement(actual.BottomSheet, props); } };
+});
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useRouter: () => ({ push: jest.fn() }) }));
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.2.3' } } }));
 let mockScheme: 'light' | 'dark' = 'light';
@@ -495,9 +502,9 @@ describe('Settings language picker (indonesian step 4)', () => {
     await renderSettings();
     const group = await openSheet();
     await fireEvent.press(within(group).getByRole('radio', { name: 'Bahasa Indonesia' }));
+    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
     expect(readLanguagePreference()).toBe('id');
     expect(i18n.language).toBe('id');
-    expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('button', rowName('Bahasa', 'Bahasa Indonesia'))).toBeTruthy();
     await closed();
   });
@@ -510,6 +517,40 @@ describe('Settings language picker (indonesian step 4)', () => {
     await fireEvent.press(within(group).getByRole('radio', { name: 'System' }));
     expect(readLanguagePreference()).toBe('system');
     await closed();
+  });
+
+  it('keeps the sheet text in the language it was opened in while the screen behind switches', async () => {
+    await renderSettings();
+    const group = await openSheet();
+    await fireEvent.press(within(group).getByRole('radio', { name: 'English' }));
+    expect(i18n.language).toBe('en');
+    expect(await screen.findByRole('button', { name: 'Language, English' })).toBeTruthy();
+    const closing = mockSheetProps.filter((p) => !p.visible && p.children.props.accessibilityLabel).at(-1)!;
+    expect(closing.title).toBe('Język');
+    expect(closing.children.props.accessibilityLabel).toBe('Język');
+    expect(closing.children.props.children[0].props.label).toBe('Systemowy');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Language, English' }));
+    const reopened = await screen.findByLabelText('Language');
+    expect(within(reopened).getAllByRole('radio')[0].props.accessibilityLabel).toBe('System');
+    expect(screen.getByRole('header', { name: 'Language' })).toBeTruthy();
+  });
+
+  it('caps the row value at 40 % and right-aligns it, so only the value wraps', async () => {
+    await i18n.changeLanguage('id');
+    await renderSettings();
+    const row = await screen.findByRole('button', rowName('Bahasa', 'Sistem'));
+    const label = within(row).getByText('Bahasa');
+    expect(StyleSheet.flatten(label.parent!.props.style)).toMatchObject({ flex: 1 });
+    const value = within(row).getByText('Sistem');
+    expect(StyleSheet.flatten(value.props.style)).toMatchObject({ maxWidth: '40%', textAlign: 'right' });
+  });
+
+  it('lays the option text flush with the sheet title', async () => {
+    await renderSettings();
+    const group = await openSheet();
+    const radio = within(group).getByRole('radio', { name: 'Polski' });
+    expect(StyleSheet.flatten(radio.props.style)).toMatchObject({ borderRadius: tokens.radii.md });
+    expect(StyleSheet.flatten(radio.props.style).paddingHorizontal).toBeUndefined();
   });
 
   it('only closes the sheet when the selected row is tapped', async () => {
