@@ -99,6 +99,28 @@ describe('place-details ports', () => {
     expect(err).toMatchObject({ status: null });
   });
 
+  it.each([
+    ['abort', new DOMException('aborted', 'AbortError')],
+    ['timeout', new DOMException('timed out', 'TimeoutError')],
+    ['network drop', new TypeError('terminated')],
+  ])('a body read failing with %s is an outage (status null)', async (_label, cause) => {
+    const response = { ok: true, status: 200, json: async () => Promise.reject(cause) } as unknown as Response;
+    const err = await setup(response).ports.placeDetails('x', 'pl').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(PlaceDetailsUpstreamError);
+    expect(err).toMatchObject({ status: null });
+  });
+
+  it('a body that is not JSON is malformed, not an outage', async () => {
+    const response = {
+      ok: true,
+      status: 200,
+      json: async () => Promise.reject(new SyntaxError('x')),
+    } as unknown as Response;
+    const err = await setup(response).ports.placeDetails('x', 'pl').catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(SyntaxError);
+    expect(err).not.toBeInstanceOf(PlaceDetailsUpstreamError);
+  });
+
   it('throws on a malformed payload', async () => {
     await expect(setup(ok({ id: 'x' })).ports.placeDetails('x', 'pl')).rejects.toBeDefined();
   });
