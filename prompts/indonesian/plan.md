@@ -87,3 +87,4 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 - Bez kroku 7 plan AI i „Odkryj” zwrócą błąd użytkownikom z językiem indonezyjskim.
 - Plany już wygenerowane zostają w języku, w którym powstały.
 - Paywall RevenueCat ma teksty pl i en; indonezyjski trzeba dodać w panelu.
+- 2026-12-24 — Scalono `origin/main` (bb4f2c24, pogoda): konflikty w `backend.md`, `decisions.md`, `shared.md`; dodane indonezyjskie teksty pogody i zmiany w polityce prywatności oraz stronie usuwania konta. Powiązane testy: 18 plików, 510 testów, typy i lint zielone, verifier PASS.

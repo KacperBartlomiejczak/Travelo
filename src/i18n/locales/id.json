@@ -897,7 +897,7 @@
   "legal": {
     "privacy": {
       "title": "Kebijakan Privasi Travelo",
-      "updated": "Versi 23 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.",
+      "updated": "Versi 24 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.",
       "sections": [
         {
           "heading": "",
@@ -965,7 +965,8 @@
             "• \"Susun ulang sisa hari ini\" (fitur PRO) menggunakan Google Places dan mengirimkan kepada Google Gemini pengenal tempat dalam rencana hari itu, saran baru dari Google (beserta nama), minat orang-orang yang ditandai dengan simbol (P1, P2…), alasan yang Anda pilih (misalnya cuaca buruk, panas, tempat tutup, kelelahan), dan — jika Anda memilih \"Lainnya\" — teks yang Anda ketik. Jangan mengetik data pribadi di sana. Usulan perubahan disimpan sampai Anda mengonfirmasinya atau meminta yang baru; kami tidak menyimpan teks yang Anda ketik. Sebelum memulai, server kami memeriksa di RevenueCat apakah Anda memiliki langganan PRO yang aktif.",
             "• \"Sesuaikan\" dan penambahan tempat dari \"Jelajahi\" ke rencana (fitur PRO milik penyelenggara perjalanan). Untuk \"Sesuaikan\", server kami mengirimkan kepada Google Places lokasi pusat pencarian, jenis tempat yang cocok dengan minat para peserta, dan pengenal tempat dalam rencana, serta mengirimkan kepada Google Gemini: tanggal dan bagian hari, saran baru dari Google (beserta nama) atau tempat dalam rencana (pengenal dan alasan singkat), minat orang-orang yang ditandai dengan simbol (P1, P2…), dan alasan yang dipilih dari daftar tetap. Saat rencana dihitung ulang dengan tempat pilihan, kami mengirimkan data yang sama seperti saat membuat rencana, ditambah pengenal dan nama tempat tersebut. Kami tidak mengirimkan nama atau nama panggilan orang. Server kami memeriksa di RevenueCat apakah penyelenggara perjalanan memiliki langganan PRO yang aktif, juga saat teman menyarankan perubahan.",
             "• Saran perubahan rencana disimpan bersama: siapa yang membuatnya, tentang apa, alasan dari daftar, tempat yang diubah dan disarankan (pengenal, alasan singkat dari AI, dan untuk siapa), tanggal, dan keputusan. Orang yang membuat saran dapat melihatnya dan, setelah dikirim, penyelenggara perjalanan juga dapat melihatnya.",
-            "• Kami menghitung jumlah penggunaan fitur AI Anda per hari (batas harian per akun) untuk melindungi layanan dari penyalahgunaan."
+            "• Cuaca di layar utama: server kami mengirimkan kepada Google (Weather API) hanya posisi bandara tujuan dan jumlah jam prakiraan. Kami tidak mengirimkan lokasi ponsel Anda, data akun, atau data para pelancong. Kami tidak menyimpan prakiraan tersebut; Aplikasi menyimpannya di memori ponsel paling lama satu jam.",
+            "• Kami menghitung jumlah penggunaan fitur AI dan cuaca Anda per hari (batas harian per akun) untuk melindungi layanan dari penyalahgunaan."
           ]
         },
         {
@@ -1010,9 +1011,9 @@
             "Membuat dan mengelola akun Anda, proses masuk, profil — Pasal 6(1)(b) — pelaksanaan kontrak (Ketentuan Penggunaan)",
             "Perencanaan perjalanan, foto, pengeluaran, sinkronisasi antara ponsel dan server — Pasal 6(1)(b) — pelaksanaan kontrak",
             "Memproses data teman tanpa akun yang Anda masukkan — Pasal 6(1)(f) — kepentingan yang sah: memungkinkan Anda merencanakan perjalanan bersama",
-            "Menjelajahi tempat, rencana perjalanan, \"Susun ulang sisa hari ini\" dan \"Sesuaikan\" (AI), saran perubahan rencana — Pasal 6(1)(b) — pelaksanaan kontrak",
+            "Menjelajahi tempat, rencana perjalanan, \"Susun ulang sisa hari ini\" dan \"Sesuaikan\" (AI), saran perubahan rencana, cuaca — Pasal 6(1)(b) — pelaksanaan kontrak",
             "Impor tiket pesawat (membaca detail penerbangan dari berkas) — Pasal 6(1)(b) — pelaksanaan kontrak",
-            "Keamanan, log, batas permintaan AI, pencegahan penyalahgunaan — Pasal 6(1)(f) — kepentingan yang sah: keamanan layanan",
+            "Keamanan, log, batas permintaan AI dan cuaca, pencegahan penyalahgunaan — Pasal 6(1)(f) — kepentingan yang sah: keamanan layanan",
             "Mengelola langganan PRO: pembelian, perpanjangan, pemeriksaan akses (RevenueCat) — Pasal 6(1)(b) — pelaksanaan kontrak",
             "Mendeteksi dan memperbaiki kesalahan, mengukur kinerja (Sentry) — Pasal 6(1)(f) — kepentingan yang sah: Aplikasi yang stabil dan lancar",
             "Menjawab pesan, keluhan, pembelaan terhadap klaim — Pasal 6(1)(f) dan Pasal 6(1)(c) (kewajiban hukum konsumen)",
@@ -1025,7 +1026,7 @@
           "paragraphs": [
             "• Supabase Inc. — hosting basis data, proses masuk, berkas, dan fungsi server (pemroses berdasarkan perjanjian pemrosesan data). Data disimpan di Irlandia (AWS eu-west-1).",
             "• Brevo (perusahaan Prancis, Paris) — pengiriman email berisi kode masuk (pemroses). Brevo menerima alamat email Anda dan pesan berisi kode, hanya jika Anda masuk dengan email. Data disimpan di server di Prancis dan Belgia.",
-            "• Google — (a) jika Anda masuk dengan Google: Google, sebagai pengendali data terpisah, mengautentikasi Anda dan meneruskan email Anda kepada kami; (b) Google Places API dan Gemini API hanya menerima data yang dijelaskan di bagian 2.6 (kota, minat, tanggal dan waktu perjalanan, tempat, orang yang ditandai dengan simbol, teks yang diketik untuk alasan \"Lainnya\"), dan Gemini API juga menerima berkas tiket jika pembacaan otomatis tidak cukup (lihat 2.8). Permintaan dikirim oleh server kami, bukan oleh ponsel Anda. Kami menggunakan paket berbayar Gemini API, di mana Google tidak menggunakan permintaan untuk melatih modelnya.",
+            "• Google — (a) jika Anda masuk dengan Google: Google, sebagai pengendali data terpisah, mengautentikasi Anda dan meneruskan email Anda kepada kami; (b) Google Places API, Weather API, dan Gemini API hanya menerima data yang dijelaskan di bagian 2.6 (kota, posisi bandara tujuan, minat, tanggal dan waktu perjalanan, tempat, orang yang ditandai dengan simbol, teks yang diketik untuk alasan \"Lainnya\"), dan Gemini API juga menerima berkas tiket jika pembacaan otomatis tidak cukup (lihat 2.8). Permintaan dikirim oleh server kami, bukan oleh ponsel Anda. Kami menggunakan paket berbayar Gemini API, di mana Google tidak menggunakan permintaan untuk melatih modelnya.",
             "• Google Play dan Apple (App Store) — jika Anda membeli PRO, toko menangani pembayaran sebagai pengendali data terpisah (lihat 2.10).",
             "• Discord Inc. — jika Anda masuk dengan Discord, sebagai pengendali data terpisah.",
             "• RevenueCat, Inc. — pengelolaan langganan PRO (pemroses, lihat 2.10).",
@@ -1048,7 +1049,7 @@
             "• Saat Anda menghapus akun, data langsung dihapus dari basis data dan penyimpanan berkas. Cadangan milik penyedia mungkin masih memuatnya untuk waktu terbatas sesuai siklus pencadangan, setelah itu cadangan tersebut ditimpa.",
             "• Pengecualian: dalam perjalanan orang lain yang Anda ikuti, nama panggilan dan pengeluaran Anda tetap ada sebagai \"teman tanpa akun\", karena merupakan bagian dari perjalanan orang lain.",
             "• Rencana perjalanan — sampai diganti dengan rencana baru, perjalanan dihapus, atau Anda menghapus akun; usulan \"Susun ulang sisa hari ini\" — sampai Anda mengonfirmasinya atau diganti dengan yang baru; saran perubahan rencana — sampai perjalanan atau akun orang yang membuatnya dihapus.",
-            "• Hitungan penggunaan fitur AI — untuk hari yang bersangkutan dan sebentar setelahnya.",
+            "• Hitungan penggunaan fitur AI dan cuaca — sampai Anda menghapus akun.",
             "• Log teknis — selama jangka waktu yang ditetapkan penyedia hosting, biasanya beberapa hari.",
             "• Laporan kesalahan dan data kinerja (Sentry) — tidak lebih dari 90 hari.",
             "• Riwayat email kode masuk yang terkirim (Brevo) — selama satu bulan setelah pengiriman, juga setelah Anda menghapus akun; setelah itu dihapus secara otomatis, yang dapat memakan waktu beberapa hari.",
@@ -1253,6 +1254,36 @@
     "title": "Selamat datang di Travelo PRO",
     "body": "Terima kasih telah mendukung Travelo. Langganan Anda kini aktif.",
     "done": "Siap!"
+  },
+  "weather": {
+    "title": "Cuaca",
+    "loading": "Memuat cuaca",
+    "now": "Sekarang",
+    "soon": "Segera",
+    "noData": "Tidak ada data",
+    "dayLine": "{{city}} · {{date}}",
+    "firstDayLine": "{{city}} · hari ke-1 perjalanan, {{date}}",
+    "headline": "{{when}} · {{condition}}",
+    "details": "Terasa seperti {{feels}} · Maks. {{max}} · Min. {{min}}",
+    "rain": "Hujan sekitar {{start}}–{{end}}",
+    "saved": "Disimpan {{time}}",
+    "offline": "Cuaca memerlukan internet.",
+    "error": "Cuaca tidak dapat dimuat.",
+    "errorHint": "Bagian lain perjalanan Anda tetap berfungsi seperti biasa.",
+    "retry": "Coba lagi",
+    "early": "Prakiraan belum tersedia.",
+    "earlyHint": "Prakiraan akan muncul di sini menjelang keberangkatan.",
+    "hour": "{{time}}, {{condition}}, {{temp}}, kemungkinan hujan {{chance}}%",
+    "conditions": {
+      "clear": "Cerah",
+      "clearNight": "Cerah",
+      "partly_cloudy": "Cerah berawan",
+      "cloudy": "Berawan",
+      "wind": "Berangin",
+      "rain": "Hujan",
+      "thunderstorm": "Badai petir",
+      "snow": "Salju"
+    }
   },
   "timeline": {
     "next": "Berikutnya"

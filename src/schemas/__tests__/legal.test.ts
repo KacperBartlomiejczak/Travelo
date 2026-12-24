@@ -38,12 +38,12 @@ describe('legal schemas', () => {
     expect(keyPaths(id.legal)).toEqual(keyPaths(en.legal));
   });
 
-  it('carries the privacy 23 Dec and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
-    expect(pl.legal.privacy.updated).toBe('Wersja z 23 grudnia 2026 r.');
+  it('carries the privacy 24 Dec and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
+    expect(pl.legal.privacy.updated).toBe('Wersja z 24 grudnia 2026 r.');
     expect(pl.legal.terms.updated).toBe('Wersja z 21 grudnia 2026 r.');
-    expect(en.legal.privacy.updated).toBe('Version of 23 December 2026');
+    expect(en.legal.privacy.updated).toBe('Version of 24 December 2026');
     expect(en.legal.terms.updated).toBe('Version of 21 December 2026');
-    expect(id.legal.privacy.updated).toMatch(/^Versi 23 Desember 2026\./);
+    expect(id.legal.privacy.updated).toMatch(/^Versi 24 Desember 2026\./);
     expect(id.legal.terms.updated).toMatch(/^Versi 21 Desember 2026\./);
     for (const doc of ['privacy', 'terms'] as const) expect(id.legal[doc].updated).toContain('versi bahasa Polandia yang berlaku');
     expect(id.legal.privacy.sections.some((s) => s.heading.startsWith('2.8'))).toBe(true);
@@ -57,6 +57,46 @@ describe('legal schemas', () => {
     const terms6 = (l: typeof pl) => l.legal.terms.sections.find((s) => s.heading.startsWith('6.'))?.paragraphs ?? [];
     expect(terms6(pl).some((p) => p.startsWith('6. Import biletu'))).toBe(true);
     expect(terms6(en).some((p) => p.startsWith('6. Ticket import'))).toBe(true);
+  });
+
+  describe('weather in the privacy policy (home-weather)', () => {
+    const langs = [
+      { lang: 'pl', dict: pl, only: /tylko położenie lotniska docelowego/, api: 'Weather API' },
+      { lang: 'en', dict: en, only: /only the position of the destination airport/, api: 'Weather API' },
+      { lang: 'id', dict: id, only: /hanya posisi bandara tujuan/, api: 'Weather API' },
+    ] as const;
+    const sec = (dict: { legal: typeof pl.legal }, n: string) => dict.legal.privacy.sections.find((s) => s.heading.startsWith(n))?.paragraphs ?? [];
+
+    it.each(langs)('$lang: 2.6 says only the destination airport position goes to Google (Weather API), before the usage-count bullet', ({ dict, only, api }) => {
+      const paragraphs = sec(dict, '2.6');
+      const weather = paragraphs.findIndex((p) => only.test(p));
+      expect(weather).toBeGreaterThan(-1);
+      expect(paragraphs[weather]).toContain(api);
+      expect(paragraphs[weather]).toContain('Google');
+      expect(paragraphs[weather + 1]).toMatch(/pogody|the weather|cuaca/);
+    });
+
+    it.each(langs)('$lang: section 4 names the Weather API and the airport position', ({ dict, api }) => {
+      const google = sec(dict, '4.').find((p) => p.startsWith('• Google'));
+      expect(google).toContain(`${api}`);
+      expect(google).toMatch(/lotniska docelowego|destination airport|bandara tujuan/);
+    });
+
+    it.each(langs)('$lang: section 6 keeps the weather use counts as long as the AI ones', ({ dict }) => {
+      expect(sec(dict, '6.')).toContain(
+        dict === pl
+          ? '• Liczniki użyć funkcji AI i pogody — do usunięcia konta.'
+          : dict === id
+            ? '• Hitungan penggunaan fitur AI dan cuaca — sampai Anda menghapus akun.'
+            : '• AI feature and weather use counts — until you delete your account.',
+      );
+    });
+
+    it.each(langs)('$lang: section 3 lists weather and its request limit', ({ dict }) => {
+      const rows = sec(dict, '3.').join('\n');
+      expect(rows).toMatch(/propozycje zmian w planie, pogoda|suggested changes to the plan, weather|cuaca/);
+      expect(rows).toMatch(/limit zapytań AI i pogody|AI and weather request limits|cuaca/);
+    });
   });
 
   describe('Sentry disclosure in the privacy policy', () => {

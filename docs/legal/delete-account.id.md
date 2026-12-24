@@ -26,7 +26,7 @@ Jika Anda sudah tidak memiliki aplikasi, tulis ke **kacperbartlomiejczak@proton.
 - akun dan data masuk Anda,
 - profil Anda (nama panggilan, minat, kode teman) dan foto profil,
 - setiap perjalanan yang Anda selenggarakan, beserta penerbangan, orang, rencana, pengeluaran, dan fotonya — juga bagi teman yang ditambahkan ke dalamnya,
-- hitungan permintaan AI Anda,
+- hitungan penggunaan fitur AI dan cuaca Anda,
 - catatan langganan Anda di RevenueCat (layanan langganan kami) — kami memintanya secara otomatis; jika permintaan itu gagal, tulis kepada kami dan kami akan menghapusnya secara manual.
 
 ## Yang mungkin tetap disimpan

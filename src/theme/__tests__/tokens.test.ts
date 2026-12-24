@@ -203,6 +203,8 @@ describe('app mapping tokens and exclusions', () => {
 
   it('keeps the app-specific tokens', () => {
     expect(tokens.partnerBrand.google.background).toBeDefined();
+    // Google Maps Platform allows only these colours for the "Google Maps" attribution (weather card).
+    expect(tokens.partnerBrand.google.attribution).toEqual({ light: '#5E5E5E', dark: '#FFFFFF' });
     expect(tokens.components.drawer.thumbnailSize).toBe(56);
     expect([tokens.components.drawer.textGap, tokens.components.drawer.checkInset]).toEqual([2, 6]);
     expect(tokens.components.tabBar.pillHeight).toBe(64);
