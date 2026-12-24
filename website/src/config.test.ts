@@ -5,8 +5,8 @@ const norm = (s: string) => s.replace(/[\u00A0\u202F]/g, ' ');
 
 describe('legalUrl', () => {
   it.each(['privacy-policy', 'terms', 'delete-account'] as const)('%s', (doc) => {
-    expect(legalUrl(doc, 'pl')).toBe(`https://kacperbartlomiejczak.github.io/Travelo/${doc}.pl.html`);
-    expect(legalUrl(doc, 'en')).toBe(`https://kacperbartlomiejczak.github.io/Travelo/${doc}.en.html`);
+    expect(legalUrl(doc, 'pl')).toBe(`https://gettravelo.app/${doc}.pl.html`);
+    expect(legalUrl(doc, 'en')).toBe(`https://gettravelo.app/${doc}.en.html`);
   });
 });
 

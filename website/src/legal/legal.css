@@ -1,0 +1,103 @@
+@import '@fontsource-variable/manrope';
+@import '@fontsource-variable/inter';
+@import '../styles/tokens.css';
+@import '../styles/base.css';
+
+.legal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.legal-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.legal-lang {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.legal-lang a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.legal-lang a[aria-current='page'] {
+  color: var(--color-text);
+  text-decoration: none;
+  border-bottom: var(--border-width-thick) solid var(--color-primary);
+}
+
+.legal-main {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-16);
+  font-size: var(--text-base);
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.legal-main h1,
+.legal-main h2,
+.legal-main h3 {
+  font-family: var(--font-display);
+  line-height: var(--lh-heading);
+}
+
+.legal-main h1 { font-size: var(--text-section); margin: var(--space-4) 0; }
+.legal-main h2 { font-size: var(--text-tile-lg); margin: var(--space-10) 0 var(--space-3); }
+.legal-main h3 { font-size: var(--text-xl); margin: var(--space-6) 0 var(--space-2); }
+
+.legal-main a {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: var(--link-underline-offset);
+}
+
+.legal-main ul,
+.legal-main ol {
+  padding-left: var(--space-6);
+}
+
+.legal-main li + li {
+  margin-top: var(--space-1);
+}
+
+.legal-main table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: var(--space-4) 0;
+  border: var(--border-width) solid var(--color-border);
+  font-size: var(--text-md);
+}
+
+.legal-main th,
+.legal-main td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-divider);
+  text-align: left;
+  vertical-align: top;
+}
+
+.legal-main th {
+  background: var(--color-bg-subtle);
+}

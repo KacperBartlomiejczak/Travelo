@@ -8,7 +8,20 @@ Privacy policy and terms of use, Polish and English:
 
 The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` in `src/i18n/locales/{pl,en}.json`). When a document changes, change both the file here and the i18n keys, and bump the version date.
 
-## Public URLs (GitHub Pages, D13)
+## Public URLs (gettravelo.app)
+
+The website build turns every `<doc>.<lang>.md` in this folder into a static page (`website/src/legal/`); Cloudflare Pages deploys it from `main`. This README is never published. A new language is a new file here plus its line in `website/public/sitemap.xml`.
+
+- https://gettravelo.app/privacy-policy.pl.html
+- https://gettravelo.app/privacy-policy.en.html
+- https://gettravelo.app/terms.pl.html
+- https://gettravelo.app/terms.en.html
+- https://gettravelo.app/delete-account.pl.html
+- https://gettravelo.app/delete-account.en.html
+
+Cloudflare setting (repo owner): the Pages project's Build watch paths must include `docs/legal/*` next to `website/*`, or a change here does not redeploy the site.
+
+## Old URLs (GitHub Pages, until every link is switched)
 
 `.github/workflows/legal-pages.yml` builds this folder with Jekyll (`_config.yml`, `README.md` excluded) and deploys it on every push to `main` that touches `docs/legal/`, or by hand (Actions → Legal pages → Run workflow).
 
@@ -41,7 +54,7 @@ These texts were drafted by an AI assistant from what the app does (plan `prompt
 
 Nothing here is in code; each item is a setting in a dashboard.
 
-- **RevenueCat paywall:** the published paywall (offering `default`) already has "Terms" / "Regulamin" and "Privacy" / "Prywatność" links in its footer, pointing at the public pl and en URLs above (checked 21 Dec 2026). Apple expects them in the purchase flow of an auto-renewable subscription (App Review Guideline 3.1.2 — check the current text); keep them when the paywall changes.
+- **RevenueCat paywall:** the published paywall (offering `default`) already has "Terms" / "Regulamin" and "Privacy" / "Prywatność" links in its footer, pointing at the old GitHub Pages pl and en URLs (checked 21 Dec 2026). **Switch them to the gettravelo.app URLs once those pages are live**; GitHub Pages may be turned off only after that. Apple expects them in the purchase flow of an auto-renewable subscription (App Review Guideline 3.1.2 — check the current text); keep them when the paywall changes.
 - **App Store Connect:**
   - App Privacy → Privacy Policy URL: `privacy-policy.en.html` (and the pl one for the Polish localization).
   - License Agreement: a custom EULA with the text of `terms.en.md` (section 12 holds Apple's minimum terms), or Apple's standard EULA plus a link to our terms in the app description.
@@ -58,5 +71,5 @@ Nothing here is in code; each item is a setting in a dashboard.
 A feature plan that sends data to a new external service updates the privacy policy (sections 2, 3, 4, 5 and 6), the terms if users see that service's data, both languages, the i18n copy (`legal.*`) and this README, in the same plan, before release. Check the provider's attribution and caching rules at that time and record them here. Draft clauses for the planned services (to adapt to what the feature really sends):
 
 - **Google Routes API** (Google Maps Platform, already a recipient): "To show travel times between places in the plan, our server sends Google the coordinates of those places and the travel mode. We do not send your location or personal data." Terms section 6.4 already covers Google Maps data; mention that times are estimates. Check the Google Maps Platform terms on caching route results.
-- **WeatherAPI.com** (weather forecast): "To show the weather for a trip day, our server sends WeatherAPI.com the city (or its coordinates) and the dates. We do not send personal data." Add the provider as a recipient in section 4 with its legal entity and country, and the transfer basis in section 5 if it is outside the EEA. Check whether the plan in use requires a visible attribution link.
+- **Google Weather API** (done 24 Dec 2026, home-weather; used instead of WeatherAPI.com): sections 2.6, 3 and 4 of the privacy policy. Google Maps Platform rules followed by the card: hourly forecasts cached for one hour at most, the "Google Maps" credit always visible, an extra Weathernews credit for Japan and South Korea. The terms (section 6.4) still name only place data; changing them needs 14 days' notice in the app (section 13 of the terms, to be decided by Kacper).
 - **Foursquare Places API** (place data): "Some place data comes from Foursquare; our server sends it the city or coordinates and the categories searched." Add Foursquare to the terms next to Google Maps (its terms and privacy links, not a party to our terms) and to sections 4–5 of the privacy policy. Check Foursquare's attribution and storage rules (how long place data may be kept).
