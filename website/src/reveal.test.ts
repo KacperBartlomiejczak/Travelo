@@ -238,6 +238,13 @@ describe('armReveal', () => {
     expect(other.dataset.rv).toBe('done');
   });
 
+  it('holds the why list back on scroll, like the comparison table', () => {
+    const list = new Fake(['why-list']);
+    const { env } = setup({}, { '.why-list': [list] });
+    armReveal(env);
+    expect(list.dataset.rv).toBe('wait');
+  });
+
   it('cleans up fully: disconnects, removes listeners and leaves nothing hidden', () => {
     const { below, registry } = page();
     const { env, off } = setup({}, registry);

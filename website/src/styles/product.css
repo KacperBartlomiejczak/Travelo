@@ -51,6 +51,9 @@
 .cmp-list { margin: 0; padding: 0; list-style: none; }
 .cmp-item { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: var(--border-width) solid var(--color-divider); font: 400 var(--text-base) / var(--lh-body) var(--font-body); }
 .cmp-check { margin-top: var(--check-offset); color: var(--color-primary); }
+.why-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-8); margin: var(--space-10) 0 0; padding: 0; list-style: none; }
+.why-list li { padding-top: var(--space-4); border-top: var(--border-width) solid var(--color-border); }
+.why-list .bento-text { margin: 0; }
 .pro-fine { margin: var(--space-8) 0 0; max-width: 46ch; font: 400 var(--text-sm) / var(--lh-sm) var(--font-body); color: var(--color-text-secondary); text-wrap: pretty; }
 
 /* FAQ: native details in one exclusive group. The height opens where the browser can animate it; elsewhere it opens at once.
@@ -92,13 +95,14 @@
   .bento-pair .bento-media:last-child { margin-top: var(--space-6); }
   .tiers, .cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cmp { gap: var(--space-16); }
+  .why-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* Desktop */
 @media (min-width: 1200px) {
   .bento-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .bento--wide { grid-column: span 2; }
-  .tiers, .cmp { margin-top: var(--space-12); }
+  .tiers, .cmp, .why-list { margin-top: var(--space-12); }
   .faq__list { margin-top: var(--space-12); }
 }
 

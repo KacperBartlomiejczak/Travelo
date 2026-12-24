@@ -1,6 +1,6 @@
 # Zadanie: SEO i udostępnianie strony gettravelo.app
 
-Status: zaakceptowany (Kacper, 2026-12-24: „Akceptuję plan SEO”), krok 1 zrobiony, następny krok 2
+Status: zaakceptowany (Kacper, 2026-12-24: „Akceptuję plan SEO”), kroki 1–2 zrobione, następny krok 3
 
 Gałąź: `feature/website-seo` (ze świeżego `origin/main`, 72a30f6e). Start kodu dopiero po merge PR #134 (`feature/legal-on-website`), bo zmienia te same pliki: `vite.config.ts`, `index.html`, `sitemap.xml`.
 
@@ -86,7 +86,7 @@ Usuwane za zgodą w tym planie (S1): `pickLang` i jego testy, bo znika wybór j�
 ## Kroki
 
 - [x] 1. [frontend] Prerendering i adresy `/` oraz `/en/`, hydratacja, PL/EN jako linki. — testy 1, 3, 4, 5 — weryfikacja: `curl` na `pnpm preview` pokazuje pełną treść bez JS; konsola bez błędów hydratacji i CSP.
-- [ ] 2. [frontend] Sekcja „Planer dla organizatora, nie dla całej grupy”. — test 6 — weryfikacja: 375 / 768 / 1280 px, ui-critic.
+- [x] 2. [frontend] Sekcja „Planer dla organizatora, nie dla całej grupy”. — test 6 — weryfikacja: 375 / 768 / 1280 px, ui-critic.
 - [ ] 3. [frontend] Head dla obu języków: tytuły, OG, `summary_large_image`, `hreflang`, JSON-LD, sitemap, adresy prawne bez `.html` (S5), obrazki 1200×630. — testy 2, 7 — weryfikacja: Kacper ogląda oba obrazki przed commitem.
 - [ ] 4. [frontend] `404.html` po polsku i angielsku z linkiem do strony głównej, README i docs. Usuwa z README zakaz dodawania `404.html`. — weryfikacja: po deployu nieznany adres zwraca 404, a `/privacy-policy.pl.html` i `/en/` zwracają 200.
 - [ ] 5. [Kacper] Panel Cloudflare: „Always Use HTTPS” oraz reguła przekierowania `www.gettravelo.app` → `gettravelo.app` (301). Google Search Console: dodać domenę (rekord DNS TXT), wysłać `sitemap.xml`, poprosić o indeksację `/` i `/en/`.
@@ -102,7 +102,9 @@ Po każdym kroku verifier; `pnpm --dir website test`, `typecheck` i `build` ziel
 - 2026-12-24: Kacper zaakceptował plan razem z S1–S3 (adresy, tekst sekcji, tytuły). Start po merge PR #134.
 - 2026-12-24: PR #134 scalony, ale build Cloudflare padł: w `website/` brakowało `@types/node`. Naprawa: PR #137 (zgoda Kacpra na zależność), build ✓, sześć stron prawnych działa na żywo. Wniosek: przed merge build strony sprawdzamy w kopii poza repo.
 - Krok 1 (2026-12-24): testy najpierw (red ✓: 5 testów i 2 pliki bez modułu) · `prerender.tsx`, `scripts/prerender.mjs`, `homePath`, linki PL/EN, `hydrateRoot`, usunięte `pickLang`, `useLang` i czekanie animacji (S4) · green ✓ 194/194, typecheck i build w czystej kopii poza repo · przeglądarka: `/` i `/en/` bez błędów w konsoli, na opóźnionym serwerze animacja już nie staje · w HTML nie ma `style=` ani skryptów inline, więc CSP nic nie blokuje · verifier PASS · skill: test-driven-development · odstępstwo: usunięty `<noscript>`, bo treść jest już w HTML.
-- Uwagi verifiera na później: `/en/` ma jeszcze polski tytuł i opis (krok 3, dlatego nie scalać wcześniej); na wolnym łączu treść poniżej ekranu może mignąć przed animacją przewijania (sprawdzić w kroku 2); w starych przeglądarkach cena „30,00 zł” zamiast „30 zł” (Intl).
+- Uwagi verifiera na później: `/en/` ma jeszcze polski tytuł i opis (krok 3, dlatego nie scalać wcześniej); w starych przeglądarkach cena „30,00 zł” zamiast „30 zł” (Intl).
+- Krok 2 (2026-12-24): testy najpierw (red ✓: 5 testów i `why.test.tsx` bez modułu) · `Why.tsx` między „Funkcje” i „PRO”, teksty z S2, trzy punkty z cienką linią, bez kart i ikon · green ✓ 207/207, typecheck i build w czystej kopii · przeglądarka: 320, 375, 768 i 1280 px bez przewijania w bok, konsola czysta, tekst jest w HTML obu stron · ui-critic PASS, verifier PASS · twarda spacja w nagłówku, żeby „nie dla” się nie rozdzielało.
+- Uwaga o mignięciu treści (z kroku 1) sprawdzona w kodzie: `reveal.ts` ukrywa tylko elementy poniżej ekranu i tylko na nieprzewiniętej stronie, więc nic widocznego nie znika. Bez zmian.
 
 ## Ryzyka i otwarte pytania
 

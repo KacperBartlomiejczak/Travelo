@@ -19,6 +19,13 @@ describe.each(['pl', 'en'] as Lang[])('App (%s)', (lang) => {
     expect(at('features')).toBeGreaterThan(at('suggestions'));
     expect(at('pro')).toBeGreaterThan(at('features'));
   });
+  it('renders #why once, after features and before pro', () => {
+    const all = ids(page);
+    expect(all.filter((i) => i === 'why')).toHaveLength(1);
+    const at = (id: string) => page.indexOf(`id="${id}"`);
+    expect(at('why')).toBeGreaterThan(at('features'));
+    expect(at('pro')).toBeGreaterThan(at('why'));
+  });
   it('points every in-page link of the header to an id that exists', () => {
     const header = renderToStaticMarkup(<Header dict={dicts[lang]} />);
     const targets = [...header.matchAll(/href="#([^"]+)"/g)].map((m) => m[1]);

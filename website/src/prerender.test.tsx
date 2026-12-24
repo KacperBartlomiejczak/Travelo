@@ -19,6 +19,9 @@ describe.each(['pl', 'en'] as Lang[])('buildPage (%s)', (lang) => {
     const faq = dicts[lang].faq;
     for (const key of ['q1', 'q2', 'q3', 'q4', 'q5', 'q6'] as const) expect(page).toContain(escape(faq[key].q));
   });
+  it('contains the why section title in the static html', () => {
+    expect(page).toContain(escape(dicts[lang].why.title));
+  });
   it('sets html lang, fills the root and keeps the script tag', () => {
     expect(page).toContain(`<html lang="${lang}">`);
     expect(page).not.toContain('<div id="root"></div>');

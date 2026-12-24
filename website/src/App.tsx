@@ -7,6 +7,7 @@ import { Header } from './sections/Header';
 import { Friends } from './sections/Friends';
 import { Hero } from './sections/Hero';
 import { Pro } from './sections/Pro';
+import { Why } from './sections/Why';
 import { Strip } from './sections/Strip';
 import { Suggestions } from './sections/Suggestions';
 import { useReveal } from './useReveal';
@@ -25,6 +26,7 @@ export function App({ lang }: { lang: Lang }) {
         <Friends dict={dict} />
         <Suggestions dict={dict} />
         <Features lang={lang} dict={dict} />
+        <Why dict={dict} />
         <Pro lang={lang} dict={dict} />
         <Faq lang={lang} dict={dict} />
         <Closing dict={dict} />
