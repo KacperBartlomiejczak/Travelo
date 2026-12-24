@@ -1,7 +1,7 @@
 # Zadanie: „dziś” po północy i przecinek w kwocie po angielsku
 Status: w trakcie
 
-Gałąź: `fix/today-and-comma` (z `origin/main` 72a30f6e). Dwa błędy z audytu z 2026-12-24, dwa osobne commity.
+Gałąź: `fix/today-and-comma` (z `origin/main` 72a30f6e, potem wciągnięty `main` z PR 132). Dwa błędy z audytu z 2026-12-24, dwa osobne commity.
 
 ## Zrozumienie i założenia
 
@@ -95,3 +95,5 @@ Krok 2 (najpierw czerwone): `12,50` i `12,5` USD oraz `0,99` EUR w `en`. Do tego
   - PR 132: scalenie na próbę daje konflikt w jednej linii, imporcie Reacta w `CurrentTrip.tsx` (tu znika `useEffect`, tam dochodzi `ComponentRef`).
   - Poza zakresem, od verifiera: `fallbackSuggestion()` w `DateTimeFieldBase.tsx:22` też czyta datę w renderze. Puste pole daty otwarte po północy może zacząć kalendarz od wczoraj; zapisanej wartości to nie zmienia.
 - Krok 2 (2026-12-24): testy napisane (red ✓: dokładnie cztery wiersze, `12,50` i `12,5` USD oraz `0,99` i `1234,56` EUR w `en`); wiersz `12,50` przeniesiony z „odrzuca” do „czyta” (P1). Jedna nowa gałąź w `parseAmountToMinor`. Green ✓: 15 zestawów, 524 testy, typecheck ✓, lint ✓. Reguła zapisana w `decisions.md`. Verifier: PASS; każdy wpis, który teraz jest kwotą, był wcześniej odrzucany, więc żadna kwota nie zmieniła znaczenia. Skill: test-driven-development.
+- Scalenie z `main` (2026-12-24): PR 132 wszedł do `main`, konflikt w jednej linii importu w `CurrentTrip.tsx` rozwiązany (`ComponentRef` zostaje, `useEffect` znika). Pierwszy bieg po scaleniu miał 135 błędów, bo ruszył równolegle z testami innej sesji (mój błąd); powtórzony samotnie: 52 zestawy, 1925/1925 ✓. Typecheck ✓, lint ✓.
+- Końcowy verifier (2026-12-24): lista kontrolna gałęzi PASS; CodeRabbit za pierwszym razem odmówił z powodu limitu, powtórka po scaleniu.
