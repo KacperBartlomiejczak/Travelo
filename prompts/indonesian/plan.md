@@ -62,7 +62,7 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 - [x] 4. [frontend] Wiersz i lista języków w Ustawieniach — najpierw testy.
 - [x] 5. [orkiestrator + frontend] Polityka, regulamin i usuwanie konta po indonezyjsku — najpierw testy zgodności.
 - [ ] 6. [orkiestrator] ui-critic, cve-auditor, test na telefonie (długie teksty, duża czcionka, 360 dp), dokumentacja, końcowy verifier, PR.
-- [ ] 7. [po zgodzie Kacpra] Wdrożenie `generate-trip-plan`, `replan-day`, `adjust-plan`, `place-details`, `recommend-places` **przed** wydaniem aplikacji. Stare wersje działają dalej.
+- [x] 7. [po zgodzie Kacpra] Wdrożenie `generate-trip-plan`, `replan-day`, `adjust-plan`, `place-details`, `recommend-places` **przed** wydaniem aplikacji. Stare wersje działają dalej.
 
 ## Dziennik postępu
 - Krok 1 (2026-12-24): `LocaleSchema` w `src/schemas/common.ts` z `id`, nazwa języka w promptach z jednej mapy, kwoty `id` z kropką jako separatorem tysięcy · red ✓ → green ✓ · po przeglądzie poprawione zero na początku (`0.500` KWD to pół dinara, nie 500) · pełny zestaw 329/329 plików, 7497/7497 testów, typecheck i lint zielone · verifier: PASS. Brak migracji (język jest tylko w telefonie). Do sprawdzenia na telefonie: `1500,5` w języku indonezyjskim (separator dziesiętny bierze się z `Intl` w Hermesie).
@@ -73,6 +73,8 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 - Krok 3 (2026-12-24): jeden `toLocale` (`src/lib/app-locale.ts`) zamiast pięciu warunków pl/en; godziny transitu 24 h z dwiema cyframi · red ✓ (wysyłane `en`, `4.10`) → green ✓ · pamięć podręczna miejsc ma język w kluczu, bez zmian · kwoty w IDR pokazują kod waluty (`1.500.000 IDR`), jak w innych językach.
 - Krok 4 (2026-12-24): wiersz „Język” otwiera panel z czterema opcjami · red ✓ (8 testów, brak panelu) → green ✓ · kroki 3–4: 331/331 plików, 7533/7533 testów · verifier: PASS. Do sprawdzenia na telefonie: `Bahasa Indonesia` w wierszu przy 360 dp i dużej czcionce.
 - Krok 5 (2026-12-24): `legal` w `id.json` wygenerowany z `docs/legal/*.id.md` skryptem, który odtwarza pl i en bez różnic · red ✓ (17 testów, brak `legal`) → green ✓ · 331/331 plików, 7543/7543 testów · verifier: PASS (fakty, terminy, limity i nazwy firm zgodne z en i pl). Link do usuwania konta w `id` prowadzi na gettravelo.app; ta strona zadziała po scaleniu `feature/legal-on-website` i tej gałęzi.
+- Audyt bezpieczeństwa (2026-12-24): czysto dla zmian z tej gałęzi; nieprzejrzane: zmiany czysto klienckie z `main` od poprzedniej instalacji. `pnpm audit --prod`: 1 krytyczna i 12 poważnych, żadna nie dotyczy funkcji (tylko `zod` i `supabase-js`) ani działającej aplikacji: `cross-spawn` (tylko Windows) i `node-forge` są w narzędziach Expo, `domutils` w parserze CSS `react-native-svg`, którego nie używamy.
+- Krok 7 (2026-12-24): za zgodą Kacpra wdrożone z `9d3de486` (`--use-api`): `place-details` v13, `recommend-places` v17, `replan-day` v10, `adjust-plan` v3, `generate-trip-plan` v20; `verify_jwt` włączone, OPTIONS daje 405 z handlera, POST bez logowania 401. Prawdziwe zapytania po indonezyjsku do Google i Gemini jeszcze niesprawdzone.
 
 ## Ryzyka i otwarte pytania
 - P1 (zaakceptowane z planem): indonezyjskie dokumenty mówią, że przy rozbieżności obowiązuje wersja polska; do sprawdzenia przez prawnika.
