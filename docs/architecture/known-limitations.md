@@ -78,7 +78,7 @@
 - Wizard keyboard (`prompts/wizard-keyboard/plan.md`, checked by Kacper on iPhone and Android): while the keyboard is open, the bottom sheet keeps its safe-area bottom padding above the keyboard (kept, D8); "Dalej" no longer does (`prompts/keyboard-gap/plan.md`). On Android `keyboardDidShow` fires after the keyboard animation, so for a moment the keyboard can cover the action bar before the padding catches up. The wizard scrolls to the focused field only when the keyboard shows, not when focus moves to another field while it stays open (left as is, D7). If the sheet's `Modal` ever loses `statusBarTranslucent`, the sheet needs a status-bar `keyboardVerticalOffset` on Android.
 - Sign-in and profile (`prompts/auth-onboarding/plan.md` Risks):
   - **Old data:** trips made by anonymous accounts before this change are no longer visible (R1).
-  - **E-mail and store limits:** the hosted project still uses the built-in sender (a few e-mails per hour, default templates with a link). Gmail SMTP is planned for testing and the MVP (D25); a provider with our own domain is needed before a public release (R2). "Sign in with Apple" is needed before an iOS release (R3).
+  - **E-mail and store limits:** the sign-in code is sent by Brevo from `no-reply@gettravelo.app` (`prompts/audit-fixes/plan.md`); `docs/development/email.md` still describes the setup with Resend. "Sign in with Apple" is needed before an iOS release (R3).
   - **Google:** the consent screen is in testing mode, so only test users can sign in (R4).
   - **Discord:** a Discord account without a verified e-mail cannot sign in (R11).
   - **Sign-out:** unsynced budget changes are erased with the user data at a sign-out (R12); the Settings dialog warns first (profile-screen D5).
