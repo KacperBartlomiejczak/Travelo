@@ -519,6 +519,7 @@ describe('Settings language picker (indonesian step 4)', () => {
     expect(readLanguagePreference()).toBe('system');
     expect(Haptics.selectionAsync).not.toHaveBeenCalled();
     await closed();
+    expect(screen.queryByLabelText('Język')).toBeNull();
   });
 });
 

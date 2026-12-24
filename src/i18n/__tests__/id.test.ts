@@ -29,7 +29,7 @@ function flatten(obj: object, prefix = ''): [string, string][] {
   );
 }
 
-const enEntries = flatten(en).filter(([key]) => !key.startsWith('legal.'));
+const enEntries = flatten(en);
 // Indonesian has only the `other` plural category.
 const expectedKeys = enEntries.map(([key]) => key).filter((key) => !key.endsWith('_one') && !/_(few|many)$/.test(key));
 const idEntries = flatten(id);
@@ -37,16 +37,12 @@ const idMap = new Map(idEntries);
 const vars = (text: string) => [...new Set(text.match(/{{\s*\w+\s*}}/g) ?? [])].sort();
 
 describe('id dictionary', () => {
-  it('has exactly the English keys, except legal and the non-other plural forms', () => {
+  it('has exactly the English keys, except the non-other plural forms', () => {
     const actual = idEntries.map(([key]) => key);
     expect({
       missing: expectedKeys.filter((key) => !idMap.has(key)),
       extra: actual.filter((key) => !expectedKeys.includes(key)),
     }).toEqual({ missing: [], extra: [] });
-  });
-
-  it('has no legal section yet (English fallback until the legal step)', () => {
-    expect(id).not.toHaveProperty('legal');
   });
 
   it('never uses few/many plural forms', () => {
@@ -58,7 +54,7 @@ describe('id dictionary', () => {
     const problems = idEntries.flatMap(([key, text]) => {
       const source = enMap.get(key) ?? enMap.get(key.replace(/_other$/, '_one'));
       const issues: string[] = [];
-      if (text.trim() === '') issues.push(`${key}: empty`);
+      if (text.trim() === '' && source?.trim() !== '') issues.push(`${key}: empty`);
       if (source !== undefined && vars(text).join() !== vars(source).join()) issues.push(`${key}: variables differ`);
       return issues;
     });
@@ -94,8 +90,8 @@ describe('id language detection', () => {
     expect([1, 5].map((count) => t('drawer.people', { count }))).toEqual(['1 orang', '5 orang']);
   });
 
-  it('falls back to English legal texts for now', () => {
+  it('serves the Indonesian legal texts', () => {
     const i18n = loadI18nFor('id');
-    expect(i18n.t('legal.privacy.title')).toBe(en.legal.privacy.title);
+    expect(i18n.t('legal.privacy.title')).toBe('Kebijakan Privasi Travelo');
   });
 });

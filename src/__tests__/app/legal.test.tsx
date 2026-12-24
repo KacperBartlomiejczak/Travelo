@@ -13,6 +13,7 @@ import LegalRoute from '@/app/legal/[doc]';
 import SettingsRoute from '@/app/settings';
 import i18n from '@/i18n';
 import en from '@/i18n/locales/en.json';
+import id from '@/i18n/locales/id.json';
 import pl from '@/i18n/locales/pl.json';
 import { LegalDocumentSchema } from '@/schemas/legal';
 import { useFakeAppSession } from '@/test/fake-session-source';
@@ -41,12 +42,14 @@ beforeEach(async () => {
 });
 
 describe('Legal screen', () => {
-  const dictionaries = { pl, en };
+  const dictionaries = { pl, en, id };
   it.each([
     ['pl', 'privacy'],
     ['pl', 'terms'],
     ['en', 'privacy'],
     ['en', 'terms'],
+    ['id', 'privacy'],
+    ['id', 'terms'],
   ] as const)('%s /legal/%s shows the title, the version line and every section heading', async (lang, doc) => {
     await i18n.changeLanguage(lang);
     await renderRouter(ROUTES, { initialUrl: `/legal/${doc}` });
@@ -74,7 +77,7 @@ describe('Legal screen', () => {
 });
 
 describe('Legal documents launch content', () => {
-  const dictionaries = { pl, en };
+  const dictionaries = { pl, en, id };
   const free = { pl: 'Korzystanie z Aplikacji jest bezpłatne', en: 'Using the App is free of charge' };
   const updated = { pl: 'Wersja z 21 grudnia 2026 r.', en: 'Version of 21 December 2026' };
   const rebuild = { pl: 'Przebuduj resztę dnia', en: 'Rebuild the rest of today' };
