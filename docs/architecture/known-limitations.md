@@ -1,7 +1,7 @@
 # Known limitations and tech debt
 
 - Weather on Home (`prompts/home-weather/plan.md`, 2026-12-24):
-  - Not checked: a real Google Weather answer, the function on the Edge runtime (`AbortSignal.any`, the JSON import of `airports.json`) and the card on a phone. Tests use Google's documented examples.
+  - Not checked: a real Google Weather answer (the deployed function starts and refuses callers who are not signed in) and the card on a phone. Tests use Google's documented examples.
   - No card data for China, Cuba, Iran, North Korea, Syria and Vietnam (the card is hidden); Japan and South Korea have 3 days of forecast instead of 10.
   - One request for a day near the end of the forecast reads up to 10 billed pages but counts as one of the user's 50, so one account can cause 500 billed calls a day (cve-auditor, 2026-12-24). The hard cost limit is the daily quota in Google Cloud; when it runs out, the card shows an error to everyone until the next day.
   - The forecast is for the airport, which can be far from the city or at another altitude.

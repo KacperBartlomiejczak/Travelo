@@ -112,6 +112,7 @@ Jeden subagent naraz. Po każdym kroku verifier, commit i push.
 - 2026-12-24, ui-critic po kroku 5: zgodność z projektem, trzy poprawki (kropla i temperatury przy dużej czcionce, etykieta nagłówka dla czytnika). Nieprzyjęte: szara część wykresu (w projekcie oznaczała minione godziny, z których zrezygnowaliśmy) i mniejszy margines karty (zostaje jak w `Card`).
 - 2026-12-24, krok 6 w toku: dokumentacja i polityka prywatności (pl, en, w dokumentach i w aplikacji) gotowe. Verifier PASS: 336 zestawów, 7760 testów. Zostały: audyt bezpieczeństwa, wdrożenie, test na telefonie, verifier końcowy, PR.
 - 2026-12-24, audyt bezpieczeństwa: czysto, można wdrażać i testować na telefonie. Jedno średnie ryzyko: jedno zapytanie o odległy dzień to do 10 płatnych stron Google, więc jedno konto może wywołać 500 na dobę. Twardą granicą kosztów jest dzienny limit w Google Cloud.
+- 2026-12-24, wdrożenie (zgoda Kacpra: „Wdrażaj”): migracja `20261224120000` i funkcja `weather` są na Supabase Travelo. Funkcja startuje na serwerze i odrzuca niezalogowanych (401 z naszego kodu). Prawdziwa odpowiedź Google wymaga zalogowanej aplikacji, więc sprawdzi ją test na telefonie.
 
 ## Ryzyka i otwarte pytania
 - P1–P5 rozstrzygnięte: D1–D5.
