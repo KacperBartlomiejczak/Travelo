@@ -116,7 +116,7 @@ Supabase, Google, Apple, Discord, Sentry i RevenueCat to firmy z USA (albo ich s
 - Po usunięciu konta dane są kasowane od razu z bazy i magazynu plików. Kopie zapasowe dostawcy mogą je zawierać jeszcze przez ograniczony czas wynikający z cyklu kopii, po czym są nadpisywane.
 - Wyjątek: w **cudzych podróżach**, do których należysz, Twój nick i Twoje wydatki zostają jako „znajomy bez konta”, bo są częścią podróży innej osoby.
 - Plan podróży — do jego zastąpienia nowym planem, usunięcia podróży albo usunięcia konta; propozycja z „Przebuduj resztę dnia” — do jej zatwierdzenia albo zastąpienia nową; propozycje zmian w planie — do usunięcia podróży albo konta osoby, która je złożyła.
-- Liczniki użyć funkcji AI i pogody — przez dobę, której dotyczą, i krótko potem.
+- Liczniki użyć funkcji AI i pogody — do usunięcia konta.
 - Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.
 - Raporty błędów i dane o wydajności (Sentry) — nie dłużej niż 90 dni.
 - Historia wysłanych e-maili z kodem logowania (Brevo) — przez miesiąc od wysłania, także po usunięciu konta; potem jest kasowana automatycznie, co może potrwać kilka dni.

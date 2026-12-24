@@ -1077,7 +1077,7 @@
             "• When you delete your account, the data is erased from the database and file storage at once. The provider's backups may still contain it for a limited time set by the backup cycle, after which they are overwritten.",
             "• Exception: in other people's trips you belong to, your nickname and your expenses stay as a \"friend without an account\", because they are part of another person's trip.",
             "• Trip plan — until it is replaced by a new plan, the trip is deleted or you delete your account; a \"Rebuild the rest of today\" proposal — until you confirm it or it is replaced by a new one; suggested changes to the plan — until the trip or the account of the person who made them is deleted.",
-            "• AI feature and weather use counts — for the day they relate to and briefly after.",
+            "• AI feature and weather use counts — until you delete your account.",
             "• Technical logs — for the period set by the hosting provider, usually a few days.",
             "• Error reports and performance data (Sentry) — no longer than 90 days.",
             "• History of sent sign-in code e-mails (Brevo) — for one month after sending, also after you delete your account; it is then deleted automatically, which may take a few days.",

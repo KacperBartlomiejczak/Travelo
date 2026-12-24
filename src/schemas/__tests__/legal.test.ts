@@ -75,8 +75,8 @@ describe('legal schemas', () => {
     it.each(langs)('$lang: section 6 keeps the weather use counts as long as the AI ones', ({ dict }) => {
       expect(sec(dict, '6.')).toContain(
         dict === pl
-          ? '• Liczniki użyć funkcji AI i pogody — przez dobę, której dotyczą, i krótko potem.'
-          : '• AI feature and weather use counts — for the day they relate to and briefly after.',
+          ? '• Liczniki użyć funkcji AI i pogody — do usunięcia konta.'
+          : '• AI feature and weather use counts — until you delete your account.',
       );
     });
 
