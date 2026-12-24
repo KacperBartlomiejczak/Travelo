@@ -1,0 +1,75 @@
+# Zadanie: język indonezyjski
+Status: w trakcie (zaakceptowany przez Kacpra 2026-12-24)
+Gałąź: `feature/indonesian`
+
+## Zrozumienie i założenia
+Rodzina dziewczyny Kacpra korzysta z całej aplikacji po indonezyjsku, łącznie z planem AI i opisami miejsc. Na telefonie ustawionym na indonezyjski język włącza się sam.
+
+- D1 (Kacper, 2026-12-24): ton formalny, „Anda”.
+- D2: wybór języka jako wiersz i lista w panelu.
+- D3: polityka prywatności i regulamin także po indonezyjsku, w aplikacji i na stronie.
+- Poza zakresem: strona marketingowa, mail z kodem logowania i systemowe pytania o aparat i zdjęcia (dwa ostatnie są dziś tylko po angielsku).
+
+## Podejście
+Nowy słownik `id.json` obok `pl.json` i `en.json`; `en` zostaje językiem zapasowym. Jeden `LocaleSchema` zastępuje rozproszone `'pl' | 'en'`, a jeden helper zastępuje pięć powtórzeń `startsWith('pl') ? 'pl' : 'en'`, przez które indonezyjski dostawałby angielski plan.
+
+**Kwoty:** Indonezyjczycy piszą `50.000`. Dziś przy przecinku dziesiętnym kropka też jest separatorem dziesiętnym, więc `50.000` IDR byłoby odrzucone. Dla `id` kropka przed trzema cyframi oznacza tysiące.
+
+## Struktury danych (Zod)
+```ts
+// src/schemas/common.ts (przeniesione z trip-plan.ts; używa go też place.ts)
+export const LocaleSchema = z.enum(['pl', 'en', 'id']);
+// src/schemas/preferences.ts
+export const LanguagePreferenceSchema = z.enum(['system', ...LocaleSchema.options]);
+```
+Bez migracji: język jest zapisany tylko na telefonie.
+
+## Wybór języka: wygląd i ruch
+Wiersz „Język” z aktualną wartością (56 dp) otwiera istniejący `BottomSheet` z czterema wierszami po 56 dp: System, Polski, English, Bahasa Indonesia. Wybrany ma znaczek 20 dp z prawej. Dotknięcie zapisuje język i zamyka panel.
+
+| Element | Rola | Start | Czas | Ruch | Relacja |
+|---|---|---|---|---|---|
+| Wciśnięcie wiersza | odpowiedź na dotyk | 0 ms | 100 ms | skala 1 → 0,99 i tło | — |
+| Panel, otwarcie | główny | po puszczeniu | 220 ms | wjazd z dołu o własną wysokość (ok. 340 dp + margines systemowy) | — |
+| Przyciemnienie tła | dekoracja | z panelem | 220 ms | tylko przezroczystość 0 → 1 | razem |
+| Wybór języka | stan | po puszczeniu | 0 ms | znaczek i teksty zmieniają się od razu, lekka wibracja | razem z zamknięciem |
+| Panel, zamknięcie | główny | po wyborze | 180 ms | zjazd tą samą drogą | razem |
+
+Krzywa: `easeOutStrong` (0.23, 1, 0.32, 1). Ograniczony ruch: samo przenikanie do 120 ms, bez przesuwania i skali. Wszystkie wartości są już w tokenach.
+
+Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel od razu się zamyka), teksty aplikacji (animowanie całego ekranu utrudnia czytanie).
+
+## Testy
+- Schematy: `id` przechodzi, `de` nie.
+- i18n: telefon `id-ID` → `id`; zapisany wybór wygrywa; te same klucze co `en` (dla liczby mnogiej wystarczy `_other`); te same zmienne `{{…}}`; brak pustych tekstów; polyfill reguł liczby mnogiej.
+- Kwoty w `id`: `50.000`, `1.500.000,50`, `1500,5` przechodzą; `1.50,0` nie; pl i en bez zmian.
+- AI: prompty mówią `Indonesian`; Google dostaje `languageCode: 'id'`; każdy ekran wysyła `locale: 'id'`.
+- Ustawienia: wiersz otwiera listę, wybór zmienia język i zamyka panel, czytnik ekranu widzi zaznaczenie.
+- Dokumenty: `id` ma tyle samo sekcji co `pl` i `en`, a tekst zgadza się z `docs/legal`.
+
+## Pliki
+`src/schemas/{common,trip-plan,place,preferences}.ts`, `src/lib/{money,place-types,plan-prompt,adjust-prompt,replan-prompt}.ts`, `supabase/functions/{generate-trip-plan,place-details,recommend-places}/`, `src/i18n/`, `src/features/{discover,plan,profile}/`, `docs/legal/*.id.md`, testy, `docs/architecture/`, `context/`, `CLAUDE.md`.
+
+## Skille
+- `test-driven-development` — kroki 1–5.
+- `better-writing` — kroki 2 i 5, teksty.
+- `emil-design-eng`, `animate`, `choreograph` — krok 4, wartości z tabeli wyżej.
+
+## Kroki
+- [x] 1. [backend] Schematy, kwoty, prompty i Edge Functions — najpierw testy.
+- [ ] 2. [frontend] `id.json` bez dokumentów prawnych (ok. 760 tekstów), wykrywanie języka, liczba mnoga — najpierw testy.
+- [ ] 3. [frontend] Ekrany planu i „Odkryj” wysyłają `id`; daty i godziny — najpierw testy.
+- [ ] 4. [frontend] Wiersz i lista języków w Ustawieniach — najpierw testy.
+- [ ] 5. [orkiestrator + frontend] Polityka, regulamin i usuwanie konta po indonezyjsku — najpierw testy zgodności.
+- [ ] 6. [orkiestrator] ui-critic, cve-auditor, test na telefonie (długie teksty, duża czcionka, 360 dp), dokumentacja, końcowy verifier, PR.
+- [ ] 7. [po zgodzie Kacpra] Wdrożenie `generate-trip-plan`, `replan-day`, `adjust-plan`, `place-details`, `recommend-places` **przed** wydaniem aplikacji. Stare wersje działają dalej.
+
+## Dziennik postępu
+- Krok 1 (2026-12-24): `LocaleSchema` w `src/schemas/common.ts` z `id`, nazwa języka w promptach z jednej mapy, kwoty `id` z kropką jako separatorem tysięcy · red ✓ → green ✓ · po przeglądzie poprawione zero na początku (`0.500` KWD to pół dinara, nie 500) · pełny zestaw 329/329 plików, 7497/7497 testów, typecheck i lint zielone · verifier: PASS. Brak migracji (język jest tylko w telefonie). Do sprawdzenia na telefonie: `1500,5` w języku indonezyjskim (separator dziesiętny bierze się z `Intl` w Hermesie).
+
+## Ryzyka i otwarte pytania
+- P1 (zaakceptowane z planem): indonezyjskie dokumenty mówią, że przy rozbieżności obowiązuje wersja polska; do sprawdzenia przez prawnika.
+- Tłumaczenie robi AI. Przed rozesłaniem powinna je przejrzeć osoba mówiąca po indonezyjsku, najlepiej na działającej aplikacji.
+- Bez kroku 7 plan AI i „Odkryj” zwrócą błąd użytkownikom z językiem indonezyjskim.
+- Plany już wygenerowane zostają w języku, w którym powstały.
+- Paywall RevenueCat ma teksty pl i en; indonezyjski trzeba dodać w panelu.

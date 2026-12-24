@@ -1,4 +1,5 @@
 // Shared with the Deno Edge Function: import only zod and schema files with explicit .ts extensions.
+import type { Locale } from '../schemas/common.ts';
 import type { InterestTag } from '../schemas/interests.ts';
 import {
   GoogleCitySearchResponseSchema,
@@ -74,7 +75,7 @@ export const buildNearbySearchBody = (input: {
   latitude: number;
   longitude: number;
   interests: InterestTag[];
-  locale: 'pl' | 'en';
+  locale: Locale;
   types?: string[];
   radiusMeters?: number;
 }) => ({
@@ -101,7 +102,7 @@ export const buildTextSearchBody = (input: {
   longitude: number;
   query: string;
   includedType?: string;
-  locale: 'pl' | 'en';
+  locale: Locale;
   radiusMeters?: number;
 }) => {
   const radius = input.radiusMeters ?? SEARCH_RADIUS_METERS;
@@ -190,7 +191,7 @@ export const buildCitySearchBodies = (input: {
   latitude: number;
   longitude: number;
   radiusKm: number;
-  locale: 'pl' | 'en';
+  locale: Locale;
 }) => {
   const body = (center: { latitude: number; longitude: number }, radiusKm: number) => ({
     includedTypes: ['locality'],

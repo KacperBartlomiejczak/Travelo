@@ -1,5 +1,6 @@
 // Shared with the Deno Edge Function: import only schema files and lib files with explicit .ts extensions.
 // Same split as replan-prompt.ts: fixed instructions in systemInstruction, everything else JSON-encoded in one DATA block.
+import { LOCALE_LANGUAGE_NAMES, type Locale } from '../schemas/common.ts';
 import type { InterestTag } from '../schemas/interests.ts';
 import type { PlanAdjustReason } from '../schemas/plan-adjust.ts';
 import type { PlaceCategory, PlanSlot } from '../schemas/trip-plan.ts';
@@ -30,8 +31,8 @@ Rules you must always follow:
 - Prefer keeping places that suit most of the group ("people" and each item's "forPeople"), with a variety of kinds.
 - Return only JSON that matches the response schema.`;
 
-export const buildAdjustSystemInstruction = (locale: 'pl' | 'en'): string =>
-  REPLACE_INSTRUCTION.replace('{language}', locale === 'pl' ? 'Polish' : 'English');
+export const buildAdjustSystemInstruction = (locale: Locale): string =>
+  REPLACE_INSTRUCTION.replace('{language}', LOCALE_LANGUAGE_NAMES[locale]);
 
 export const buildKeepSystemInstruction = (): string => KEEP_INSTRUCTION;
 

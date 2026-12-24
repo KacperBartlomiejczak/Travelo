@@ -1,4 +1,4 @@
-import { CurrencyCodeSchema, HttpUrlSchema, IanaTimezoneSchema, IataCodeSchema, IsoDateSchema, IsoDateTimeSchema, LocalDateTimeSchema, MoneySchema } from '@/schemas';
+import { CurrencyCodeSchema, HttpUrlSchema, IanaTimezoneSchema, IataCodeSchema, IsoDateSchema, IsoDateTimeSchema, LocalDateTimeSchema, LocaleSchema, MoneySchema } from '@/schemas';
 
 describe('CurrencyCode', () => {
   it('accepts an ISO 4217 code', () => {
@@ -95,4 +95,14 @@ describe('HttpUrl', () => {
       expect(HttpUrlSchema.safeParse(value).success).toBe(false);
     },
   );
+});
+
+describe('LocaleSchema', () => {
+  it.each(['pl', 'en', 'id'])('accepts %s', (value) => {
+    expect(LocaleSchema.safeParse(value).success).toBe(true);
+  });
+
+  it('rejects other languages', () => {
+    expect(LocaleSchema.safeParse('de').success).toBe(false);
+  });
 });

@@ -398,3 +398,9 @@ describe('search radius override', () => {
     expect((high.longitude - low.longitude) * 111_320).toBeCloseTo(80_000, 0);
   });
 });
+
+describe('buildNearbySearchBody Indonesian', () => {
+  it('sends languageCode id', () => {
+    expect(buildNearbySearchBody({ latitude: 0, longitude: 0, interests: ['beaches'], locale: 'id' }).languageCode).toBe('id');
+  });
+});

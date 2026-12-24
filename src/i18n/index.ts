@@ -20,7 +20,7 @@ function isLanguage(code: string | null): code is Language {
 
 // A saved choice wins; 'system' uses the device's first preferred language, and anything other than pl/en falls back to English.
 export function resolveLanguage(preference: LanguagePreference): Language {
-  if (preference !== 'system') return preference;
+  if (preference !== 'system') return isLanguage(preference) ? preference : fallbackLanguage;
   const deviceLanguage = getLocales()[0].languageCode;
   return isLanguage(deviceLanguage) ? deviceLanguage : fallbackLanguage;
 }
