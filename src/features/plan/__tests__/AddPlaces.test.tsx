@@ -281,6 +281,17 @@ describe('Discover card, organizer', () => {
   });
 });
 
+describe('Indonesian requests', () => {
+  it('a friend proposal carries the id locale', async () => {
+    await open({ owner: false });
+    await goDiscover();
+    await act(async () => void (await i18n.changeLanguage('id')));
+    await press(i18n.t('discover.search')); // the results are per language, so the search runs again
+    await press(i18n.t('plan.places.proposeLabel', { name: nameOf('d1') }));
+    expect(proposeAppPlanChange).toHaveBeenCalledWith(expect.objectContaining({ locale: 'id' }));
+  });
+});
+
 describe('Discover card, friend', () => {
   it('proposes a place and then waits for the organizer', async () => {
     await open({ owner: false });
@@ -538,6 +549,17 @@ describe('Recalculate sheet', () => {
     expect(sent()).toMatchObject({ requiredPlaceIds: ['d1'], scope: { kind: 'city_only' } });
     expect(screen.getByText('Plan gotowy.')).toBeOnTheScreen();
     expect(query(NO_PLAN_BAR)).toBeNull();
+  });
+
+  it('the recalculated plan and the place names are requested with the id locale', async () => {
+    server = [request(1)];
+    await openWithPick();
+    await press('Przelicz plan (2)');
+    await act(async () => void (await i18n.changeLanguage('id')));
+    await settle();
+    expect(jest.mocked(fetchAppPlaceDetails).mock.calls.at(-1)![1]).toBe('id');
+    await press(i18n.t('plan.places.submit'));
+    expect(sent().locale).toBe('id');
   });
 });
 

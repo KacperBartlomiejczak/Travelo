@@ -86,6 +86,10 @@ describe('formatMoney', () => {
     expect(formatMoney({ amountMinor: 300000, currency: 'EUR' }, 'en')).toBe('3,000\u00a0EUR');
   });
 
+  it('groups with dots in Indonesian and keeps the ISO code after the amount', () => {
+    expect(formatMoney({ amountMinor: 150000000, currency: 'IDR' }, 'id')).toBe('1.500.000\u00a0IDR');
+  });
+
   it('shows minor units only when there are any', () => {
     expect(formatMoney({ amountMinor: 12050, currency: 'PLN' }, 'pl')).toBe('120,50\u00a0PLN');
     expect(formatMoney({ amountMinor: 1000, currency: 'JPY' }, 'en')).toBe('1,000\u00a0JPY');
