@@ -53,6 +53,13 @@ jest.mock('../PlanResult', () => {
 
 const TRIP_ID = '00000000-0000-4000-8000-0000000000a1';
 const mockRequest: GenerateTripPlanRequest = { tripId: TRIP_ID, scope: { kind: 'city_only' }, extraCities: [], preferences: [], locale: 'pl' };
+const mockChoices = {
+  scope: 'nearby',
+  radiusKm: 200,
+  cities: [],
+  towns: [{ placeId: 'g-zakopane', name: 'Zakopane', region: null }],
+  preferences: ['more_food'],
+};
 const mockTownRequest: GenerateTripPlanRequest = { ...mockRequest, requiredPlaceIds: ['p1', 'p2'] };
 // The wizard has its own tests; here it is a stand-in that reports what the side gives it.
 jest.mock('../PlanWizard', () => ({
@@ -65,6 +72,8 @@ jest.mock('../PlanWizard', () => ({
     requiredPlaceIds,
     onUpgrade,
     keyboardOffset,
+    initial,
+    onChoices,
   }: {
     destination: { iata: string };
     onSubmit: (r: unknown) => void;
@@ -74,6 +83,8 @@ jest.mock('../PlanWizard', () => ({
     requiredPlaceIds?: string[];
     onUpgrade?: () => void;
     keyboardOffset?: number;
+    initial?: { scope: string; towns: { name: string }[] };
+    onChoices?: (choices: unknown) => void;
   }) => {
     const { Pressable, Text, View } = jest.requireActual('react-native');
     return (
@@ -82,9 +93,18 @@ jest.mock('../PlanWizard', () => ({
         <Text>{`pro:${String(isPro)}`}</Text>
         <Text>{`days:${String(tripDays)}`}</Text>
         <Text>{`offset:${String(keyboardOffset)}`}</Text>
+        <Text>{`initial:${initial ? `${initial.scope} ${initial.towns.map((town) => town.name).join(',')}` : 'none'}`}</Text>
         <Text>{`places:${(requiredPlaceIds ?? []).join(',')}`}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="stub-submit" onPress={() => onSubmit(mockRequest)} />
         <Pressable accessibilityRole="button" accessibilityLabel="stub-submit-places" onPress={() => onSubmit(mockTownRequest)} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="stub-submit-choices"
+          onPress={() => {
+            onChoices?.(mockChoices);
+            onSubmit(mockTownRequest);
+          }}
+        />
         <Pressable accessibilityRole="button" accessibilityLabel="stub-upgrade" onPress={() => onUpgrade?.()} />
         <Pressable accessibilityRole="button" accessibilityLabel="stub-cancel" onPress={onCancel} />
       </View>
@@ -785,6 +805,57 @@ describe('Plan side: specific towns', () => {
       expect(screen.getByText('places:p1,p2')).toBeTruthy();
       expect(screen.queryByText('Nie udało się dodać wybranej miejscowości do planu. Zmień ustawienia i spróbuj ponownie.')).toBeNull();
       expect(generateAppTripPlan).toHaveBeenCalledTimes(1);
+    });
+
+    const failWithChoices = async () => {
+      mockPro = true;
+      jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanTownUnavailableError('town_unavailable'));
+      await openForm();
+      await fireEvent.press(button('stub-submit-choices'));
+      await screen.findByText('Nie udało się dodać wybranej miejscowości do planu. Zmień ustawienia i spróbuj ponownie.');
+    };
+
+    it('"Zmień ustawienia" opens the form with everything chosen, town names included (P9)', async () => {
+      await failWithChoices();
+      await fireEvent.press(screen.getByRole('button', { name: 'Zmień ustawienia' }));
+      expect(await screen.findByText('initial:nearby Zakopane')).toBeTruthy();
+      expect(screen.getByText('places:p1,p2')).toBeTruthy();
+    });
+
+    it('the first form has no initial choices', async () => {
+      await openForm();
+      expect(screen.getByText('initial:none')).toBeTruthy();
+    });
+
+    it('a form opened any other way is empty, also after an earlier town failure', async () => {
+      await failWithChoices();
+      await fireEvent.press(screen.getByRole('button', { name: 'Zmień ustawienia' }));
+      await screen.findByText('initial:nearby Zakopane');
+      await fireEvent.press(button('stub-cancel'));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż plan z AI' }));
+      expect(await screen.findByText('initial:none')).toBeTruthy();
+    });
+
+    it('"Ułóż od zera" with its confirmation opens an empty form after "Zmień ustawienia" and cancel', async () => {
+      jest.mocked(fetchAppTripPlan).mockResolvedValue(plan);
+      mockPro = true;
+      jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanTownUnavailableError('town_unavailable'));
+      await open();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
+      await fireEvent.press(button('Zastąp'));
+      await fireEvent.press(button('stub-submit-choices'));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Zmień ustawienia' }));
+      await screen.findByText('initial:nearby Zakopane');
+      await fireEvent.press(button('stub-cancel'));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż od zera' }));
+      await fireEvent.press(button('Zastąp'));
+      expect(await screen.findByText('initial:none')).toBeTruthy();
+    });
+
+    it('without choices from the form "Zmień ustawienia" opens an empty form', async () => {
+      await fail();
+      await fireEvent.press(screen.getByRole('button', { name: 'Zmień ustawienia' }));
+      expect(await screen.findByText('initial:none')).toBeTruthy();
     });
 
     it('other failures keep the retry', async () => {

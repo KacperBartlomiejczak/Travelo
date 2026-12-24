@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 
 import { searchAppTowns } from '@/data/app-town-search';
-import { PlanWizard } from '@/features/plan/PlanWizard';
+import { PlanWizard, type PlanWizardChoices } from '@/features/plan/PlanWizard';
 import i18n from '@/i18n';
 import { findAirport } from '@/lib/airport-search';
 import { TOWN_SEARCH_DELAY_MS } from '@/hooks/useTownSearch';
@@ -645,5 +645,178 @@ describe('PlanWizard and the keyboard', () => {
   it('works without a keyboard offset (default 0) and without a safe-area provider', async () => {
     await render(<PlanWizard tripId={TRIP_ID} destination={destination} onSubmit={jest.fn()} onCancel={jest.fn()} />);
     expect(frame()).toBeOnTheScreen();
+  });
+});
+
+// plan-towns P9: "Zmień ustawienia" reopens the form with what was chosen. The choices go out through `onChoices`, not as a second
+// `onSubmit` argument, so the many `toHaveBeenCalledWith(request)` assertions on onSubmit stay valid.
+describe('PlanWizard remembers the form (P9)', () => {
+  const ZAKOPANE: TownSuggestion = { placeId: 'g-zakopane', name: 'Zakopane', region: 'województwo małopolskie' };
+  const NOWY_TARG: TownSuggestion = { placeId: 'g-nowy-targ', name: 'Nowy Targ', region: null };
+  const KOSCIELISKO: TownSuggestion = { placeId: 'g-koscielisko', name: 'Kościelisko', region: null };
+  const MADRID = findAirport('MAD')!;
+  const CHOICES: PlanWizardChoices = {
+    scope: 'nearby',
+    radiusKm: 200,
+    cities: [MADRID],
+    towns: [ZAKOPANE, NOWY_TARG],
+    preferences: ['more_food'],
+  };
+  const searchMock = jest.mocked(searchAppTowns);
+  const advance = (ms: number) => act(async () => void (await jest.advanceTimersByTimeAsync(ms)));
+  let client: QueryClient;
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    client = new QueryClient();
+    setNetwork({ isConnected: true, isInternetReachable: true });
+    searchMock.mockReset();
+    searchMock.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve([KOSCIELISKO]), 1000)));
+  });
+  afterEach(async () => {
+    await cleanup();
+    client.clear();
+    await act(async () => void (await jest.advanceTimersByTimeAsync(0)));
+    jest.useRealTimers();
+  });
+
+  async function open(props: { initial?: PlanWizardChoices; tripDays?: number; isPro?: boolean } = {}) {
+    const onSubmit = jest.fn();
+    const onChoices = jest.fn();
+    const view = await render(
+      <PlanWizard
+        tripId={TRIP_ID}
+        destination={destination}
+        onSubmit={onSubmit}
+        onCancel={jest.fn()}
+        onChoices={onChoices}
+        isPro
+        tripDays={10}
+        {...props}
+      />,
+      { wrapper },
+    );
+    return { onSubmit, onChoices, ...view };
+  }
+
+  describe('onChoices', () => {
+    it('gets everything the form holds, with the town names, just before onSubmit, which still gets only the request', async () => {
+      const { onSubmit, onChoices } = await open({ initial: CHOICES });
+      await press('Ułóż plan');
+      expect(onChoices).toHaveBeenCalledTimes(1);
+      expect(onChoices).toHaveBeenCalledWith(CHOICES);
+      expect(onChoices.mock.invocationCallOrder[0]).toBeLessThan(onSubmit.mock.invocationCallOrder[0]!);
+      expect(onSubmit.mock.calls[0]).toHaveLength(1);
+      const request = onSubmit.mock.calls[0]![0];
+      expect(request).toMatchObject({
+        scope: { kind: 'nearby', radiusKm: 200 },
+        extraCities: ['MAD'],
+        townPlaceIds: ['g-zakopane', 'g-nowy-targ'],
+        preferences: ['more_food'],
+      });
+      expect(JSON.stringify(request)).not.toMatch(/Zakopane|Nowy Targ|województwo/);
+    });
+
+    it('reports the defaults of an untouched form', async () => {
+      const { onChoices } = await open();
+      await press('Ułóż plan');
+      expect(onChoices).toHaveBeenCalledWith({ scope: 'city_only', radiusKm: 100, cities: [], towns: [], preferences: [] });
+    });
+
+    it('is not called when the form is only cancelled', async () => {
+      const { onChoices } = await open({ initial: CHOICES });
+      await press('Anuluj');
+      expect(onChoices).not.toHaveBeenCalled();
+    });
+
+    it('is optional', async () => {
+      const onSubmit = jest.fn();
+      await render(<PlanWizard tripId={TRIP_ID} destination={destination} onSubmit={onSubmit} onCancel={jest.fn()} />);
+      await press('Ułóż plan');
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('initial', () => {
+    it('starts the form with the scope, radius, cities, towns and preferences it was given', async () => {
+      await open({ initial: CHOICES });
+      expect(screen.getByRole('radio', { name: 'Też inne miasta', checked: true })).toBeOnTheScreen();
+      expect(screen.getByRole('radio', { name: '200 km', checked: true })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Usuń miasto, Madrid' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Usuń miejscowość, Zakopane' })).toBeOnTheScreen();
+      expect(screen.getByRole('button', { name: 'Usuń miejscowość, Nowy Targ' })).toBeOnTheScreen();
+      expect(within(screen.getByTestId('plan-wizard-towns-chips')).getByText('Zakopane')).toBeOnTheScreen();
+      expect(screen.getByRole('checkbox', { name: 'Dużo jedzenia' })).toBeChecked();
+      expect(screen.getByLabelText('Dodaj miejscowość')).toBeOnTheScreen(); // 2 of 3 chosen
+    });
+
+    it('keeps the radius of a city-only choice for when the user switches to nearby', async () => {
+      await open({ initial: { ...CHOICES, scope: 'city_only' } });
+      expect(screen.getByRole('radio', { name: `Tylko ${destination.city}`, checked: true })).toBeOnTheScreen();
+      await nearby();
+      expect(screen.getByRole('radio', { name: '200 km', checked: true })).toBeOnTheScreen();
+    });
+
+    it('without it the form starts as before', async () => {
+      await open();
+      expect(screen.getByRole('radio', { name: `Tylko ${destination.city}`, checked: true })).toBeOnTheScreen();
+      expect(screen.queryAllByRole('button', { name: /^Usuń/ })).toHaveLength(0);
+      expect(screen.getByRole('checkbox', { name: 'Dużo jedzenia' })).not.toBeChecked();
+    });
+
+    it('is only the starting state: a new value later changes nothing', async () => {
+      const { rerender } = await open({ initial: CHOICES });
+      await rerender(
+        <PlanWizard
+          tripId={TRIP_ID}
+          destination={destination}
+          onSubmit={jest.fn()}
+          onCancel={jest.fn()}
+          isPro
+          tripDays={10}
+          initial={{ scope: 'city_only', radiusKm: 50, cities: [], towns: [], preferences: [] }}
+        />,
+      );
+      expect(screen.getByRole('button', { name: 'Usuń miejscowość, Zakopane' })).toBeOnTheScreen();
+      expect(screen.getByRole('radio', { name: '200 km', checked: true })).toBeOnTheScreen();
+    });
+
+    it('stays editable: removing the bad town and submitting sends the rest', async () => {
+      const { onSubmit, onChoices } = await open({ initial: CHOICES });
+      await press('Usuń miejscowość, Zakopane');
+      await press('Usuń miasto, Madrid');
+      await press('Ułóż plan');
+      expect(onSubmit.mock.calls[0]![0]).toMatchObject({ townPlaceIds: ['g-nowy-targ'], extraCities: [] });
+      expect(onChoices).toHaveBeenCalledWith({ ...CHOICES, cities: [], towns: [NOWY_TARG] });
+    });
+
+    it('a town picked in the search is added after the initial ones', async () => {
+      const { onSubmit } = await open({ initial: CHOICES });
+      await fireEvent.changeText(screen.getByLabelText('Dodaj miejscowość'), 'kosc');
+      await advance(TOWN_SEARCH_DELAY_MS);
+      await advance(1100);
+      await fireEvent.press(screen.getByRole('button', { name: 'Kościelisko' }));
+      expect(screen.queryByLabelText('Dodaj miejscowość')).toBeNull(); // 3 of 3
+      await press('Ułóż plan');
+      expect(onSubmit.mock.calls[0]![0].townPlaceIds).toEqual(['g-zakopane', 'g-nowy-targ', 'g-koscielisko']);
+    });
+
+    it('keeps only the first towns that fit when the trip has fewer days now, and never submits more than the maximum', async () => {
+      const { onSubmit, onChoices } = await open({ initial: { ...CHOICES, towns: [ZAKOPANE, NOWY_TARG, KOSCIELISKO] }, tripDays: 2 });
+      expect(screen.getAllByRole('button', { name: /^Usuń miejscowość/ })).toHaveLength(2);
+      expect(screen.queryByRole('button', { name: 'Usuń miejscowość, Kościelisko' })).toBeNull();
+      expect(screen.queryByLabelText('Dodaj miejscowość')).toBeNull();
+      expect(screen.getByText('Opcjonalnie, do 2. Każda dostanie co najmniej jeden dzień w planie.')).toBeOnTheScreen();
+      await press('Ułóż plan');
+      expect(onSubmit.mock.calls[0]![0].townPlaceIds).toEqual(['g-zakopane', 'g-nowy-targ']);
+      expect(onChoices.mock.calls[0]![0].towns).toEqual([ZAKOPANE, NOWY_TARG]);
+    });
+
+    it('a one-day trip keeps one town', async () => {
+      await open({ initial: CHOICES, tripDays: 1 });
+      expect(screen.getAllByRole('button', { name: /^Usuń miejscowość/ })).toHaveLength(1);
+      expect(screen.getByRole('button', { name: 'Usuń miejscowość, Zakopane' })).toBeOnTheScreen();
+    });
   });
 });

@@ -43,10 +43,23 @@ type Props = {
   tripDays?: number;
   /** Distance from the top of the window to this form, for the keyboard padding. */
   keyboardOffset?: number;
+  /** What the organizer had chosen before; only the starting state of the form. */
+  initial?: PlanWizardChoices;
+  /** Called with the form's choices (town names included) right before `onSubmit`. */
+  onChoices?: (choices: PlanWizardChoices) => void;
 };
 
 type ScopeChoice = 'city_only' | 'nearby';
 type Radius = (typeof PLAN_RADII_KM)[number];
+
+/** Everything the form holds, so "Change settings" can open it again as it was. */
+export type PlanWizardChoices = {
+  scope: ScopeChoice;
+  radiusKm: Radius;
+  cities: Airport[];
+  towns: TownSuggestion[];
+  preferences: PlanPreference[];
+};
 const DEFAULT_RADIUS_KM: Radius = 100;
 
 const { chip } = components;
@@ -133,21 +146,22 @@ function LockedTownField({ label, onPress }: { label: string; onPress: () => voi
 }
 
 // The AI plan form (ai-trip-plan D2, D4-D7; alpine-redesign D31): left-aligned form from top, all sections under each other, no steps and no transitions.
-export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive = true, requiredPlaceIds = [], isPro = false, onUpgrade, tripDays = MAX_PLAN_TOWNS, keyboardOffset = 0 }: Props) {
+export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive = true, requiredPlaceIds = [], isPro = false, onUpgrade, tripDays = MAX_PLAN_TOWNS, keyboardOffset = 0, initial, onChoices }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const scrollRef = useRef<ScrollViewInstance>(null);
   // The suggestions open below the field: leave room for a few rows, not just a gap.
   const keyboardScrollProps = useScrollFocusedFieldIntoView(scrollRef, components.listRow.minHeight * 3);
-  const [scope, setScope] = useState<ScopeChoice>('city_only');
-  const [radiusKm, setRadiusKm] = useState<Radius>(DEFAULT_RADIUS_KM);
-  const [cities, setCities] = useState<Airport[]>([]);
-  const [cityError, setCityError] = useState<string | undefined>();
-  const [towns, setTowns] = useState<TownSuggestion[]>([]);
-  const [townError, setTownError] = useState<string | undefined>();
   // The server refuses more towns than days (each gets at least one).
   const maxTowns = Math.min(MAX_PLAN_TOWNS, tripDays);
-  const [preferences, setPreferences] = useState<PlanPreference[]>([]);
+  const [scope, setScope] = useState<ScopeChoice>(() => initial?.scope ?? 'city_only');
+  const [radiusKm, setRadiusKm] = useState<Radius>(() => initial?.radiusKm ?? DEFAULT_RADIUS_KM);
+  const [cities, setCities] = useState<Airport[]>(() => initial?.cities ?? []);
+  const [cityError, setCityError] = useState<string | undefined>();
+  // The trip may have fewer days than when the choices were made: keep only the towns that fit.
+  const [towns, setTowns] = useState<TownSuggestion[]>(() => initial?.towns.slice(0, maxTowns) ?? []);
+  const [townError, setTownError] = useState<string | undefined>();
+  const [preferences, setPreferences] = useState<PlanPreference[]>(() => initial?.preferences ?? []);
 
   // System Back acts like the Cancel button (ai-trip-plan D24).
   useEffect(() => {
@@ -196,7 +210,9 @@ export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive
       ...(towns.length > 0 ? { townPlaceIds: towns.map((x) => x.placeId) } : {}),
       ...(requiredPlaceIds.length > 0 ? { requiredPlaceIds } : {}),
     });
-    if (request.success) onSubmit(request.data);
+    if (!request.success) return;
+    onChoices?.({ scope, radiusKm, cities, towns, preferences });
+    onSubmit(request.data);
   }
 
   // `shrink`: next to a badge, so a large font wraps the title instead of pushing the badge out.

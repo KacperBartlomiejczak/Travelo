@@ -59,7 +59,7 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 - [ ] 4. [backend] Zakup i odczyt odblokowania w aplikacji.
 - [ ] 5. [frontend] Arkusz zakupu, podmiana blokad, ostrzeżenie przy usuwaniu; potem ui-critic.
 - [ ] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem.
-- [ ] 7. Dokumentacja i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
+- [ ] 7. Dokumentacja, FAQ na stronie („PRO odblokowuje trzy rzeczy”, także wybór miejscowości z planu 1; Kacper, 2026-12-24) i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
 
 ## Po stronie Kacpra
 - Google Play: produkt jednorazowy `trip_pro`, 20 zł dla Polski, 5 € jako baza.

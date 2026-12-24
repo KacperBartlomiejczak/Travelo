@@ -99,6 +99,46 @@ describe('legal schemas', () => {
     });
   });
 
+  describe('specific town search in the privacy policy (plan-towns P8)', () => {
+    const langs = [
+      { lang: 'pl', dict: pl, town: /konkretnej miejscowości/, plan: '• Gdy tworzysz plan podróży', saved: /Wpisanego tekstu nie zapisujemy/, search: /szukaniu miejscowości/ },
+      { lang: 'en', dict: en, town: /specific town/, plan: '• When you create a trip plan', saved: /We do not save the text you typed/, search: /town search/ },
+      { lang: 'id', dict: id, town: /kota tertentu/, plan: '• Saat Anda membuat rencana perjalanan', saved: /Teks yang Anda ketik tidak kami simpan/, search: /saat mencari kota/ },
+    ] as const;
+    const sec = (dict: { legal: typeof pl.legal }, n: string) => dict.legal.privacy.sections.find((s) => s.heading.startsWith(n))?.paragraphs ?? [];
+    const markdown = (lang: string) => readFileSync(join(__dirname, `../../../docs/legal/privacy-policy.${lang}.md`), 'utf8').replace(/\*\*/g, '');
+
+    it.each(langs)('$lang: 2.6 has the town bullet right after the trip plan bullet', ({ dict, town, plan }) => {
+      const paragraphs = sec(dict, '2.6');
+      const at = paragraphs.findIndex((p) => town.test(p));
+      expect(at).toBeGreaterThan(0);
+      expect(paragraphs[at - 1]!.startsWith(plan)).toBe(true);
+      expect(paragraphs[at]!.startsWith('• ')).toBe(true);
+    });
+
+    it.each(langs)('$lang: the town bullet names Google Places and Google Gemini and says the typed text is not saved', ({ dict, town, saved }) => {
+      const bullet = sec(dict, '2.6').find((p) => town.test(p)) ?? '';
+      expect(bullet).toContain('Google Places');
+      expect(bullet).toContain('Google Gemini');
+      expect(bullet).toMatch(saved);
+      expect(bullet).toContain('RevenueCat');
+    });
+
+    it.each(langs)('$lang: section 4 Google bullet mentions the town search', ({ dict, search }) => {
+      const google = sec(dict, '4.').find((p) => p.startsWith('• Google'));
+      expect(google).toMatch(search);
+    });
+
+    it.each(langs)('$lang: the town bullet and the Google bullet match the markdown source', ({ lang, dict, town }) => {
+      const md = markdown(lang);
+      const bullet = sec(dict, '2.6').find((p) => town.test(p)) ?? '';
+      expect(bullet).not.toBe('');
+      expect(md).toContain(bullet.replace(/^• /, ''));
+      const google = sec(dict, '4.').find((p) => p.startsWith('• Google')) ?? '';
+      expect(md).toContain(google.replace(/^• /, ''));
+    });
+  });
+
   describe('Sentry disclosure in the privacy policy', () => {
     const langs = [
       { lang: 'pl', dict: pl },

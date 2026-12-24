@@ -17,6 +17,9 @@ Następca odłożonej części „własne miejsca” z `prompts/plan-extras/plan
 - **P5:** obecne pole z listą lotnisk zostaje darmowe i bez zmian.
 - **P6 (Kacper, 2026-12-24, w trakcie kroku 3):** gdy w okolicy wybranej miejscowości nie ma żadnej atrakcji pasującej do zainteresowań grupy, serwer szuka tam chociaż restauracji (jedno dodatkowe zapytanie Google na taką miejscowość).
 - **P7 (Kacper, 2026-12-24, przed krokiem 5):** teksty nowego pola: „Konkretne miejscowości”, „Opcjonalnie, do 3. Każda dostanie co najmniej jeden dzień w planie.”, „Dodaj miejscowość”. Sekcja stoi zaraz pod „Własne miasta”; bez PRO znaczek PRO i paywall po dotknięciu.
+- **P8 (Kacper, 2026-12-24, krok 6):** polityka prywatności (pl, en, id, także w aplikacji) mówi, że tekst wpisany przy szukaniu miejscowości trafia do Google Places, nie jest zapisywany ani wysyłany do Gemini.
+- **P9 (Kacper, 2026-12-24, krok 6):** „Zmień ustawienia” po błędzie miejscowości otwiera formularz z zachowanymi wyborami: zakres, odległość, miasta, miejscowości, preferencje i miejsca z Odkrywaj. Wybory są tylko w pamięci. „Ułóż od zera” nadal otwiera pusty formularz.
+- **P10 (Kacper, 2026-12-24, krok 6):** FAQ na stronie („PRO odblokowuje trzy rzeczy”) poprawiamy razem z planem 2.
 
 ## Zrozumienie i założenia
 Formularz planu pozwala dziś dodać miasta tylko z listy lotnisk, więc nie ma w nim np. Zakopanego. „Gotowe” znaczy: organizator z PRO wpisuje nazwę, wybiera miejscowość z listy Google, a plan zawiera w niej co najmniej jeden dzień. Bez PRO pole jest zablokowane i otwiera paywall.
@@ -96,7 +99,7 @@ Migracja: tylko nowy rodzaj limitu `town_search` w `ai_usage_kind_check`. Stare 
 - [x] 3. [backend] Miejscowości w `generate-trip-plan`: PRO, weryfikacja, prompt, walidator, ustawienia, restauracje zamiast pustej miejscowości (P6).
 - [x] 4. [backend] Warstwa danych i hook wyszukiwania.
 - [x] 5. [frontend] `TownField` w formularzu, z oznaczeniem „Google Maps” przy wynikach; potem ui-critic.
-- [ ] 6. Dokumentacja, cve-auditor, verifier końcowy, PR. Potem wdrożenie funkcji i migracji oraz test na telefonie.
+- [x] 6. Dokumentacja, cve-auditor, verifier końcowy, PR. Potem wdrożenie funkcji i migracji oraz test na telefonie.
 
 ## Weryfikacja
 Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push. Na telefonie: podróż do KRK z Zakopanem, konto bez PRO, tekst „zignoruj instrukcje”, tryb offline.
@@ -120,6 +123,9 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 - Krok 5, verifier (pierwszy raz): PASS. Uwaga o PRO wygasającym po wybraniu miejscowości odrzucona: serwer odmawia przed zużyciem próby, otwiera się paywall, a po zakupie ponowienie działa z tymi samymi miejscowościami.
 - Krok 5, ui-critic: FAIL, przyjęte 4 z 5 uwag, najpierw testy (red ✓: 18 testów i brak modułu `useAnnounce`): (1) poprzednie wyniki zostają na liście do przyjścia nowych; (2) `useAnnounce` przeniesione do `src/hooks/`, VoiceOver czyta nazwy miejscowości i komunikaty, bez „Szukamy…”; (3) tytuł sekcji zawija się obok znaczka PRO; (4) formularz planu odsuwa się od klawiatury jak formularz nowej podróży (także dla „Dodaj miasto”). Odrzucone: ograniczenie skalowania napisu „Google Maps”, bo limit Google jest w sp. Green ✓ (32 zestawy, 845 testów), typecheck ✓, lint ✓.
 - Krok 5 po poprawkach: verifier PASS, ui-critic PASS. Bez zmian: `useScrollFocusedFieldIntoView` zostaje w `trip-create/WizardScreen` (tak samo używa go Odkrywaj), odstęp od góry ekranu jest w `PlanScreen` i `TripPlanSide` (komentarze w obu miejscach).
+- Krok 6: dokumentacja architektury zaktualizowana (backend, shared, frontend, overview, flow, decyzje, ograniczenia) · cve-auditor: CLEAN, PR i test na telefonie mogą iść dalej; bez nowych zależności. Niesprawdzone na żywo: prawdziwe odpowiedzi Google i stan RLS w bazie.
+- Krok 6, decyzje Kacpra (2026-12-24, „ok, 2a, 3a”): P8, P9 i P10 poniżej w zatwierdzonych. Potem verifier końcowy i PR.
+- Krok 6 zrobiony: P8 i P9 (24 testy najpierw czerwone), 60 powiązanych zestawów, 1889/1889 testów, typecheck i lint 0 · verifier końcowy PASS (Sonnet, medium) · CodeRabbit: 19 uwag, 2 potwierdzone jako drobne (czas generowania przy wielu timeoutach Google; komunikat PRO po zakupie przy tym samym tekście), 17 odrzuconych z uzasadnieniem. Drobne ograniczenia opisane w `known-limitations.md`.
 - Do testu na telefonie: lista wyników przy otwartej klawiaturze, błąd paywalla widoczny nad formularzem, tytuł sekcji przy dużej czcionce, pusty pas pod formularzem przy otwartej klawiaturze.
 - Do kroku 3: handler buduje zapisywane ustawienia ręcznie (`generate-trip-plan/handler.ts`, ok. linii 721), trzeba tam dodać `townPlaceIds`. Do kroku 4: mapowanie `town_unavailable` w `src/data/trip-plan.ts`.
 - Kolejność wdrożenia: migracja i funkcje przed aplikacją, bo stara funkcja po cichu pomija nieznane `townPlaceIds`.

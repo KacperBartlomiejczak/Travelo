@@ -40,7 +40,7 @@ import { AdjustPlanSheet } from './AdjustPlanSheet';
 import { ChangeRequestsSheet } from './ChangeRequestsSheet';
 import { PlanGenerating } from './PlanGenerating';
 import { PlanResult } from './PlanResult';
-import { PlanWizard } from './PlanWizard';
+import { PlanWizard, type PlanWizardChoices } from './PlanWizard';
 import { ReplanDaySheet } from './ReplanDaySheet';
 import { formatSavedAt } from './saved-at';
 import { selectedPlaces, type PlacePick } from './selectedPlaces';
@@ -101,6 +101,9 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const generate = useGenerateTripPlan(trip.id);
   const [wizard, setWizard] = useState(false);
   const [wizardPlaces, setWizardPlaces] = useState<string[]>([]);
+  // The last form's choices, in memory only: Google's terms forbid storing place names. Only "Change settings" reopens the form with them.
+  const [choices, setChoices] = useState<PlanWizardChoices | undefined>();
+  const [wizardInitial, setWizardInitial] = useState<PlanWizardChoices | undefined>();
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [lastRequest, setLastRequest] = useState<GenerateTripPlanRequest | null>(null);
   const isPro = useIsPro();
@@ -166,9 +169,10 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
       <SkeletonBlock width="100%" height={spacing[10]} />
     </View>
   );
-  const openWizard = (placeIds: string[] = []) => {
+  const openWizard = (placeIds: string[] = [], initial?: PlanWizardChoices) => {
     generate.reset();
     setWizardPlaces(placeIds);
+    setWizardInitial(initial);
     setWizard(true);
   };
 
@@ -248,7 +252,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
         ? message(errorText, true)
         : townFails
           ? // The same towns would fail again: back to the form, with the places picked before.
-            failure(errorText, () => openWizard(lastRequest?.requiredPlaceIds ?? []), t('plan.error.changeSettings'), true)
+            failure(errorText, () => openWizard(lastRequest?.requiredPlaceIds ?? [], choices), t('plan.error.changeSettings'), true)
           : doesNotFit
             ? // The same list would fail again: back to it instead of a retry.
               failure(
@@ -280,6 +284,8 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
         destination={destination}
         backActive={focused}
         requiredPlaceIds={wizardPlaces}
+        initial={wizardInitial}
+        onChoices={setChoices}
         isPro={isPro}
         onUpgrade={upgrade}
         tripDays={tripDayCount(trip.startDate, trip.endDate)}
