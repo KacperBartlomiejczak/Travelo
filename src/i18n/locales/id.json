@@ -1,0 +1,904 @@
+{
+  "app": {
+    "loading": "Memuat"
+  },
+  "trips": {
+    "title": "Perjalanan Anda",
+    "empty": {
+      "heading": "Saatnya merencanakan sesuatu yang seru",
+      "description": "Tambahkan perjalanan pertama Anda dan simpan rencananya di satu tempat.",
+      "discover": "Jelajahi tempat"
+    },
+    "create": "Buat perjalanan",
+    "loadError": "Perjalanan Anda tidak dapat dimuat.",
+    "retry": "Coba lagi",
+    "loading": "Memuat perjalanan",
+    "openList": "Buka daftar perjalanan"
+  },
+  "nav": {
+    "trip": "Perjalanan",
+    "expenses": "Pengeluaran",
+    "plan": "Rencana",
+    "profile": "Profil",
+    "discover": "Jelajahi",
+    "planView": "Tampilan layar Rencana"
+  },
+  "drawer": {
+    "upcoming": "Akan datang",
+    "past": "Sudah lewat",
+    "newTrip": "Perjalanan baru",
+    "trip": "{{name}}, {{dates}}",
+    "people_other": "{{count}} orang"
+  },
+  "newTrip": {
+    "title": "Perjalanan baru",
+    "step": "Langkah {{current}} dari {{total}}",
+    "next": "Lanjut",
+    "back": "Kembali",
+    "discard": {
+      "title": "Buang data yang sudah diisi?",
+      "message": "Perjalanan tidak akan disimpan.",
+      "confirm": "Buang",
+      "cancel": "Tetap di sini"
+    },
+    "flights": {
+      "direction": "Arah penerbangan",
+      "heading": "Tambahkan penerbangan Anda",
+      "ticket": "Impor tiket",
+      "outbound": "Pergi",
+      "return": "Pulang",
+      "segment": "Penerbangan {{number}}",
+      "from": "Dari",
+      "to": "Ke",
+      "departAt": "Keberangkatan",
+      "arriveAt": "Kedatangan",
+      "flightNumber": "No. penerbangan",
+      "addLayover": "Tambah transit",
+      "remove": "Hapus",
+      "companions": "Berapa orang yang terbang bersama Anda?",
+      "import": {
+        "title": "Impor tiket",
+        "fromFile": "Impor dari file",
+        "scan": "Pindai boarding pass",
+        "offlineHint": "Mengimpor file memerlukan internet. Memindai boarding pass bisa tanpa internet.",
+        "fileType": "Jenis file",
+        "pdf": "File",
+        "photo": "Foto",
+        "consent": "File akan dibaca di server kami dan, bila perlu, dianalisis oleh AI (Google Gemini). Kami tidak menyimpannya. Anda bertanggung jawab atas apa yang Anda unggah — unggah hanya tiket Anda sendiri atau tiket yang boleh Anda bagikan. Periksa detailnya sebelum menyimpan perjalanan.",
+        "accept": "Saya mengerti dan menyetujui Kebijakan Privasi",
+        "privacyLink": "Kebijakan Privasi",
+        "send": "Kirim",
+        "loading": "Membaca tiket Anda…",
+        "notTicketTitle": "Ini tidak tampak seperti tiket pesawat",
+        "notTicketBody": "Kami tidak menemukan detail penerbangan di file ini. Unggah PDF atau foto tiket atau boarding pass. Percobaan ini tidak mengurangi jatah impor AI harian Anda, tetapi dihitung dalam batas harian file yang ditolak.",
+        "chooseAnother": "Pilih file lain",
+        "retry": "Coba lagi",
+        "errorLimit": "Batas pembacaan tiket hari ini sudah habis. Coba lagi besok atau isi penerbangan secara manual.",
+        "errorUnsupported": "File ini tidak didukung. Pilih PDF atau foto tiket.",
+        "errorTooLarge": "File ini terlalu besar. Pilih file yang lebih kecil.",
+        "errorUnreachable": "Kami tidak dapat terhubung ke server. Periksa internet Anda, lalu coba lagi.",
+        "errorFailed": "Tiket tidak dapat dibaca. Coba lagi atau isi penerbangan secara manual.",
+        "importedComplete": "Kami sudah mengisi penerbangan dari tiket Anda. Periksa dulu sebelum lanjut.",
+        "importedPartial": "Kami sudah mengisi bandara dan nomor penerbangan. Lengkapi jamnya.",
+        "replaceTitle": "Ganti penerbangan yang sudah Anda isi?",
+        "replaceMessage": "Penerbangan dari tiket akan menggantikan yang sudah Anda isi untuk kedua arah.",
+        "replace": "Ganti",
+        "keep": "Pakai punya saya",
+        "scannerTitle": "Pindai boarding pass",
+        "scannerHint": "Arahkan kamera ke barcode atau kode QR pada boarding pass.",
+        "cameraLoading": "Memuat kamera",
+        "cameraDenied": "Aplikasi tidak dapat menggunakan kamera. Izinkan di pengaturan ponsel Anda untuk memindai boarding pass.",
+        "cameraAllow": "Izinkan kamera",
+        "openSettings": "Buka pengaturan",
+        "unrecognized": "Kode ini tidak dikenali. Arahkan kamera ke kode pada boarding pass.",
+        "scanDirection": "Masuk ke penerbangan yang mana?",
+        "add": "Tambah ke penerbangan",
+        "scanAgain": "Pindai lagi",
+        "scanned": "Kami sudah menambahkan penerbangan dari boarding pass. Lengkapi jamnya."
+      },
+      "hint": "Ini menentukan tanggal perjalanan dan hari pertama rencana."
+    },
+    "fixErrors": "Perbaiki kolom yang ditandai",
+    "friends": {
+      "heading": "Siapa yang terbang bersama Anda?",
+      "hint": "Pilih apa yang mereka sukai — rencana harian akan memperhitungkannya.",
+      "card": "Teman {{number}}",
+      "code": "Kode teman",
+      "codeChecking": "Memeriksa kode…",
+      "codeIncomplete": "Kode terdiri dari 6 karakter.",
+      "codeOwn": "Itu kode Anda sendiri.",
+      "codeUnknown": "Tidak ada pengguna dengan kode ini.",
+      "codeDuplicate": "Teman ini sudah ditambahkan.",
+      "codeOffline": "Sambungkan ke internet untuk memeriksa kode.",
+      "codeCheckFailed": "Kode tidak dapat diperiksa. Coba lagi.",
+      "codeLimit": "Batas pencarian kode teman hari ini sudah habis. Hapus kode untuk menambahkan teman tanpa kode, atau coba lagi besok.",
+      "name": "Nama",
+      "interests": "Apa yang mereka sukai?"
+    },
+    "budget": {
+      "heading": "Berapa yang boleh dikeluarkan tiap orang per hari?",
+      "headingSolo": "Berapa yang ingin Anda keluarkan per hari?",
+      "hint": "Tidak termasuk penerbangan: penginapan, makanan, aktivitas, transportasi lokal. Sisa anggaran hari itu dibawa ke hari berikutnya.",
+      "modeShared": "Bersama",
+      "modeIndividual": "Terpisah",
+      "mode": "Anggaran grup",
+      "amountShared": "Jumlah harian per orang",
+      "amountSolo": "Jumlah harian",
+      "you": "Anda",
+      "currency": "Mata uang",
+      "personTotal": "{{name}}: {{total}} untuk perjalanan",
+      "groupTotal": "Total untuk {{count}} orang: {{total}}",
+      "forTrip": "untuk perjalanan",
+      "travellers_other": "{{count}} peserta",
+      "breakdown": "{{amount}} × {{travellers}} × {{days}}"
+    },
+    "summary": {
+      "heading": "Periksa perjalanan Anda",
+      "change": "Ubah",
+      "dateLine": "{{range}} · {{days}}",
+      "days_other": "{{count}} hari",
+      "travellers_other": "Peserta · {{count}} orang",
+      "you": "Anda",
+      "noInterests": "Belum ada minat",
+      "segment": "{{from}} {{departAt}} → {{to}} {{arriveAt}}",
+      "perPerson": "per hari per orang",
+      "totals": "Total {{total}} untuk perjalanan",
+      "perDay": "per hari",
+      "create": "Buat perjalanan",
+      "created": "Perjalanan dibuat",
+      "saveError": "Perjalanan tidak dapat disimpan. Coba lagi.",
+      "coverUploadFailed": "Foto sampul tidak dapat diunggah. Ubah di “Nama dan foto”.",
+      "budgetTitle": "Anggaran",
+      "changeSection": "Ubah: {{section}}",
+      "detailsTitle": "Nama dan foto",
+      "name": "Nama perjalanan",
+      "soloTotal": "{{total}} untuk perjalanan",
+      "personDaily": "{{name}}: {{amount}} per hari",
+      "routeReturn": "{{from}} → {{to}} · pulang pergi"
+    },
+    "steps": {
+      "flights": "Penerbangan",
+      "friends": "Teman",
+      "budget": "Anggaran",
+      "summary": "Ringkasan"
+    }
+  },
+  "duration": {
+    "hoursMinutes": "{{hours}} jam {{minutes}} mnt",
+    "hours": "{{hours}} jam",
+    "minutes": "{{minutes}} mnt"
+  },
+  "common": {
+    "optional": "(opsional)",
+    "increase": "Tambah",
+    "decrease": "Kurangi",
+    "close": "Tutup"
+  },
+  "plan": {
+    "requests": {
+      "entry": "Usulan teman ({{n}})",
+      "title": "Usulan teman",
+      "friend": "Seorang teman",
+      "keep": "Biarkan apa adanya",
+      "kept": "Dibiarkan apa adanya.",
+      "changed": "Rencana sudah berubah sejak itu.",
+      "namesLoading": "Memuat nama tempat",
+      "namesError": "Nama tempat tidak dapat dimuat. Nama itu diperlukan untuk mengganti.",
+      "outdated": "Rencana berubah setelah usulan ini dikirim, sehingga tidak bisa diterapkan.",
+      "remove": "Hapus usulan",
+      "removed": "Usulan dihapus.",
+      "loadError": "Usulan teman tidak dapat dimuat.",
+      "rowLabel": "{{name}}, {{what}}, {{reason}}",
+      "what": {
+        "item": "{{day}}, {{slot}}: {{place}}",
+        "slot": "{{day}}, {{slot}}"
+      },
+      "newPlace": "Tempat baru untuk rencana",
+      "addToList": "Tambah ke pilihan",
+      "placeAccepted": "Tempat ini menunggu penyusunan rencana berikutnya.",
+      "dontAdd": "Jangan tambahkan",
+      "declined": "Usulan ditolak.",
+      "placeNameError": "Nama tempat tidak dapat dimuat. Nama itu diperlukan untuk menambahkan tempat."
+    },
+    "adjust": {
+      "open": "Sesuaikan",
+      "openLabel": "Sesuaikan: {{name}}",
+      "openDay": "Sesuaikan hari {{n}}",
+      "openDayShort": "Sesuaikan hari",
+      "proLabel": "{{label}}, fitur PRO",
+      "day": "Hari {{n}}",
+      "preparing": "Menyiapkan saran. Ini bisa memakan waktu hingga satu menit.",
+      "notYetFriend": "Rencana baru berubah setelah penyelenggara menyetujui.",
+      "notYetOwner": "Rencana belum berubah.",
+      "question": "Apa yang kurang pas?",
+      "reason": {
+        "not_for_me": "Bukan selera kami",
+        "been_there": "Sudah pernah ke sana",
+        "too_expensive": "Terlalu mahal",
+        "too_far": "Terlalu jauh",
+        "too_packed": "Jadwal terlalu padat"
+      },
+      "instead": "Sebagai ganti",
+      "newSuggestion": "Saran baru",
+      "removed_other": "Akan dihapus",
+      "staying_other": "Tetap",
+      "back": "Alasan lain",
+      "send": "Kirim ke penyelenggara",
+      "remove": "Hapus dari rencana",
+      "sent": "Terkirim. Penyelenggara akan memutuskan.",
+      "changed": "Rencana diperbarui.",
+      "waiting": "Menunggu penyelenggara",
+      "kept": "Penyelenggara membiarkannya apa adanya",
+      "error": {
+        "limit": "Anda sudah memakai 3 saran hari ini. Coba lagi besok.",
+        "noPlaces": "Kami tidak menemukan tempat lain di sekitar.",
+        "changed": "Rencana sudah berubah. Buka Sesuaikan lagi.",
+        "alreadyPending": "Saran lain untuk bagian ini sudah menunggu keputusan.",
+        "offline": "Anda perlu internet untuk menyesuaikan rencana.",
+        "failed": "Saran tidak dapat disiapkan.",
+        "save": "Perubahan tidak dapat disimpan. Coba lagi.",
+        "forbidden": "Anda tidak punya akses ke perjalanan ini.",
+        "unauthorized": "Masuk lagi untuk menyesuaikan rencana.",
+        "proRequired": "Penyelenggara memerlukan PRO untuk mengubah rencana.",
+        "proOwner": "Menyesuaikan rencana memerlukan PRO.",
+        "alreadyInPlan": "Tempat ini sudah ada di rencana."
+      }
+    },
+    "replan": {
+      "open": "Susun ulang sisa hari ini",
+      "openPro": "Susun ulang sisa hari ini, fitur PRO",
+      "unavailableNearbyCity": "Penyusunan ulang hari belum tersedia untuk kota sekitar.",
+      "title": "Susun ulang sisa hari ini",
+      "subtitle": "Kami akan mengubah: {{slots}}",
+      "reasonsLabel": "Apa yang berubah?",
+      "reason": {
+        "rain": "Hujan / cuaca buruk",
+        "heat": "Terlalu panas",
+        "place_closed": "Tempat tutup",
+        "tired": "Rombongan lelah",
+        "other": "Lainnya"
+      },
+      "otherPlaceholder": "Ceritakan singkat apa yang terjadi",
+      "submit": "Tampilkan saran",
+      "previewTitle": "Sisa hari yang baru",
+      "accept": "Ganti",
+      "keep": "Pertahankan yang lama",
+      "error": {
+        "quota": "Anda sudah menyusun ulang 5 kali hari ini. Coba lagi besok.",
+        "noPlaces": "Kami tidak menemukan tempat lain di sekitar.",
+        "offline": "Anda perlu koneksi internet untuk menyusun ulang hari.",
+        "generic": "Saran tidak dapat disiapkan.",
+        "apply": "Rencana tidak dapat diganti. Coba lagi."
+      },
+      "retry": "Coba lagi",
+      "seePro": "Lihat PRO",
+      "slotName": {
+        "morning": "pagi",
+        "afternoon": "siang",
+        "evening": "malam"
+      },
+      "listAnd": "dan"
+    },
+    "wizard": {
+      "scope": {
+        "title": "Ke mana kita menjelajah?",
+        "only": "Hanya {{city}}",
+        "nearby": "Kota lain juga",
+        "label": "Cakupan rencana"
+      },
+      "radius": {
+        "title": "Seberapa jauh kita mencari?",
+        "option": "{{km}} km",
+        "label": "Radius"
+      },
+      "cities": {
+        "title": "Kota pilihan Anda",
+        "hint": "Opsional, maksimal {{max}}. Tambahkan kota yang ingin disertakan.",
+        "field": "Tambah kota",
+        "invalid": "Kota ini sudah ada di rencana",
+        "remove": "Hapus kota, {{city}}"
+      },
+      "preferences": {
+        "title": "Rencana seperti apa?",
+        "hint": "Opsional, pilih sebanyak yang Anda mau.",
+        "relaxed": "Santai",
+        "intense": "Jadwal padat",
+        "food": "Banyak kuliner",
+        "noMuseums": "Tanpa museum"
+      },
+      "cancel": "Batal",
+      "submit": "Susun rencana"
+    },
+    "generating": {
+      "title": "Menyusun rencana perjalanan…",
+      "finding": "Mencari tempat…",
+      "arranging": "Mengatur hari-harinya…",
+      "almost": "Hampir selesai…"
+    },
+    "result": {
+      "openFailed": "Tautan tidak dapat dibuka. Coba lagi.",
+      "ai": "Dibuat oleh AI",
+      "dayHeader": "Hari {{n}} · {{weekday}} {{date}}",
+      "aiHint": "Periksa jam buka dan harga sebelum berangkat.",
+      "freeDay": "Hari bebas — beristirahat atau menjelajah sendiri.",
+      "cityUnknown": "Kota tidak tersedia",
+      "unavailable": "Tempat tidak tersedia",
+      "placeNumber": "Tempat {{n}}",
+      "namesOffline": "Nama tempat akan muncul lagi setelah Anda terhubung.",
+      "openMaps": "Buka di Google Maps",
+      "openMapsLabel": "Buka di Google Maps, {{place}}",
+      "regenerate": "Mulai dari awal",
+      "slot": {
+        "morning": "Pagi",
+        "afternoon": "Siang",
+        "evening": "Malam"
+      },
+      "basis": "Berdasarkan minat para peserta",
+      "dayPill": "Hari {{n}} · {{date}}",
+      "aiCount_other": "{{count}} saran AI untuk ditinjau",
+      "website": "Situs web",
+      "websiteLabel": "Situs web resmi, {{place}}"
+    },
+    "side": {
+      "loading": "Memuat rencana",
+      "loadError": "Rencana tidak dapat dimuat.",
+      "detailsError": "Tempat tidak dapat dimuat.",
+      "detailsLimit": "Detail tempat dijeda untuk hari ini. Rencana Anda sudah tersimpan. Coba lagi besok.",
+      "retry": "Coba lagi",
+      "needsInternet": "Rencana memerlukan koneksi internet.",
+      "offlineSaved": "Anda sedang offline. Rencana terakhir yang tersimpan tersedia di perangkat ini.",
+      "unreachableSaved": "Tidak dapat terhubung. Anda melihat rencana yang tersimpan di perangkat ini.",
+      "savedToday": "Disimpan hari ini, {{time}}",
+      "savedOn": "Disimpan {{date}}",
+      "emptyTitle": "Belum ada rencana perjalanan",
+      "emptyDescription": "AI akan menyusun rencana hari demi hari berdasarkan minat grup dan area yang dipilih.",
+      "emptyAction": "Buat rencana dengan AI",
+      "friendEmpty": "Penyelenggara belum menyusun rencana.",
+      "replaceTitle": "Ganti rencana saat ini?",
+      "replaceMessage": "Rencana baru akan menggantikan yang sekarang.",
+      "replaceConfirm": "Ganti",
+      "replaceCancel": "Batal"
+    },
+    "error": {
+      "title": "Rencana tidak dapat disusun",
+      "limit": "Batas rencana hari ini sudah habis ({{count}}). Coba lagi besok.",
+      "tripTooLong": "Rencana AI berlaku untuk perjalanan hingga {{max}} hari. Perjalanan ini lebih panjang.",
+      "noPlaces": "Kami tidak menemukan cukup tempat yang sesuai. Ubah minat atau rentang harinya.",
+      "offline": "Menyusun rencana memerlukan koneksi internet.",
+      "retry": "Coba lagi",
+      "cancel": "Batal"
+    },
+    "pickedFor": "Dipilih untuk",
+    "match": {
+      "solo": "Anda suka {{interest}}",
+      "likes_other": "{{count}} dari {{total}} orang suka {{interest}}",
+      "interest": {
+        "fun": "hiburan",
+        "nature": "alam",
+        "culture": "budaya",
+        "food": "kuliner",
+        "active": "aktivitas fisik",
+        "relax": "bersantai, belanja, atau fotografi"
+      }
+    },
+    "layover": {
+      "title": "Transit · {{city}}",
+      "window": "{{date}}, {{from}}–{{to}}",
+      "windowSpan": "{{startDate}}, {{start}} – {{endDate}}, {{end}}",
+      "visaNote": "Periksa aturan visa dan transit sebelum keluar dari bandara."
+    },
+    "places": {
+      "add": "Tambah ke rencana",
+      "addLabel": "Tambah ke rencana: {{name}}",
+      "propose": "Usulkan untuk rencana",
+      "proposeLabel": "Usulkan untuk rencana: {{name}}",
+      "selected": "Dipilih",
+      "inPlan": "Ada di rencana",
+      "full": "{{max}} tempat sudah dipilih. Batalkan satu atau susun rencananya.",
+      "offline": "Anda perlu internet untuk menambahkan tempat ke rencana.",
+      "pro": "Menambahkan tempat ke rencana adalah fitur PRO.",
+      "bar": "Hitung ulang rencana ({{n}})",
+      "title": "Tempat yang dipilih",
+      "noAirport": "Kami tidak mengenali bandara perjalanan ini, jadi rencana tidak dapat disusun.",
+      "tickOne": "Pilih setidaknya satu tempat.",
+      "own": "Pilihan Anda",
+      "by": "Diusulkan oleh {{name}}",
+      "remove": "Hapus",
+      "removeLabel": "Hapus dari pilihan: {{name}}",
+      "unlistLabel": "Hapus dari pilihan: {{name}}",
+      "removeError": "Tempat tidak dapat dihapus dari pilihan. Coba lagi.",
+      "overflow": "Maksimal {{max}} tempat dapat dihitung sekaligus.",
+      "warning": "Rencana akan disusun ulang dan menggantikan yang sekarang. Tempat yang sudah ditambahkan dan perubahan yang sudah disetujui tetap ada. Ini memakai 1 dari {{max}} rencana hari ini dan bisa memakan waktu hingga 2 menit.",
+      "warningFirst": "Tempat yang dipilih akan masuk ke rencana pertama. Ini memakai 1 dari {{max}} rencana hari ini dan bisa memakan waktu hingga 2 menit.",
+      "submit": "Hitung ulang rencana",
+      "chosen": "Tempat yang dipilih: {{n}}",
+      "done": "Rencana dihitung ulang.",
+      "doesNotFit": "Tidak semua tempat yang dipilih dapat ditambahkan. Batalkan sebagian, misalnya yang terjauh.",
+      "backToList": "Kembali ke tempat yang dipilih",
+      "addedBy": "Ditambahkan oleh {{name}}",
+      "addedByYou": "Ditambahkan oleh Anda",
+      "replaceAdded": "Tempat yang sudah ditambahkan juga akan dihapus.",
+      "error": {
+        "limit": "{{max}} tempat dari Anda sudah menunggu keputusan.",
+        "alreadyPending": "Tempat ini sudah menunggu keputusan atau rencana berikutnya."
+      },
+      "later": "Tempat yang tidak dipilih disimpan untuk nanti.",
+      "accepted": "Diterima, menunggu rencana berikutnya",
+      "next": "Lanjut",
+      "settingsFirst": "Anda akan memilih pengaturan rencana terlebih dahulu.",
+      "barFirst": "Susun rencana dengan tempat ({{n}})",
+      "ready": "Rencana siap.",
+      "removeTitle": "Hapus tempat ini dari pilihan?",
+      "removeMessage": "Usulan dari {{name}} akan ditolak. Tindakan ini tidak dapat dibatalkan.",
+      "addedByFriend": "Ditambahkan oleh seorang teman",
+      "listFull": "{{max}} tempat sudah menunggu rencana berikutnya. Susun rencananya atau hapus salah satu tempat yang dipilih."
+    }
+  },
+  "ai": {
+    "thinking": "Berpikir…",
+    "suggestion": "Saran AI"
+  },
+  "airportField": {
+    "placeholder": "Bandara atau kota",
+    "noResults": "Bandara tidak ditemukan",
+    "noResultsHint": "Coba nama kota atau kode seperti CGK."
+  },
+  "dateTimeField": {
+    "placeholder": "Pilih tanggal dan jam"
+  },
+  "layover": "Transit {{duration}} di {{airport}}",
+  "validation": {
+    "emailFormat": "Masukkan alamat email yang valid.",
+    "otpFormat": "Kode terdiri dari 6 angka.",
+    "usernameFormat": "Nama panggilan: 3–20 karakter, diawali huruf; huruf, angka, _ dan .",
+    "usernameRequired": "Masukkan nama panggilan.",
+    "interestsRequired": "Pilih setidaknya satu.",
+    "airportRequired": "Pilih bandara",
+    "dateTimeRequired": "Pilih tanggal dan jam",
+    "sameAirport": "Bandara kedatangan harus berbeda dari keberangkatan",
+    "arrivalBeforeDeparture": "Kedatangan harus setelah keberangkatan",
+    "timeDoesNotExist": "Jam ini tidak ada — malam itu jam dimajukan. Periksa tiket Anda.",
+    "layoverAirportMismatch": "Penerbangan ini harus berangkat dari bandara tempat penerbangan sebelumnya mendarat",
+    "departsBeforePreviousArrival": "Penerbangan ini berangkat sebelum penerbangan sebelumnya mendarat",
+    "returnBeforeOutbound": "Penerbangan pulang harus berangkat setelah Anda tiba",
+    "departureInPast": "Keberangkatan tidak boleh di masa lalu",
+    "flightNumberInvalid": "Nomor penerbangan terdiri dari 2 sampai 8 karakter",
+    "nameRequired": "Masukkan nama",
+    "friendDuplicate": "Teman ini sudah ditambahkan.",
+    "nameTooLong": "Nama maksimal {{max}} karakter",
+    "tripNameRequired": "Masukkan nama perjalanan",
+    "tripNameTooLong": "Nama perjalanan maksimal {{max}} karakter",
+    "expenseNameRequired": "Masukkan nama pengeluaran",
+    "expenseNameTooLong": "Nama pengeluaran maksimal {{max}} karakter",
+    "amountRequired": "Masukkan jumlah",
+    "amountInvalid": "Masukkan jumlah berupa angka, mis. 2500 atau 2500,50",
+    "amountPositive": "Jumlah harus lebih dari nol",
+    "friendCountMismatch": "Banyaknya nominal tidak sesuai dengan jumlah teman.",
+    "budgetSharedMismatch": "Pada mode “Bersama”, semua orang memiliki jumlah yang sama",
+    "amountInvalidWhole": "Masukkan jumlah berupa bilangan bulat, mis. 2500",
+    "categoryRequired": "Pilih kategori"
+  },
+  "interests": {
+    "nightlife": "Hiburan malam",
+    "theme_parks": "Taman hiburan & taman air",
+    "concerts_festivals": "Konser & festival",
+    "mountains_hiking": "Gunung & pendakian",
+    "beaches": "Pantai",
+    "nature_parks": "Taman nasional & alam",
+    "museums": "Museum",
+    "landmarks": "Landmark & arsitektur",
+    "art_galleries": "Seni & galeri",
+    "local_cuisine": "Kuliner lokal",
+    "cafes_desserts": "Kafe & hidangan penutup",
+    "street_food": "Jajanan kaki lima & pasar",
+    "water_sports": "Olahraga air",
+    "cycling": "Bersepeda & tur",
+    "spa_wellness": "Spa & kebugaran",
+    "shopping": "Belanja",
+    "photography": "Fotografi"
+  },
+  "interestGroups": {
+    "fun": "Hiburan",
+    "nature": "Alam",
+    "culture": "Budaya",
+    "food": "Kuliner",
+    "active": "Aktif",
+    "relax": "Santai & lainnya"
+  },
+  "coverPicker": {
+    "label": "Foto sampul",
+    "gallery": "Dari galeri",
+    "yourPhoto": "Foto Anda",
+    "error": "Galeri foto tidak dapat dibuka. Coba lagi.",
+    "presets": {
+      "auckland": "Pegunungan",
+      "bali": "Pantai",
+      "beijing": "Kuil",
+      "jakarta": "Gunung berapi",
+      "majorka": "Kota di malam hari"
+    }
+  },
+  "home": {
+    "flightLegsHint": "Tampilkan detail penerbangan",
+    "flightLegLabel": "{{from}} {{depart}} ke {{to}} {{arrive}}",
+    "showBudget": "Tampilkan anggaran",
+    "noExpenses": "Belum ada pengeluaran",
+    "ownBudget": "Anggaran Anda: {{amount}} untuk perjalanan",
+    "chartBeforeTrip": "Grafik akan muncul mulai hari pertama perjalanan.",
+    "chartOverCentre": "melebihi anggaran",
+    "chartSpent": "Terpakai",
+    "chartLeft": "Sisa",
+    "chartSpentAmount": "Terpakai {{amount}}",
+    "chartSummary": "Terpakai {{spent}} · sisa {{left}} dari {{total}}",
+    "chartValueOver": "Terpakai {{spent}}, {{over}}, dari {{total}}",
+    "chartValue": "Terpakai {{spent}}, sisa {{left}}, dari {{total}}",
+    "flights": "Penerbangan",
+    "flightImport": {
+      "action": "Impor tiket",
+      "actionLabel": "Impor tiket, tambahkan penerbangan ke perjalanan ini",
+      "empty": "Belum ada penerbangan",
+      "offline": "Sambungkan ke internet untuk menambahkan penerbangan.",
+      "title": "Penerbangan dari tiket",
+      "add": "Tambah penerbangan ({{count}})",
+      "noneNew": "Tidak ada penerbangan baru untuk ditambahkan.",
+      "emptyHint": "Impor tiket untuk menambahkannya.",
+      "unknownAirport": "Bandara tidak dikenal — tidak akan ditambahkan",
+      "added": "Penerbangan ditambahkan: {{count}}",
+      "error": "Penerbangan tidak dapat ditambahkan. Coba lagi.",
+      "retry": "Coba lagi",
+      "duplicate": "Sudah ada di perjalanan ini",
+      "incomplete": "Tanpa jam — tidak akan ditambahkan",
+      "outside": "Di luar tanggal perjalanan"
+    },
+    "organizer": "{{name}} (penyelenggara)",
+    "organizerUnknown": "Penyelenggara",
+    "changeBudget": "Ubah anggaran",
+    "saveBudget": "Simpan",
+    "saveBudgetError": "Tidak dapat disimpan. Coba lagi.",
+    "metrics": {
+      "duration": "Durasi",
+      "travellers": "Peserta",
+      "dailyBudget": "Anggaran harian"
+    },
+    "flightLegs_other": "{{count}} penerbangan",
+    "flightStops_other": "{{count}} transit",
+    "flightNonstop": "langsung",
+    "flightVia": "via {{airport}}",
+    "budgetTotal": "Total anggaran perjalanan",
+    "budgetGroupDaily": "{{amount}} per hari untuk grup · sisa uang dibawa ke hari berikutnya",
+    "travellersShared": "{{interest}} · {{count}} dari {{total}} peserta"
+  },
+  "tripMenu": {
+    "open": "Opsi perjalanan",
+    "editDetails": "Nama dan foto",
+    "changeBudget": "Ubah anggaran",
+    "delete": "Hapus perjalanan",
+    "offlineHint": "Anda perlu internet untuk mengganti nama atau menghapus perjalanan.",
+    "editDetailsCaption": "Ganti nama perjalanan atau pilih sampul baru",
+    "budgetCaptionShared": "Saat ini {{amount}} per hari per orang",
+    "budgetCaptionSeparate": "Jumlah terpisah untuk tiap orang",
+    "deleteCaption": "Menghapus penerbangan, peserta, anggaran, rencana, pengeluaran, dan foto. Anda akan diminta konfirmasi dulu."
+  },
+  "tripDetails": {
+    "title": "Nama dan foto",
+    "save": "Simpan",
+    "saveError": "Tidak dapat disimpan. Coba lagi."
+  },
+  "deleteTrip": {
+    "title": "Hapus perjalanan “{{name}}”?",
+    "body": "Penerbangan, anggota, anggaran, dan foto akan hilang. Tindakan ini tidak dapat dibatalkan.",
+    "confirm": "Hapus perjalanan",
+    "cancel": "Batal",
+    "error": "Perjalanan tidak dapat dihapus. Coba lagi.",
+    "deleted": "Perjalanan dihapus."
+  },
+  "tripPhotos": {
+    "title": "Foto perjalanan",
+    "add": "Tambah foto",
+    "emptyHint": "Tambahkan foto dari perjalanan ini.",
+    "photo": "Foto {{index}} dari {{count}}",
+    "photoSending": "Foto {{index}} dari {{count}}, sedang dikirim",
+    "photoFailed": "Foto {{index}} dari {{count}}, belum terkirim. Ketuk untuk mencoba lagi.",
+    "photoFailedOffline": "Foto {{index}} dari {{count}}, belum terkirim",
+    "sending": "Mengirim foto: {{done}} dari {{total}}",
+    "failed_other": "{{count}} foto tidak dapat dikirim",
+    "retry": "Coba lagi",
+    "loadError": "Foto tidak dapat dimuat.",
+    "offlineHint": "Anda perlu internet untuk menambah atau menghapus foto.",
+    "pickError": "Galeri tidak dapat dibuka.",
+    "galleryHint": "Pilih dari galeri Anda"
+  },
+  "photoViewer": {
+    "close": "Tutup",
+    "counter": "{{index}} dari {{count}}",
+    "delete": "Hapus foto",
+    "loadError": "Foto tidak dapat dimuat."
+  },
+  "deletePhoto": {
+    "title": "Hapus foto ini?",
+    "body": "Foto akan dihapus dari perjalanan ini. Tindakan ini tidak dapat dibatalkan.",
+    "confirm": "Hapus foto",
+    "cancel": "Batal",
+    "error": "Foto tidak dapat dihapus. Coba lagi."
+  },
+  "sync": {
+    "pending": "Menunggu sinkronisasi",
+    "failed": "Sinkronisasi gagal",
+    "retry": "Coba lagi"
+  },
+  "auth": {
+    "welcome": {
+      "title": "Selamat datang di Travelo",
+      "body": "Rencanakan perjalanan untuk seluruh rombongan — penerbangan, anggaran, dan jadwal harian di satu tempat.",
+      "signIn": "Masuk",
+      "accountDeleted": "Akun dihapus."
+    },
+    "signIn": {
+      "title": "Masuk",
+      "google": "Lanjutkan dengan Google",
+      "discord": "Lanjutkan dengan Discord",
+      "email": "Lanjutkan dengan email",
+      "legal": "Dengan melanjutkan, Anda menyetujui Ketentuan Penggunaan dan Kebijakan Privasi.",
+      "legalTerms": "Ketentuan Penggunaan",
+      "legalPrivacy": "Kebijakan Privasi",
+      "error": {
+        "google": "Tidak dapat masuk dengan Google. Coba lagi.",
+        "discord": "Tidak dapat masuk dengan Discord. Coba lagi."
+      }
+    },
+    "back": "Kembali",
+    "email": {
+      "title": "Email Anda",
+      "label": "Alamat email",
+      "hint": "Kami akan mengirimkan kode 6 angka kepada Anda.",
+      "send": "Kirim kode",
+      "sendError": "Kode tidak dapat dikirim. Coba lagi."
+    },
+    "code": {
+      "title": "Masukkan kode",
+      "label": "Kode dari email",
+      "sentTo": "Kami mengirimkannya ke {{email}}.",
+      "signIn": "Masuk",
+      "resend": "Kirim ulang kode",
+      "resendIn": "Kirim ulang kode ({{time}})",
+      "resendWait": "Kirim ulang kode, dalam {{seconds}} detik",
+      "invalid": "Kode salah atau sudah kedaluwarsa.",
+      "signInError": "Tidak dapat masuk. Coba lagi."
+    },
+    "profile": {
+      "title": "Buat profil Anda",
+      "avatar": "Tambah foto",
+      "avatarChange": "Ganti foto",
+      "avatarError": "Galeri foto tidak dapat dibuka. Coba lagi.",
+      "username": "Nama panggilan",
+      "usernameHint": "3–20 karakter: huruf, angka, _ dan .",
+      "usernameTaken": "Nama panggilan ini sudah dipakai.",
+      "interests": "Minat Anda",
+      "interestsHint": "Pilih setidaknya satu.",
+      "save": "Simpan dan mulai",
+      "saveError": "Profil Anda tidak dapat disimpan. Coba lagi."
+    },
+    "startError": "Aplikasi tidak dapat dimulai.",
+    "profileLoadError": "Profil Anda tidak dapat dimuat.",
+    "retry": "Coba lagi"
+  },
+  "profile": {
+    "settings": "Pengaturan",
+    "statsTitle": "Perjalanan Anda",
+    "statsLoading": "Memuat statistik",
+    "noData": "tidak ada data",
+    "stats": {
+      "trips": "Perjalanan",
+      "countries": "Negara",
+      "days": "Hari bepergian",
+      "flights": "Penerbangan",
+      "km": "Km terbang",
+      "kmEarth": "Km terbang · sekitar {{times}}× keliling Bumi"
+    },
+    "pastTitle": "Perjalanan lalu",
+    "pastLoading": "Memuat perjalanan lalu",
+    "pastEmpty": "Perjalanan Anda yang sudah selesai akan muncul di sini.",
+    "pastError": "Perjalanan Anda tidak dapat dimuat.",
+    "pastFriends_other": "{{count}} teman",
+    "pastSolo": "Perjalanan solo",
+    "pastTripLabel": "{{name}}, {{place}}, {{friends}}",
+    "pastTripHint": "Membuka perjalanan",
+    "friendCode": "Kode teman Anda",
+    "friendCodeSpoken": "Kode teman Anda: {{code}}",
+    "copyCode": "Salin kode",
+    "codeCopied": "Kode disalin",
+    "shareCode": "Bagikan kode teman",
+    "shareMessage": "Tambahkan saya ke perjalanan di Travelo. Kode teman saya: {{code}}",
+    "pro": "PRO",
+    "proLabel": "Akun PRO",
+    "friendCodeReady": "Siap · teman yang memasukkannya mendapat akses hanya-baca.",
+    "interestsTitle": "Minat Anda",
+    "editInterests": "Edit",
+    "pastSeeAll": "Lihat semua",
+    "pastTripMeta": "{{date}} · {{days}}"
+  },
+  "avatar": {
+    "add": "Tambah foto profil",
+    "addOffline": "Tambah foto profil, tidak tersedia saat offline",
+    "open": "Buka foto profil",
+    "close": "Tutup pratinjau foto profil",
+    "options": "Opsi foto profil",
+    "sheetTitle": "Foto profil",
+    "change": "Ganti foto",
+    "remove": "Hapus foto",
+    "working": "Menyimpan foto",
+    "offlineHint": "Anda perlu internet untuk mengganti atau menghapus foto.",
+    "galleryError": "Galeri foto tidak dapat dibuka. Coba lagi.",
+    "uploadError": "Foto tidak dapat diganti. Coba lagi.",
+    "removeError": "Foto tidak dapat dihapus. Coba lagi."
+  },
+  "settings": {
+    "editProfile": "Edit profil",
+    "saveProfile": "Simpan",
+    "editProfileOffline": "Anda sedang offline. Mengubah profil memerlukan internet.",
+    "offline": "Anda sedang offline. Pengaturan akun memerlukan internet.",
+    "backFromEdit": "Kembali, Pengaturan",
+    "rowValue": "{{label}}, {{value}}",
+    "pro": {
+      "title": "Beralih ke PRO",
+      "subtitle": "Lebih banyak fitur di Travelo",
+      "offline": "Sambungkan ke internet untuk beralih ke PRO.",
+      "error": "Penawaran tidak dapat dibuka. Coba lagi."
+    },
+    "subscription": {
+      "title": "Langganan",
+      "offline": "Sambungkan ke internet untuk mengelola langganan Anda.",
+      "error": "Langganan Anda tidak dapat dibuka. Coba lagi."
+    },
+    "theme": "Tema",
+    "chartStyle": "Grafik anggaran",
+    "chart": {
+      "line": "Garis",
+      "bar": "Batang",
+      "donut": "Donat"
+    },
+    "language": "Bahasa",
+    "system": "Sistem",
+    "light": "Terang",
+    "dark": "Gelap",
+    "polish": "Polski",
+    "english": "English",
+    "version": "Versi",
+    "privacyPolicy": "Kebijakan Privasi",
+    "terms": "Ketentuan Penggunaan",
+    "signOut": "Keluar",
+    "signOutOffline": "Sambungkan ke internet untuk keluar.",
+    "signOutFailed": "Tidak dapat keluar. Coba lagi.",
+    "deleteAccount": "Hapus akun",
+    "deleteAccountOffline": "Sambungkan ke internet untuk menghapus akun Anda.",
+    "deleteAccountNeedsProfile": "Muat profil Anda terlebih dahulu untuk menghapus akun.",
+    "deleteAccountCaption": "Menghapus akun Anda dan perjalanan yang Anda selenggarakan. Anda akan diminta konfirmasi dulu.",
+    "section": {
+      "preferences": "Preferensi",
+      "legal": "Hukum & info aplikasi"
+    },
+    "offlineMaps": {
+      "title": "Peta offline & perjalanan tersimpan",
+      "soon": "Segera hadir"
+    },
+    "delete": {
+      "title": "Hapus akun?",
+      "message": "Kami akan menghapus secara permanen akun, profil, dan foto Anda, serta semua perjalanan yang Anda selenggarakan beserta rencana, pengeluaran, dan fotonya. Perjalanan itu juga akan hilang bagi teman yang terhubung. Di perjalanan orang lain, nama panggilan dan pengeluaran Anda tetap ada. Tindakan ini tidak dapat dibatalkan.",
+      "field": "Ketik nama panggilan Anda: {{username}}",
+      "confirm": "Hapus akun",
+      "cancel": "Batal",
+      "failed": "Penghapusan akun belum selesai. Sebagian foto mungkin sudah terhapus. Coba lagi.",
+      "mismatch": "Nama panggilan Anda telah berubah. Ketik nama panggilan Anda yang sekarang."
+    },
+    "back": "Kembali, Profil",
+    "confirm": {
+      "title": "Keluar?",
+      "message": "Anda akan keluar dari akun di ponsel ini.",
+      "messageUnsent": "Anda akan keluar dari akun di ponsel ini. Perubahan anggaran yang belum terkirim akan hilang.",
+      "confirm": "Keluar",
+      "cancel": "Batal"
+    }
+  },
+  "offline": {
+    "banner": "Anda sedang offline. Perubahan akan disinkronkan saat Anda terhubung."
+  },
+  "splash": {
+    "loading": "Memuat aplikasi"
+  },
+  "budget": {
+    "group": "Grup",
+    "me": "Saya",
+    "left": "Sisa {{amount}}",
+    "over": "{{amount}} melebihi anggaran",
+    "carryover": "+{{amount}} dari hari-hari sebelumnya",
+    "today": {
+      "left": "Sisa {{amount}} hari ini",
+      "atLimit": "Anggaran hari ini sudah terpakai",
+      "over": "{{amount}} melebihi rencana hari ini"
+    }
+  },
+  "empty": {
+    "expenses": {
+      "title": "Belum ada pengeluaran",
+      "body": "Tambahkan pengeluaran pertama. Hanya butuh beberapa detik.",
+      "action": "Tambah pengeluaran"
+    }
+  },
+  "expenses": {
+    "loadError": "Pengeluaran tidak dapat dimuat.",
+    "who": "Siapa mengeluarkan berapa",
+    "spent": "Terpakai {{amount}}",
+    "category": {
+      "food": "Makanan",
+      "transport": "Transportasi",
+      "stay": "Penginapan",
+      "activities": "Aktivitas",
+      "other": "Lainnya"
+    },
+    "sheet": {
+      "addTitle": "Tambah pengeluaran",
+      "editTitle": "Edit pengeluaran",
+      "amount": "Jumlah",
+      "category": "Kategori",
+      "name": "Nama",
+      "namePlaceholder": "mis. Makan malam",
+      "who": "Siapa yang membayar",
+      "date": "Tanggal",
+      "save": "Simpan pengeluaran",
+      "delete": "Hapus pengeluaran",
+      "saveError": "Pengeluaran tidak dapat disimpan.",
+      "deleteError": "Pengeluaran tidak dapat dihapus.",
+      "deleteTitle": "Hapus pengeluaran ini?",
+      "deleteBody": "Pengeluaran akan hilang dari daftar dan anggaran.",
+      "deleteConfirm": "Hapus",
+      "deleteCancel": "Batal"
+    },
+    "groupBudget": "Anggaran grup",
+    "progress": "Terpakai {{spent}} dari {{total}} · hari {{day}} dari {{days}}",
+    "spentOfTotal": "Terpakai {{spent}} dari {{total}}",
+    "nothingSpent": "Belum ada pengeluaran · {{amount}} per hari untuk grup",
+    "today": "Hari ini · {{date}}",
+    "paidBy": "Dibayar oleh {{name}}"
+  },
+  "confirm": {
+    "expenseSaved": "Pengeluaran disimpan",
+    "expenseSavedPending": "Pengeluaran disimpan. Menunggu sinkronisasi."
+  },
+  "discover": {
+    "title": "Jelajahi tempat",
+    "hint": "Kami akan menyarankan tempat di kota itu yang sesuai dengan minat Anda.",
+    "city": "Kota",
+    "search": "Cari tempat",
+    "loading": "Mencari tempat",
+    "remaining": "Sisa pencarian hari ini: {{count}}",
+    "empty": "Kami tidak menemukan tempat di kota ini. Coba kota lain.",
+    "profileError": "Minat Anda tidak dapat dimuat.",
+    "error": "Tempat tidak dapat dimuat.",
+    "retry": "Coba lagi",
+    "limit": "Batas pencarian hari ini sudah habis. Kembali lagi besok.",
+    "offline": "Anda sedang offline. Mencari tempat memerlukan internet.",
+    "attribution": "Data: Google",
+    "openMaps": "Buka di Google Maps",
+    "photoLabel": "Foto {{index}} dari {{count}}, {{name}}",
+    "photoCounter": "{{index}}/{{count}}",
+    "photoCredit": "Foto: {{names}}",
+    "ratingLabel": "Rating {{rating}} dari 5",
+    "ratingLabelCount_other": "Rating {{rating}} dari 5, {{n}} ulasan",
+    "photoCreditLabel": "Buka halaman pembuat foto, {{names}}",
+    "back": "Kembali",
+    "cardLabel": "Saran AI {{n}} dari {{total}}: {{name}}"
+  },
+  "a11y": {
+    "addExpense": "Tambah pengeluaran",
+    "avatar": "{{name}}",
+    "avatarGroup": "Dipilih untuk: {{names}}"
+  },
+  "proWelcome": {
+    "title": "Selamat datang di Travelo PRO",
+    "body": "Terima kasih telah mendukung Travelo. Langganan Anda kini aktif.",
+    "done": "Siap!"
+  },
+  "timeline": {
+    "next": "Berikutnya"
+  }
+}

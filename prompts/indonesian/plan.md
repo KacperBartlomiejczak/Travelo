@@ -57,7 +57,7 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 
 ## Kroki
 - [x] 1. [backend] Schematy, kwoty, prompty i Edge Functions — najpierw testy.
-- [ ] 2. [frontend] `id.json` bez dokumentów prawnych (ok. 760 tekstów), wykrywanie języka, liczba mnoga — najpierw testy.
+- [x] 2. [frontend] `id.json` bez dokumentów prawnych (ok. 760 tekstów), wykrywanie języka, liczba mnoga — najpierw testy.
 - [ ] 3. [frontend] Ekrany planu i „Odkryj” wysyłają `id`; daty i godziny — najpierw testy.
 - [ ] 4. [frontend] Wiersz i lista języków w Ustawieniach — najpierw testy.
 - [ ] 5. [orkiestrator + frontend] Polityka, regulamin i usuwanie konta po indonezyjsku — najpierw testy zgodności.
@@ -66,6 +66,9 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 
 ## Dziennik postępu
 - Krok 1 (2026-12-24): `LocaleSchema` w `src/schemas/common.ts` z `id`, nazwa języka w promptach z jednej mapy, kwoty `id` z kropką jako separatorem tysięcy · red ✓ → green ✓ · po przeglądzie poprawione zero na początku (`0.500` KWD to pół dinara, nie 500) · pełny zestaw 329/329 plików, 7497/7497 testów, typecheck i lint zielone · verifier: PASS. Brak migracji (język jest tylko w telefonie). Do sprawdzenia na telefonie: `1500,5` w języku indonezyjskim (separator dziesiętny bierze się z `Intl` w Hermesie).
+- Krok 2 (2026-12-24): `src/i18n/locales/id.json` (722 teksty, bez `legal`), stary kod Androida `in` → `id`, liczba mnoga dla `id` · kod powstał przed testami; red odtworzony przez cofnięcie plików, potem green ✓ · orkiestrator przeczytał całość i poprawił 4 teksty · 330/330 plików, 7509/7509 testów · verifier: PASS. Krok 5 musi świadomie zmienić dwa testy, które pilnują braku `legal`.
+- Do przejrzenia przez osobę mówiącą po indonezyjsku (najmniej pewne): powody w „Sesuaikan” (`Bukan selera kami`, `Jadwal terlalu padat`), tempo planu (`Santai`, `Jadwal padat`), „pasuje do” (`aktivitas fisik`, `bersantai, belanja, atau fotografi`), `Landmark & arsitektur`, `Jajanan kaki lima & pasar`, `Rombongan lelah`, budżet (`Terpakai`, `Sisa`), wiadomość z kodem teman, `Edit` przy zainteresowaniach.
+- Do sprawdzenia na telefonie (dłuższe niż pl/en): `Pengeluaran` w dolnym pasku, `Buat rencana dengan AI`, `Tampilkan anggaran`, `Pertahankan yang lama`, `Tambah penerbangan (n)`, `Sudah pernah ke sana`, `Siapa yang membayar`.
 
 ## Ryzyka i otwarte pytania
 - P1 (zaakceptowane z planem): indonezyjskie dokumenty mówią, że przy rozbieżności obowiązuje wersja polska; do sprawdzenia przez prawnika.
