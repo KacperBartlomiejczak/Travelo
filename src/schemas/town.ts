@@ -29,3 +29,25 @@ export const TownSearchErrorSchema = z.object({
   error: z.enum(['invalid_input', 'unauthorized', 'forbidden', 'pro_required', 'limit_reached', 'upstream_failed']),
 });
 export type TownSearchError = z.infer<typeof TownSearchErrorSchema>;
+
+/** Suggestions farther than this from the destination airport are dropped (plan P2). */
+export const MAX_TOWN_DISTANCE_KM = 300;
+
+/** The raw Places Autocomplete (New) answer, only the fields in TOWN_SEARCH_FIELD_MASK. */
+export const GoogleAutocompleteResponseSchema = z.object({
+  suggestions: z
+    .array(
+      z.object({
+        placePrediction: z.object({
+          placeId: z.string(),
+          structuredFormat: z.object({
+            mainText: z.object({ text: z.string() }),
+            secondaryText: z.object({ text: z.string() }).optional(),
+          }),
+          distanceMeters: z.number().optional(),
+        }),
+      }),
+    )
+    .default([]),
+});
+export type GoogleAutocompleteResponse = z.infer<typeof GoogleAutocompleteResponseSchema>;

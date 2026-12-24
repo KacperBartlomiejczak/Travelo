@@ -52,13 +52,18 @@ const SubscriberSchema = z.object({
   }),
 });
 
-export function createReplanPorts({ admin, fetch, env, airports, nearbyTimeoutMs }: ReplanPortsConfig): ReplanPorts {
-  const { authenticate, loadTrip, nearbySearch } = createPlanPorts({ admin, fetch, env, airports, nearbyTimeoutMs });
+export interface IsProConfig {
+  fetch: typeof fetch;
+  revenueCatSecretKey: string;
+}
+
+/** The RevenueCat Pro check with a short per-instance cache. Shared with search-towns. */
+export function createIsPro({ fetch, revenueCatSecretKey }: IsProConfig): (userId: string) => Promise<boolean> {
   // shortcut: one entry per user for as long as the function instance lives; evict if instances ever live for days.
   const proCache = new Map<string, { pro: boolean; until: number }>();
   const readPro = async (userId: string): Promise<{ pro: boolean; expires?: string | null }> => {
     const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {
-      headers: { Authorization: `Bearer ${env.revenueCatSecretKey}` },
+      headers: { Authorization: `Bearer ${revenueCatSecretKey}` },
       signal: AbortSignal.timeout(REVENUECAT_TIMEOUT_MS),
     });
     if (res.status === 404) return { pro: false }; // unknown subscriber: never bought anything
@@ -67,6 +72,20 @@ export function createReplanPorts({ admin, fetch, env, airports, nearbyTimeoutMs
     if (!entitlement) return { pro: false };
     return { pro: !entitlement.expires_date || Date.parse(entitlement.expires_date) > Date.now(), expires: entitlement.expires_date };
   };
+
+  return async (userId) => {
+    const hit = proCache.get(userId);
+    if (hit && Date.now() < hit.until) return hit.pro;
+    const { pro, expires } = await readPro(userId); // a failure throws and is never cached
+    const until = Date.now() + (pro ? PRO_TTL_MS : NOT_PRO_TTL_MS);
+    proCache.set(userId, { pro, until: pro && expires ? Math.min(until, Date.parse(expires)) : until });
+    return pro;
+  };
+}
+
+export function createReplanPorts({ admin, fetch, env, airports, nearbyTimeoutMs }: ReplanPortsConfig): ReplanPorts {
+  const { authenticate, loadTrip, nearbySearch } = createPlanPorts({ admin, fetch, env, airports, nearbyTimeoutMs });
+  const isPro = createIsPro({ fetch, revenueCatSecretKey: env.revenueCatSecretKey });
 
   return {
     airports,
@@ -93,14 +112,7 @@ export function createReplanPorts({ admin, fetch, env, airports, nearbyTimeoutMs
         version: row.created_at,
       };
     },
-    async isPro(userId) {
-      const hit = proCache.get(userId);
-      if (hit && Date.now() < hit.until) return hit.pro;
-      const { pro, expires } = await readPro(userId); // a failure throws and is never cached
-      const until = Date.now() + (pro ? PRO_TTL_MS : NOT_PRO_TTL_MS);
-      proCache.set(userId, { pro, until: pro && expires ? Math.min(until, Date.parse(expires)) : until });
-      return pro;
-    },
+    isPro,
     ...quotaPorts(admin, QUOTA_KIND),
     generateWithGemini: (input) =>
       generateJsonWithGemini(

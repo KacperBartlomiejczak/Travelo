@@ -90,7 +90,7 @@ Migracja: tylko nowy rodzaj limitu `town_search` w `ai_usage_kind_check`. Stare 
 
 ## Kroki
 - [x] 1. [backend] Schematy Zod i migracja limitu.
-- [ ] 2. [backend] Edge Function `search-towns`.
+- [x] 2. [backend] Edge Function `search-towns`.
 - [ ] 3. [backend] Miejscowości w `generate-trip-plan`: PRO, weryfikacja, prompt, walidator, ustawienia.
 - [ ] 4. [backend] Warstwa danych i hook wyszukiwania.
 - [ ] 5. [frontend] `TownField` w formularzu, z oznaczeniem „Google Maps” przy wynikach; potem ui-critic.
@@ -106,5 +106,6 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 
 ## Dziennik postępu
 - Krok 1: testy napisane (red ✓: brak modułu `town` i asercje w `trip-plan` / `ai-usage`) · `src/schemas/town.ts`, `townPlaceIds` w żądaniu planu, rodzaj limitu `town_search`, migracja `20261224130000_town_search_quota.sql` (niewdrożona) · green ✓ (powiązane testy: 16 zestawów, 689 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓ · skill: test-driven-development · odstępstwa: (a) w `PlanSettingsSchema` pole jest opcjonalne bez wartości domyślnej, żeby stare plany się nie zmieniły; (b) nowy kod błędu `town_unavailable` zamiast `place_unavailable`, bo tamten ma komunikat o miejscach z Odkrywaj; (c) trzy dokładne oczekiwania w `trip-plan.test.ts` i `PlanWizard.test.tsx` dostały nowe pole `townPlaceIds: []`. · verifier: PASS (uwagi drobne, bez poprawek)
+- Krok 2: testy napisane (red ✓: brak modułów `town-search`, `handler`, `ports` i funkcji `createIsPro`; 20 starych testów `replan-day` nadal zielonych) · `src/lib/town-search.ts`, `supabase/functions/search-towns/` (niewdrożona), schemat odpowiedzi Google i `MAX_TOWN_DISTANCE_KM` w `town.ts`, `createIsPro` wydzielone bez zmian z `replan-day/ports.ts` · green ✓ (powiązane testy: 10 zestawów, 473 testy), typecheck ✓, lint ✓ · skille: test-driven-development, supabase, security-and-hardening · odstępstwa: (a) jawna lista typów (`locality`, `postal_town`, `administrative_area_level_3`) zamiast `(cities)`, bo Google nie opisuje zawartości tego filtra, a krok 3 sprawdzi wybór tą samą listą; (b) nieudane wyszukiwanie nie wraca do limitu 100 dziennie; (c) miejscowości > 300 km odpadają już na liście (`distanceMeters`). · verifier: PASS (uwagi drobne, bez poprawek)
 - Do kroku 3: handler buduje zapisywane ustawienia ręcznie (`generate-trip-plan/handler.ts`, ok. linii 721), trzeba tam dodać `townPlaceIds`. Do kroku 4: mapowanie `town_unavailable` w `src/data/trip-plan.ts`.
 - Kolejność wdrożenia: migracja i funkcje przed aplikacją, bo stara funkcja po cichu pomija nieznane `townPlaceIds`.
