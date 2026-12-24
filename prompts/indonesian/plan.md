@@ -77,7 +77,7 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 - Krok 7 (2026-12-24): za zgodą Kacpra wdrożone z `9d3de486` (`--use-api`): `place-details` v13, `recommend-places` v17, `replan-day` v10, `adjust-plan` v3, `generate-trip-plan` v20; `verify_jwt` włączone, OPTIONS daje 405 z handlera, POST bez logowania 401. Prawdziwe zapytania po indonezyjsku do Google i Gemini jeszcze niesprawdzone.
 - Krok 6, ui-critic (2026-12-24): FAIL → poprawione: nazwy zakładek zmniejszają się zamiast ucinać („Pengeluaran” ma 68 dp), wartość w wierszu Ustawień zajmuje najwyżej 40% i się zawija, panel języka zostaje w języku, w którym go otwarto, opcje równo z tytułem. Pierwsza wersja dostała FAIL od verifiera (Android, „Wykres budżetu” przy 1,3), druga PASS: 331 plików, 7547 testów. W symulatorze (iOS 27.3, język telefonu `id`) ekran powitalny, logowanie i polityka prywatności są po indonezyjsku, nic się nie ucina.
 - Znane: Jest uruchomiony dla samego `SettingsScreen.test.tsx` nie kończy procesu bez `--forceExit` (było tak przed poprawkami z kroku 6).
-- Instalacja (2026-12-24): iPhone 13 ma wersję z tą gałęzią i `fix/cover-ring` (ważna do 2026-12-31 13:54); Android: build EAS `3025dc26` w toku.
+- Instalacja (2026-12-24): iPhone 13 ma wersję z tą gałęzią i `fix/cover-ring` (ważna do 2026-12-31 13:54); Android: build EAS `3025dc26`, zainstalowany 2026-12-24 15:47.
 - Końcowy verifier (2026-12-24): PASS, CodeRabbit 12 uwag, z tego 2 prawdziwe i drobne. Poprawione: dokumentacja kopii `id`. Do decyzji Kacpra (stara luka we wszystkich trzech językach): `delete-account.*.md` mówi, że nic więcej nie zostaje, a polityka podaje raporty Sentry do 90 dni i historię Brevo przez miesiąc.
 - Kolejność scalania: najpierw `feature/legal-on-website`, potem ta gałąź (konflikty w `decisions.md` i `legal-pages.md`; test sześciu stron i `sitemap.xml` trzeba rozszerzyć o `id`).
 
@@ -88,3 +88,4 @@ Celowo bez ruchu: wiersze listy (wjeżdżają razem z panelem), znaczek (panel o
 - Plany już wygenerowane zostają w języku, w którym powstały.
 - Paywall RevenueCat ma teksty pl i en; indonezyjski trzeba dodać w panelu.
 - 2026-12-24 — Scalono `origin/main` (bb4f2c24, pogoda): konflikty w `backend.md`, `decisions.md`, `shared.md`; dodane indonezyjskie teksty pogody i zmiany w polityce prywatności oraz stronie usuwania konta. Powiązane testy: 18 plików, 510 testów, typy i lint zielone, verifier PASS.
+- 2026-12-24 — Po scaleniu PR #134 ponownie scalono `origin/main` (bb29d329): konflikty w `decisions.md` i `legal-pages.md`; test stron i mapa strony obejmują też `id`.

@@ -8,7 +8,21 @@ Privacy policy and terms of use, Polish, English and Indonesian (`*.id.md`, a tr
 
 The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` in `src/i18n/locales/{pl,en,id}.json`). When a document changes, change both the file here and the i18n keys, and bump the version date.
 
-## Public URLs (GitHub Pages, D13)
+## Public URLs (gettravelo.app)
+
+The website build turns every `<doc>.<lang>.md` in this folder into a static page (`website/src/legal/`); Cloudflare Pages deploys it from `main`. This README is never published. A new language is a new file here plus its line in `website/public/sitemap.xml`.
+
+- https://gettravelo.app/privacy-policy.pl.html
+- https://gettravelo.app/privacy-policy.en.html
+- https://gettravelo.app/terms.pl.html
+- https://gettravelo.app/terms.en.html
+- https://gettravelo.app/delete-account.pl.html
+- https://gettravelo.app/delete-account.en.html
+- the same three as `*.id.html`
+
+Cloudflare setting (repo owner): the Pages project's Build watch paths must include `docs/legal/*` next to `website/*`, or a change here does not redeploy the site.
+
+## Old URLs (GitHub Pages, until every link is switched)
 
 `.github/workflows/legal-pages.yml` builds this folder with Jekyll (`_config.yml`, `README.md` excluded) and deploys it on every push to `main` that touches `docs/legal/`, or by hand (Actions → Legal pages → Run workflow).
 
@@ -18,7 +32,7 @@ The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` i
 - https://kacperbartlomiejczak.github.io/Travelo/terms.en.html
 - https://kacperbartlomiejczak.github.io/Travelo/delete-account.pl.html
 - https://kacperbartlomiejczak.github.io/Travelo/delete-account.en.html
-- the same three as `*.id.html`; the Indonesian in-app text links to `https://gettravelo.app/delete-account.id.html`, which works once the website serves these documents (`prompts/legal-on-website/plan.md`)
+- the same three as `*.id.html`; the Indonesian in-app text links to `https://gettravelo.app/delete-account.id.html`
 
 One-time setup (repo owner): GitHub → repo `Travelo` → Settings → Pages → Build and deployment → Source: **GitHub Actions**. The pages go live after the workflow first runs on `main`.
 
@@ -42,7 +56,7 @@ These texts were drafted by an AI assistant from what the app does (plan `prompt
 
 Nothing here is in code; each item is a setting in a dashboard.
 
-- **RevenueCat paywall:** the published paywall (offering `default`) already has "Terms" / "Regulamin" and "Privacy" / "Prywatność" links in its footer, pointing at the public pl and en URLs above (checked 21 Dec 2026). Apple expects them in the purchase flow of an auto-renewable subscription (App Review Guideline 3.1.2 — check the current text); keep them when the paywall changes.
+- **RevenueCat paywall:** the published paywall (offering `default`) already has "Terms" / "Regulamin" and "Privacy" / "Prywatność" links in its footer, pointing at the old GitHub Pages pl and en URLs (checked 21 Dec 2026). **Switch them to the gettravelo.app URLs once those pages are live**; GitHub Pages may be turned off only after that. Apple expects them in the purchase flow of an auto-renewable subscription (App Review Guideline 3.1.2 — check the current text); keep them when the paywall changes.
 - **App Store Connect:**
   - App Privacy → Privacy Policy URL: `privacy-policy.en.html` (and the pl one for the Polish localization).
   - License Agreement: a custom EULA with the text of `terms.en.md` (section 12 holds Apple's minimum terms), or Apple's standard EULA plus a link to our terms in the app description.
