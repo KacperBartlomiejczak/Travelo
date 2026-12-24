@@ -42,3 +42,9 @@ export type Money = z.infer<typeof MoneySchema>;
 
 /** Only http(s): signed Supabase URLs always are, and `file:`, `javascript:`, `data:` or `ftp:` must never reach an image source. */
 export const HttpUrlSchema = z.url({ protocol: /^https?$/ });
+
+// App and AI output languages. Imported by the Deno Edge Functions too.
+export const LocaleSchema = z.enum(['pl', 'en', 'id']);
+export type Locale = z.infer<typeof LocaleSchema>;
+/** English language name for AI prompts ("write in {language}"). */
+export const LOCALE_LANGUAGE_NAMES: Record<Locale, string> = { pl: 'Polish', en: 'English', id: 'Indonesian' };

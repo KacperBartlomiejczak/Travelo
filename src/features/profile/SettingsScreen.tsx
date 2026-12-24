@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { ArrowRight, ChartLine, ChevronRight, Crown, FileText, Info, Languages, LogOut, Map as MapIcon, Palette, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react-native';
+import { ArrowRight, ChartLine, Check, ChevronRight, Crown, FileText, Info, Languages, LogOut, Map as MapIcon, Palette, ShieldCheck, Trash2, UserRound, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
@@ -19,6 +19,7 @@ import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
 import { usePressScale } from '@/components/usePressScale';
 import { DeleteAccountDialog } from '@/features/profile/DeleteAccountDialog';
+import { selection } from '@/hooks/haptics';
 import { useAccountEmail } from '@/hooks/useAccountEmail';
 import { usePreferences } from '@/hooks/usePreferences';
 import { useMyProfile } from '@/hooks/useProfile';
@@ -28,6 +29,7 @@ import { useTripRepository } from '@/providers/AppProviders';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro } from '@/providers/Purchases';
 import type { ShownProfile } from '@/schemas';
+import type { LanguagePreference } from '@/schemas/preferences';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -59,7 +61,7 @@ function SettingsRow({ icon: Icon, label, value, caption, onPress, divider, disa
         <Text style={[typography.scale.bodyLarge, { color: disabled ? theme.textTertiary : theme.textPrimary }]}>{label}</Text>
         {caption !== undefined && <Text style={[typography.scale.caption, { color: theme.textSecondary }]}>{caption}</Text>}
       </View>
-      {value !== undefined && <Text style={[typography.scale.body, { color: theme.textSecondary }]}>{value}</Text>}
+      {value !== undefined && <Text style={[typography.scale.body, { color: theme.textSecondary, maxWidth: '40%', textAlign: 'right' }]}>{value}</Text>}
       {onPress && (
         <View
           aria-hidden
@@ -193,6 +195,42 @@ function SegmentRow<T extends string>({ icon: Icon, label, value, onChange, opti
   );
 }
 
+const LANGUAGE_KEYS = { system: 'settings.system', pl: 'settings.polish', en: 'settings.english', id: 'settings.indonesian' } as const;
+const LANGUAGE_ORDER: LanguagePreference[] = ['system', 'pl', 'en', 'id'];
+
+// One option of the language sheet: a full-width radio row, the chosen one marked by a check (never by colour alone).
+function LanguageOption({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  const [focused, setFocused] = useState(false);
+  const { style: motionStyle, ...pressHandlers } = usePressScale(motion.press.card);
+  return (
+    <Animated.View style={motionStyle}>
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityLabel={label}
+        accessibilityState={{ checked: selected }}
+        aria-checked={selected}
+        onPress={onPress}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        {...pressHandlers}
+        style={({ pressed }) => ({
+          minHeight: components.listRow.minHeight,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing[3],
+          borderRadius: radii.md,
+          backgroundColor: pressed ? theme.surfaceTertiary : undefined,
+          ...(focused && { outlineWidth: focusRing.width, outlineOffset: -focusRing.width, outlineColor: semantic[focusRing.color][theme.mode] }),
+        })}
+      >
+        <Text style={[typography.scale.bodyLarge, { color: theme.textPrimary, flex: 1 }]}>{label}</Text>
+        {selected && <Check testID="language-check" aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.primary} />}
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 function SettingsGroup({ children }: { children: ReactNode }) {
   const theme = useTheme();
   return (
@@ -262,7 +300,7 @@ function IdentityBlock({ loading, profile, email, failed, onRetry }: { loading: 
 // Offline the button is disabled with the reason next to it. After "Wyloguj" the gate moves to the welcome screen by itself; when
 // the sign-out fails and the user is still signed in, the snackbar says so (see useSignOut).
 export function SettingsScreen() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -276,6 +314,10 @@ export function SettingsScreen() {
   const [snackbar, setSnackbar] = useState<string | null>(null);
   // The kind stays when the sheet closes, so its content does not change during the slide-out.
   const [chartSheet, setChartSheet] = useState(false);
+  const [languageSheet, setLanguageSheet] = useState(false);
+  // The sheet's own text stays in the language it was opened in, so it does not flip while it slides out.
+  const [sheetLanguage, setSheetLanguage] = useState(i18n.language);
+  const tSheet = i18n.getFixedT(sheetLanguage);
   // Deleting needs the own nick (to type it) and the server; without a loaded profile there is nothing to confirm against.
   const myProfile = useMyProfile();
   const hasProfile = Boolean(myProfile.data);
@@ -345,17 +387,7 @@ export function SettingsScreen() {
                   { value: 'dark', label: t('settings.dark') },
                 ]}
               />
-              <SegmentRow
-                icon={Languages}
-                label={t('settings.language')}
-                value={preferences.language}
-                onChange={preferences.setLanguage}
-                options={[
-                  { value: 'system', label: t('settings.system') },
-                  { value: 'pl', label: t('settings.polish') },
-                  { value: 'en', label: t('settings.english') },
-                ]}
-              />
+              <SettingsRow icon={Languages} label={t('settings.language')} value={t(LANGUAGE_KEYS[preferences.language])} onPress={() => { setSheetLanguage(i18n.language); setLanguageSheet(true); }} divider />
               <SettingsRow icon={ChartLine} label={t('settings.chartStyle')} value={t(`settings.chart.${preferences.chartStyle}`)} onPress={() => setChartSheet(true)} divider />
               <SettingsRow icon={MapIcon} label={t('settings.offlineMaps.title')} caption={t('settings.offlineMaps.soon')} disabled />
             </SettingsGroup>
@@ -403,6 +435,24 @@ export function SettingsScreen() {
             { value: 'donut', label: t('settings.chart.donut') },
           ]}
         />
+      </BottomSheet>
+      <BottomSheet visible={languageSheet} title={tSheet('settings.language')} onClose={() => setLanguageSheet(false)}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={tSheet('settings.language')}>
+          {LANGUAGE_ORDER.map((language) => (
+            <LanguageOption
+              key={language}
+              label={tSheet(LANGUAGE_KEYS[language])}
+              selected={language === preferences.language}
+              onPress={() => {
+                if (language !== preferences.language) {
+                  selection();
+                  preferences.setLanguage(language);
+                }
+                setLanguageSheet(false);
+              }}
+            />
+          ))}
+        </View>
       </BottomSheet>
       <ConfirmDialog
         visible={dialog.visible}

@@ -385,6 +385,14 @@ describe('WeatherCard contents', () => {
     expect(screen.getByLabelText('12:00, Partly cloudy, 31°, 10% chance of rain')).toBeOnTheScreen();
   });
 
+  it('speaks Indonesian', async () => {
+    await i18n.changeLanguage('id');
+    await show();
+    await open();
+    expect(screen.getByText('Cuaca')).toBeOnTheScreen();
+    expect(screen.getByText('Sekarang · Cerah berawan')).toBeOnTheScreen();
+  });
+
   it('draws the attribution in the Google colour of the theme, at 12 sp or more, on one line', async () => {
     await show();
     const text = screen.getByText('Google Maps');

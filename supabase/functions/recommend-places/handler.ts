@@ -1,5 +1,6 @@
 // Place recommendations (places-legal-navbar plan, step C3). No Deno globals: everything outside goes through
 // `RecommendPorts`, so Jest tests it with fakes. index.ts wires the real ones.
+import { LOCALE_LANGUAGE_NAMES, type Locale } from '../../../src/schemas/common.ts';
 import { buildNearbySearchBody, parseNearbySearch } from '../../../src/lib/place-types.ts';
 import { pickPlaces } from '../../../src/lib/place-picks.ts';
 import {
@@ -37,8 +38,8 @@ export interface HandlerResponse {
 const fail = (status: number, error: RecommendPlacesError['error']): HandlerResponse => ({ status, body: { error } });
 
 /** Gemini sees only id, name and types of the candidates: no addresses, no coordinates. */
-export function buildPicksPrompt(candidates: Place[], interests: string[], locale: 'pl' | 'en'): string {
-  const language = locale === 'pl' ? 'Polish' : 'English';
+export function buildPicksPrompt(candidates: Place[], interests: string[], locale: Locale): string {
+  const language = LOCALE_LANGUAGE_NAMES[locale];
   const list = candidates.map(({ placeId, name, types }) => ({ placeId, name, types }));
   return [
     'You recommend places for a group trip.',

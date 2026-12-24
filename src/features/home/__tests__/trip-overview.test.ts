@@ -102,6 +102,9 @@ describe('formatShortDay', () => {
     expect(formatShortDay('2027-07-14T15:25', 'en')).toBe('Wed, Jul 14');
     expect(formatShortDay('2027-07-14T15:25', 'pl')).toBe('śr., 14 lip');
   });
+  it('puts the day before the month in Indonesian', () => {
+    expect(formatShortDay('2027-07-14T15:25', 'id')).toMatch(/14 Jul$/);
+  });
 });
 
 describe('formatFlightDuration', () => {

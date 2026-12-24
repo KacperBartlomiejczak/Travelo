@@ -294,3 +294,13 @@ describe('handlePlaceDetails', () => {
     });
   });
 });
+
+describe('handlePlaceDetails Indonesian', () => {
+  it('passes locale id to Place Details', async () => {
+    const seen: string[] = [];
+    const { ports } = makePorts({ placeDetails: async (placeId, locale) => (seen.push(locale), detail(placeId)) });
+    const res = await handlePlaceDetails(req({ body: { placeIds: ['a'], locale: 'id' } }), ports);
+    expect(res.status).toBe(200);
+    expect(seen).toEqual(['id']);
+  });
+});

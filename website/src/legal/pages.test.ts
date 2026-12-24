@@ -33,9 +33,9 @@ describe('legal plugin', () => {
 });
 
 describe('legalPages', () => {
-  it('builds each document in pl and en, and nothing else (README stays private)', () => {
+  it('builds each document in pl, en and id, and nothing else (README stays private)', () => {
     expect(pages.map((p) => p.fileName).sort()).toEqual(
-      ['delete-account', 'privacy-policy', 'terms'].flatMap((d) => [`${d}.en.html`, `${d}.pl.html`]),
+      ['delete-account', 'privacy-policy', 'terms'].flatMap((d) => [`${d}.en.html`, `${d}.id.html`, `${d}.pl.html`]),
     );
     expect(legalPages([{ name: 'README.md', text: '# Private' }, { name: 'terms.xx.md.bak', text: '# x' }], '/a.css')).toEqual([]);
   });
@@ -56,7 +56,7 @@ describe('legalPages', () => {
   });
 
   it('renders the privacy policy tables and no raw Markdown', () => {
-    for (const l of ['pl', 'en']) {
+    for (const l of ['pl', 'en', 'id']) {
       const html = get(`privacy-policy.${l}.html`);
       expect(html).toContain('<table>');
       expect(html).not.toContain('table-scroll');
@@ -85,7 +85,13 @@ describe('legalPages', () => {
     const html = get('terms.pl.html');
     expect(html).toContain('<a href="terms.pl.html" lang="pl" hreflang="pl" aria-current="page">PL</a>');
     expect(html).toContain('<a href="terms.en.html" lang="en" hreflang="en">EN</a>');
+    expect(html).toContain('<a href="terms.id.html" lang="id" hreflang="id">ID</a>');
     expect(html).toContain('href="/"');
+  });
+
+  it('lists every built page in the sitemap', () => {
+    const sitemap = readFileSync(join(__dirname, '../../public/sitemap.xml'), 'utf8');
+    for (const p of pages) expect(sitemap).toContain(`<loc>${SITE_URL}/${p.fileName}</loc>`);
   });
 
   it('escapes the title', () => {

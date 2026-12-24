@@ -372,3 +372,10 @@ describe('TextSearchExtrasSchema', () => {
     expect(TextSearchExtrasSchema.safeParse({ places: [{}] }).success).toBe(false);
   });
 });
+
+describe('Indonesian locale in place requests', () => {
+  it('accepts id and rejects de', () => {
+    expect(RecommendPlacesRequestSchema.safeParse({ ...request, locale: 'id' }).success).toBe(true);
+    expect(RecommendPlacesRequestSchema.safeParse({ ...request, locale: 'de' }).success).toBe(false);
+  });
+});

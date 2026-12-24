@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 // Deno resolves relative imports only with an explicit extension (allowImportingTsExtensions is on).
 import { AirportSchema } from './airport.ts';
-import { IataCodeSchema, IsoDateSchema, IsoDateTimeSchema } from './common.ts';
+import { IataCodeSchema, IsoDateSchema, IsoDateTimeSchema, LocaleSchema } from './common.ts';
 import { InterestGroupSchema, InterestTagSchema } from './interests.ts';
 import { WebsiteUriSchema, PlaceLocationSchema } from './place.ts';
 
@@ -30,7 +30,6 @@ export const MAX_REQUIRED_PLACES = 10;
 export const MAX_TOTAL_REQUIRED_PLACES = 20;
 
 const isUnique = (items: readonly unknown[]) => new Set(items).size === items.length;
-export const LocaleSchema = z.enum(['pl', 'en']);
 
 export const PlanScopeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('city_only') }),

@@ -122,6 +122,16 @@ describe('DiscoverScreen', () => {
     expect(fetcher).toHaveBeenCalledWith({ city: 'Kraków', latitude: 50.0777, longitude: 19.7848, interests: ['museums'], locale: 'pl' });
   });
 
+  it('sends the Indonesian locale when the app is in Indonesian', async () => {
+    const fetcher = jest.fn<ReturnType<Fetcher>, Parameters<Fetcher>>(() => Promise.resolve(answer()));
+    await open(fetcher);
+    await pickCity();
+    await act(async () => void (await i18n.changeLanguage('id')));
+    await fireEvent.press(screen.getByRole('button', { name: i18n.t('discover.search') }));
+    await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(1));
+    expect(fetcher).toHaveBeenCalledWith(expect.objectContaining({ locale: 'id' }));
+  });
+
   it('shows a loading state while searching and keeps the AI button gradient', async () => {
     await open(() => new Promise(() => {}));
     await pickCity();

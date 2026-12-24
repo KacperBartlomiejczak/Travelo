@@ -13,7 +13,7 @@ import { useOpenUrl } from '@/hooks/useOpenUrl';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import type { PlanPersonView } from '@/lib/plan-people-view';
-import { PlanAdjustReasonSchema, type PlaceDetails, type PlanAdjustReason, type PlanChangeTarget, type PlanPersonRef, type TripPlan } from '@/schemas';
+import { PlanAdjustReasonSchema, type Locale, type PlaceDetails, type PlanAdjustReason, type PlanChangeTarget, type PlanPersonRef, type TripPlan } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -56,7 +56,7 @@ type Props = {
   target: Exclude<PlanChangeTarget, { kind: 'place' }>;
   plan: TripPlan;
   places: Record<string, PlaceDetails>;
-  locale: 'pl' | 'en';
+  locale: Locale;
   owner: boolean;
   isOffline: boolean;
   resolvePeople: (forPeople: readonly PlanPersonRef[]) => PlanPersonView[];

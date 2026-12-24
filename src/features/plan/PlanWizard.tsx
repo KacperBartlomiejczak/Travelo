@@ -9,6 +9,7 @@ import { Chip } from '@/components/Chip';
 import { IconButton } from '@/components/IconButton';
 import { SegmentedControl } from '@/components/SegmentedControl';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { toLocale } from '@/lib/app-locale';
 import {
   type Airport,
   type GenerateTripPlanRequest,
@@ -138,7 +139,7 @@ export function PlanWizard({ tripId, destination, onSubmit, onCancel, backActive
       scope: scope === 'nearby' ? { kind: 'nearby', radiusKm } : { kind: 'city_only' },
       extraCities: cities.map((c) => c.iata),
       preferences,
-      locale: i18n.language.startsWith('pl') ? 'pl' : 'en',
+      locale: toLocale(i18n.language),
       ...(requiredPlaceIds.length > 0 ? { requiredPlaceIds } : {}),
     });
     if (request.success) onSubmit(request.data);

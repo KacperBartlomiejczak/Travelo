@@ -1,5 +1,6 @@
 // AI trip plan (ai-trip-plan plan, step 5). No Deno globals: everything outside goes through `GeneratePlanPorts`, so
 // Jest tests it with fakes. index.ts wires the real ones. Logs carry event names only: never prompts, names or ids.
+import type { Locale } from '../../../src/schemas/common.ts';
 import { placeCategory } from '../../../src/lib/plan-categories.ts';
 import { cityPickList, distanceKm, pickNearbyCities, planCandidateCities } from '../../../src/lib/plan-cities.ts';
 import { planLayovers } from '../../../src/lib/plan-layovers.ts';
@@ -79,7 +80,7 @@ export interface GeneratePlanPorts
   extends Pick<ReplanPorts, 'isPro' | 'loadPlan'>,
     Pick<AdjustPorts, 'listRequests' | 'friendMemberIds'> {
   /** Place Details of a required place; null when Google has no such place or no location. */
-  placeDetails(placeId: string, locale: 'pl' | 'en'): Promise<RequiredPlace | null>;
+  placeDetails(placeId: string, locale: Locale): Promise<RequiredPlace | null>;
   /** The Gemini model id from env; stored with the plan. */
   model: string;
   airports: readonly Airport[];

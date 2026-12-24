@@ -19,7 +19,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { planPlaceIds as storedPlaceIds } from '@/lib/adjust-scope';
 import { initialOf } from '@/lib/initial-of';
 import type { PlanPersonView } from '@/lib/plan-people-view';
-import { MAX_REQUIRED_PLACES, type PlaceDetails, type PlanChangeRequest, PlanChangeTarget, PlanPersonRef, TripMember, TripPlan } from '@/schemas';
+import { MAX_REQUIRED_PLACES, type Locale, type PlaceDetails, type PlanChangeRequest, PlanChangeTarget, PlanPersonRef, TripMember, TripPlan } from '@/schemas';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
@@ -44,7 +44,7 @@ type Props = {
   /** Null = no plan yet; then only proposals of new places are passed. */
   plan: TripPlan | null;
   places: Record<string, PlaceDetails>;
-  locale: 'pl' | 'en';
+  locale: Locale;
   isOffline: boolean;
   /** No PRO (or not known yet): accepting leads to the paywall, like the "Adjust" entries. */
   locked: boolean;
@@ -310,7 +310,7 @@ type BodyProps = {
   request: ItemProposal;
   plan: TripPlan;
   nameOf: (placeId: string) => string;
-  locale: 'pl' | 'en';
+  locale: Locale;
   resolvePeople: (forPeople: readonly PlanPersonRef[]) => PlanPersonView[];
   working: { id: string; action: Action } | null;
   isOffline: boolean;
@@ -406,7 +406,7 @@ function ProposalBody({ request, plan, nameOf, locale, resolvePeople, working, i
 type PlaceBodyProps = {
   placeId: string;
   inPlan: boolean;
-  locale: 'pl' | 'en';
+  locale: Locale;
   working: Action | null;
   busy: boolean;
   isOffline: boolean;

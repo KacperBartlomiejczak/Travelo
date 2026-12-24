@@ -219,3 +219,11 @@ describe('AdjustPlanErrorSchema', () => {
     expect(TripPlanErrorSchema.safeParse({ error: 'expired' }).success).toBe(false);
   });
 });
+
+describe('AdjustPlanRequestSchema locale', () => {
+  it('accepts id and rejects de', () => {
+    const base = { action: 'propose', tripId, target: targets.place };
+    expect(AdjustPlanRequestSchema.safeParse({ ...base, locale: 'id' }).success).toBe(true);
+    expect(AdjustPlanRequestSchema.safeParse({ ...base, locale: 'de' }).success).toBe(false);
+  });
+});
