@@ -16,7 +16,7 @@ import { ProfileScreen } from '../ProfileScreen';
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 const launch = jest.mocked(launchImageLibraryAsync);
 const mockPush = jest.fn();
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useNavigation: () => ({ openDrawer: jest.fn() }) }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useNavigation: () => ({ openDrawer: jest.fn() }), useIsFocused: () => true }));
 
 const METRICS = { frame: { x: 0, y: 0, width: 375, height: 812 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const ADD = 'Dodaj zdjęcie profilowe';

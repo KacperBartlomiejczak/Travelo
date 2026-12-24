@@ -41,7 +41,7 @@ Read your brief, then only the sections you need of `docs/architecture/frontend.
 ## Tests
 - <test> — red ✓ (reason) → green ✓
 ## Verification
-- typecheck ✓/✗ · lint ✓/✗ · suite ✓/✗ (N passed) · tokens ✓ · i18n pl/en ✓ · 4 states ✓ · a11y ✓
+- typecheck ✓/✗ · lint ✓/✗ · suite ✓/✗ (N passed) · tokens ✓ · i18n pl/en/id ✓ · 4 states ✓ · a11y ✓
 ## Manual test steps for Kacper
 1. device, theme, steps, expected result
 ## Concerns / questions

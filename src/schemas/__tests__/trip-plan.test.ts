@@ -507,3 +507,12 @@ describe('addedBy (who added a place from Discover)', () => {
     for (const key of ['addedBy', 'settings', 'requiredPlaceIds']) expect(sent).not.toContain(key);
   });
 });
+
+describe('Indonesian locale', () => {
+  it('accepts id and rejects de in plan and place details requests', () => {
+    expect(GenerateTripPlanRequestSchema.safeParse({ ...request, locale: 'id' }).success).toBe(true);
+    expect(GenerateTripPlanRequestSchema.safeParse({ ...request, locale: 'de' }).success).toBe(false);
+    expect(PlaceDetailsRequestSchema.safeParse({ placeIds: ['a'], locale: 'id' }).success).toBe(true);
+    expect(PlaceDetailsRequestSchema.safeParse({ placeIds: ['a'], locale: 'de' }).success).toBe(false);
+  });
+});

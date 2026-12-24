@@ -80,6 +80,13 @@ describe('PillNav (DESIGN §8.11, handoff README decision 2, D13)', () => {
     expect(screen.getAllByRole('tab', { selected: true })).toHaveLength(1);
   });
 
+  it('shrinks a long tab label to fit instead of cutting it', async () => {
+    await render(ui());
+    const label = screen.getByText('Wydatki');
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+    expect(label.props.minimumFontScale).toBe(0.85);
+  });
+
   it('keeps every tab at least 48 dp high', async () => {
     await render(ui());
     PL.forEach((label) => expect(style(tab(label)).minHeight).toBeGreaterThanOrEqual(layout.touchTarget));

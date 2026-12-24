@@ -1,6 +1,7 @@
 // Place details for saved trip plans (ai-trip-plan plan, step 6). Google ToS lets us store only placeId, so names,
 // addresses and maps links are resolved at view time. No Deno globals: everything outside goes through
 // `PlaceDetailsPorts`, so Jest tests it with fakes. index.ts wires the real ones.
+import type { Locale } from '../../../src/schemas/common.ts';
 import { PlaceDetailsRequestSchema, PlaceDetailsResponseSchema, PlaceDetailsSchema } from '../../../src/schemas/trip-plan.ts';
 import type { PlaceDetails, PlaceDetailsResponse, TripPlanError } from '../../../src/schemas/trip-plan.ts';
 
@@ -9,7 +10,7 @@ export type AuthResult = { kind: 'user'; id: string } | { kind: 'invalid' };
 /** Every port throws on an unexpected failure. */
 export interface PlaceDetailsPorts {
   authenticate(jwt: string): Promise<AuthResult>;
-  placeDetails(placeId: string, locale: 'pl' | 'en'): Promise<PlaceDetails>;
+  placeDetails(placeId: string, locale: Locale): Promise<PlaceDetails>;
   /** Remaining calls today, or null when the limit was already reached. */
   consumeQuota(userId: string, limit: number): Promise<number | null>;
   refundQuota(userId: string): Promise<void>;

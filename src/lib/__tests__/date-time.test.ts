@@ -76,3 +76,11 @@ describe('formatDateRange', () => {
     expect(formatDateRange('2026-11-03', '2026-11-15', 'en')).toBe('Nov 3 – Nov 15, 2026');
   });
 });
+
+describe('Indonesian dates and times', () => {
+  it('orders day before month and uses a 24-hour clock', () => {
+    expect(formatLocalShort('2026-11-02T22:00', 'id')).toMatch(/^2 Nov\D+22\D00$/);
+    expect(formatLocalDateTime('2026-11-02T22:00', 'id')).toMatch(/^2 Nov 2026\D+22\D00$/);
+    expect(formatDateRange('2026-11-03', '2026-11-15', 'id')).toBe('3 Nov – 15 Nov 2026');
+  });
+});

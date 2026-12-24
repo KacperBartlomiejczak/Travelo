@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 // Deno resolves relative imports only with an explicit extension (allowImportingTsExtensions is on).
+import { LocaleSchema } from './common.ts';
 import { InterestTagSchema } from './interests.ts';
 
 // Google Places + Gemini recommendations (places-legal-navbar plan, step C1). Imported by the Deno Edge Function too.
@@ -148,7 +149,7 @@ export const RecommendPlacesRequestSchema = z.object({
   latitude: LatitudeSchema,
   longitude: LongitudeSchema,
   interests: z.array(InterestTagSchema).min(1).max(InterestTagSchema.options.length),
-  locale: z.enum(['pl', 'en']),
+  locale: LocaleSchema,
 });
 export type RecommendPlacesRequest = z.infer<typeof RecommendPlacesRequestSchema>;
 

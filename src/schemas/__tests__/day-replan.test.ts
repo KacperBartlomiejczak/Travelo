@@ -95,3 +95,10 @@ describe('response schemas', () => {
     expect(GeneratedReplanSchema.safeParse({ items: [] }).success).toBe(false);
   });
 });
+
+describe('ReplanDayRequestSchema locale', () => {
+  it('accepts id and rejects de', () => {
+    expect(ReplanDayRequestSchema.safeParse({ ...propose, locale: 'id' }).success).toBe(true);
+    expect(ReplanDayRequestSchema.safeParse({ ...propose, locale: 'de' }).success).toBe(false);
+  });
+});

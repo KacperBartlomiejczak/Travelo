@@ -18,10 +18,10 @@ import { TripsEmptyIllustration } from '@/components/TripsEmptyIllustration';
 import { usePillClearance } from '@/features/nav/usePillClearance';
 import { useCanEditExpense, useExpenses } from '@/hooks/useExpenses';
 import { useIsTripOwner, useMyProfileId } from '@/hooks/useProfile';
+import { useToday } from '@/hooks/useToday';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import { findAirport } from '@/lib/airport-search';
 import { computeExpenseBudget } from '@/lib/expense-budget';
-import { todayIn } from '@/lib/time';
 import { tripDayCount } from '@/lib/trip-days';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { LocalExpense, TripOverview } from '@/schemas';
@@ -144,7 +144,7 @@ function TripExpenses({ overview, onOpenMenu, offline }: TripProps) {
   const owner = useIsTripOwner(trip.ownerId);
   const myId = useMyProfileId();
   const canEdit = useCanEditExpense(overview);
-  const today = todayIn(findAirport(trip.destination)?.timezone ?? 'UTC');
+  const today = useToday(findAirport(trip.destination)?.timezone ?? 'UTC');
   const ownMemberId = owner ? null : (members.find((member) => member.userId === myId)?.id ?? undefined);
   const list = expenses.data;
   // Above the pill; offline, above the banner slot (measured, so a wrapped banner is cleared too; its top padding is the gap).

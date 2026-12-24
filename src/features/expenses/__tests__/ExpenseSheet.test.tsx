@@ -21,6 +21,7 @@ jest.mock('expo-router', () => ({
   ...jest.requireActual('expo-router'),
   useNavigation: () => ({ openDrawer: jest.fn() }),
   useRouter: () => ({ push: jest.fn() }),
+  useIsFocused: () => true,
 }));
 jest.mock('@/hooks/useTrips');
 jest.mock('@/hooks/useProfile');

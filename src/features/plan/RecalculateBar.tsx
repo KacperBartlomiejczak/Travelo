@@ -18,6 +18,7 @@ import { useIsTripOwner } from '@/hooks/useProfile';
 import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useTripPlan } from '@/hooks/useTripPlan';
 import { findAirport } from '@/lib/airport-search';
+import { toLocale } from '@/lib/app-locale';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro } from '@/providers/Purchases';
 import { PLANS_PER_DAY, type TripMember } from '@/schemas';
@@ -160,7 +161,7 @@ function PlacesSheet({ tripId, entries, members, hasPlan, needsWizard, cutOff, i
   const busy = useRef(false);
   // shortcut: names beyond the request limit show as unavailable; chunk the request if a trip ever holds that many.
   const wanted = entries.filter((e) => !e.name).map((e) => e.placeId).slice(0, DETAILS_LIMIT);
-  const details = usePlaceDetails(wanted, i18n.language.startsWith('pl') ? 'pl' : 'en');
+  const details = usePlaceDetails(wanted, toLocale(i18n.language));
   // A new waiting place changes the query; names already read stay on screen meanwhile.
   const [seen, setSeen] = useState(details.data ?? {});
   if (Object.entries(details.data ?? {}).some(([id, place]) => seen[id] !== place)) setSeen({ ...seen, ...details.data });

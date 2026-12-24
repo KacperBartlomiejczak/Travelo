@@ -329,6 +329,10 @@ describe('buildPicksPrompt', () => {
     expect(prompt).not.toContain('googleMapsUri');
   });
 
+  it('asks for Indonesian reasons for id', () => {
+    expect(buildPicksPrompt(candidates, ['landmarks'], 'id')).toContain('Indonesian');
+  });
+
   it('asks for Polish reasons for pl and English for en', () => {
     expect(buildPicksPrompt(candidates, ['landmarks'], 'pl')).toContain('Polish');
     expect(buildPicksPrompt(candidates, ['landmarks'], 'en')).toContain('English');

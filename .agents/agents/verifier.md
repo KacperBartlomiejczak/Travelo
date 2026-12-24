@@ -18,7 +18,7 @@ You are the **Verifier**. You did not write this code; judge it without assuming
 2. **Tests first** — tests assert the plan's behavior incl. edge/failure cases; evidence of red before green; no `.skip` / `.only` / `xit` / weakened assertions. (Docs-only step: the checks named in its plan step.)
 3. **Run it yourself** — `pnpm typecheck`, `pnpm lint`, `pnpm test --maxWorkers=2`; plus when relevant: schema parity (migration changed), RLS tests (table changed), AI fixtures (output parses, every `placeId` in the candidate set, no live calls), offline sync (no duplicates on retry, failed stays visible, soft delete syncs).
 4. **Rules** — types only via `z.infer`; money as integer minor units + currency; no secrets or direct AI/Google calls in the app; no unapproved dependencies.
-5. **Design (frontend)** — tokens only; i18n pl + en; loading/empty/error/offline; targets ≥ 44, a11y labels; AI estimates as labelled ranges.
+5. **Design (frontend)** — tokens only; i18n pl + en + id; loading/empty/error/offline; targets ≥ 44, a11y labels; AI estimates as labelled ranges.
 6. **Docs (last step only)** — matching `docs/architecture/` files updated and true to the code; nothing planned described as built.
 7. **Simplicity** — would a senior engineer call it overcomplicated? Say where.
 

@@ -55,7 +55,7 @@ Drobne:
 12. (krok 5) FAB 20 dp od krawędzi zamiast `components.fab.inset` (16): `src/features/expenses/ExpensesScreen.tsx:229`. Zrzuty 80c, 92, 95.
 13. (krok 4) Tytuł kreatora planu h4, a sekcje pod nim h3: `PlanWizard.tsx:159`, `:145`; zamienić. Zrzut 64.
 14. (krok 6) Kroki 2+ kreatora wycieczki mają natywny przycisk wstecz (56x56, inne położenie, „Navigate up”): `src/app/trips/new/_layout.tsx:55-75`; wspólny `IconButton` z etykietą z i18n. Zrzuty 58, 61.
-15. (krok 6) Ramka wybranej okładki ucięta z lewej na pierwszym kafelku: `src/components/CoverPicker.tsx:82`, `:113-120`; przyczyna niepotwierdzona, najpierw odtworzyć. Zrzut 59.
+15. (krok 6) Ramka wybranej okładki ucięta z lewej na pierwszym kafelku: `src/components/CoverPicker.tsx:82`, `:113-120`; przyczyna niepotwierdzona, najpierw odtworzyć. Zrzut 59. **Zrobione 2026-12-24** w `prompts/cover-ring/plan.md`.
 
 Propozycje A–E:
 - A. Przyciemnienie góry zdjęcia na Home oraz pasek tła po przewinięciu.

@@ -112,7 +112,7 @@ function PillNavTab({ item, selected, onPress }: TabProps) {
                 color={color}
               />
             </Animated.View>
-            <Animated.Text numberOfLines={1} style={[typography.component.tabLabel, { color }]}>
+            <Animated.Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[typography.component.tabLabel, { color }]}>
               {label}
             </Animated.Text>
           </>

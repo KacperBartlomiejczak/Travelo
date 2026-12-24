@@ -1,12 +1,12 @@
 # Legal documents
 
-Privacy policy and terms of use, Polish and English:
+Privacy policy and terms of use, Polish, English and Indonesian (`*.id.md`, a translation: the Polish version prevails, as its version line says):
 
-- `privacy-policy.pl.md`, `privacy-policy.en.md`
-- `terms.pl.md`, `terms.en.md`
-- `delete-account.pl.md`, `delete-account.en.md` (public account-deletion page required by Google Play; web only, not shown in the app)
+- `privacy-policy.pl.md`, `privacy-policy.en.md`, `privacy-policy.id.md`
+- `terms.pl.md`, `terms.en.md`, `terms.id.md`
+- `delete-account.pl.md`, `delete-account.en.md`, `delete-account.id.md` (public account-deletion page required by Google Play; web only, not shown in the app)
 
-The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` in `src/i18n/locales/{pl,en}.json`). When a document changes, change both the file here and the i18n keys, and bump the version date.
+The in-app screen `/legal/[doc]` shows the same text from i18n keys (`legal.*` in `src/i18n/locales/{pl,en,id}.json`). When a document changes, change both the file here and the i18n keys, and bump the version date.
 
 ## Public URLs (gettravelo.app)
 
@@ -18,6 +18,7 @@ The website build turns every `<doc>.<lang>.md` in this folder into a static pag
 - https://gettravelo.app/terms.en.html
 - https://gettravelo.app/delete-account.pl.html
 - https://gettravelo.app/delete-account.en.html
+- the same three as `*.id.html`
 
 Cloudflare setting (repo owner): the Pages project's Build watch paths must include `docs/legal/*` next to `website/*`, or a change here does not redeploy the site.
 
@@ -31,6 +32,7 @@ Cloudflare setting (repo owner): the Pages project's Build watch paths must incl
 - https://kacperbartlomiejczak.github.io/Travelo/terms.en.html
 - https://kacperbartlomiejczak.github.io/Travelo/delete-account.pl.html
 - https://kacperbartlomiejczak.github.io/Travelo/delete-account.en.html
+- the same three as `*.id.html`; the Indonesian in-app text links to `https://gettravelo.app/delete-account.id.html`
 
 One-time setup (repo owner): GitHub → repo `Travelo` → Settings → Pages → Build and deployment → Source: **GitHub Actions**. The pages go live after the workflow first runs on `main`.
 
@@ -68,7 +70,7 @@ Nothing here is in code; each item is a setting in a dashboard.
 
 ## New external APIs (legal-launch D3)
 
-A feature plan that sends data to a new external service updates the privacy policy (sections 2, 3, 4, 5 and 6), the terms if users see that service's data, both languages, the i18n copy (`legal.*`) and this README, in the same plan, before release. Check the provider's attribution and caching rules at that time and record them here. Draft clauses for the planned services (to adapt to what the feature really sends):
+A feature plan that sends data to a new external service updates the privacy policy (sections 2, 3, 4, 5 and 6), the terms if users see that service's data, all three languages, the i18n copy (`legal.*`) and this README, in the same plan, before release. Check the provider's attribution and caching rules at that time and record them here. Draft clauses for the planned services (to adapt to what the feature really sends):
 
 - **Google Routes API** (Google Maps Platform, already a recipient): "To show travel times between places in the plan, our server sends Google the coordinates of those places and the travel mode. We do not send your location or personal data." Terms section 6.4 already covers Google Maps data; mention that times are estimates. Check the Google Maps Platform terms on caching route results.
 - **Google Weather API** (done 24 Dec 2026, home-weather; used instead of WeatherAPI.com): sections 2.6, 3 and 4 of the privacy policy. Google Maps Platform rules followed by the card: hourly forecasts cached for one hour at most, the "Google Maps" credit always visible, an extra Weathernews credit for Japan and South Korea. The terms (section 6.4) still name only place data; changing them needs 14 days' notice in the app (section 13 of the terms, to be decided by Kacper).

@@ -9,7 +9,7 @@ You are the lead engineer and **orchestrator** of a group trip planner app, work
 - **Zod is the single source of truth.** Every entity, payload, Edge Function I/O, AI output and form is a schema in `src/schemas/`; types only via `z.infer`. Data changes: Zod → migration → regenerate Supabase types → parity check. Validate at every boundary.
 - **Data:** money = integer minor units + ISO 4217 code; timestamps ISO 8601 with offset; **RLS on every table**. Offline scope is Kacper's decision ([`decisions.md`](docs/architecture/decisions.md)). Gemini only from Edge Functions, schema from Zod, the model never invents places ([`ai-day-plan.md`](docs/architecture/flows/ai-day-plan.md)).
 - **Code:** TypeScript strict, no `any`, no `@ts-ignore` without a written reason; small surgical diffs — every changed line traces to the approved step; no new dependencies without asking; never edit an applied migration. Engineering principles in full: [`docs/development/rules.md`](docs/development/rules.md).
-- **Design:** before any UI read [`context/design-context.md`](context/design-context.md). Theme tokens only, all text via i18n (pl + en), every screen has loading / empty / error / offline states.
+- **Design:** before any UI read [`context/design-context.md`](context/design-context.md). Theme tokens only, all text via i18n (pl + en + id), every screen has loading / empty / error / offline states.
 
 ## Git
 - One branch per task, cut from a fresh `origin/main` (`git fetch` first), never from another feature branch. One commit per plan step, after the verifier's PASS.

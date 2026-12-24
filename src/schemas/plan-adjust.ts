@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 // Deno resolves relative imports only with an explicit extension. Imported by the Edge Functions too.
-import { IsoDateSchema, IsoDateTimeSchema } from './common.ts';
-import { LocaleSchema, PlaceDetailsSchema, PlanSlotSchema, StoredPlanItemSchema, TripPlanErrorSchema, TripPlanSchema } from './trip-plan.ts';
+import { IsoDateSchema, IsoDateTimeSchema, LocaleSchema } from './common.ts';
+import { PlaceDetailsSchema, PlanSlotSchema, StoredPlanItemSchema, TripPlanErrorSchema, TripPlanSchema } from './trip-plan.ts';
 
 // "Adjust" and "add from Discover" (plan-offline plan, parts 2 and 3).
 export const PLAN_ADJUSTS_PER_DAY = 3;
