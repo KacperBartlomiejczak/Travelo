@@ -31,6 +31,8 @@ jest.mock('@/data/app-expense', () => ({
 jest.mock('@/data/app-ticket-import', () => ({
   extractAppTicket: (request: unknown) => jest.requireMock('@/data/ticket-import').extractTicket(request, { supabase: {} }),
 }));
+// Town search builds the Supabase client, which needs env variables CI does not have; tests that care mock it themselves.
+jest.mock('@/data/app-town-search', () => ({ searchAppTowns: jest.fn(async () => []) }));
 jest.mock('@/data/app-session-source', () => ({
   appSessionSource: jest.requireActual('@/test/fake-session-source').delegatingSessionSource,
 }));

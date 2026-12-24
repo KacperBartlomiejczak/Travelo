@@ -316,6 +316,21 @@
         "invalid": "To miasto jest już w planie",
         "remove": "Usuń miasto, {{city}}"
       },
+      "towns": {
+        "title": "Konkretne miejscowości",
+        "hint": "Opcjonalnie, do {{max}}. Każda dostanie co najmniej jeden dzień w planie.",
+        "field": "Dodaj miejscowość",
+        "placeholder": "Wpisz co najmniej 3 litery",
+        "loading": "Szukamy miejscowości…",
+        "empty": "Nie znaleźliśmy takiej miejscowości",
+        "emptyHint": "Sprawdź pisownię. Szukamy do {{km}} km od celu podróży.",
+        "offline": "Wyszukiwanie miejscowości wymaga internetu.",
+        "limit": "Wykorzystano dzisiejszy limit wyszukiwań. Spróbuj jutro.",
+        "error": "Nie udało się wyszukać miejscowości.",
+        "pro": "Wybór miejscowości to funkcja PRO.",
+        "duplicate": "Ta miejscowość jest już dodana",
+        "remove": "Usuń miejscowość, {{town}}"
+      },
       "preferences": {
         "title": "Jakiego planu chcesz?",
         "hint": "Opcjonalnie, możesz wybrać kilka.",
@@ -387,7 +402,9 @@
       "noPlaces": "Nie znaleźliśmy wystarczającej liczby pasujących miejsc. Zmień zainteresowania albo zakres dnia.",
       "offline": "Generowanie planu wymaga internetu.",
       "retry": "Spróbuj ponownie",
-      "cancel": "Anuluj"
+      "cancel": "Anuluj",
+      "townUnavailable": "Nie udało się dodać wybranej miejscowości do planu. Zmień ustawienia i spróbuj ponownie.",
+      "changeSettings": "Zmień ustawienia"
     },
     "pickedFor": "Wybrane dla",
     "match": {

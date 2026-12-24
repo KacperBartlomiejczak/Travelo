@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Platform, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import { AIButton } from '@/components/AIButton';
@@ -9,6 +9,7 @@ import { Chip } from '@/components/Chip';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextButton } from '@/components/TextButton';
 import { PlanAdjustCallError, type PlanAdjustErrorKind } from '@/data/plan-adjust';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useOpenUrl } from '@/hooks/useOpenUrl';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
 import { useReduceMotion } from '@/hooks/useReduceMotion';
@@ -43,13 +44,6 @@ export const ERROR_KEY = {
 export const RETRYABLE: readonly PlanAdjustErrorKind[] = ['failed', 'offline', 'unauthorized', 'pro_required'];
 
 export const errorKind = (error: unknown): PlanAdjustErrorKind | null => (error ? (error instanceof PlanAdjustCallError ? error.kind : 'failed') : null);
-
-// iOS has no live regions; Android reads the polite live region on the same text, so announcing there would say it twice.
-export function useAnnounce(message: string | null) {
-  useEffect(() => {
-    if (message && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
-  }, [message]);
-}
 
 type Props = {
   tripId: string;

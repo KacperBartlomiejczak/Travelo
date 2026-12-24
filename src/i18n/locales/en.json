@@ -316,6 +316,21 @@
         "invalid": "This city is already in the plan",
         "remove": "Remove city, {{city}}"
       },
+      "towns": {
+        "title": "Specific towns",
+        "hint": "Optional, up to {{max}}. Each one gets at least one day in the plan.",
+        "field": "Add a town",
+        "placeholder": "Type at least 3 letters",
+        "loading": "Looking for towns…",
+        "empty": "We couldn't find this town",
+        "emptyHint": "Check the spelling. We search up to {{km}} km from the destination.",
+        "offline": "Searching for towns requires an internet connection.",
+        "limit": "You've used today's search limit. Try again tomorrow.",
+        "error": "Couldn't search for towns.",
+        "pro": "Choosing towns is a PRO feature.",
+        "duplicate": "This town is already added",
+        "remove": "Remove town, {{town}}"
+      },
       "preferences": {
         "title": "What kind of plan?",
         "hint": "Optional, pick as many as you like.",
@@ -387,7 +402,9 @@
       "noPlaces": "We couldn't find enough matching places. Change the interests or the day range.",
       "offline": "Generating a plan requires an internet connection.",
       "retry": "Try again",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "townUnavailable": "Couldn't add a chosen town to the plan. Change the settings and try again.",
+      "changeSettings": "Change settings"
     },
     "pickedFor": "Picked for",
     "match": {

@@ -16,6 +16,7 @@ Następca odłożonej części „własne miejsca” z `prompts/plan-extras/plan
 - **P4:** gdy AI pominie wybraną miejscowość, użytkownik widzi błąd, a próba liczy się do limitu 3 planów (tak samo jak pominięte miejsce z Odkrywaj, plan-offline D30).
 - **P5:** obecne pole z listą lotnisk zostaje darmowe i bez zmian.
 - **P6 (Kacper, 2026-12-24, w trakcie kroku 3):** gdy w okolicy wybranej miejscowości nie ma żadnej atrakcji pasującej do zainteresowań grupy, serwer szuka tam chociaż restauracji (jedno dodatkowe zapytanie Google na taką miejscowość).
+- **P7 (Kacper, 2026-12-24, przed krokiem 5):** teksty nowego pola: „Konkretne miejscowości”, „Opcjonalnie, do 3. Każda dostanie co najmniej jeden dzień w planie.”, „Dodaj miejscowość”. Sekcja stoi zaraz pod „Własne miasta”; bez PRO znaczek PRO i paywall po dotknięciu.
 
 ## Zrozumienie i założenia
 Formularz planu pozwala dziś dodać miasta tylko z listy lotnisk, więc nie ma w nim np. Zakopanego. „Gotowe” znaczy: organizator z PRO wpisuje nazwę, wybiera miejscowość z listy Google, a plan zawiera w niej co najmniej jeden dzień. Bez PRO pole jest zablokowane i otwiera paywall.
@@ -94,7 +95,7 @@ Migracja: tylko nowy rodzaj limitu `town_search` w `ai_usage_kind_check`. Stare 
 - [x] 2. [backend] Edge Function `search-towns`.
 - [x] 3. [backend] Miejscowości w `generate-trip-plan`: PRO, weryfikacja, prompt, walidator, ustawienia, restauracje zamiast pustej miejscowości (P6).
 - [x] 4. [backend] Warstwa danych i hook wyszukiwania.
-- [ ] 5. [frontend] `TownField` w formularzu, z oznaczeniem „Google Maps” przy wynikach; potem ui-critic.
+- [x] 5. [frontend] `TownField` w formularzu, z oznaczeniem „Google Maps” przy wynikach; potem ui-critic.
 - [ ] 6. Dokumentacja, cve-auditor, verifier końcowy, PR. Potem wdrożenie funkcji i migracji oraz test na telefonie.
 
 ## Weryfikacja
@@ -115,5 +116,10 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 - Krok 4: testy napisane (red ✓: brak modułów `town-search`, `useTownSearch` i klasy błędu; 39 starszych przechodziło) · `searchTowns` / `searchAppTowns`, `TripPlanTownUnavailableError`, `useTownSearch` (400 ms, stany: idle, loading, results, empty, offline, limit, pro_required, error; `retry`) · green ✓ (29 zestawów, 837 testów), typecheck ✓, lint ✓ · skille: test-driven-development · doprecyzowania: (a) wyniki tylko w pamięci, 5 minut, żeby to samo zapytanie nie zużywało limitu 100/dobę; (b) błąd czeka na „Spróbuj ponownie” (także gdy ten sam tekst wróci w ciągu 5 minut); (c) zapytanie w toku nie jest przerywane po zmianie tekstu, bo i tak już policzyło się do limitu. Poprawione czekanie w testach hooka (wymagania bez zmian).
 - Krok 4, verifier (pierwszy raz): FAIL. Przyjęte i naprawione, najpierw testy (red ✓: 5 z 36): (1) wyniki starsze niż 5 minut szły do Google drugi raz po powrocie sieci albo ponownym włączeniu pola; teraz aplikacja sama pyta o dany tekst tylko wtedy, gdy nie ma ani odpowiedzi, ani błędu; (2) `retry` działa tylko po błędzie. Do kroku 5: przycisk ponowienia także przy stanie „offline”, gdy sieć już wróciła.
 - Krok 4, verifier (drugi raz): PASS (844 powiązane testy zielone).
+- Krok 5: testy napisane (red ✓: brak modułu `TownField` i 23 testy w `PlanWizard` / `PlanSide`; 75 starszych przechodziło) · `TownField` (wszystkie stany wyszukiwania, stały napis „Google Maps” pod wynikami), sekcja „Konkretne miejscowości” w `PlanWizard`, `TripPlanSide` przekazuje PRO, paywall i liczbę dni, a przy `town_unavailable` pokazuje „Zmień ustawienia” zamiast ponowienia · green ✓ (29 zestawów, 744 testy), typecheck ✓, lint ✓ · doprecyzowania: (a) wiersz i ramka listy wydzielone z `AirportField` do `FieldOptions`, testy `AirportField` bez zmian; (b) jeden znacznik dla miast i miejscowości (`RemovableTag`); (c) znaczek PRO ukryty przed czytnikiem ekranu, bo przycisk mówi już „funkcja PRO”; (d) globalna atrapa `app-town-search` w `jest.setup.ts`, bo ekran planu ładuje teraz klienta Supabase.
+- Krok 5, verifier (pierwszy raz): PASS. Uwaga o PRO wygasającym po wybraniu miejscowości odrzucona: serwer odmawia przed zużyciem próby, otwiera się paywall, a po zakupie ponowienie działa z tymi samymi miejscowościami.
+- Krok 5, ui-critic: FAIL, przyjęte 4 z 5 uwag, najpierw testy (red ✓: 18 testów i brak modułu `useAnnounce`): (1) poprzednie wyniki zostają na liście do przyjścia nowych; (2) `useAnnounce` przeniesione do `src/hooks/`, VoiceOver czyta nazwy miejscowości i komunikaty, bez „Szukamy…”; (3) tytuł sekcji zawija się obok znaczka PRO; (4) formularz planu odsuwa się od klawiatury jak formularz nowej podróży (także dla „Dodaj miasto”). Odrzucone: ograniczenie skalowania napisu „Google Maps”, bo limit Google jest w sp. Green ✓ (32 zestawy, 845 testów), typecheck ✓, lint ✓.
+- Krok 5 po poprawkach: verifier PASS, ui-critic PASS. Bez zmian: `useScrollFocusedFieldIntoView` zostaje w `trip-create/WizardScreen` (tak samo używa go Odkrywaj), odstęp od góry ekranu jest w `PlanScreen` i `TripPlanSide` (komentarze w obu miejscach).
+- Do testu na telefonie: lista wyników przy otwartej klawiaturze, błąd paywalla widoczny nad formularzem, tytuł sekcji przy dużej czcionce, pusty pas pod formularzem przy otwartej klawiaturze.
 - Do kroku 3: handler buduje zapisywane ustawienia ręcznie (`generate-trip-plan/handler.ts`, ok. linii 721), trzeba tam dodać `townPlaceIds`. Do kroku 4: mapowanie `town_unavailable` w `src/data/trip-plan.ts`.
 - Kolejność wdrożenia: migracja i funkcje przed aplikacją, bo stara funkcja po cichu pomija nieznane `townPlaceIds`.

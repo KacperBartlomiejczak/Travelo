@@ -5,9 +5,10 @@ import { Text, View } from 'react-native';
 
 import { TextButton } from '@/components/TextButton';
 import { PlanAdjustCallError, type PlanAdjustErrorKind } from '@/data/plan-adjust';
-import { ErrorLine, ERROR_KEY, useAnnounce } from '@/features/plan/AdjustPlanSheet';
+import { ErrorLine, ERROR_KEY } from '@/features/plan/AdjustPlanSheet';
 import { MAX_SELECTED, selectedPlaces, type PlacePick } from '@/features/plan/selectedPlaces';
 import { ProBadge } from '@/features/profile/ProBadge';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
 import { usePlanChangeRequests } from '@/hooks/usePlanChangeRequests';
 import { useIsTripOwner } from '@/hooks/useProfile';

@@ -11,6 +11,7 @@ import { IconButton } from '@/components/IconButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextButton } from '@/components/TextButton';
 import { ProBadge } from '@/features/profile/ProBadge';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
 import { usePlanChangeRequests } from '@/hooks/usePlanChangeRequests';
@@ -25,7 +26,7 @@ import { PLANS_PER_DAY, type TripMember } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { ErrorLine, useAnnounce } from './AdjustPlanSheet';
+import { ErrorLine } from './AdjustPlanSheet';
 import { MAX_SELECTED, selectedPlaces, type PlacePick, type SelectedPlace } from './selectedPlaces';
 
 const { spacing, typography } = tokens;

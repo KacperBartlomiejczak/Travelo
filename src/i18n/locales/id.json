@@ -298,6 +298,21 @@
         "invalid": "Kota ini sudah ada di rencana",
         "remove": "Hapus kota, {{city}}"
       },
+      "towns": {
+        "title": "Kota tertentu",
+        "hint": "Opsional, maksimal {{max}}. Setiap kota mendapat minimal satu hari dalam rencana.",
+        "field": "Tambah kota tertentu",
+        "placeholder": "Ketik minimal 3 huruf",
+        "loading": "Mencari kota…",
+        "empty": "Kota ini tidak ditemukan",
+        "emptyHint": "Periksa ejaannya. Kami mencari hingga {{km}} km dari tujuan.",
+        "offline": "Pencarian kota memerlukan koneksi internet.",
+        "limit": "Batas pencarian hari ini sudah habis. Coba lagi besok.",
+        "error": "Pencarian kota gagal.",
+        "pro": "Memilih kota adalah fitur PRO.",
+        "duplicate": "Kota ini sudah ditambahkan",
+        "remove": "Hapus kota, {{town}}"
+      },
       "preferences": {
         "title": "Rencana seperti apa?",
         "hint": "Opsional, pilih sebanyak yang Anda mau.",
@@ -366,7 +381,9 @@
       "noPlaces": "Kami tidak menemukan cukup tempat yang sesuai. Ubah minat atau rentang harinya.",
       "offline": "Menyusun rencana memerlukan koneksi internet.",
       "retry": "Coba lagi",
-      "cancel": "Batal"
+      "cancel": "Batal",
+      "townUnavailable": "Kota yang dipilih tidak dapat ditambahkan ke rencana. Ubah pengaturan dan coba lagi.",
+      "changeSettings": "Ubah pengaturan"
     },
     "pickedFor": "Dipilih untuk",
     "match": {

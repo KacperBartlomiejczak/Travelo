@@ -6,7 +6,7 @@ import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 
 import { applyAppDayReplan, fetchAppPlaceDetails, fetchAppTripPlan, generateAppTripPlan, proposeAppDayReplan } from '@/data/app-trip-plan';
 import { LOCAL_PROFILE_ID } from '@/data/profile-repository';
-import { TripPlanCallError } from '@/data/trip-plan';
+import { TripPlanCallError, TripPlanTownUnavailableError } from '@/data/trip-plan';
 import { useCurrentTrip } from '@/hooks/useTrips';
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
@@ -53,14 +53,39 @@ jest.mock('../PlanResult', () => {
 
 const TRIP_ID = '00000000-0000-4000-8000-0000000000a1';
 const mockRequest: GenerateTripPlanRequest = { tripId: TRIP_ID, scope: { kind: 'city_only' }, extraCities: [], preferences: [], locale: 'pl' };
-// The wizard has its own tests; here it is a stand-in that reports its destination.
+const mockTownRequest: GenerateTripPlanRequest = { ...mockRequest, requiredPlaceIds: ['p1', 'p2'] };
+// The wizard has its own tests; here it is a stand-in that reports what the side gives it.
 jest.mock('../PlanWizard', () => ({
-  PlanWizard: ({ destination, onSubmit, onCancel }: { destination: { iata: string }; onSubmit: (r: unknown) => void; onCancel: () => void }) => {
+  PlanWizard: ({
+    destination,
+    onSubmit,
+    onCancel,
+    isPro,
+    tripDays,
+    requiredPlaceIds,
+    onUpgrade,
+    keyboardOffset,
+  }: {
+    destination: { iata: string };
+    onSubmit: (r: unknown) => void;
+    onCancel: () => void;
+    isPro?: boolean;
+    tripDays?: number;
+    requiredPlaceIds?: string[];
+    onUpgrade?: () => void;
+    keyboardOffset?: number;
+  }) => {
     const { Pressable, Text, View } = jest.requireActual('react-native');
     return (
       <View testID="wizard">
         <Text>{`wizard ${destination.iata}`}</Text>
+        <Text>{`pro:${String(isPro)}`}</Text>
+        <Text>{`days:${String(tripDays)}`}</Text>
+        <Text>{`offset:${String(keyboardOffset)}`}</Text>
+        <Text>{`places:${(requiredPlaceIds ?? []).join(',')}`}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="stub-submit" onPress={() => onSubmit(mockRequest)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="stub-submit-places" onPress={() => onSubmit(mockTownRequest)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="stub-upgrade" onPress={() => onUpgrade?.()} />
         <Pressable accessibilityRole="button" accessibilityLabel="stub-cancel" onPress={onCancel} />
       </View>
     );
@@ -84,7 +109,7 @@ function Layout() {
 }
 
 const mockTrip = (ownerId: string, id = TRIP_ID, destination = 'LIS') =>
-  jest.mocked(useCurrentTrip).mockReturnValue({ isPending: false, isError: false, data: { overview: { trip: { id, ownerId, destination, travellerCount: 1 }, members: [] } } } as never);
+  jest.mocked(useCurrentTrip).mockReturnValue({ isPending: false, isError: false, data: { overview: { trip: { id, ownerId, destination, startDate: '2026-12-01', endDate: '2026-12-04', travellerCount: 1 }, members: [] } } } as never);
 
 async function open(ownerId: string = LOCAL_PROFILE_ID, destination = 'LIS') {
   mockTrip(ownerId, TRIP_ID, destination);
@@ -689,6 +714,86 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia' }));
       expect(await screen.findByRole('button', { name: 'Pokaż propozycję' })).toBeTruthy();
       expect(screen.queryByText('Nowa reszta dnia')).toBeNull();
+    });
+  });
+});
+
+// Specific towns (plan-towns step 5): what the side passes to the form and what it says when a town cannot be added.
+describe('Plan side: specific towns', () => {
+  const openForm = async () => {
+    await ownerReady();
+    await fireEvent.press(button('Ułóż plan z AI'));
+    await screen.findByTestId('wizard');
+  };
+
+  it('gives the form PRO status, the paywall and the number of trip days (first to last day, inclusive)', async () => {
+    mockPro = true;
+    await openForm();
+    expect(screen.getByText('pro:true')).toBeTruthy();
+    expect(screen.getByText('days:4')).toBeTruthy();
+  });
+
+  it('gives the form the distance from the top of the window to its frame: the safe-area top plus the screen padding', async () => {
+    await openForm();
+    // useSafeAreaInsets is mocked with top 0 above; PlanScreen pads its content by insets.top + spacing[4] while the header is hidden.
+    expect(screen.getByText(`offset:${tokens.spacing[4]}`)).toBeTruthy();
+  });
+
+  it('tells the form that the account is not PRO', async () => {
+    await openForm();
+    expect(screen.getByText('pro:false')).toBeTruthy();
+  });
+
+  it('the form opens the paywall through the side', async () => {
+    await openForm();
+    await fireEvent.press(button('stub-upgrade'));
+    await waitFor(() => expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('wizard')).toBeTruthy();
+  });
+
+  it('a paywall error is visible while the form is open', async () => {
+    jest.mocked(RevenueCatUI.presentPaywall).mockResolvedValue(PAYWALL_RESULT.ERROR);
+    await openForm();
+    await fireEvent.press(button('stub-upgrade'));
+    expect(await screen.findByText('Nie udało się otworzyć oferty. Spróbuj ponownie.')).toBeTruthy();
+    expect(screen.getByTestId('wizard')).toBeTruthy();
+  });
+
+  describe('when a chosen town cannot be added', () => {
+    const fail = async () => {
+      mockPro = true;
+      jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanTownUnavailableError('town_unavailable'));
+      await openForm();
+      await fireEvent.press(button('stub-submit-places'));
+      await screen.findByText('Nie udało się dodać wybranej miejscowości do planu. Zmień ustawienia i spróbuj ponownie.');
+    };
+
+    it('says so as an alert, with "Zmień ustawienia" instead of a retry that would fail the same way', async () => {
+      await fail();
+      expect(
+        screen.getByText('Nie udało się dodać wybranej miejscowości do planu. Zmień ustawienia i spróbuj ponownie.').props.accessibilityRole,
+      ).toBe('alert');
+      expect(screen.getByRole('button', { name: 'Zmień ustawienia' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Spróbuj ponownie' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Anuluj' })).toBeTruthy();
+    });
+
+    it('"Zmień ustawienia" opens the form again with the same required places, without a new request', async () => {
+      await fail();
+      await fireEvent.press(screen.getByRole('button', { name: 'Zmień ustawienia' }));
+      expect(await screen.findByTestId('wizard')).toBeTruthy();
+      expect(screen.getByText('places:p1,p2')).toBeTruthy();
+      expect(screen.queryByText('Nie udało się dodać wybranej miejscowości do planu. Zmień ustawienia i spróbuj ponownie.')).toBeNull();
+      expect(generateAppTripPlan).toHaveBeenCalledTimes(1);
+    });
+
+    it('other failures keep the retry', async () => {
+      mockPro = true;
+      jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanCallError('failed', 'x'));
+      await openForm();
+      await fireEvent.press(button('stub-submit-places'));
+      expect(await screen.findByRole('button', { name: 'Spróbuj ponownie' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Zmień ustawienia' })).toBeNull();
     });
   });
 });
