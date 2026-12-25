@@ -138,3 +138,5 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Zakup trwający podczas wylogowania nie wpływa na następnego użytkownika.
   - Symulator (iPhone 17 i 13 mini, podstawione ceny): plakietka cała, sześć korzyści bez przewijania. Przy bardzo dużym tekście ekran się przewija; samych kart jedna pod drugą nie obejrzano.
   - Zostaje znane ryzyko: druga płatność po restarcie aplikacji, gdy RevenueCat się spóźnia (`known-limitations.md`). Nie przepada, odblokuje kolejną podróż.
+- Krok 7, część 3 (2026-12-25, kod `ddc55cc9`): ui-critic PASS (4 drobne uwagi, odłożone: nieprzezroczystości wpisane w kod, ciasna lista przy dużym tekście, malejący napis po indonezyjsku, ramka razem z tłem karty) · drugi końcowy verifier **PASS**, CodeRabbit bez potwierdzonych uwag critical ani major (tym razem objął tylko pliki z ostatniego commita, resztę objął pierwszy przebieg) · poprawione zdania o starym paywallu w `docs/architecture/` i `README.md`.
+  - Zostaje: wdrożenie, test na telefonie, merge **dopiero po wdrożeniu** (`docs/legal/` publikuje się z main).

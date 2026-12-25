@@ -73,7 +73,7 @@ Planning a group trip means juggling flights, who likes what, a shared budget an
 - **AI trip plan.** One short question form, then a day-by-day plan (morning, afternoon, evening) built only from real Google Places candidates. Gemini can also search Google Places itself to find places that suit each traveller's interests. A layover of 8 hours or more gets its own short sightseeing plan, and places link to their official website when Google has one. The model never invents places or links.
 - **Rebuild a day (PRO).** Ask for a new version of one day of the plan (rain, a closed place, a tired group), then keep the old one or replace it.
 - **Trip menu.** Rename a trip, change its cover or budget, or delete it.
-- **PRO.** A RevenueCat paywall and Customer Center, and a PRO badge on the profile. PRO unlocks rebuilding a single day of the plan.
+- **PRO.** Our own paywall with payments through RevenueCat, Customer Center, and a PRO badge on the profile. PRO unlocks picking specific towns, adjusting the plan, adding places from Discover and rebuilding a day; it can be bought as a subscription or once for a single trip.
 
 ## Engineering highlights
 
@@ -108,7 +108,8 @@ The project follows production-grade rules rather than prototype shortcuts. The 
 | **AI trip plan** built from real Google Places | Done |
 | **Ticket import**: flights from a PDF, a photo or a boarding-pass scan | Done |
 | **Rebuild one day** of the AI plan, keeping or replacing the old one | Done (PRO) |
-| PRO subscription (RevenueCat paywall, Customer Center, badge) | Done (unlocks rebuilding a day) |
+| PRO subscription (paywall, Customer Center, badge) | Done |
+| PRO for one trip (one-time purchase) | In code, not deployed yet |
 | **Expenses, later parts**: other currencies with FX rates, split a bill, receipt photo | Planned |
 | **AI day plans, later parts**: cost ranges and group splits | Planned |
 | **Plan vs reality**: a live daily budget and an end-of-trip summary, shareable as an image | Planned |
