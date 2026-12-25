@@ -655,8 +655,7 @@
       "replan": "AI rebuilds the rest of your day",
       "badge": "PRO badge on your profile",
       "badgeTrip": "PRO badge with a subscription",
-      "support": "Support an independent travel app",
-      "early": "Early access to new PRO features"
+      "support": "Support an independent travel app"
     },
     "plan": {
       "once": "One-time",
@@ -678,6 +677,7 @@
     "unavailable": "Buying PRO isn't available right now.",
     "pending": "Your payment is waiting for approval. PRO turns on by itself once the store confirms it.",
     "failed": "Couldn't complete the purchase. If the store charged you, use “Restore purchases”.",
+    "inactive": "The subscription isn't active on this account. If you have it in the store, use “Restore purchases”.",
     "restoreFailed": "Couldn't restore purchases. Try again in a moment."
   },
   "deleteTrip": {

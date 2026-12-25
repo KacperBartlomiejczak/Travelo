@@ -53,7 +53,8 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedLine = Animated.createAnimatedComponent(Line);
 
-type Props = { kind: 'trip' | 'subscription'; onDone: () => void };
+// `visible`: false once the panel that holds it is closing; its content stays mounted while it slides out, so no haptic then.
+type Props = { kind: 'trip' | 'subscription'; onDone: () => void; visible?: boolean };
 
 // Solid brand green like ProBadge: gradients are for AI only (alpine D8).
 /**
@@ -62,19 +63,21 @@ type Props = { kind: 'trip' | 'subscription'; onDone: () => void };
  * itself with a haptic, rays burst, then the title, text and button rise. Reduce motion (or no answer yet), decided once at mount:
  * the final picture with a short fade and the haptic at once.
  */
-export function ProWelcome({ kind, onDone }: Props) {
+export function ProWelcome({ kind, onDone, visible = true }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [reduceMotion] = useState(useReduceMotion() !== false);
 
-  const reducedAtMount = useRef(reduceMotion); // the effects below run once; a ref keeps their deps empty
+  const reducedAtMount = useRef(reduceMotion); // the motion decision is made once at mount; a ref keeps it out of the deps
+  // Hiding it before the crown moment cancels the haptic; a welcome that is shown again later would start its timer anew.
   useEffect(() => {
+    if (!visible) return;
     if (reducedAtMount.current) haptics.success();
     const buzz = reducedAtMount.current ? undefined : setTimeout(haptics.success, at.crownAt);
     return () => clearTimeout(buzz);
-  }, []);
+  }, [visible]);
 
   const final = reduceMotion ? 1 : 0;
   const fade = useSharedValue(reduceMotion ? 0 : 1);

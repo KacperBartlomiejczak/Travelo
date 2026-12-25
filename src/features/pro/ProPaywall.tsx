@@ -1,4 +1,4 @@
-import { Award, Compass, CloudRain, Crown, Heart, MapPin, Plane, Settings, Sparkles, X, type LucideIcon } from 'lucide-react-native';
+import { Award, Compass, CloudRain, Crown, Heart, MapPin, Plane, Settings, X, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
@@ -33,14 +33,16 @@ const [x1, y1, x2, y2] = motion.easing.easeOutStrong;
 // Past this share of the window the footer is too tall to stay pinned (very large text): it then scrolls with the page.
 const FOOTER_MAX_SHARE = 0.6;
 const MIN_FONT_SCALE = 0.5;
-const BENEFITS: { key: 'towns' | 'adjust' | 'places' | 'replan' | 'badge' | 'support' | 'early'; icon: LucideIcon }[] = [
+// Past this text scale (design-context "Dynamic type") the plan cards stack and grow instead of shrinking their text.
+const MAX_FONT_SCALE_SIDE_BY_SIDE = 1.3;
+const MIN_BADGE_FONT_SCALE = 0.8;
+const BENEFITS: { key: 'towns' | 'adjust' | 'places' | 'replan' | 'badge' | 'support'; icon: LucideIcon }[] = [
   { key: 'towns', icon: MapPin },
   { key: 'adjust', icon: Settings },
   { key: 'places', icon: Compass },
   { key: 'replan', icon: CloudRain },
   { key: 'badge', icon: Award },
   { key: 'support', icon: Heart },
-  { key: 'early', icon: Sparkles },
 ];
 
 type Props = { visible: boolean; tripId?: string; onClose: () => void };
@@ -64,7 +66,8 @@ function PaywallContent({ visible, tripId, onClose }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const { width, height: windowHeight } = useWindowDimensions();
+  const { width, height: windowHeight, fontScale } = useWindowDimensions();
+  const stacked = fontScale > MAX_FONT_SCALE_SIDE_BY_SIDE;
   const offline = useIsOffline();
   const confirmed = useIsProIdentityConfirmed();
   const reduceMotion = useReduceMotion() !== false;
@@ -177,6 +180,7 @@ function PaywallContent({ visible, tripId, onClose }: Props) {
     if (outcome === 'pending') return { text: t('paywall.pending'), calm: true };
     if (outcome === 'cancelled' || outcome === 'subscribed') return null;
     if (outcome === 'failed') return { text: t('paywall.failed'), calm: false };
+    if (outcome === 'inactive') return { text: t('paywall.inactive'), calm: false };
     return { text: t(`tripPro.error.${outcome}`), calm: false };
   };
   const onProceed = async () => {
@@ -234,18 +238,18 @@ function PaywallContent({ visible, tripId, onClose }: Props) {
       onLayout={({ nativeEvent }) => setFooterTall(nativeEvent.layout.height > windowHeight * FOOTER_MAX_SHARE)}
       style={{ backgroundColor: theme.surface, borderTopWidth: components.card.borderWidth, borderTopColor: theme.divider }}
     >
-      <View style={[column, { gap: spacing[3], paddingTop: spacing[4] + paywall.badgeHeight / 2, paddingBottom: insets.bottom + spacing[3] }]}>
+      <View style={[column, { gap: spacing[3], paddingTop: spacing[3] + paywall.badgeHeight / 2, paddingBottom: insets.bottom + spacing[3] }]}>
         {loadingPackages ? (
-          <View style={{ flexDirection: 'row', gap: spacing[2] }}>
+          <View testID="pro-paywall-skeletons" style={{ flexDirection: stacked ? 'column' : 'row', gap: spacing[2] }}>
             {Array.from({ length: tripId ? 3 : 2 }, (_, index) => (
-              <View key={index} style={{ flex: 1 }}>
+              <View key={index} style={stacked ? ({ width: '100%' } as const) : ({ flex: 1 } as const)}>
                 <SkeletonBlock testID="pro-paywall-skeleton-card" width="100%" height={paywall.cardMinHeight} radius={radii.md} />
               </View>
             ))}
           </View>
         ) : (
           // The cards replace the skeletons all at once, fading in together.
-          <Appear testID="pro-paywall-plans" accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: spacing[2] }}>
+          <Appear testID="pro-paywall-plans" accessibilityRole="radiogroup" style={{ flexDirection: stacked ? 'column' : 'row', gap: spacing[2] }}>
             {plans.map((plan) => (
               <PlanCard
                 key={plan.key}
@@ -257,6 +261,7 @@ function PaywallContent({ visible, tripId, onClose }: Props) {
                 selected={plan.key === choice}
                 disabled={busy}
                 spinning={plan.key === 'yearly'}
+                stacked={stacked}
                 turning={arrived && visible}
                 onSelect={() => setSelected(plan.key)}
               />
@@ -301,7 +306,7 @@ function PaywallContent({ visible, tripId, onClose }: Props) {
       <Animated.View testID="pro-paywall-panel" accessibilityViewIsModal style={[StyleSheet.absoluteFill, { backgroundColor: theme.background }, panelStyle]}>
         {welcome ? (
           <View style={StyleSheet.absoluteFill}>
-            <ProWelcome kind={welcome} onDone={onClose} />
+            <ProWelcome kind={welcome} onDone={onClose} visible={visible} />
           </View>
         ) : null}
         {offerGone ? null : (
@@ -311,9 +316,14 @@ function PaywallContent({ visible, tripId, onClose }: Props) {
             pointerEvents={welcome ? 'none' : 'auto'}
             style={[{ flex: 1, paddingTop: insets.top }, offerStyle]}
           >
-            <View style={[column, { alignItems: 'flex-end' }]}>
-              <IconButton icon={X} label={t('common.close')} onPress={dismiss} disabled={busy} />
-            </View>
+            {/* Over the content, in the top right corner, so it takes no row; first in the tree, so a screen reader meets it first. */}
+            <IconButton
+              icon={X}
+              label={t('common.close')}
+              onPress={dismiss}
+              disabled={busy}
+              style={{ position: 'absolute', top: insets.top, right: Math.max(0, (width - layout.maxContentWidth) / 2) + gutter, zIndex: 1 }}
+            />
             <ScrollView
               testID="pro-paywall-benefits"
               showsVerticalScrollIndicator={false}
@@ -321,7 +331,7 @@ function PaywallContent({ visible, tripId, onClose }: Props) {
               onLayout={({ nativeEvent }) => setBenefitsSize((size) => ({ ...size, viewport: nativeEvent.layout.height }))}
               onContentSizeChange={(_, contentHeight) => setBenefitsSize((size) => ({ ...size, content: contentHeight }))}
               style={{ flex: 1 }}
-              contentContainerStyle={[column, { alignItems: 'center', gap: spacing[4], paddingBottom: spacing[4] }]}
+              contentContainerStyle={[column, { alignItems: 'center', gap: spacing[3], paddingTop: spacing[2], paddingBottom: spacing[2] }]}
             >
               <View
                 testID="pro-paywall-crown"
@@ -342,7 +352,7 @@ function PaywallContent({ visible, tripId, onClose }: Props) {
               <View
                 style={{
                   alignSelf: 'stretch',
-                  gap: spacing[2],
+                  gap: spacing[1],
                   padding: components.card.padding,
                   borderRadius: radii.lg,
                   borderWidth: components.card.borderWidth,
@@ -381,15 +391,17 @@ type CardProps = {
   selected: boolean;
   disabled: boolean;
   spinning: boolean;
+  stacked: boolean;
   turning: boolean;
   onSelect: () => void;
 };
 
 // One plan. The yearly card always carries the turning border (dimmed while another plan is chosen); the others a plain 2 dp one.
-// One line per text, shrunk before it wraps or is cut. Choosing eases the fill and border over `fast`; pressing scales the card.
+// Side by side: one line per text, shrunk before it wraps or is cut. Stacked (large text): full width, the text wraps and the card grows.
+// Choosing eases the fill and border over `fast`; pressing scales the card.
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-function PlanCard({ label, name, price, note, badge, selected, disabled, spinning, turning, onSelect }: CardProps) {
+function PlanCard({ label, name, price, note, badge, selected, disabled, spinning, stacked, turning, onSelect }: CardProps) {
   const theme = useTheme();
   const reduceMotion = useReduceMotion() !== false;
   const [focused, setFocused] = useState(false);
@@ -397,17 +409,19 @@ function PlanCard({ label, name, price, note, badge, selected, disabled, spinnin
   const surface = selected ? theme.primarySoft : theme.surface;
   const borderColor = selected ? theme.primary : theme.border;
   const plain = useAnimatedStyle(() => ({ backgroundColor: easeFast(surface, reduceMotion), borderColor: easeFast(borderColor, reduceMotion) }));
-  const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: MIN_FONT_SCALE } as const;
+  const fit = stacked ? {} : ({ numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: MIN_FONT_SCALE } as const);
+  // The inner layer fills the card: by its flex when side by side, by growing from its content when stacked (the card has no fixed height).
+  const fill = stacked ? ({ flexGrow: 1 } as const) : ({ flex: 1 } as const);
   const body = (
     <View style={{ flexGrow: 1, minHeight: paywall.cardMinHeight - 2 * paywall.borderWidth, alignItems: 'center', justifyContent: 'center', gap: spacing[1], paddingHorizontal: spacing[2], paddingVertical: spacing[3] }}>
-      <Text {...fit} style={[typography.scale.bodyMedium, { color: theme.textPrimary }]}>
+      <Text {...fit} style={[typography.scale.bodyMedium, { color: theme.textPrimary, textAlign: 'center' }]}>
         {name}
       </Text>
-      <Text {...fit} style={[typography.scale.h4, { color: theme.textPrimary }]}>
+      <Text {...fit} style={[typography.scale.h4, { color: theme.textPrimary, textAlign: 'center' }]}>
         {price}
       </Text>
       {note ? (
-        <Text {...fit} style={[typography.scale.caption, { color: theme.textSecondary }]}>
+        <Text {...fit} style={[typography.scale.caption, { color: theme.textSecondary, textAlign: 'center' }]}>
           {note}
         </Text>
       ) : null}
@@ -427,34 +441,35 @@ function PlanCard({ label, name, price, note, badge, selected, disabled, spinnin
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
       style={[
-        { flex: 1, minHeight: paywall.cardMinHeight, borderRadius: radii.md, opacity: disabled ? 0.6 : 1 },
+        { ...(stacked ? ({ width: '100%' } as const) : ({ flex: 1 } as const)), minHeight: paywall.cardMinHeight, borderRadius: radii.md, opacity: disabled ? 0.6 : 1 },
         focused && { outlineStyle: 'solid', outlineWidth: focusRing.width, outlineOffset: focusRing.offset, outlineColor: semantic.info[theme.mode] },
         pressScale,
       ]}
     >
       {spinning ? (
-        <SpinningBorder style={{ flex: 1 }} turning={turning} emphasized={selected} radius={radii.md} surface={surface}>
+        <SpinningBorder style={fill} turning={turning} emphasized={selected} radius={radii.md} surface={surface}>
           {body}
         </SpinningBorder>
       ) : (
-        <Animated.View style={[{ flex: 1, borderRadius: radii.md, borderWidth: paywall.borderWidth }, plain]}>{body}</Animated.View>
+        <Animated.View style={[{ ...fill, borderRadius: radii.md, borderWidth: paywall.borderWidth }, plain]}>{body}</Animated.View>
       )}
       {badge ? (
-        <View
-          style={{
-            position: 'absolute',
-            top: -paywall.badgeHeight / 2,
-            alignSelf: 'center',
-            height: paywall.badgeHeight,
-            paddingHorizontal: spacing[3],
-            borderRadius: radii.pill,
-            backgroundColor: theme.primary,
-            justifyContent: 'center',
-          }}
-        >
-          <Text numberOfLines={1} style={[typography.scale.label, { color: theme.onPrimary }]}>
-            {badge}
-          </Text>
+        // Wider than the card by spacing[2] a side so the label is not cut; if it still does not fit it shrinks a little, never an ellipsis.
+        <View style={{ position: 'absolute', top: -paywall.badgeHeight / 2, left: -spacing[2], right: -spacing[2], alignItems: 'center' }}>
+          <View
+            style={{
+              maxWidth: '100%',
+              height: paywall.badgeHeight,
+              paddingHorizontal: spacing[2],
+              borderRadius: radii.pill,
+              backgroundColor: theme.primary,
+              justifyContent: 'center',
+            }}
+          >
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={MIN_BADGE_FONT_SCALE} style={[typography.scale.label, { color: theme.onPrimary }]}>
+              {badge}
+            </Text>
+          </View>
         </View>
       ) : null}
     </AnimatedPressable>

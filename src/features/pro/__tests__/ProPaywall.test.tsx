@@ -15,11 +15,12 @@ import {
   oneTripPackageFixture,
   PURCHASES_ERROR_CODE,
   purchasesError,
+  purchaseAnswer,
   purchasesMock,
   yearlyPackageFixture,
 } from '@/test/mock-purchases';
 import { darkTheme, lightTheme } from '@/theme/theme';
-import { semantic } from '@/theme/tokens';
+import { layout, semantic, spacing } from '@/theme/tokens';
 
 let mockOffline = false;
 jest.mock('@/providers/BudgetSync', () => ({ useIsOffline: () => mockOffline }));
@@ -29,6 +30,13 @@ let mockConfirmed = true;
 jest.mock('@/providers/Purchases', () => ({ useIsPro: () => mockPro === true, useProStatus: () => mockPro, useIsProIdentityConfirmed: () => mockConfirmed }));
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({ __esModule: true, default: () => mockScheme }));
+
+// Jest's own window reports fontScale 2; tests set the scale they mean (1 = the normal layout, above 1.3 = large text).
+let mockFontScale = 1;
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: mockFontScale }),
+}));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 // Internal key of the "payment not recorded yet" flag (src/hooks/useTripPro.ts); only the "no packages while waiting" case needs it.
@@ -44,9 +52,10 @@ const UNCONFIRMED = 'Nie udało się jeszcze potwierdzić Twojego konta. Spróbu
 const FAILED = 'Nie udało się dokończyć zakupu. Jeśli sklep pobrał opłatę, spróbuj ponownie za chwilę: najpierw sprawdzimy wcześniejszą płatność.';
 const SUB_PENDING = 'Płatność czeka na zatwierdzenie. Gdy sklep ją potwierdzi, PRO włączy się samo.';
 const SUB_FAILED = 'Nie udało się dokończyć zakupu. Jeśli sklep pobrał opłatę, użyj „Przywróć zakupy”.';
+const INACTIVE = 'Subskrypcja nie jest aktywna na tym koncie. Jeśli masz ją w sklepie, użyj „Przywróć zakupy”.';
 const RESTORE_FAILED = 'Nie udało się przywrócić zakupów. Spróbuj ponownie za chwilę.';
 const OPEN_FAILED = 'Nie udało się otworzyć linku. Spróbuj ponownie.';
-const ALL_MESSAGES = [PRICE_ERROR, UNAVAILABLE, RESTORE_NONE, PENDING, UNRECORDED, OFFLINE, UNCONFIRMED, FAILED, SUB_PENDING, SUB_FAILED, RESTORE_FAILED, OPEN_FAILED];
+const ALL_MESSAGES = [PRICE_ERROR, UNAVAILABLE, RESTORE_NONE, PENDING, UNRECORDED, OFFLINE, UNCONFIRMED, FAILED, SUB_PENDING, SUB_FAILED, INACTIVE, RESTORE_FAILED, OPEN_FAILED];
 
 // The label of a plan card: name, price, the small line, and the badge when it has one, joined with ", ".
 const ONE_LABEL = 'Jednorazowo, 5,99 $, tylko ta podróż';
@@ -119,6 +128,13 @@ const said = (text: string) => jest.mocked(AccessibilityInfo.announceForAccessib
 const flat = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
 const hidden = { includeHiddenElements: true };
 const isChecked = (node: { props: { accessibilityState?: { checked?: boolean } } }) => node.props.accessibilityState?.checked === true;
+// The node and its ancestors, nearest first, up to (not including) the node `until` accepts.
+const chain = (node: { parent: unknown }, until: (candidate: { props: Record<string, unknown> }) => boolean) => {
+  const found: { props: Record<string, unknown> }[] = [];
+  for (let current = node as { props: Record<string, unknown>; parent: unknown } | null; current && !until(current); current = current.parent as typeof current) found.push(current);
+  return found;
+};
+const styleOf = (node: { props: Record<string, unknown> }) => (StyleSheet.flatten(node.props.style as never) ?? {}) as Record<string, unknown>;
 const order = (...texts: string[]) => {
   const tree = JSON.stringify(screen.toJSON());
   const at = texts.map((text) => tree.indexOf(text));
@@ -134,6 +150,7 @@ beforeEach(async () => {
   mockPro = false;
   mockConfirmed = true;
   mockScheme = 'light';
+  mockFontScale = 1;
   await i18n.changeLanguage('pl');
   jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {}).mockClear();
   jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined).mockClear();
@@ -146,7 +163,7 @@ afterEach(() => {
 });
 
 describe('ProPaywall: content', () => {
-  it('from a trip: the headline, the trip subline, seven benefits in order, then the footer', async () => {
+  it('from a trip: the headline, the trip subline, six benefits in order, then the footer', async () => {
     await setup();
     expect(screen.getByRole('header', { name: 'Travelo PRO' })).toBeOnTheScreen();
     expect(screen.getByText('Dla tej podróży albo dla każdej, którą organizujesz.')).toBeOnTheScreen();
@@ -157,13 +174,13 @@ describe('ProPaywall: content', () => {
       'Przebudowa reszty dnia przez AI',
       'Odznaka PRO przy subskrypcji',
       'Wspierasz niezależną aplikację podróżniczą',
-      'Wcześniejszy dostęp do nowości PRO',
     ];
     for (const text of benefits) expect(screen.getByText(text)).toBeOnTheScreen();
+    expect(screen.queryByText('Wcześniejszy dostęp do nowości PRO')).toBeNull();
     order('Travelo PRO', 'Dla tej podróży albo dla każdej, którą organizujesz.', ...benefits, YEARLY_LABEL, 'Kontynuuj', 'Przywróć zakupy', 'Regulamin', 'Prywatność');
   });
 
-  it('from Settings: its own subline and the badge on the profile, still seven benefits', async () => {
+  it('from Settings: its own subline and the badge on the profile, still six benefits', async () => {
     await setup({ trip: false });
     expect(screen.getByText('Działa w każdej podróży, którą organizujesz.')).toBeOnTheScreen();
     expect(screen.queryByText('Dla tej podróży albo dla każdej, którą organizujesz.')).toBeNull();
@@ -175,10 +192,10 @@ describe('ProPaywall: content', () => {
       'Miejsca z „Odkryj” w planie',
       'Przebudowa reszty dnia przez AI',
       'Wspierasz niezależną aplikację podróżniczą',
-      'Wcześniejszy dostęp do nowości PRO',
     ]) {
       expect(screen.getByText(text)).toBeOnTheScreen();
     }
+    expect(screen.queryByText('Wcześniejszy dostęp do nowości PRO')).toBeNull();
   });
 
   it('has the crown tile and the plane for decoration only, hidden from screen readers', async () => {
@@ -259,6 +276,28 @@ describe('ProPaywall: close button', () => {
     expect((button.height ?? button.minHeight) as number).toBeGreaterThanOrEqual(48);
     await fireEvent.press(close());
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  // trip-pro D4: no row of its own, so the sixth benefit fits above the footer on a normal phone.
+  it('sits in the top right corner over the content, in no row of its own', async () => {
+    await setup();
+    const corner = chain(close(), (node) => node.props.testID === 'pro-paywall-offer').find((node) => styleOf(node).position === 'absolute');
+    expect(corner).toBeDefined();
+    expect(styleOf(corner!).top).toBeDefined();
+    expect(styleOf(corner!)).not.toHaveProperty('left');
+    expect(styleOf(corner!).right).toBeDefined();
+    // The scroll area is the only flexible part of the offer: nothing is stacked above it.
+    expect(styleOf(screen.getByTestId('pro-paywall-benefits'))).toMatchObject({ flex: 1 });
+  });
+
+  it('is still the first thing a screen reader meets, before the headline', async () => {
+    await setup();
+    order('Zamknij', 'Travelo PRO');
+  });
+
+  it('keeps the content a tight column: spacing[3] between the crown, the headline and the card', async () => {
+    await setup();
+    expect(styleOf({ props: { style: screen.getByTestId('pro-paywall-benefits').props.contentContainerStyle } })).toMatchObject({ gap: spacing[3] });
   });
 
   it('closes on the system back button too', async () => {
@@ -357,6 +396,23 @@ describe('ProPaywall: plan cards', () => {
     expect(purchasesMock.purchasePackage.mock.calls).toEqual([[oneTripPackageFixture]]);
   });
 
+  // The badge is wider than its card (by up to spacing[2] a side), so "Najlepsza oferta" is not cut; the card's text is untouched.
+  it('the badge is one line, padded with spacing[2], may stick out of its card by spacing[2] a side, and shrinks rather than cuts', async () => {
+    await setup();
+    const label = within(card(YEARLY)).getByText('Najlepsza oferta');
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+    expect(label.props.minimumFontScale).toBeGreaterThanOrEqual(0.75);
+    expect(label.props.minimumFontScale).toBeLessThanOrEqual(0.85);
+    expect(label.props.ellipsizeMode).not.toBe('tail');
+    const around = chain(label as never, (node) => node.props.accessibilityLabel === YEARLY_LABEL);
+    expect(around.some((node) => styleOf(node).paddingHorizontal === spacing[2])).toBe(true);
+    const bleed = around.find((node) => styleOf(node).left === -spacing[2] && styleOf(node).right === -spacing[2]);
+    expect(bleed).toBeDefined();
+    // Never past the screen edge: the gutter is wider than the bleed.
+    expect(Math.min(layout.compactGutter, layout.screenGutter)).toBeGreaterThanOrEqual(spacing[2]);
+  });
+
   it('every card is at least 44 dp high', async () => {
     await setup();
     for (const node of screen.getAllByRole('radio')) {
@@ -364,6 +420,60 @@ describe('ProPaywall: plan cards', () => {
       const slop = (node.props.hitSlop as { top?: number; bottom?: number } | undefined) ?? {};
       expect(((style.minHeight ?? style.height ?? 0) as number) + (slop.top ?? 0) + (slop.bottom ?? 0)).toBeGreaterThanOrEqual(44);
     }
+  });
+});
+
+// design-context.md "Dynamic type": at 1.3x the cards grow, they do not shrink or cut. Jest's own fontScale is 2, so it is set here.
+describe('ProPaywall: large text', () => {
+  const plans = () => screen.getByTestId('pro-paywall-plans');
+
+  it.each([[1], [1.3]])('at %s the cards stand side by side, one line each, shrinking before they cut', async (scale) => {
+    mockFontScale = scale;
+    await setup();
+    expect(styleOf(plans()).flexDirection).toBe('row');
+    for (const text of ['Jednorazowo', '5,99 $']) {
+      const node = within(card(ONE)).getByText(text);
+      expect(node.props.numberOfLines).toBe(1);
+      expect(node.props.adjustsFontSizeToFit).toBe(true);
+    }
+  });
+
+  it.each([[1.31], [1.5], [2]])('above 1.3 (%s) the cards stack in a column at full width and their text wraps and grows', async (scale) => {
+    mockFontScale = scale;
+    await setup();
+    expect(styleOf(plans()).flexDirection).toBe('column');
+    for (const node of screen.getAllByRole('radio')) {
+      const style = styleOf(node);
+      expect(style.width === '100%' || style.alignSelf === 'stretch').toBe(true);
+      expect(style.maxHeight).toBeUndefined();
+      expect(((style.minHeight ?? 0) as number) >= 44).toBe(true);
+    }
+    for (const text of ['Jednorazowo', '5,99 $', 'tylko ta podróż']) {
+      const node = within(card(ONE)).getByText(text);
+      expect(node.props.numberOfLines).toBeUndefined();
+      expect(node.props.adjustsFontSizeToFit).toBeFalsy();
+    }
+  });
+
+  it.each([[1], [1.5]])('at %s the yearly card keeps its turning border and its badge, and stays the selected one', async (scale) => {
+    mockFontScale = scale;
+    await setup();
+    expect(screen.getAllByTestId('spinning-border', hidden)).toHaveLength(1);
+    expect(within(card(YEARLY)).getByText('Najlepsza oferta')).toBeOnTheScreen();
+    expect(screen.getAllByText('Najlepsza oferta')).toHaveLength(1);
+    expect(isChecked(card(YEARLY))).toBe(true);
+  });
+
+  it.each([
+    [1, 'row'],
+    [1.3, 'row'],
+    [1.5, 'column'],
+  ] as const)('the skeleton at %s is a %s of cards, like the cards', async (scale, direction) => {
+    mockFontScale = scale;
+    purchasesMock.getOfferings.mockReturnValue(new Promise(() => {}));
+    await setup();
+    expect(styleOf(screen.getByTestId('pro-paywall-skeletons', hidden)).flexDirection).toBe(direction);
+    expect(screen.getAllByTestId('pro-paywall-skeleton-card', hidden)).toHaveLength(3);
   });
 });
 
@@ -469,7 +579,7 @@ describe('ProPaywall: states', () => {
 
 describe('ProPaywall: a payment waiting for the server', () => {
   it('shows "finish", works without any package, and says why', async () => {
-    client.setQueryData(PAYMENT_WAITING_KEY, TRIP_ID);
+    client.setQueryData(PAYMENT_WAITING_KEY, [TRIP_ID]);
     purchasesMock.getOfferings.mockResolvedValue(offeringsFixture({ trip: null }));
     await setup();
     expect(screen.getByText(UNRECORDED)).toBeOnTheScreen();
@@ -493,7 +603,7 @@ describe('ProPaywall: a payment waiting for the server', () => {
   });
 
   it('selects the one-time card at first while a payment waits, and the others still subscribe', async () => {
-    client.setQueryData(PAYMENT_WAITING_KEY, TRIP_ID);
+    client.setQueryData(PAYMENT_WAITING_KEY, [TRIP_ID]);
     await setup();
     expect([card(ONE), card(MONTHLY), card(YEARLY)].map(isChecked)).toEqual([true, false, false]);
     expect(screen.getByRole('button', { name: 'Dokończ odblokowanie' })).toBeEnabled();
@@ -506,7 +616,7 @@ describe('ProPaywall: a payment waiting for the server', () => {
   });
 
   it('"finish" returns when the one-time card is selected again', async () => {
-    client.setQueryData(PAYMENT_WAITING_KEY, TRIP_ID);
+    client.setQueryData(PAYMENT_WAITING_KEY, [TRIP_ID]);
     await setup();
     await pick(MONTHLY);
     await pick(ONE);
@@ -514,7 +624,7 @@ describe('ProPaywall: a payment waiting for the server', () => {
   });
 
   it('does not show "finish" from Settings, where no trip waits', async () => {
-    client.setQueryData(PAYMENT_WAITING_KEY, TRIP_ID);
+    client.setQueryData(PAYMENT_WAITING_KEY, [TRIP_ID]);
     await setup({ trip: false });
     expect(screen.queryByRole('button', { name: 'Dokończ odblokowanie' })).toBeNull();
     expect(proceed()).toBeEnabled();
@@ -697,7 +807,7 @@ describe('ProPaywall: subscribing', () => {
     expect(purchasesMock.purchasePackage).toHaveBeenCalledTimes(1);
     await fireEvent(screen.getByTestId('pro-paywall-modal'), 'requestClose');
     expect(onClose).not.toHaveBeenCalled();
-    payment.resolve({});
+    payment.resolve(purchaseAnswer(yearlyPackageFixture));
     await settle();
   });
 
@@ -734,6 +844,36 @@ describe('ProPaywall: subscribing', () => {
     expect(errorIcon()).toBeTruthy();
     expect(purchasesMock.purchasePackage).not.toHaveBeenCalled();
     if (!mockOffline) expect(said(text)).toBe(1);
+  });
+
+  // A Google account can own the subscription through another Travelo account: the purchase "goes through" without PRO here.
+  it.each([
+    ['the answer has no travelo_pro entitlement', () => purchasesMock.purchasePackage.mockResolvedValue(purchaseAnswer(yearlyPackageFixture, { pro: false }))],
+    ['the store says it is already owned', () => purchasesMock.purchasePackage.mockRejectedValue(purchasesError(PURCHASES_ERROR_CODE.PRODUCT_ALREADY_PURCHASED_ERROR))],
+  ])('when %s: no welcome, stays open, an error that points to "Restore purchases", everything enabled again', async (_label, arrange) => {
+    arrange();
+    const { onClose } = await setup();
+    await pressProceed();
+    expect(screen.getByText(INACTIVE)).toBeOnTheScreen();
+    expect(errorIcon()).toBeTruthy();
+    expect(said(INACTIVE)).toBe(1);
+    expect(screen.queryByRole('header', { name: 'Witaj w Travelo PRO' })).toBeNull();
+    expect(screen.queryByTestId('pro-welcome-screen', hidden)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(proceed()).toBeEnabled();
+    expect(restore()).toBeEnabled();
+    expect(terms()).toBeEnabled();
+    expect(close()).toBeEnabled();
+    for (const node of screen.getAllByRole('radio')) expect(node).toBeEnabled();
+  });
+
+  it('after "inactive" the paywall closes when PRO does arrive from elsewhere', async () => {
+    purchasesMock.purchasePackage.mockResolvedValue(purchaseAnswer(yearlyPackageFixture, { pro: false }));
+    const { onClose, show } = await setup();
+    await pressProceed();
+    mockPro = true;
+    await show(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('a store error is an error that points to "Restore purchases", announced once, and everything works again', async () => {
@@ -954,7 +1094,7 @@ describe('ProPaywall: closes itself when something else turns PRO', () => {
     mockPro = true;
     await show(true);
     expect(onClose).not.toHaveBeenCalled();
-    payment.resolve({});
+    payment.resolve(purchaseAnswer(yearlyPackageFixture));
     await settle();
     await show(true);
     expect(onClose).not.toHaveBeenCalled();

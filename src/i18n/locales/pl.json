@@ -655,8 +655,7 @@
       "replan": "Przebudowa reszty dnia przez AI",
       "badge": "Odznaka PRO na Twoim profilu",
       "badgeTrip": "Odznaka PRO przy subskrypcji",
-      "support": "Wspierasz niezależną aplikację podróżniczą",
-      "early": "Wcześniejszy dostęp do nowości PRO"
+      "support": "Wspierasz niezależną aplikację podróżniczą"
     },
     "plan": {
       "once": "Jednorazowo",
@@ -678,6 +677,7 @@
     "unavailable": "Zakup PRO jest teraz niedostępny.",
     "pending": "Płatność czeka na zatwierdzenie. Gdy sklep ją potwierdzi, PRO włączy się samo.",
     "failed": "Nie udało się dokończyć zakupu. Jeśli sklep pobrał opłatę, użyj „Przywróć zakupy”.",
+    "inactive": "Subskrypcja nie jest aktywna na tym koncie. Jeśli masz ją w sklepie, użyj „Przywróć zakupy”.",
     "restoreFailed": "Nie udało się przywrócić zakupów. Spróbuj ponownie za chwilę."
   },
   "deleteTrip": {

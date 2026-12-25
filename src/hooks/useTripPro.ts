@@ -3,7 +3,8 @@ import { useState } from 'react';
 import type { PurchasesPackage } from 'react-native-purchases';
 
 import { fetchAppTripUnlocked, unlockAppTrip } from '@/data/app-trip-unlock';
-import { buyPackage, fetchProPackages } from '@/data/purchases';
+import { currentUserEpoch, isEpochCurrent } from '@/data/local-store';
+import { buyPackage, buySubscription, fetchProPackages } from '@/data/purchases';
 import { TripPlanCallError } from '@/data/trip-plan';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsProIdentityConfirmed, useProStatus } from '@/providers/Purchases';
@@ -12,16 +13,21 @@ import { useRefetchOnReconnect } from './useRefetchOnReconnect';
 
 export const tripUnlockKey = (tripId: string) => ['trip-unlock', tripId] as const;
 const packagesKey = (source: 'trip' | 'settings') => ['pro-packages', source] as const;
-// One flag per user, not per trip: any unlock uses up the oldest unused payment. It holds the trip the payment was made for
-// (null = none). In the cache, so the session's clear() forgets it; `skipToken`: never fetched, so an invalidation cannot wipe it.
+// One flag per user, not per trip: any unlock uses up the oldest unused payment. It lists the trips that payment may have been used
+// for (empty = none waiting): the trip it was bought for, and any trip whose first unlock call failed meanwhile (the server may have
+// used the payment and the answer been lost). Invariant: every listed trip was known to be LOCKED while the payment already waited
+// (the bought-for trip: the server had just said no_purchase; any other: read as locked before its first unlock call), so a listed
+// trip that reads unlocked later proves the payment went there. In the cache, so the session's clear() forgets it; `skipToken`: never fetched, so an
+// invalidation cannot wipe it.
 const paymentWaitingKey = ['trip-pro-payment-waiting'] as const;
 
-// Module-level, not per hook: a paywall closed and opened again during a run must not start a second payment.
-let running: { tripId: string; promise: Promise<TripProOutcome> } | null = null;
-let subscription: Promise<SubscribeOutcome> | null = null;
+// Module-level, not per hook: a paywall closed and opened again during a run must not start a second payment. Tied to the user
+// epoch: the run of a user who signed out is neither joined nor waited for by the next one.
+let running: { tripId: string; epoch: number; promise: Promise<TripProOutcome> } | null = null;
+let subscription: { epoch: number; promise: Promise<SubscribeOutcome> } | null = null;
 
 export type TripProOutcome = 'unlocked' | 'cancelled' | 'pending' | 'unrecorded' | 'unavailable' | 'offline' | 'unconfirmed' | 'failed';
-export type SubscribeOutcome = 'subscribed' | 'cancelled' | 'pending' | 'offline' | 'unconfirmed' | 'failed';
+export type SubscribeOutcome = 'subscribed' | 'cancelled' | 'pending' | 'inactive' | 'offline' | 'unconfirmed' | 'failed';
 
 /**
  * Whether the trip was unlocked by a purchase (`unlocked` is undefined while not known; `loading` is true only while the first
@@ -68,33 +74,69 @@ export function useBuyTripPro(tripId?: string) {
   const queryClient = useQueryClient();
   const offline = useIsOffline();
   const confirmed = useIsProIdentityConfirmed();
-  const { data: waitingFor } = useQuery<string | null>({ queryKey: paymentWaitingKey, queryFn: skipToken, initialData: null, staleTime: Infinity, gcTime: Infinity });
+  const { data: waitingFor } = useQuery<string[]>({ queryKey: paymentWaitingKey, queryFn: skipToken, initialData: [], staleTime: Infinity, gcTime: Infinity });
   const [buying, setBuying] = useState(false);
 
-  const waiting = () => queryClient.getQueryData<string | null>(paymentWaitingKey) ?? null;
-  const setWaiting = (trip: string | null) => queryClient.setQueryData<string | null>(paymentWaitingKey, trip);
-  const unlocked = async (id: string, status: 'unlocked' | 'already_unlocked'): Promise<TripProOutcome> => {
-    // 'already_unlocked' used no payment, unless it is this trip's own payment whose answer was lost.
-    if (status === 'unlocked' || waiting() === id) setWaiting(null);
+  const waiting = () => queryClient.getQueryData<string[]>(paymentWaitingKey) ?? [];
+  const setWaiting = (trips: string[]) => queryClient.setQueryData<string[]>(paymentWaitingKey, trips);
+  // `epoch` is the user's at the tap; a run of a user who has gone writes nothing and starts nothing.
+  const unlocked = async (id: string, status: 'unlocked' | 'already_unlocked', epoch: number): Promise<TripProOutcome> => {
+    // 'unlocked' used the payment; 'already_unlocked' used none, unless the payment may have been used for this trip.
+    if (status === 'unlocked' || waiting().includes(id)) setWaiting([]);
     // An older read still in flight must not overwrite the unlock with "false".
     await queryClient.cancelQueries({ queryKey: tripUnlockKey(id), exact: true });
+    if (!isEpochCurrent(epoch)) return 'failed';
     queryClient.setQueryData(tripUnlockKey(id), true);
     return 'unlocked';
   };
 
-  const run = async (id: string, pkg: PurchasesPackage | null): Promise<TripProOutcome> => {
+  // The server says "no payment" for this trip while one waits. If the payment was in fact used for a listed trip whose answer was
+  // lost (that trip now reads as unlocked), nothing waits any more. Never a new payment on doubt, and never in this same tap:
+  // the button promised there would be none.
+  const usedElsewhere = async (id: string, epoch: number): Promise<TripProOutcome> => {
+    const others = waiting().filter((trip) => trip !== id);
+    const reads = await Promise.all(others.map((trip) => fetchAppTripUnlocked(trip).catch(() => false)));
+    const used = others.filter((_, index) => reads[index]);
+    await Promise.all(used.map((trip) => queryClient.cancelQueries({ queryKey: tripUnlockKey(trip), exact: true })));
+    if (!isEpochCurrent(epoch)) return 'failed';
+    if (used.length === 0) return 'unrecorded';
+    setWaiting([]);
+    used.forEach((trip) => queryClient.setQueryData(tripUnlockKey(trip), true));
+    return 'cancelled';
+  };
+
+  const run = async (id: string, pkg: PurchasesPackage | null, epoch: number): Promise<TripProOutcome> => {
+    if (!isEpochCurrent(epoch)) return 'failed';
     if (offline) return 'offline';
     if (!confirmed) return 'unconfirmed';
+    const callFailed = (error: unknown): TripProOutcome => (error instanceof TripPlanCallError && error.kind === 'offline' ? 'offline' : 'failed');
+    // A payment waits and this trip is not listed: only a trip read as locked may join the list, so an already unlocked trip
+    // (another phone, a stale screen) must not look like the place the payment went.
+    if (waiting().length > 0 && !waiting().includes(id)) {
+      let known;
+      try {
+        known = await fetchAppTripUnlocked(id);
+      } catch (error) {
+        return isEpochCurrent(epoch) ? callFailed(error) : 'failed';
+      }
+      if (!isEpochCurrent(epoch)) return 'failed';
+      if (known) return unlocked(id, 'already_unlocked', epoch);
+    }
     // The server first: an earlier payment may be unused. If it cannot be asked, no payment starts that could not be recorded.
     let status;
     try {
       status = await unlockAppTrip(id);
     } catch (error) {
-      return error instanceof TripPlanCallError && error.kind === 'offline' ? 'offline' : 'failed';
+      if (!isEpochCurrent(epoch)) return 'failed';
+      // The server may have used the waiting payment for this trip and the answer been lost.
+      const waitingNow = waiting();
+      if (waitingNow.length > 0 && !waitingNow.includes(id)) setWaiting([...waitingNow, id]);
+      return callFailed(error);
     }
-    if (status !== 'no_purchase') return unlocked(id, status);
+    if (!isEpochCurrent(epoch)) return 'failed';
+    if (status !== 'no_purchase') return unlocked(id, status, epoch);
     // Paid but not recorded yet: never a second payment.
-    if (waiting() !== null) return 'unrecorded';
+    if (waiting().length > 0) return usedElsewhere(id, epoch);
     if (!pkg) return 'unavailable';
     let bought;
     try {
@@ -102,31 +144,34 @@ export function useBuyTripPro(tripId?: string) {
     } catch {
       return 'failed';
     }
+    if (!isEpochCurrent(epoch)) return 'failed';
     if (bought !== 'purchased') return bought;
     // Remembered before the call, so a failed call cannot lead to paying again.
-    setWaiting(id);
+    setWaiting([id]);
     try {
       const recorded = await unlockAppTrip(id);
-      if (recorded !== 'no_purchase') return unlocked(id, recorded);
+      if (!isEpochCurrent(epoch)) return 'failed';
+      if (recorded !== 'no_purchase') return unlocked(id, recorded, epoch);
     } catch {
       // The payment stays waiting; the next tap asks the server again.
     }
-    return 'unrecorded';
+    return isEpochCurrent(epoch) ? 'unrecorded' : 'failed';
   };
 
   const buy = (pkg: PurchasesPackage | null): Promise<TripProOutcome> => {
     if (tripId === undefined) return Promise.resolve('failed');
+    const epoch = currentUserEpoch();
     let promise: Promise<TripProOutcome>;
-    if (running?.tripId === tripId) promise = running.promise;
+    if (running?.tripId === tripId && running.epoch === epoch) promise = running.promise;
     else {
-      const before = running?.promise;
+      const before = running?.epoch === epoch ? running.promise : undefined;
       const mine: Promise<TripProOutcome> = (async () => {
         await before;
-        return run(tripId, pkg);
+        return run(tripId, pkg, epoch);
       })().finally(() => {
         if (running?.promise === mine) running = null;
       });
-      running = { tripId, promise: mine };
+      running = { tripId, epoch, promise: mine };
       promise = mine;
     }
     setBuying(true);
@@ -134,7 +179,7 @@ export function useBuyTripPro(tripId?: string) {
     return promise;
   };
 
-  return { buy, buying, paymentWaiting: tripId !== undefined && waitingFor !== null };
+  return { buy, buying, paymentWaiting: tripId !== undefined && (waitingFor?.length ?? 0) > 0 };
 }
 
 /** Buys a subscription package. `subscribe` never rejects; a second tap joins the purchase that is running. */
@@ -144,22 +189,26 @@ export function useSubscribe() {
   const [subscribing, setSubscribing] = useState(false);
 
   const subscribe = (pkg: PurchasesPackage): Promise<SubscribeOutcome> => {
-    if (!subscription) {
+    const epoch = currentUserEpoch();
+    let current = subscription?.epoch === epoch ? subscription : null;
+    if (!current) {
       const mine: Promise<SubscribeOutcome> = (async (): Promise<SubscribeOutcome> => {
+        if (!isEpochCurrent(epoch)) return 'failed';
         if (offline) return 'offline';
         if (!confirmed) return 'unconfirmed';
         try {
-          const bought = await buyPackage(pkg);
+          const bought = await buySubscription(pkg);
+          if (!isEpochCurrent(epoch)) return 'failed';
           return bought === 'purchased' ? 'subscribed' : bought;
         } catch {
           return 'failed';
         }
       })().finally(() => {
-        if (subscription === mine) subscription = null;
+        if (subscription?.promise === mine) subscription = null;
       });
-      subscription = mine;
+      current = subscription = { epoch, promise: mine };
     }
-    const promise = subscription;
+    const { promise } = current;
     setSubscribing(true);
     void promise.finally(() => setSubscribing(false));
     return promise;

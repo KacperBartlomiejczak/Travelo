@@ -278,6 +278,28 @@ describe('ProWelcome: the choreography', () => {
     expect(notify()).toHaveBeenCalledTimes(1);
   });
 
+  // The paywall keeps the welcome mounted while its panel slides out; a closed welcome must not buzz.
+  it('gives no haptic when it is hidden before the crown moment, nor later', async () => {
+    const view = await render(<ProWelcome kind="trip" onDone={() => {}} visible />);
+    await pass(at.crownAt - 100);
+    await view.rerender(<ProWelcome kind="trip" onDone={() => {}} visible={false} />);
+    await pass(5000);
+    expect(notify()).not.toHaveBeenCalled();
+  });
+
+  it.each([[false], [true]])('a welcome that mounts hidden never buzzes (reduced motion: %s)', async (reduce) => {
+    mockReduceMotion.mockReturnValue(reduce);
+    await render(<ProWelcome kind="trip" onDone={() => {}} visible={false} />);
+    await pass(5000);
+    expect(notify()).not.toHaveBeenCalled();
+  });
+
+  it('is visible by default: the haptic still comes without the prop', async () => {
+    await setup();
+    await pass(at.crownAt);
+    expect(notify()).toHaveBeenCalledTimes(1);
+  });
+
   it('lets the button be pressed from the first frame, even while it is still clear', async () => {
     mockAtStart = true;
     const { onDone } = await setup();

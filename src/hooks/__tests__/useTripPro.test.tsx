@@ -4,14 +4,16 @@ import type { ReactNode } from 'react';
 import type { PurchasesPackage } from 'react-native-purchases';
 
 import { fetchAppTripUnlocked, unlockAppTrip } from '@/data/app-trip-unlock';
-import { buyPackage, fetchProPackages } from '@/data/purchases';
+import { startNewUserEpoch } from '@/data/local-store';
+import { buyPackage, buySubscription, fetchProPackages } from '@/data/purchases';
 import { TripPlanCallError, type TripPlanErrorKind } from '@/data/trip-plan';
 import { tripUnlockKey, useBuyTripPro, useProPackages, useSubscribe, useTripPro, type SubscribeOutcome, type TripProOutcome } from '@/hooks/useTripPro';
 import type { UnlockTripResponse } from '@/schemas';
 import { monthlyPackageFixture, oneTripPackageFixture, yearlyPackageFixture } from '@/test/mock-purchases';
+import { reopenUserEpoch } from '@/test/user-epoch';
 
 jest.mock('@/data/app-trip-unlock', () => ({ fetchAppTripUnlocked: jest.fn(), unlockAppTrip: jest.fn() }));
-jest.mock('@/data/purchases', () => ({ fetchProPackages: jest.fn(), buyPackage: jest.fn() }));
+jest.mock('@/data/purchases', () => ({ fetchProPackages: jest.fn(), buyPackage: jest.fn(), buySubscription: jest.fn() }));
 let mockOffline = false;
 jest.mock('@/providers/BudgetSync', () => ({ useIsOffline: () => mockOffline }));
 // The RevenueCat status: null until it answered for this session.
@@ -27,6 +29,7 @@ const readMock = jest.mocked(fetchAppTripUnlocked);
 const unlockMock = jest.mocked(unlockAppTrip);
 const packagesMock = jest.mocked(fetchProPackages);
 const storeMock = jest.mocked(buyPackage);
+const subscribeMock = jest.mocked(buySubscription);
 const PACKAGES = { oneTrip: oneTripPackageFixture, monthly: monthlyPackageFixture, yearly: yearlyPackageFixture };
 
 type Status = UnlockTripResponse['status'];
@@ -71,6 +74,7 @@ beforeEach(() => {
   unlockMock.mockReset().mockResolvedValue('no_purchase');
   packagesMock.mockReset().mockResolvedValue(PACKAGES);
   storeMock.mockReset().mockResolvedValue('purchased');
+  subscribeMock.mockReset().mockResolvedValue('purchased');
 });
 afterEach(async () => {
   await cleanup();
@@ -495,6 +499,192 @@ describe('useBuyTripPro: after paying', () => {
   });
 });
 
+describe('useBuyTripPro: a payment that another trip may have used', () => {
+  // The server uses the oldest unused payment for ANY unlock, so a lost answer for trip B can hide that A's payment is gone.
+  it('B\'s lost answer: the retry for B says already_unlocked and the payment is no longer waiting, so the store opens again', async () => {
+    unlockAnswers('no_purchase', failure('offline'), failure('failed'), 'already_unlocked', 'no_purchase', 'unlocked');
+    const tripA = await render(TRIP_ID);
+    expect(await buy(tripA)).toBe('unrecorded');
+    const tripB = await render(OTHER_TRIP_ID);
+    expect(await buy(tripB)).toBe('failed');
+    expect(tripB.result.current.purchase.paymentWaiting).toBe(true);
+    expect(await buy(tripB)).toBe('unlocked');
+    expect(tripB.result.current.purchase.paymentWaiting).toBe(false);
+    const tripC = await render(THIRD_TRIP_ID);
+    expect(await buy(tripC)).toBe('unlocked');
+    expect(storeMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('A paid, the answer was lost; then B\'s call fails; then A answers already_unlocked: no longer waiting', async () => {
+    unlockAnswers('no_purchase', failure('offline'), failure('failed'), 'already_unlocked');
+    const tripA = await render(TRIP_ID);
+    await buy(tripA);
+    const tripB = await render(OTHER_TRIP_ID);
+    await buy(tripB);
+    expect(await buy(tripA)).toBe('unlocked');
+    expect(tripA.result.current.purchase.paymentWaiting).toBe(false);
+  });
+
+  it('"unlocked" for any trip uses the payment up, whatever the list holds', async () => {
+    unlockAnswers('no_purchase', failure('offline'), failure('failed'), 'unlocked');
+    const tripA = await render(TRIP_ID);
+    await buy(tripA);
+    const tripB = await render(OTHER_TRIP_ID);
+    await buy(tripB);
+    const tripC = await render(THIRD_TRIP_ID);
+    expect(await buy(tripC)).toBe('unlocked');
+    expect(tripC.result.current.purchase.paymentWaiting).toBe(false);
+  });
+
+  it('already_unlocked for a trip whose first call never failed leaves the payment waiting, and never leads to a second payment', async () => {
+    unlockAnswers('no_purchase', failure('offline'), failure('failed'), 'already_unlocked', 'no_purchase');
+    const tripA = await render(TRIP_ID);
+    await buy(tripA);
+    const tripB = await render(OTHER_TRIP_ID);
+    await buy(tripB);
+    const tripC = await render(THIRD_TRIP_ID);
+    expect(await buy(tripC)).toBe('unlocked');
+    expect(tripC.result.current.purchase.paymentWaiting).toBe(true);
+    expect(await buy(tripC)).toBe('unrecorded');
+    expect(storeMock).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the payment was used for a listed trip whose answer was lost', () => {
+    const WAITING_KEY = ['trip-pro-payment-waiting'];
+    // A paid and the server recorded it, but the answer was lost: the list is [A]. B is another trip the user taps.
+    const paidForA = async () => {
+      unlockAnswers('no_purchase', failure('offline'));
+      const tripA = await render(TRIP_ID);
+      expect(await buy(tripA)).toBe('unrecorded');
+      return tripA;
+    };
+
+    it('A now reads as unlocked: a tap on B is "cancelled", the flag is gone, no store opens; the next tap buys for B once', async () => {
+      const tripA = await paidForA();
+      readMock.mockImplementation(async (tripId: string) => tripId === TRIP_ID);
+      const tripB = await render(OTHER_TRIP_ID);
+      unlockAnswers('no_purchase');
+      expect(await buy(tripB)).toBe('cancelled');
+      expect(tripB.result.current.purchase.paymentWaiting).toBe(false);
+      expect(client.getQueryData(tripUnlockKey(TRIP_ID))).toBe(true);
+      expect(storeMock).toHaveBeenCalledTimes(1);
+      unlockAnswers('no_purchase', 'unlocked');
+      expect(await buy(tripB)).toBe('unlocked');
+      expect(storeMock).toHaveBeenCalledTimes(2);
+      expect(tripB.result.current.pro).toBe('pro');
+      await advance(0); // TanStack tells A's observer on a zero-delay timer, a fake one here
+      expect(tripA.result.current.pro).toBe('pro');
+    });
+
+    it('A reads as locked: "unrecorded", the flag stays, no store opens', async () => {
+      await paidForA();
+      const tripB = await render(OTHER_TRIP_ID);
+      unlockAnswers('no_purchase');
+      expect(await buy(tripB)).toBe('unrecorded');
+      expect(tripB.result.current.purchase.paymentWaiting).toBe(true);
+      expect(client.getQueryData(WAITING_KEY)).toEqual([TRIP_ID]);
+      expect(storeMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('the read of A fails: the same, never a second payment on doubt', async () => {
+      await paidForA();
+      // Only A's read fails: B's own read, which a waiting payment now asks for first, answers "locked".
+      readMock.mockImplementation(async (tripId: string) => {
+        if (tripId === TRIP_ID) throw new Error('read failed');
+        return false;
+      });
+      const tripB = await render(OTHER_TRIP_ID);
+      unlockAnswers('no_purchase');
+      expect(await buy(tripB)).toBe('unrecorded');
+      expect(client.getQueryData(WAITING_KEY)).toEqual([TRIP_ID]);
+      expect(storeMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('the user changes during the read: "failed", and nothing is written', async () => {
+      await paidForA();
+      const read = deferred<boolean>();
+      readMock.mockReturnValue(read.promise);
+      const tripB = await render(OTHER_TRIP_ID);
+      unlockAnswers('no_purchase');
+      let outcome!: Promise<TripProOutcome>;
+      await act(async () => {
+        outcome = tripB.result.current.purchase.buy(oneTripPackageFixture);
+      });
+      await advance(0);
+      await act(async () => {
+        startNewUserEpoch();
+        await reopenUserEpoch();
+      });
+      await act(async () => read.resolve(true));
+      await expect(outcome).resolves.toBe('failed');
+      expect(client.getQueryData(WAITING_KEY)).toEqual([TRIP_ID]);
+      expect(client.getQueryData(tripUnlockKey(TRIP_ID))).not.toBe(true);
+      expect(storeMock).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('only a trip read as locked may join the list', () => {
+    const WAITING_KEY = ['trip-pro-payment-waiting'];
+    // The payment was bought for B and its answer was lost: the list is [B]. C is another trip.
+    const paidForB = async () => {
+      unlockAnswers('no_purchase', failure('offline'));
+      const tripB = await render(OTHER_TRIP_ID);
+      expect(await buy(tripB)).toBe('unrecorded');
+      return tripB;
+    };
+
+    it('C was unlocked long ago: a tap on C is "unlocked" without calling unlock-trip, the list stays [B], and B never leads to a second payment', async () => {
+      const tripB = await paidForB();
+      readMock.mockImplementation(async (tripId: string) => tripId === THIRD_TRIP_ID);
+      const tripC = await render(THIRD_TRIP_ID);
+      expect(await buy(tripC)).toBe('unlocked');
+      expect(unlockTrips()).toEqual([OTHER_TRIP_ID, OTHER_TRIP_ID]);
+      expect(client.getQueryData(WAITING_KEY)).toEqual([OTHER_TRIP_ID]);
+      expect(client.getQueryData(tripUnlockKey(THIRD_TRIP_ID))).toBe(true);
+      unlockAnswers('no_purchase');
+      expect(await buy(tripB)).toBe('unrecorded');
+      expect(storeMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('C reads as locked and its first unlock call fails: C is listed', async () => {
+      await paidForB();
+      const tripC = await render(THIRD_TRIP_ID);
+      unlockAnswers(failure('failed'));
+      expect(await buy(tripC)).toBe('failed');
+      expect(client.getQueryData(WAITING_KEY)).toEqual([OTHER_TRIP_ID, THIRD_TRIP_ID]);
+    });
+
+    it('the read of C fails: "offline", nothing is listed and unlock-trip is not called', async () => {
+      await paidForB();
+      readMock.mockImplementation(async (tripId: string) => {
+        if (tripId === THIRD_TRIP_ID) throw failure('offline');
+        return false;
+      });
+      const tripC = await render(THIRD_TRIP_ID);
+      expect(await buy(tripC)).toBe('offline');
+      expect(client.getQueryData(WAITING_KEY)).toEqual([OTHER_TRIP_ID]);
+      expect(unlockTrips()).toEqual([OTHER_TRIP_ID, OTHER_TRIP_ID]);
+    });
+
+    it('nothing waits: the run makes no read of its own', async () => {
+      const tripB = await render(OTHER_TRIP_ID);
+      await advance(0);
+      readMock.mockClear();
+      unlockAnswers('unlocked');
+      expect(await buy(tripB)).toBe('unlocked');
+      expect(readMock).not.toHaveBeenCalled();
+    });
+  });
+
+  it('a failing first call while nothing waits remembers nothing: a later already_unlocked changes nothing', async () => {
+    unlockAnswers(failure('offline'), 'already_unlocked');
+    const tripB = await render(OTHER_TRIP_ID);
+    expect(await buy(tripB)).toBe('offline');
+    expect(await buy(tripB)).toBe('unlocked');
+    expect(tripB.result.current.purchase.paymentWaiting).toBe(false);
+  });
+});
+
 describe('useBuyTripPro: one run at a time', () => {
   it('a tap after the sheet was closed and opened again joins the running purchase', async () => {
     const first = deferred<Status>();
@@ -633,7 +823,7 @@ describe('useSubscribe', () => {
   it('buys exactly the package given; a completed purchase is "subscribed"', async () => {
     const rendered = await renderSubscribe();
     expect(await subscribe(rendered, monthlyPackageFixture)).toBe('subscribed');
-    expect(storeMock.mock.calls).toEqual([[monthlyPackageFixture]]);
+    expect(subscribeMock.mock.calls).toEqual([[monthlyPackageFixture]]);
     expect(rendered.result.current.subscribing).toBe(false);
   });
 
@@ -643,14 +833,14 @@ describe('useSubscribe', () => {
     expect(unlockMock).not.toHaveBeenCalled();
   });
 
-  it.each([['cancelled'], ['pending']] as const)('a %s purchase is that outcome', async (outcome) => {
-    storeMock.mockResolvedValue(outcome);
+  it.each([['cancelled'], ['pending'], ['inactive']] as const)('a %s purchase is that outcome (inactive: the store answered but this account has no PRO)', async (outcome) => {
+    subscribeMock.mockResolvedValue(outcome);
     const rendered = await renderSubscribe();
     expect(await subscribe(rendered)).toBe(outcome);
   });
 
   it('a store error is "failed", not a rejection', async () => {
-    storeMock.mockRejectedValue(new Error('store problem'));
+    subscribeMock.mockRejectedValue(new Error('store problem'));
     const rendered = await renderSubscribe();
     expect(await subscribe(rendered)).toBe('failed');
     expect(rendered.result.current.subscribing).toBe(false);
@@ -663,7 +853,7 @@ describe('useSubscribe', () => {
     arrange();
     const rendered = await renderSubscribe();
     expect(await subscribe(rendered)).toBe(outcome);
-    expect(storeMock).not.toHaveBeenCalled();
+    expect(subscribeMock).not.toHaveBeenCalled();
   });
 
   it('checks offline before the identity', async () => {
@@ -674,8 +864,8 @@ describe('useSubscribe', () => {
   });
 
   it('is subscribing while the store is open, and a second tap joins the same purchase', async () => {
-    const store = deferred<'purchased' | 'cancelled' | 'pending'>();
-    storeMock.mockReturnValue(store.promise);
+    const store = deferred<'purchased' | 'cancelled' | 'pending' | 'inactive'>();
+    subscribeMock.mockReturnValue(store.promise);
     const rendered = await renderSubscribe();
     expect(rendered.result.current.subscribing).toBe(false);
     let a: Promise<SubscribeOutcome> | undefined;
@@ -688,16 +878,163 @@ describe('useSubscribe', () => {
     await act(async () => store.resolve('purchased'));
     await expect(a).resolves.toBe('subscribed');
     await expect(b).resolves.toBe('subscribed');
-    expect(storeMock).toHaveBeenCalledTimes(1);
+    expect(subscribeMock).toHaveBeenCalledTimes(1);
     expect(rendered.result.current.subscribing).toBe(false);
   });
 
   it('can subscribe again after a finished attempt', async () => {
-    storeMock.mockResolvedValueOnce('cancelled');
+    subscribeMock.mockResolvedValueOnce('cancelled');
     const rendered = await renderSubscribe();
     expect(await subscribe(rendered)).toBe('cancelled');
     expect(await subscribe(rendered)).toBe('subscribed');
-    expect(storeMock).toHaveBeenCalledTimes(2);
+    expect(subscribeMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+// Sign-out and sign-in of another user while a purchase of the first one is still running (a store sheet left open, a slow server).
+describe('another user on the same phone', () => {
+  const WAITING_KEY = ['trip-pro-payment-waiting'];
+  const signOut = () =>
+    act(async () => {
+      startNewUserEpoch();
+      await reopenUserEpoch();
+    });
+  const start = async (rendered: Rendered, pkg: PurchasesPackage | null = oneTripPackageFixture) => {
+    let outcome!: Promise<TripProOutcome>;
+    await act(async () => {
+      outcome = rendered.result.current.purchase.buy(pkg);
+    });
+    return { outcome }; // wrapped: returning the promise itself would make `await start()` wait for the purchase to finish
+  };
+  const renderSubscribe = () => renderHook(() => useSubscribe(), { wrapper });
+  const startSubscribe = async (rendered: Awaited<ReturnType<typeof renderSubscribe>>) => {
+    let outcome!: Promise<SubscribeOutcome>;
+    await act(async () => {
+      outcome = rendered.result.current.subscribe(yearlyPackageFixture);
+    });
+    return { outcome };
+  };
+
+  it('does not join the run of the same trip of the previous user, and asks the server itself', async () => {
+    const first = deferred<Status>();
+    unlockMock.mockReturnValueOnce(first.promise).mockResolvedValueOnce('unlocked');
+    const { outcome: a } = await start(await render(TRIP_ID));
+    await signOut();
+    const { outcome: b } = await start(await render(TRIP_ID));
+    await advance(0);
+    expect(unlockTrips()).toEqual([TRIP_ID, TRIP_ID]);
+    await expect(b).resolves.toBe('unlocked');
+    await act(async () => first.resolve('unlocked'));
+    await expect(a).resolves.toBe('failed');
+  });
+
+  it('does not wait for the run of another trip of the previous user', async () => {
+    const first = deferred<Status>();
+    unlockMock.mockReturnValueOnce(first.promise).mockResolvedValueOnce('unlocked');
+    const { outcome: a } = await start(await render(TRIP_ID));
+    await signOut();
+    const { outcome: b } = await start(await render(OTHER_TRIP_ID));
+    await advance(0);
+    expect(unlockTrips()).toEqual([TRIP_ID, OTHER_TRIP_ID]);
+    await expect(b).resolves.toBe('unlocked');
+    await act(async () => first.resolve('unlocked'));
+    await expect(a).resolves.toBe('failed');
+  });
+
+  it('a run that finishes late is "failed" and writes neither the unlock nor the waiting flag of the new user', async () => {
+    const first = deferred<Status>();
+    unlockMock.mockReturnValueOnce(first.promise);
+    const { outcome: a } = await start(await render(TRIP_ID));
+    await signOut();
+    await act(async () => void client.setQueryData(WAITING_KEY, [THIRD_TRIP_ID])); // the new user's own waiting payment
+    await act(async () => first.resolve('unlocked'));
+    await expect(a).resolves.toBe('failed');
+    expect(client.getQueryData(tripUnlockKey(TRIP_ID))).not.toBe(true);
+    expect(client.getQueryData(WAITING_KEY)).toEqual([THIRD_TRIP_ID]);
+  });
+
+  it('opens no store after the change, even when the server found no payment', async () => {
+    const first = deferred<Status>();
+    unlockMock.mockReturnValueOnce(first.promise);
+    const { outcome: a } = await start(await render(TRIP_ID));
+    await signOut();
+    await act(async () => first.resolve('no_purchase'));
+    await expect(a).resolves.toBe('failed');
+    expect(storeMock).not.toHaveBeenCalled();
+    expect(unlockMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks the server no second time after the store, and remembers no payment for the new user', async () => {
+    const store = deferred<'purchased'>();
+    storeMock.mockReturnValueOnce(store.promise);
+    unlockAnswers('no_purchase');
+    const { outcome: a } = await start(await render(TRIP_ID));
+    await advance(0);
+    expect(storeMock).toHaveBeenCalledTimes(1);
+    await signOut();
+    await act(async () => store.resolve('purchased'));
+    await expect(a).resolves.toBe('failed');
+    expect(unlockMock).toHaveBeenCalledTimes(1);
+    expect(client.getQueryData(WAITING_KEY)).toEqual([]);
+  });
+
+  it('a purchase that finishes late does not end the new user\'s run: a second tap still joins it', async () => {
+    const first = deferred<Status>();
+    const second = deferred<Status>();
+    unlockMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { outcome: a } = await start(await render(TRIP_ID));
+    await signOut();
+    const user = await render(TRIP_ID);
+    const { outcome: b } = await start(user);
+    await act(async () => first.resolve('no_purchase'));
+    await expect(a).resolves.toBe('failed');
+    const { outcome: again } = await start(user);
+    await advance(0);
+    expect(unlockMock).toHaveBeenCalledTimes(2);
+    await act(async () => second.resolve('unlocked'));
+    await expect(b).resolves.toBe('unlocked');
+    await expect(again).resolves.toBe('unlocked');
+  });
+
+  it('a subscribe tap does not join the previous user\'s purchase; that one ends "failed"', async () => {
+    const store = deferred<'purchased'>();
+    subscribeMock.mockReturnValueOnce(store.promise).mockResolvedValueOnce('purchased');
+    const { outcome: a } = await startSubscribe(await renderSubscribe());
+    await signOut();
+    const { outcome: b } = await startSubscribe(await renderSubscribe());
+    await advance(0);
+    expect(subscribeMock).toHaveBeenCalledTimes(2);
+    await expect(b).resolves.toBe('subscribed');
+    await act(async () => store.resolve('purchased'));
+    await expect(a).resolves.toBe('failed');
+  });
+
+  it('a subscription that finishes late does not end the new user\'s purchase: a second tap still joins it', async () => {
+    const first = deferred<'purchased'>();
+    const second = deferred<'purchased'>();
+    subscribeMock.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const { outcome: a } = await startSubscribe(await renderSubscribe());
+    await signOut();
+    const user = await renderSubscribe();
+    const { outcome: b } = await startSubscribe(user);
+    await act(async () => first.resolve('purchased'));
+    await expect(a).resolves.toBe('failed');
+    const { outcome: again } = await startSubscribe(user);
+    expect(subscribeMock).toHaveBeenCalledTimes(2);
+    await act(async () => second.resolve('purchased'));
+    await expect(b).resolves.toBe('subscribed');
+    await expect(again).resolves.toBe('subscribed');
+  });
+
+  it('a payment made just as the user changed: the second server call failing is "failed", not "unrecorded"', async () => {
+    const record = deferred<Status>();
+    unlockMock.mockResolvedValueOnce('no_purchase').mockReturnValueOnce(record.promise);
+    const { outcome: a } = await start(await render(TRIP_ID));
+    await advance(0);
+    expect(unlockMock).toHaveBeenCalledTimes(2);
+    await signOut();
+    await act(async () => record.reject(failure('offline')));
+    await expect(a).resolves.toBe('failed');
   });
 });
 

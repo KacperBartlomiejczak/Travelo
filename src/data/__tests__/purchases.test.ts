@@ -1,6 +1,6 @@
 import Purchases from 'react-native-purchases';
 
-import { buyPackage, fetchProPackages, restorePro } from '@/data/purchases';
+import { buyPackage, buySubscription, fetchProPackages, restorePro } from '@/data/purchases';
 import {
   customerInfoFixture,
   monthlyPackageFixture,
@@ -8,6 +8,7 @@ import {
   offeringFixture,
   offeringsFixture,
   PURCHASES_ERROR_CODE,
+  purchaseAnswer,
   purchasesError,
   yearlyPackageFixture,
 } from '@/test/mock-purchases';
@@ -151,6 +152,52 @@ describe('buyPackage', () => {
     const failure = new Error('native crash');
     jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(failure);
     await expect(buyPackage(oneTripPackageFixture)).rejects.toBe(failure);
+  });
+});
+
+describe('buyPackage: the one-time purchase needs no entitlement', () => {
+  it('is "purchased" although the answer has no travelo_pro entitlement (a consumable never has one)', async () => {
+    jest.mocked(Purchases.purchasePackage).mockResolvedValueOnce(purchaseAnswer(oneTripPackageFixture, { pro: false }));
+    await expect(buyPackage(oneTripPackageFixture)).resolves.toBe('purchased');
+  });
+});
+
+describe('buySubscription', () => {
+  it('buys exactly the given package; "purchased" when the answer carries an active travelo_pro entitlement', async () => {
+    jest.mocked(Purchases.purchasePackage).mockResolvedValueOnce(purchaseAnswer(yearlyPackageFixture, { pro: true }));
+    await expect(buySubscription(yearlyPackageFixture)).resolves.toBe('purchased');
+    expect(jest.mocked(Purchases.purchasePackage).mock.calls).toEqual([[yearlyPackageFixture]]);
+  });
+
+  it('is "inactive" when the purchase went through but the answer has no entitlement', async () => {
+    jest.mocked(Purchases.purchasePackage).mockResolvedValueOnce(purchaseAnswer(yearlyPackageFixture, { pro: false }));
+    await expect(buySubscription(yearlyPackageFixture)).resolves.toBe('inactive');
+  });
+
+  // The Google account may own the subscription through another Travelo account: the store refuses, this account has no PRO.
+  it('PRODUCT_ALREADY_PURCHASED_ERROR is "inactive", never "purchased"', async () => {
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(purchasesError(PURCHASES_ERROR_CODE.PRODUCT_ALREADY_PURCHASED_ERROR));
+    await expect(buySubscription(monthlyPackageFixture)).resolves.toBe('inactive');
+  });
+
+  it.each([
+    [PURCHASES_ERROR_CODE.PURCHASE_CANCELLED_ERROR, 'cancelled'],
+    [PURCHASES_ERROR_CODE.PAYMENT_PENDING_ERROR, 'pending'],
+  ])('SDK error code %s is "%s", as for the one-time purchase', async (code, outcome) => {
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(purchasesError(code));
+    await expect(buySubscription(yearlyPackageFixture)).resolves.toBe(outcome);
+  });
+
+  it.each([[PURCHASES_ERROR_CODE.STORE_PROBLEM_ERROR], [PURCHASES_ERROR_CODE.NETWORK_ERROR]])('any other code (%s) is rethrown', async (code) => {
+    const failure = purchasesError(code);
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(failure);
+    await expect(buySubscription(yearlyPackageFixture)).rejects.toBe(failure);
+  });
+
+  it('an error without a code is rethrown', async () => {
+    const failure = new Error('native crash');
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(failure);
+    await expect(buySubscription(yearlyPackageFixture)).rejects.toBe(failure);
   });
 });
 

@@ -18,7 +18,6 @@ const COPY: Record<string, [pl: string, en: string, id: string]> = {
   'paywall.benefit.badge': ['Odznaka PRO na Twoim profilu', 'PRO badge on your profile', 'Lencana PRO di profil Anda'],
   'paywall.benefit.badgeTrip': ['Odznaka PRO przy subskrypcji', 'PRO badge with a subscription', 'Lencana PRO dengan langganan'],
   'paywall.benefit.support': ['Wspierasz niezależną aplikację podróżniczą', 'Support an independent travel app', 'Dukung aplikasi perjalanan independen'],
-  'paywall.benefit.early': ['Wcześniejszy dostęp do nowości PRO', 'Early access to new PRO features', 'Akses awal ke fitur PRO baru'],
   'paywall.plan.once': ['Jednorazowo', 'One-time', 'Sekali bayar'],
   'paywall.plan.onceNote': ['tylko ta podróż', 'this trip only', 'perjalanan ini saja'],
   'paywall.plan.monthly': ['Miesięcznie', 'Monthly', 'Bulanan'],
@@ -49,6 +48,12 @@ const COPY: Record<string, [pl: string, en: string, id: string]> = {
     'Nie udało się dokończyć zakupu. Jeśli sklep pobrał opłatę, użyj „Przywróć zakupy”.',
     "Couldn't complete the purchase. If the store charged you, use “Restore purchases”.",
     'Pembelian tidak dapat diselesaikan. Jika toko sudah menagih Anda, gunakan “Pulihkan pembelian”.',
+  ],
+  // A subscription that went through but is not active on this account (the store account owns it through another Travelo account).
+  'paywall.inactive': [
+    'Subskrypcja nie jest aktywna na tym koncie. Jeśli masz ją w sklepie, użyj „Przywróć zakupy”.',
+    "The subscription isn't active on this account. If you have it in the store, use “Restore purchases”.",
+    'Langganan tidak aktif di akun ini. Jika Anda memilikinya di toko, gunakan “Pulihkan pembelian”.',
   ],
   'paywall.restoreFailed': [
     'Nie udało się przywrócić zakupów. Spróbuj ponownie za chwilę.',

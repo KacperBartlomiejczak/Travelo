@@ -87,7 +87,6 @@ beforeEach(async () => {
   mockScheme = 'light';
   mockPro = false;
   mockConfirmed = true;
-  purchasesUiMock.presentPaywall.mockReset();
   purchasesUiMock.presentCustomerCenter.mockReset();
   purchasesUiMock.presentCustomerCenter.mockResolvedValue(undefined);
   setNetwork({ isConnected: true, isInternetReachable: true });
@@ -276,7 +275,6 @@ describe('Settings PRO banner (settings-redesign step 6)', () => {
       'Rocznie, 79,99 $, 6,67 $ / mies., Najlepsza oferta',
     ]);
     expect(purchasesMock.getOfferings).toHaveBeenCalledTimes(1);
-    expect(purchasesUiMock.presentPaywall).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
   });
 

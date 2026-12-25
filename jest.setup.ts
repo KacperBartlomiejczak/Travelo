@@ -75,8 +75,8 @@ jest.mock('expo-network', () => jest.requireActual('@/test/mock-network').expoNe
 // RevenueCat (revenuecat step 1): the SDK and its paywall UI have no native side in Jest (src/test/mock-purchases.ts).
 jest.mock('react-native-purchases', () => ({ __esModule: true, default: jest.requireActual('@/test/mock-purchases').purchasesMock }));
 jest.mock('react-native-purchases-ui', () => {
-  const { purchasesUiMock, PAYWALL_RESULT } = jest.requireActual('@/test/mock-purchases');
-  return { __esModule: true, default: purchasesUiMock, PAYWALL_RESULT };
+  const { purchasesUiMock } = jest.requireActual('@/test/mock-purchases');
+  return { __esModule: true, default: purchasesUiMock };
 });
 
 // The side panel (expo-router/drawer, trips-drawer) runs on gesture-handler and Reanimated, which have no native

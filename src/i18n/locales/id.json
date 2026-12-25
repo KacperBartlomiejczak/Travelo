@@ -625,8 +625,7 @@
       "replan": "AI menyusun ulang sisa hari Anda",
       "badge": "Lencana PRO di profil Anda",
       "badgeTrip": "Lencana PRO dengan langganan",
-      "support": "Dukung aplikasi perjalanan independen",
-      "early": "Akses awal ke fitur PRO baru"
+      "support": "Dukung aplikasi perjalanan independen"
     },
     "plan": {
       "once": "Sekali bayar",
@@ -648,6 +647,7 @@
     "unavailable": "Pembelian PRO saat ini tidak tersedia.",
     "pending": "Pembayaran menunggu persetujuan. PRO akan aktif dengan sendirinya setelah toko mengonfirmasinya.",
     "failed": "Pembelian tidak dapat diselesaikan. Jika toko sudah menagih Anda, gunakan “Pulihkan pembelian”.",
+    "inactive": "Langganan tidak aktif di akun ini. Jika Anda memilikinya di toko, gunakan “Pulihkan pembelian”.",
     "restoreFailed": "Pembelian tidak dapat dipulihkan. Coba lagi sebentar."
   },
   "deleteTrip": {

@@ -13,17 +13,18 @@ handoff (2026-11-29); the handoff itself (screens, PNGs, `alpine.css`, `tokens.j
 - **Interest colors** map our six groups to the design categories: `food` → Food, `culture` → Culture,
   `nature` → Nature, `fun` → Nightlife, `relax` → Chill, `active` → Adventure. The Budget color stays in the tokens,
   unused (D6).
-- **Gradient means AI only:** PRO (`ProBadge`, `ProWelcomeScreen`, trial actions) uses the forest-green brand colors,
-  not the AI gradient (D8, §12 "Human vs AI visual contract"). **One approved exception (D43):** the Settings Go PRO
-  banner uses `AICardFrame` (AI signature gradient border + AI surface) to match the `Settings.dc.html` mockup.
+- **Gradient means AI only:** PRO (`ProBadge`, `ProPaywall`, `ProWelcome`, trial actions) uses the forest-green brand colors,
+  not the AI gradient (D8, §12 "Human vs AI visual contract"). **Two approved exceptions:** the Settings Go PRO
+  banner uses `AICardFrame` (AI signature gradient border + AI surface) to match the `Settings.dc.html` mockup (D43); the
+  yearly card of the paywall has a turning border in a brand-green gradient, never the AI colours (trip-pro D5).
 - **New-trip wizard** keeps four steps (Flights → Friends → Budget → Summary); Friends has no mockup and is built from
   the same components as the other steps. The counter reads "X of 4", or "X of 3" when the organizer travels alone
   (D3, D10).
 - **Context files (D1):** this file replaces the Sunline design context; `context/app-context.md` is unchanged.
 - **Review per wave (D4):** every redesign step is its own commit with its own verifier; after each wave of parallel
   steps the orchestrator shows Light/Dark screenshots and waits for Kacper's OK.
-- **Paywall (D7):** the PRO paywall becomes an in-app screen built from the 5D mockup (a separate feature task); until
-  then the RevenueCat paywall stays.
+- **Paywall (D7, trip-pro D4–D6):** the PRO paywall is our own screen, `src/features/pro/ProPaywall.tsx`; RevenueCat does
+  only products, prices and payments.
 - **i18n per wave (D9):** each wave opens with one "i18n" step that adds all of the wave's keys to `pl` and `en`; the
   other steps of the wave never edit the locale files and return `Status: question` for a missing key.
 - **Sign-in code email (D11):** the email template moves to the Alpine colors.

@@ -1,4 +1,4 @@
-import type { CustomerInfo, PurchasesOffering, PurchasesOfferings, PurchasesPackage, PurchasesStoreProduct } from 'react-native-purchases';
+import type { CustomerInfo, MakePurchaseResult, PurchasesOffering, PurchasesOfferings, PurchasesPackage, PurchasesStoreProduct } from 'react-native-purchases';
 
 type Listener = (customerInfo: CustomerInfo) => void;
 
@@ -117,6 +117,18 @@ export function offeringsFixture(overrides: Partial<{ current: PurchasesOffering
   return { current, all: { ...(current ? { default: current } : {}), ...(trip ? { trip } : {}) } } as unknown as PurchasesOfferings;
 }
 
+/**
+ * What `Purchases.purchasePackage` answers. `pro`: whether the answer carries an active `travelo_pro` entitlement; a subscription
+ * has it by default, a one-time purchase does not need it.
+ */
+export function purchaseAnswer(pkg: PurchasesPackage, { pro = pkg.product.productCategory === 'SUBSCRIPTION' }: { pro?: boolean } = {}): MakePurchaseResult {
+  return {
+    productIdentifier: pkg.product.identifier,
+    customerInfo: customerInfoFixture({ pro }),
+    transaction: { transactionIdentifier: 'tx-1', productIdentifier: pkg.product.identifier, purchaseDate: '2026-12-25T10:00:00Z', purchaseToken: null, originalJson: null, signature: null },
+  };
+}
+
 // Same values as the real enum (@revenuecat/purchases-typescript-internal); not jest mocks, so the reset leaves them alone.
 export const PURCHASES_ERROR_CODE = {
   PURCHASE_CANCELLED_ERROR: '1',
@@ -156,28 +168,14 @@ function applyPurchasesDefaults() {
   });
   purchasesMock.removeCustomerInfoUpdateListener.mockImplementation((listener: Listener) => listeners.delete(listener));
   purchasesMock.getOfferings.mockImplementation(async () => offeringsFixture());
-  purchasesMock.purchasePackage.mockImplementation(async (pkg: PurchasesPackage) => ({
-    productIdentifier: pkg.product.identifier,
-    customerInfo: customerInfoFixture({ pro: false }),
-    transaction: { transactionIdentifier: 'tx-1', productIdentifier: pkg.product.identifier, purchaseDate: '2026-12-25T10:00:00Z' },
-  }));
+  purchasesMock.purchasePackage.mockImplementation(async (pkg: PurchasesPackage) => purchaseAnswer(pkg));
   purchasesMock.restorePurchases.mockImplementation(async () => customerInfoFixture({ pro: false }));
 }
 applyPurchasesDefaults();
 
 export const purchasesUiMock = {
-  presentPaywall: jest.fn(),
   presentCustomerCenter: jest.fn(),
 };
-
-// Same values as the real PAYWALL_RESULT enum (@revenuecat/purchases-typescript-internal).
-export const PAYWALL_RESULT = {
-  NOT_PRESENTED: 'NOT_PRESENTED',
-  ERROR: 'ERROR',
-  CANCELLED: 'CANCELLED',
-  PURCHASED: 'PURCHASED',
-  RESTORED: 'RESTORED',
-} as const;
 
 /** Delivers a customer-info update to every listener registered through the mock. */
 export function emitCustomerInfo(customerInfo: CustomerInfo) {

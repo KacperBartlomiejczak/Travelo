@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
 import { Dimensions, StyleSheet } from 'react-native';
 import { Easing } from 'react-native-reanimated';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -384,6 +385,19 @@ describe('ProPaywall motion: the offer leaves for the welcome', () => {
     await act1(() => leaving[0]!.done?.(true));
     expect(screen.queryByTestId('pro-paywall-offer', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByTestId('pro-welcome-screen')).toBeTruthy();
+  });
+
+  // The welcome stays mounted while the panel slides out (Android back, "Super!"): it must not buzz for a paywall already closed.
+  it('gives no haptic when the paywall is closed before the crown moment, though the welcome is still mounted', async () => {
+    jest.mocked(Haptics.notificationAsync).mockClear();
+    const { show } = await open();
+    await buyYearly();
+    expect(screen.getByTestId('pro-welcome-screen')).toBeTruthy();
+    mockHold = true; // the slide-out never ends: the welcome stays mounted
+    await show(false);
+    expect(screen.getByTestId('pro-welcome-screen')).toBeTruthy();
+    await act(async () => void (await new Promise((resolve) => setTimeout(resolve, tokens.motion.proWelcome.crownAt + 200))));
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 
   it('fades within reducedMaxDuration with reduced motion', async () => {
