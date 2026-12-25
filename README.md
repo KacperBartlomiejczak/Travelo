@@ -109,7 +109,7 @@ The project follows production-grade rules rather than prototype shortcuts. The 
 | **Ticket import**: flights from a PDF, a photo or a boarding-pass scan | Done |
 | **Rebuild one day** of the AI plan, keeping or replacing the old one | Done (PRO) |
 | PRO subscription (paywall, Customer Center, badge) | Done |
-| PRO for one trip (one-time purchase) | In code, not deployed yet |
+| PRO for one trip (one-time purchase) | Server deployed, app not released yet |
 | **Expenses, later parts**: other currencies with FX rates, split a bill, receipt photo | Planned |
 | **AI day plans, later parts**: cost ranges and group splits | Planned |
 | **Plan vs reality**: a live daily budget and an end-of-trip summary, shareable as an image | Planned |
