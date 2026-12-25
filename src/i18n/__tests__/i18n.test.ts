@@ -80,14 +80,16 @@ describe('i18n saved language (profile-settings step 7)', () => {
 });
 
 describe('i18n settings subscription keys (revenuecat step 4)', () => {
-  const keys = ['pro.offline', 'pro.error', 'subscription.title', 'subscription.offline', 'subscription.error'];
+  const keys = ['pro.offline', 'subscription.title', 'subscription.offline', 'subscription.error'];
 
   it.each(keys)('has settings.%s in pl and en', (key) => {
     expect(keysOf(pl.settings)).toContain(key);
     expect(keysOf(en.settings)).toContain(key);
   });
 
-  it('no longer has settings.pro.comingSoon', () => {
+  it('no longer has settings.pro.error (RevenueCat paywall gone, trip-pro 6b) or settings.pro.comingSoon', () => {
+    expect(keysOf(pl.settings)).not.toContain('pro.error');
+    expect(keysOf(en.settings)).not.toContain('pro.error');
     expect(keysOf(pl.settings)).not.toContain('pro.comingSoon');
     expect(keysOf(en.settings)).not.toContain('pro.comingSoon');
   });

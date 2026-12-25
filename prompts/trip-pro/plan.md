@@ -64,8 +64,9 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 - [x] 5. [frontend] Arkusz zakupu, podmiana blokad, ostrzeżenie przy usuwaniu; potem ui-critic.
 - [x] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem. Potem na prawdziwej odpowiedzi sprawdzić `non_subscriptions` (przeniesione z kroku 2).
 - [x] 6a. [RevenueCat] Paywall z Ustawień: opcje poziomo i wszystkie korzyści, opublikowany 2026-12-25 (działa do wydania wersji z własnym ekranem). Oferta `trip` z pakietami `one_trip`, `$rc_monthly`, `$rc_annual`; jej paywall zostaje nieopublikowanym szkicem.
-- [ ] 6b. [frontend] Własny paywall (D4, D5): z kłódki w podróży i z Ustawień.
-- [ ] 6c. [frontend] Powitanie PRO (D6); potem ui-critic.
+- [x] 6b. [frontend] Własny paywall (D4, D5): z kłódki w podróży i z Ustawień.
+- [x] 6c. [frontend] Powitanie PRO (D6).
+- [ ] 6d. ui-critic paywalla i powitania, z poprawkami dwóch usterek z nagrania (dziennik, kroki 6b i 6c).
 - [ ] 7. Dokumentacja, FAQ na stronie („PRO odblokowuje trzy rzeczy”, także wybór miejscowości z planu 1; Kacper, 2026-12-24) i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
 
 ## Po stronie Kacpra
@@ -121,3 +122,6 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Trzecia blokada to kolejność wdrożenia: obie migracje, potem `unlock-trip` i cztery funkcje, na końcu aplikacja.
   - Odłożone, zapisane w `known-limitations.md`: brak limitu wywołań `unlock-trip`, zużyte zakupy po usunięciu konta, odczyt danych RevenueCat po znanym id.
   - FAQ: PR 143 zmienia te same zdania; przy jego merge będzie mały konflikt w `website/src/i18n/{pl,en}.ts`.
+- Kroki 6b i 6c (2026-12-25): testy napisane (red ✓: 143 testy czekały na nowy ekran) · `src/features/pro/` (`ProPaywall`, `SpinningBorder`, `ProWelcome`, `Appear`, `ease`), `fetchProPackages`, `buyPackage` i `restorePro` w `src/data/purchases.ts`, `useProPackages` i `useSubscribe` w `src/hooks/useTripPro.ts`, `useRefetchOnReconnect` w osobnym pliku; usunięte `TripProSheet`, `ProWelcomeScreen` i trasa `/pro-welcome` · green ✓ (60 zestawów powiązanych, 2284 testy; dwa przekroczyły limit czasu na obciążonym Macu i przeszły po powtórzeniu; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓ · verifier PASS (tylko czytanie) · użyte skille: test-driven-development, animate, choreograph, emil-design-eng.
+  - Nagranie z symulatora iPhone'a, z podstawionymi cenami i bez prawdziwego zakupu: wjazd z dołu, ramka i powitanie działają. Dwie usterki: (a) plakietka „Najlepsza oferta” jest ucięta do „Najlepsza of…”; (b) siódma korzyść chowa się pod kartami i trzeba przewinąć, a D4 mówi „bez przewijania na zwykłym telefonie”.
+  - Drobne uwagi verifiera: wibracja powitania może zagrać po zamknięciu go przyciskiem wstecz na Androidzie; `TRIP_PRO_PRODUCT_ID` do sprawdzenia, czy nadal potrzebne; nieużywana atrapa `presentPaywall`; korzyść „wcześniejszy dostęp do nowości” nie wynika z planu, do potwierdzenia przez Kacpra.

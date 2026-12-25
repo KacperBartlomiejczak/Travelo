@@ -362,7 +362,7 @@ describe('saved plan offline (plan-offline step 4)', () => {
     await open();
     await fireEvent.press(await screen.findByRole('button', { name: 'Przebuduj resztę dnia' }));
     expect(await screen.findByText('Potrzebujesz internetu, aby przebudować dzień.')).toBeTruthy();
-    expect(screen.queryByRole('header', { name: 'Odblokuj PRO' })).toBeNull();
+    expect(screen.queryByRole('header', { name: 'Travelo PRO' })).toBeNull();
   });
 
   it('opens the day rebuild in its offline state for PRO when the server is unreachable', async () => {

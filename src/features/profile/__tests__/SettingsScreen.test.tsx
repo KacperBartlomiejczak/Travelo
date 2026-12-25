@@ -11,7 +11,7 @@ import { AppProviders } from '@/providers/AppProviders';
 import { setAppProfileRepository } from '@/test/fake-profile-repository';
 import { useFakeAppSession } from '@/test/fake-session-source';
 import { setNetwork } from '@/test/mock-network';
-import { PAYWALL_RESULT, purchasesUiMock } from '@/test/mock-purchases';
+import { PURCHASES_ERROR_CODE, purchasesError, purchasesMock, purchasesUiMock } from '@/test/mock-purchases';
 import { darkTheme, lightTheme } from '@/theme/theme';
 import { aiGradients, semantic, tokens } from '@/theme/tokens';
 
@@ -89,7 +89,6 @@ beforeEach(async () => {
   mockConfirmed = true;
   purchasesUiMock.presentPaywall.mockReset();
   purchasesUiMock.presentCustomerCenter.mockReset();
-  purchasesUiMock.presentPaywall.mockResolvedValue(PAYWALL_RESULT.CANCELLED);
   purchasesUiMock.presentCustomerCenter.mockResolvedValue(undefined);
   setNetwork({ isConnected: true, isInternetReachable: true });
   await i18n.changeLanguage('pl');
@@ -265,74 +264,60 @@ describe('Settings PRO banner (settings-redesign step 6)', () => {
     expect(frameStyle).toMatchObject({ borderRadius: tokens.components.aiCard.radius, padding: tokens.components.aiCard.borderWidth });
   });
 
-  it('opens the paywall on tap, with no navigation and no snackbar for CANCELLED', async () => {
-    purchasesUiMock.presentPaywall.mockResolvedValue(PAYWALL_RESULT.CANCELLED);
+  // trip-pro step 6b: the banner opens the app's own paywall (a Modal over the screen), never RevenueCat's, never a route.
+  it('opens our own paywall on tap, with two plan cards (monthly, yearly) and no navigation', async () => {
     await renderSettings();
+    expect(screen.queryByRole('header', { name: 'Travelo PRO' })).toBeNull();
     await fireEvent.press(await screen.findByRole('button', { name: LABEL.pl }));
-    await waitFor(() => expect(purchasesUiMock.presentPaywall).toHaveBeenCalledTimes(1));
-    expect(router.push).not.toHaveBeenCalled();
-    expect(screen.queryByText(ERROR.pl)).toBeNull();
-  });
-
-  it.each([PAYWALL_RESULT.PURCHASED, PAYWALL_RESULT.RESTORED, PAYWALL_RESULT.NOT_PRESENTED])('shows no snackbar for %s', async (result) => {
-    purchasesUiMock.presentPaywall.mockResolvedValue(result);
-    await renderSettings();
-    await fireEvent.press(await screen.findByRole('button', { name: LABEL.pl }));
-    await waitFor(() => expect(purchasesUiMock.presentPaywall).toHaveBeenCalled());
-    expect(screen.queryByText(ERROR.pl)).toBeNull();
-  });
-
-  it('opens the welcome screen after a PURCHASED paywall result', async () => {
-    purchasesUiMock.presentPaywall.mockResolvedValue(PAYWALL_RESULT.PURCHASED);
-    await renderSettings();
-    await fireEvent.press(await screen.findByRole('button', { name: LABEL.pl }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/pro-welcome'));
-  });
-
-  it.each([PAYWALL_RESULT.RESTORED, PAYWALL_RESULT.CANCELLED, PAYWALL_RESULT.NOT_PRESENTED, PAYWALL_RESULT.ERROR])('does not open the welcome screen for %s', async (result) => {
-    purchasesUiMock.presentPaywall.mockResolvedValue(result);
-    await renderSettings();
-    await fireEvent.press(await screen.findByRole('button', { name: LABEL.pl }));
-    await waitFor(() => expect(purchasesUiMock.presentPaywall).toHaveBeenCalled());
-    await act(async () => {});
+    expect(await screen.findByRole('header', { name: 'Travelo PRO' })).toBeTruthy();
+    expect(screen.getByText('Działa w każdej podróży, którą organizujesz.')).toBeTruthy();
+    expect(within(screen.getByTestId('pro-paywall-panel')).getAllByRole('radio').map((node) => node.props.accessibilityLabel)).toEqual([
+      'Miesięcznie, 9,99 $, miesięcznie',
+      'Rocznie, 79,99 $, 6,67 $ / mies., Najlepsza oferta',
+    ]);
+    expect(purchasesMock.getOfferings).toHaveBeenCalledTimes(1);
+    expect(purchasesUiMock.presentPaywall).not.toHaveBeenCalled();
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it.each(['pl', 'en'] as const)('shows the error snackbar for an ERROR result in %s', async (lang) => {
-    await i18n.changeLanguage(lang);
-    purchasesUiMock.presentPaywall.mockResolvedValue(PAYWALL_RESULT.ERROR);
-    await renderSettings();
-    await fireEvent.press(await screen.findByRole('button', { name: LABEL[lang] }));
-    expect(await screen.findByText(ERROR[lang])).toBeTruthy();
-  });
-
-  it('shows the error snackbar when the paywall call rejects', async () => {
-    purchasesUiMock.presentPaywall.mockRejectedValue(new Error('boom'));
+  it('opens it on top, and "Zamknij" brings Settings back', async () => {
     await renderSettings();
     await fireEvent.press(await screen.findByRole('button', { name: LABEL.pl }));
-    expect(await screen.findByText(ERROR.pl)).toBeTruthy();
+    await screen.findByRole('header', { name: 'Travelo PRO' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Travelo PRO' })).toBeNull());
+    expect(screen.getByRole('button', { name: LABEL.pl })).toBeTruthy();
   });
 
-  it.each([
-    ['an ERROR result', () => purchasesUiMock.presentPaywall.mockResolvedValue(PAYWALL_RESULT.ERROR)],
-    ['a rejection', () => purchasesUiMock.presentPaywall.mockRejectedValue(new Error('boom'))],
-  ])('opens the paywall again after %s', async (_name, arrange) => {
-    arrange();
+  it('opens it again after it was closed, with a clean state', async () => {
     await renderSettings();
     const banner = await screen.findByRole('button', { name: LABEL.pl });
     await fireEvent.press(banner);
-    await screen.findByText(ERROR.pl);
-    await fireEvent.press(banner);
-    await waitFor(() => expect(purchasesUiMock.presentPaywall).toHaveBeenCalledTimes(2));
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Miesięcznie/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Zamknij' }));
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Travelo PRO' })).toBeNull());
+    await fireEvent.press(screen.getByRole('button', { name: LABEL.pl }));
+    expect((await screen.findByRole('radio', { name: /^Rocznie/ })).props.accessibilityState).toMatchObject({ checked: true });
   });
 
-  it('ignores a second tap while the paywall is open', async () => {
-    purchasesUiMock.presentPaywall.mockReturnValue(new Promise(() => undefined));
+  it('a purchase in it shows the PRO welcome in the same modal, not another screen; "Super!" closes it', async () => {
     await renderSettings();
-    const banner = await screen.findByRole('button', { name: LABEL.pl });
-    await fireEvent.press(banner);
-    await fireEvent.press(banner);
-    expect(purchasesUiMock.presentPaywall).toHaveBeenCalledTimes(1);
+    await fireEvent.press(await screen.findByRole('button', { name: LABEL.pl }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Kontynuuj' }));
+    expect(await screen.findByRole('header', { name: 'Witaj w Travelo PRO' })).toBeTruthy();
+    expect(purchasesMock.purchasePackage).toHaveBeenCalledTimes(1);
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Super!' }));
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Witaj w Travelo PRO' })).toBeNull());
+  });
+
+  it('a failed purchase shows its error inside the paywall, not in a snackbar behind it', async () => {
+    purchasesMock.purchasePackage.mockRejectedValue(purchasesError(PURCHASES_ERROR_CODE.STORE_PROBLEM_ERROR));
+    await renderSettings();
+    await fireEvent.press(await screen.findByRole('button', { name: LABEL.pl }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Kontynuuj' }));
+    expect(await screen.findByText(/Nie udało się dokończyć zakupu/)).toBeTruthy();
+    expect(screen.queryByText(ERROR.pl)).toBeNull();
   });
 
   it('has no Subscription row for a non-PRO user', async () => {
@@ -348,7 +333,8 @@ describe('Settings PRO banner (settings-redesign step 6)', () => {
     expect(banner.props.accessibilityState).toMatchObject({ disabled: true });
     expect(await findBannerLine('Połącz się z internetem, żeby przejść na PRO.')).toBeTruthy();
     await fireEvent.press(banner);
-    expect(purchasesUiMock.presentPaywall).not.toHaveBeenCalled();
+    expect(screen.queryByRole('header', { name: 'Travelo PRO' })).toBeNull();
+    expect(purchasesMock.getOfferings).not.toHaveBeenCalled();
   });
 
   it('is disabled while the RevenueCat identity is unconfirmed, with no offline reason, and a press opens nothing', async () => {
@@ -358,7 +344,8 @@ describe('Settings PRO banner (settings-redesign step 6)', () => {
     expect(banner.props.accessibilityState).toMatchObject({ disabled: true });
     expect(screen.queryByText('Połącz się z internetem, żeby przejść na PRO.')).toBeNull();
     await fireEvent.press(banner);
-    expect(purchasesUiMock.presentPaywall).not.toHaveBeenCalled();
+    expect(screen.queryByRole('header', { name: 'Travelo PRO' })).toBeNull();
+    expect(purchasesMock.getOfferings).not.toHaveBeenCalled();
   });
 
   it('is enabled online, with no offline reason', async () => {
@@ -777,10 +764,12 @@ describe('Settings sign-out that fails', () => {
   });
 
   it('keeps a message that arrives behind the error and shows it next', async () => {
-    const PAYWALL = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
-    purchasesUiMock.presentPaywall.mockRejectedValue(new Error('boom'));
+    // The paywall is the app's own now (no snackbar); the second message comes from the Customer Center row of a subscriber.
+    const PAYWALL = 'Nie udało się otworzyć subskrypcji. Spróbuj ponownie.';
+    mockPro = true;
+    purchasesUiMock.presentCustomerCenter.mockRejectedValue(new Error('boom'));
     await failWithFakeTimers();
-    await fireEvent.press(screen.getByRole('button', { name: /^Przejdź na PRO/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Subskrypcja' }));
     await act(() => jest.advanceTimersByTimeAsync(0));
     expect(screen.queryByText(PAYWALL)).toBeNull();
     await passSnackbar();

@@ -602,27 +602,10 @@
     "saveError": "Tidak dapat disimpan. Coba lagi."
   },
   "tripPro": {
-    "title": "Buka PRO",
-    "intro": "Dengan PRO di rencana perjalanan:",
-    "feature": {
-      "towns": "pilih kota tertentu",
-      "adjust": "sesuaikan hari, waktu, dan tempat",
-      "places": "tambahkan tempat dari “Jelajahi”",
-      "replan": "susun ulang sisa hari ini"
-    },
-    "tripTitle": "Hanya perjalanan ini",
-    "tripBody": "Bayar sekali. Perjalanan lain tetap tanpa PRO.",
-    "buy": "Buka seharga {{price}}",
-    "buyLoading": "Memuat harga",
     "finish": "Selesaikan pembukaan",
-    "allTitle": "Semua perjalanan",
-    "allBody": "Langganan PRO berlaku di setiap perjalanan yang Anda selenggarakan.",
-    "subscribe": "Lihat langganan",
-    "priceError": "Tidak dapat memuat harga.",
     "pending": "Pembayaran menunggu persetujuan. Setelah toko mengonfirmasinya, ketuk tombol lagi untuk membuka perjalanan.",
     "error": {
       "unrecorded": "Anda sudah membayar PRO yang belum terbuka. Coba lagi sebentar lagi dan kami akan menggunakannya untuk perjalanan ini.",
-      "unavailable": "Pembelian PRO untuk satu perjalanan saat ini tidak tersedia.",
       "offline": "Sambungkan ke internet untuk membuka PRO.",
       "unconfirmed": "Akun Anda belum dapat dikonfirmasi. Coba lagi sebentar.",
       "failed": "Pembelian tidak dapat diselesaikan. Jika toko sudah menagih Anda, coba lagi sebentar: kami memeriksa pembayaran sebelumnya terlebih dahulu."
@@ -630,6 +613,42 @@
     "successTitle": "PRO terbuka",
     "successBody": "Fitur PRO kini aktif di perjalanan ini.",
     "done": "Selesai"
+  },
+  "paywall": {
+    "title": "Travelo PRO",
+    "subtitleTrip": "Untuk perjalanan ini atau untuk setiap perjalanan yang Anda selenggarakan.",
+    "subtitleAll": "Berlaku di setiap perjalanan yang Anda selenggarakan.",
+    "benefit": {
+      "towns": "Kota tertentu dalam rencana",
+      "adjust": "Sesuaikan hari, waktu, atau tempat",
+      "places": "Tempat dari Jelajahi dalam rencana",
+      "replan": "AI menyusun ulang sisa hari Anda",
+      "badge": "Lencana PRO di profil Anda",
+      "badgeTrip": "Lencana PRO dengan langganan",
+      "support": "Dukung aplikasi perjalanan independen",
+      "early": "Akses awal ke fitur PRO baru"
+    },
+    "plan": {
+      "once": "Sekali bayar",
+      "onceNote": "perjalanan ini saja",
+      "monthly": "Bulanan",
+      "monthlyNote": "per bulan",
+      "yearly": "Tahunan",
+      "yearlyNote": "{{price}} / bulan",
+      "best": "Penawaran terbaik"
+    },
+    "continue": "Lanjutkan",
+    "renewsAll": "Diperpanjang otomatis. Batalkan kapan saja.",
+    "renewsTrip": "Sekali bayar tidak diperpanjang. Langganan dapat dibatalkan kapan saja.",
+    "restore": "Pulihkan pembelian",
+    "restoreNone": "Kami tidak menemukan langganan aktif.",
+    "terms": "Ketentuan",
+    "privacy": "Privasi",
+    "priceError": "Tidak dapat memuat harga.",
+    "unavailable": "Pembelian PRO saat ini tidak tersedia.",
+    "pending": "Pembayaran menunggu persetujuan. PRO akan aktif dengan sendirinya setelah toko mengonfirmasinya.",
+    "failed": "Pembelian tidak dapat diselesaikan. Jika toko sudah menagih Anda, gunakan “Pulihkan pembelian”.",
+    "restoreFailed": "Pembelian tidak dapat dipulihkan. Coba lagi sebentar."
   },
   "deleteTrip": {
     "title": "Hapus perjalanan “{{name}}”?",
@@ -790,8 +809,7 @@
     "pro": {
       "title": "Beralih ke PRO",
       "subtitle": "Lebih banyak fitur di Travelo",
-      "offline": "Sambungkan ke internet untuk beralih ke PRO.",
-      "error": "Penawaran tidak dapat dibuka. Coba lagi."
+      "offline": "Sambungkan ke internet untuk beralih ke PRO."
     },
     "subscription": {
       "title": "Langganan",

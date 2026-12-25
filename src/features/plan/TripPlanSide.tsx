@@ -13,6 +13,7 @@ import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
 import { TripPlanCallError, TripPlanPlaceUnavailableError, TripPlanTownUnavailableError } from '@/data/trip-plan';
+import { ProPaywall } from '@/features/pro/ProPaywall';
 import { useGenerateTripPlan } from '@/hooks/useGenerateTripPlan';
 import { planPlaceIds, usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlaceLocations } from '@/hooks/usePlaceLocations';
@@ -42,7 +43,6 @@ import { PlanWizard, type PlanWizardChoices } from './PlanWizard';
 import { ReplanDaySheet } from './ReplanDaySheet';
 import { formatSavedAt } from './saved-at';
 import { selectedPlaces, type PlacePick } from './selectedPlaces';
-import { TripProSheet } from './TripProSheet';
 
 const { spacing, typography, iconography } = tokens;
 
@@ -132,7 +132,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const [adjusting, setAdjusting] = useState<Exclude<PlanChangeTarget, { kind: 'place' }> | null>(null);
   const sheetOpen = !!replanFrom || !!adjusting || reviewing;
   if (proIn !== null && proIn !== sheetOpen) setProIn(null);
-  const proSheet = <TripProSheet tripId={trip.id} visible={proIn !== null} onClose={() => setProIn(null)} />;
+  const proSheet = <ProPaywall tripId={trip.id} visible={proIn !== null} onClose={() => setProIn(null)} />;
   const destination = findAirport(trip.destination);
   const canGenerate = owner && !offline && !!destination;
   const hideHeader = generate.isPending || (wizard && !!destination);

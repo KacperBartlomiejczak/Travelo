@@ -403,6 +403,10 @@ export const motion = {
   skeletonShimmer: 1400,
   spinnerRotation: 800, // D21 / ui-design-audit-fixes 1a: snappy spinner turn (perceived performance)
   welcomeRevealed: { duration: 320, offsetY: 16, delays: [0, 50, 90, 120] }, // theme-split-and-profile-prefill D13 + ui-design-audit-fixes 1a
+  paywall: { enter: 420, exit: 220, borderTurn: 4000 }, // trip-pro D5: the panel slides up, the yearly border turns once per borderTurn
+  // trip-pro D6: the PRO welcome, in ms from its start. The plane flies one lap and draws the ring (`flight`), the disk fills as it lands,
+  // the crown draws itself, rays burst, then title, body and button rise (`rise`: dp each starts below its place).
+  proWelcome: { flight: 700, fillAt: 620, crownAt: 760, raysAt: 960, titleAt: 900, bodyAt: 960, buttonAt: 1000, rise: { title: 12, body: 8, button: 6 } },
   planGenerated: { cardEnterDuration: 220, cardStagger: 45, maxStaggeredCards: 6 }, // plan generation reveal
 } as const;
 
@@ -454,6 +458,7 @@ export const components = {
   dayPill: { height: 44, hitHeight: 48, gap: 8, radius: radii.pill, horizontalPadding: 16, selectedBorderWidth: 1 },
   segmentedControl: { height: 44, padding: 4, gap: 4, radius: radii.sm, segmentRadius: 9 },
   card: { padding: 16, compactPadding: 12, radius: radii.md, borderWidth: 1 },
+  paywall: { borderWidth: 2, cardMinHeight: 96, crownSize: 64, crownRadius: radii.lg, benefitCircle: 28, badgeHeight: 24, restOpacity: 0.45 }, // trip-pro D5: plan cards, the spinning yearly border (2 dp), the crown tile, benefit icons; restOpacity: the yearly gradient while another plan is chosen
   tripHero: { aspectRatio: 16 / 9, minHeight: 176, radius: radii.lg, contentInset: 16, statusPillHeight: 28 },
   destinationHeader: { aspectRatio: 16 / 7, minHeight: 220 },
   aiCard: { padding: 16, radius: radii.md, borderWidth: 1, imageAspectRatio: 4 / 3, imageMinHeight: 148, imageRadius: radii.sm },

@@ -1,7 +1,16 @@
 import Purchases from 'react-native-purchases';
 
-import { buyTripPro, fetchTripProProduct } from '@/data/purchases';
-import { PURCHASES_ERROR_CODE, purchasesError, tripProProductFixture } from '@/test/mock-purchases';
+import { buyPackage, fetchProPackages, restorePro } from '@/data/purchases';
+import {
+  customerInfoFixture,
+  monthlyPackageFixture,
+  oneTripPackageFixture,
+  offeringFixture,
+  offeringsFixture,
+  PURCHASES_ERROR_CODE,
+  purchasesError,
+  yearlyPackageFixture,
+} from '@/test/mock-purchases';
 
 const KEY = 'test_abc123';
 
@@ -49,39 +58,71 @@ describe('configurePurchases', () => {
   });
 });
 
-describe('fetchTripProProduct', () => {
-  it('asks the store for trip_pro as a one-time product and returns it', async () => {
-    await expect(fetchTripProProduct()).resolves.toBe(tripProProductFixture);
-    expect(jest.mocked(Purchases.getProducts).mock.calls).toEqual([[['trip_pro'], 'NON_SUBSCRIPTION']]);
+describe('fetchProPackages', () => {
+  const offerings = jest.mocked(Purchases.getOfferings);
+
+  it("'trip' reads the trip offering: one-time, monthly and yearly (annual)", async () => {
+    await expect(fetchProPackages('trip')).resolves.toEqual({ oneTrip: oneTripPackageFixture, monthly: monthlyPackageFixture, yearly: yearlyPackageFixture });
+    expect(offerings).toHaveBeenCalledTimes(1);
   });
 
-  it('picks exactly trip_pro among the products', async () => {
-    const other = { ...tripProProductFixture, identifier: 'trip_pro_old' };
-    jest.mocked(Purchases.getProducts).mockResolvedValueOnce([other, tripProProductFixture]);
-    await expect(fetchTripProProduct()).resolves.toBe(tripProProductFixture);
+  it("'settings' reads the current offering: monthly and yearly, never one-time", async () => {
+    await expect(fetchProPackages('settings')).resolves.toEqual({ oneTrip: null, monthly: monthlyPackageFixture, yearly: yearlyPackageFixture });
   });
 
-  it('is null when the store does not know the product', async () => {
-    jest.mocked(Purchases.getProducts).mockResolvedValueOnce([]);
-    await expect(fetchTripProProduct()).resolves.toBeNull();
+  it("'settings' has no one-time package even when its offering holds a one_trip one", async () => {
+    const current = offeringFixture('default', { oneTrip: oneTripPackageFixture, monthly: monthlyPackageFixture, annual: yearlyPackageFixture });
+    offerings.mockResolvedValueOnce(offeringsFixture({ current }));
+    await expect(fetchProPackages('settings')).resolves.toMatchObject({ oneTrip: null });
   });
 
-  it('is null when the store answers only a different product', async () => {
-    jest.mocked(Purchases.getProducts).mockResolvedValueOnce([{ ...tripProProductFixture, identifier: 'trip_pro_x' }]);
-    await expect(fetchTripProProduct()).resolves.toBeNull();
+  it("'trip' ignores the current offering, 'settings' ignores the trip one", async () => {
+    const current = offeringFixture('default', { monthly: { ...monthlyPackageFixture, identifier: 'current_monthly' } as never, annual: yearlyPackageFixture });
+    offerings.mockResolvedValue(offeringsFixture({ current }));
+    await expect(fetchProPackages('trip')).resolves.toMatchObject({ monthly: monthlyPackageFixture });
+    await expect(fetchProPackages('settings')).resolves.toMatchObject({ monthly: expect.objectContaining({ identifier: 'current_monthly' }) });
+  });
+
+  it('picks exactly the package with the identifier one_trip', async () => {
+    const lookalike = { ...oneTripPackageFixture, identifier: 'one_trip_old' } as never;
+    offerings.mockResolvedValueOnce(
+      offeringsFixture({ trip: { ...offeringFixture('trip', { monthly: monthlyPackageFixture, annual: yearlyPackageFixture }), availablePackages: [lookalike, monthlyPackageFixture, yearlyPackageFixture] } }),
+    );
+    await expect(fetchProPackages('trip')).resolves.toMatchObject({ oneTrip: null });
+    offerings.mockResolvedValueOnce(
+      offeringsFixture({ trip: { ...offeringFixture('trip', { monthly: monthlyPackageFixture }), availablePackages: [lookalike, oneTripPackageFixture, monthlyPackageFixture] } }),
+    );
+    await expect(fetchProPackages('trip')).resolves.toMatchObject({ oneTrip: oneTripPackageFixture });
+  });
+
+  it.each([
+    ['one-time', { monthly: monthlyPackageFixture, annual: yearlyPackageFixture }, { oneTrip: null, monthly: monthlyPackageFixture, yearly: yearlyPackageFixture }],
+    ['monthly', { oneTrip: oneTripPackageFixture, annual: yearlyPackageFixture }, { oneTrip: oneTripPackageFixture, monthly: null, yearly: yearlyPackageFixture }],
+    ['yearly', { oneTrip: oneTripPackageFixture, monthly: monthlyPackageFixture }, { oneTrip: oneTripPackageFixture, monthly: monthlyPackageFixture, yearly: null }],
+    ['every', {}, { oneTrip: null, monthly: null, yearly: null }],
+  ])('a missing %s package is null, the others stay', async (_label, packages, expected) => {
+    offerings.mockResolvedValueOnce(offeringsFixture({ trip: offeringFixture('trip', packages) }));
+    await expect(fetchProPackages('trip')).resolves.toEqual(expected);
+  });
+
+  it("is null when the offering is missing: no 'trip' offering, no current offering", async () => {
+    offerings.mockResolvedValueOnce(offeringsFixture({ trip: null }));
+    await expect(fetchProPackages('trip')).resolves.toBeNull();
+    offerings.mockResolvedValueOnce(offeringsFixture({ current: null }));
+    await expect(fetchProPackages('settings')).resolves.toBeNull();
   });
 
   it('passes an SDK error on', async () => {
     const failure = purchasesError(PURCHASES_ERROR_CODE.NETWORK_ERROR);
-    jest.mocked(Purchases.getProducts).mockRejectedValueOnce(failure);
-    await expect(fetchTripProProduct()).rejects.toBe(failure);
+    offerings.mockRejectedValueOnce(failure);
+    await expect(fetchProPackages('trip')).rejects.toBe(failure);
   });
 });
 
-describe('buyTripPro', () => {
-  it('buys exactly the given product; a completed purchase is "purchased"', async () => {
-    await expect(buyTripPro(tripProProductFixture)).resolves.toBe('purchased');
-    expect(jest.mocked(Purchases.purchaseStoreProduct).mock.calls).toEqual([[tripProProductFixture]]);
+describe('buyPackage', () => {
+  it('buys exactly the given package; a completed purchase is "purchased"', async () => {
+    await expect(buyPackage(yearlyPackageFixture)).resolves.toBe('purchased');
+    expect(jest.mocked(Purchases.purchasePackage).mock.calls).toEqual([[yearlyPackageFixture]]);
   });
 
   it.each([
@@ -90,25 +131,44 @@ describe('buyTripPro', () => {
     // Android: paid earlier, not handed over yet: the server can still use it.
     [PURCHASES_ERROR_CODE.PRODUCT_ALREADY_PURCHASED_ERROR, 'purchased'],
   ])('SDK error code %s is "%s"', async (code, outcome) => {
-    jest.mocked(Purchases.purchaseStoreProduct).mockRejectedValueOnce(purchasesError(code));
-    await expect(buyTripPro(tripProProductFixture)).resolves.toBe(outcome);
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(purchasesError(code));
+    await expect(buyPackage(oneTripPackageFixture)).resolves.toBe(outcome);
   });
 
   it('does not trust the deprecated userCancelled flag', async () => {
     const failure = Object.assign(purchasesError(PURCHASES_ERROR_CODE.STORE_PROBLEM_ERROR), { userCancelled: true });
-    jest.mocked(Purchases.purchaseStoreProduct).mockRejectedValueOnce(failure);
-    await expect(buyTripPro(tripProProductFixture)).rejects.toBe(failure);
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(failure);
+    await expect(buyPackage(oneTripPackageFixture)).rejects.toBe(failure);
   });
 
   it.each([[PURCHASES_ERROR_CODE.STORE_PROBLEM_ERROR], [PURCHASES_ERROR_CODE.NETWORK_ERROR]])('any other code (%s) is rethrown', async (code) => {
     const failure = purchasesError(code);
-    jest.mocked(Purchases.purchaseStoreProduct).mockRejectedValueOnce(failure);
-    await expect(buyTripPro(tripProProductFixture)).rejects.toBe(failure);
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(failure);
+    await expect(buyPackage(oneTripPackageFixture)).rejects.toBe(failure);
   });
 
   it('an error without a code is rethrown', async () => {
     const failure = new Error('native crash');
-    jest.mocked(Purchases.purchaseStoreProduct).mockRejectedValueOnce(failure);
-    await expect(buyTripPro(tripProProductFixture)).rejects.toBe(failure);
+    jest.mocked(Purchases.purchasePackage).mockRejectedValueOnce(failure);
+    await expect(buyPackage(oneTripPackageFixture)).rejects.toBe(failure);
+  });
+});
+
+describe('restorePro', () => {
+  it('is true when the restored customer has the PRO entitlement', async () => {
+    jest.mocked(Purchases.restorePurchases).mockResolvedValueOnce(customerInfoFixture({ pro: true }));
+    await expect(restorePro()).resolves.toBe(true);
+    expect(Purchases.restorePurchases).toHaveBeenCalledTimes(1);
+  });
+
+  it('is false when nothing active was found', async () => {
+    jest.mocked(Purchases.restorePurchases).mockResolvedValueOnce(customerInfoFixture({ pro: false }));
+    await expect(restorePro()).resolves.toBe(false);
+  });
+
+  it('passes an SDK error on', async () => {
+    const failure = purchasesError(PURCHASES_ERROR_CODE.NETWORK_ERROR);
+    jest.mocked(Purchases.restorePurchases).mockRejectedValueOnce(failure);
+    await expect(restorePro()).rejects.toBe(failure);
   });
 });

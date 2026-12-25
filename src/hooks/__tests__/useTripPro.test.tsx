@@ -1,20 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
-import type { PurchasesStoreProduct } from 'react-native-purchases';
+import type { PurchasesPackage } from 'react-native-purchases';
 
 import { fetchAppTripUnlocked, unlockAppTrip } from '@/data/app-trip-unlock';
-import { buyTripPro, fetchTripProProduct } from '@/data/purchases';
+import { buyPackage, fetchProPackages } from '@/data/purchases';
 import { TripPlanCallError, type TripPlanErrorKind } from '@/data/trip-plan';
-import { tripUnlockKey, useBuyTripPro, useTripPro, useTripProProduct, type TripProOutcome } from '@/hooks/useTripPro';
+import { tripUnlockKey, useBuyTripPro, useProPackages, useSubscribe, useTripPro, type SubscribeOutcome, type TripProOutcome } from '@/hooks/useTripPro';
 import type { UnlockTripResponse } from '@/schemas';
-import { tripProProductFixture } from '@/test/mock-purchases';
+import { monthlyPackageFixture, oneTripPackageFixture, yearlyPackageFixture } from '@/test/mock-purchases';
 
 jest.mock('@/data/app-trip-unlock', () => ({ fetchAppTripUnlocked: jest.fn(), unlockAppTrip: jest.fn() }));
-// useRefetchOnReconnect lives in useTripPlan, whose app modules build the Supabase client.
-jest.mock('@/data/app-trip-plan', () => ({}));
-jest.mock('@/data/app-local-store', () => ({ appLocalStore: jest.fn() }));
-jest.mock('@/data/purchases', () => ({ fetchTripProProduct: jest.fn(), buyTripPro: jest.fn() }));
+jest.mock('@/data/purchases', () => ({ fetchProPackages: jest.fn(), buyPackage: jest.fn() }));
 let mockOffline = false;
 jest.mock('@/providers/BudgetSync', () => ({ useIsOffline: () => mockOffline }));
 // The RevenueCat status: null until it answered for this session.
@@ -28,8 +25,9 @@ const THIRD_TRIP_ID = '33333333-3333-4333-8333-333333333333';
 
 const readMock = jest.mocked(fetchAppTripUnlocked);
 const unlockMock = jest.mocked(unlockAppTrip);
-const productMock = jest.mocked(fetchTripProProduct);
-const storeMock = jest.mocked(buyTripPro);
+const packagesMock = jest.mocked(fetchProPackages);
+const storeMock = jest.mocked(buyPackage);
+const PACKAGES = { oneTrip: oneTripPackageFixture, monthly: monthlyPackageFixture, yearly: yearlyPackageFixture };
 
 type Status = UnlockTripResponse['status'];
 const failure = (kind: TripPlanErrorKind) => new TripPlanCallError(kind, 'boom');
@@ -50,10 +48,10 @@ const advance = (ms: number) => act(async () => void (await jest.advanceTimersBy
 const render = (tripId = TRIP_ID) =>
   renderHook(({ id }: { id: string }) => ({ pro: useTripPro(id), purchase: useBuyTripPro(id) }), { wrapper, initialProps: { id: tripId } });
 type Rendered = Awaited<ReturnType<typeof render>>;
-const buy = async (rendered: Rendered) => {
+const buy = async (rendered: Rendered, pkg: PurchasesPackage | null = oneTripPackageFixture) => {
   let outcome: TripProOutcome | undefined;
   await act(async () => {
-    outcome = await rendered.result.current.purchase.buy();
+    outcome = await rendered.result.current.purchase.buy(pkg);
   });
   return outcome;
 };
@@ -71,7 +69,7 @@ beforeEach(() => {
   mockConfirmed = true;
   readMock.mockReset().mockResolvedValue(false);
   unlockMock.mockReset().mockResolvedValue('no_purchase');
-  productMock.mockReset().mockResolvedValue(tripProProductFixture);
+  packagesMock.mockReset().mockResolvedValue(PACKAGES);
   storeMock.mockReset().mockResolvedValue('purchased');
 });
 afterEach(async () => {
@@ -191,46 +189,74 @@ describe('useTripPro', () => {
   });
 });
 
-describe('useTripProProduct', () => {
-  const renderProduct = () => renderHook(() => useTripProProduct(), { wrapper });
+describe('useProPackages', () => {
+  const renderPackages = (source: 'trip' | 'settings' = 'trip', enabled = true) =>
+    renderHook(({ on }: { on: boolean }) => useProPackages(source, on), { wrapper, initialProps: { on: enabled } });
 
-  it('gives the store product, for its price', async () => {
-    const { result } = await renderProduct();
+  it('gives the packages of the source, for their prices', async () => {
+    const { result } = await renderPackages('trip');
     await advance(0);
-    expect(result.current.data?.priceString).toBe(tripProProductFixture.priceString);
-    expect(client.getQueryData(['trip-pro-product'])).toBe(tripProProductFixture);
+    expect(result.current.data).toBe(PACKAGES);
+    expect(packagesMock.mock.calls).toEqual([['trip']]);
   });
 
-  it('is null when the store does not know the product', async () => {
-    productMock.mockResolvedValue(null);
-    const { result } = await renderProduct();
+  it('reads the Settings offering separately from the trip one', async () => {
+    const settings = { oneTrip: null, monthly: monthlyPackageFixture, yearly: yearlyPackageFixture };
+    packagesMock.mockImplementation(async (source) => (source === 'trip' ? PACKAGES : settings));
+    const trip = await renderPackages('trip');
+    const account = await renderPackages('settings');
+    await advance(0);
+    expect(trip.result.current.data).toBe(PACKAGES);
+    expect(account.result.current.data).toBe(settings);
+  });
+
+  it('is null when the store has no such offering', async () => {
+    packagesMock.mockResolvedValue(null);
+    const { result } = await renderPackages();
     await advance(0);
     expect(result.current.data).toBeNull();
   });
 
-  it('a failure is not retried by itself, but again when the connection comes back', async () => {
-    mockOffline = true;
-    productMock.mockRejectedValueOnce(new Error('network')).mockResolvedValue(tripProProductFixture);
-    const rendered = await renderProduct();
-    await advance(10_000);
-    expect(productMock).toHaveBeenCalledTimes(1);
-    expect(rendered.result.current.data).toBeUndefined();
-    mockOffline = false;
-    await rendered.rerender({});
+  it('reads nothing while not enabled, and reads once enabled', async () => {
+    const rendered = await renderPackages('trip', false);
+    await advance(1000);
+    expect(packagesMock).not.toHaveBeenCalled();
+    await rendered.rerender({ on: true });
     await advance(0);
-    expect(productMock).toHaveBeenCalledTimes(2);
-    expect(rendered.result.current.data).toBe(tripProProductFixture);
+    expect(packagesMock).toHaveBeenCalledTimes(1);
   });
 
-  it('a product already read is not read again on reconnect', async () => {
-    const rendered = await renderProduct();
+  it('a failure is not retried by itself, but again when the connection comes back', async () => {
+    mockOffline = true;
+    packagesMock.mockRejectedValueOnce(new Error('network')).mockResolvedValue(PACKAGES);
+    const rendered = await renderPackages();
+    await advance(10_000);
+    expect(packagesMock).toHaveBeenCalledTimes(1);
+    expect(rendered.result.current.data).toBeUndefined();
+    expect(rendered.result.current.isError).toBe(true);
+    mockOffline = false;
+    await rendered.rerender({ on: true });
+    await advance(0);
+    expect(packagesMock).toHaveBeenCalledTimes(2);
+    expect(rendered.result.current.data).toBe(PACKAGES);
+  });
+
+  it('is read even while the phone says it is offline (the SDK decides)', async () => {
+    mockOffline = true;
+    await renderPackages();
+    await advance(0);
+    expect(packagesMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('packages already read are not read again on reconnect', async () => {
+    const rendered = await renderPackages();
     await advance(0);
     mockOffline = true;
-    await rendered.rerender({});
+    await rendered.rerender({ on: true });
     mockOffline = false;
-    await rendered.rerender({});
+    await rendered.rerender({ on: true });
     await advance(0);
-    expect(productMock).toHaveBeenCalledTimes(1);
+    expect(packagesMock).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -251,7 +277,7 @@ describe('useBuyTripPro: before any payment', () => {
     const rendered = await render();
     expect(await buy(rendered)).toBe(outcome);
     expect(unlockMock).not.toHaveBeenCalled();
-    expect(productMock).not.toHaveBeenCalled();
+    expect(packagesMock).not.toHaveBeenCalled();
     expect(storeMock).not.toHaveBeenCalled();
   });
 
@@ -273,44 +299,45 @@ describe('useBuyTripPro: before any payment', () => {
     unlockAnswers(failure(kind));
     const rendered = await render();
     expect(await buy(rendered)).toBe(outcome);
-    expect(productMock).not.toHaveBeenCalled();
+    expect(packagesMock).not.toHaveBeenCalled();
     expect(storeMock).not.toHaveBeenCalled();
     expect(rendered.result.current.purchase.paymentWaiting).toBe(false);
   });
 });
 
 describe('useBuyTripPro: the store', () => {
-  it('buys the product the user saw, already read for its price', async () => {
-    const seen = { ...tripProProductFixture, priceString: 'seen' } as PurchasesStoreProduct;
-    productMock.mockResolvedValueOnce(seen).mockResolvedValue(tripProProductFixture);
-    const product = await renderHook(() => useTripProProduct(), { wrapper });
-    await advance(0);
-    expect(product.result.current.data).toBe(seen);
+  it('buys exactly the package the user saw, and reads no packages itself', async () => {
+    const seen = { ...oneTripPackageFixture, identifier: 'seen' } as PurchasesPackage;
     const rendered = await render();
-    await buy(rendered);
-    expect(productMock).toHaveBeenCalledTimes(1);
+    await buy(rendered, seen);
     expect(storeMock.mock.calls).toEqual([[seen]]);
+    expect(packagesMock).not.toHaveBeenCalled();
   });
 
-  it('reads the product when it was not read yet', async () => {
+  it('with no package is "unavailable" when the server also has no payment, and the store stays shut', async () => {
     const rendered = await render();
-    await buy(rendered);
-    expect(productMock).toHaveBeenCalledTimes(1);
-    expect(storeMock.mock.calls).toEqual([[tripProProductFixture]]);
-  });
-
-  it('is "unavailable" when the store does not know the product', async () => {
-    productMock.mockResolvedValue(null);
-    const rendered = await render();
-    expect(await buy(rendered)).toBe('unavailable');
+    expect(await buy(rendered, null)).toBe('unavailable');
+    expect(unlockMock).toHaveBeenCalledTimes(1);
     expect(storeMock).not.toHaveBeenCalled();
+    expect(rendered.result.current.purchase.paymentWaiting).toBe(false);
   });
 
-  it('is "failed" when the product cannot be read', async () => {
-    productMock.mockRejectedValue(new Error('store'));
+  it('with no package a payment the server uses still unlocks (a waiting payment needs no package)', async () => {
+    unlockAnswers('unlocked');
     const rendered = await render();
-    expect(await buy(rendered)).toBe('failed');
+    expect(await buy(rendered, null)).toBe('unlocked');
     expect(storeMock).not.toHaveBeenCalled();
+    expect(rendered.result.current.pro).toBe('pro');
+  });
+
+  it('with no package and a payment waiting: "unrecorded" while the server has none, "unlocked" once it records it', async () => {
+    unlockAnswers('no_purchase', 'no_purchase', 'no_purchase', 'unlocked');
+    const rendered = await render();
+    expect(await buy(rendered)).toBe('unrecorded');
+    expect(await buy(rendered, null)).toBe('unrecorded');
+    expect(await buy(rendered, null)).toBe('unlocked');
+    expect(storeMock).toHaveBeenCalledTimes(1);
+    expect(rendered.result.current.purchase.paymentWaiting).toBe(false);
   });
 
   it.each([['cancelled'], ['pending']] as const)('a %s purchase is that outcome and calls the server no more', async (outcome) => {
@@ -361,7 +388,7 @@ describe('useBuyTripPro: after paying', () => {
     const rendered = await render();
     let outcome: Promise<TripProOutcome> | undefined;
     await act(async () => {
-      outcome = rendered.result.current.purchase.buy();
+      outcome = rendered.result.current.purchase.buy(oneTripPackageFixture);
     });
     // TanStack delivers the product read and cache updates on setTimeout(0), a fake timer here.
     await advance(0);
@@ -476,13 +503,13 @@ describe('useBuyTripPro: one run at a time', () => {
     const closed = await render();
     let a: Promise<TripProOutcome> | undefined;
     await act(async () => {
-      a = closed.result.current.purchase.buy();
+      a = closed.result.current.purchase.buy(oneTripPackageFixture);
     });
     await closed.unmount();
     const reopened = await render();
     let b: Promise<TripProOutcome> | undefined;
     await act(async () => {
-      b = reopened.result.current.purchase.buy();
+      b = reopened.result.current.purchase.buy(oneTripPackageFixture);
     });
     await act(async () => {
       first.resolve('no_purchase');
@@ -503,10 +530,10 @@ describe('useBuyTripPro: one run at a time', () => {
     let a: Promise<TripProOutcome> | undefined;
     let b: Promise<TripProOutcome> | undefined;
     await act(async () => {
-      a = tripA.result.current.purchase.buy();
+      a = tripA.result.current.purchase.buy(oneTripPackageFixture);
     });
     await act(async () => {
-      b = tripB.result.current.purchase.buy();
+      b = tripB.result.current.purchase.buy(oneTripPackageFixture);
     });
     await act(async () => first.resolve('no_purchase'));
     await advance(0);
@@ -525,8 +552,8 @@ describe('useBuyTripPro: one run at a time', () => {
     let a: Promise<TripProOutcome> | undefined;
     let b: Promise<TripProOutcome> | undefined;
     await act(async () => {
-      a = rendered.result.current.purchase.buy();
-      b = rendered.result.current.purchase.buy();
+      a = rendered.result.current.purchase.buy(oneTripPackageFixture);
+      b = rendered.result.current.purchase.buy(oneTripPackageFixture);
     });
     expect(rendered.result.current.purchase.buying).toBe(true);
     await act(async () => store.resolve('purchased'));
@@ -590,5 +617,124 @@ describe('useBuyTripPro: the unlock shows at once', () => {
     await advance(0);
     expect(second.result.current.pro).toBe('pro');
     expect(readMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useSubscribe', () => {
+  const renderSubscribe = () => renderHook(() => useSubscribe(), { wrapper });
+  const subscribe = async (rendered: Awaited<ReturnType<typeof renderSubscribe>>, pkg: PurchasesPackage = yearlyPackageFixture) => {
+    let outcome: SubscribeOutcome | undefined;
+    await act(async () => {
+      outcome = await rendered.result.current.subscribe(pkg);
+    });
+    return outcome;
+  };
+
+  it('buys exactly the package given; a completed purchase is "subscribed"', async () => {
+    const rendered = await renderSubscribe();
+    expect(await subscribe(rendered, monthlyPackageFixture)).toBe('subscribed');
+    expect(storeMock.mock.calls).toEqual([[monthlyPackageFixture]]);
+    expect(rendered.result.current.subscribing).toBe(false);
+  });
+
+  it('never asks the server about trips (a subscription unlocks no trip)', async () => {
+    const rendered = await renderSubscribe();
+    await subscribe(rendered);
+    expect(unlockMock).not.toHaveBeenCalled();
+  });
+
+  it.each([['cancelled'], ['pending']] as const)('a %s purchase is that outcome', async (outcome) => {
+    storeMock.mockResolvedValue(outcome);
+    const rendered = await renderSubscribe();
+    expect(await subscribe(rendered)).toBe(outcome);
+  });
+
+  it('a store error is "failed", not a rejection', async () => {
+    storeMock.mockRejectedValue(new Error('store problem'));
+    const rendered = await renderSubscribe();
+    expect(await subscribe(rendered)).toBe('failed');
+    expect(rendered.result.current.subscribing).toBe(false);
+  });
+
+  it.each([
+    ['offline', (): void => void (mockOffline = true)],
+    ['unconfirmed', (): void => void (mockConfirmed = false)],
+  ] as const)('is "%s" without opening the store', async (outcome, arrange) => {
+    arrange();
+    const rendered = await renderSubscribe();
+    expect(await subscribe(rendered)).toBe(outcome);
+    expect(storeMock).not.toHaveBeenCalled();
+  });
+
+  it('checks offline before the identity', async () => {
+    mockOffline = true;
+    mockConfirmed = false;
+    const rendered = await renderSubscribe();
+    expect(await subscribe(rendered)).toBe('offline');
+  });
+
+  it('is subscribing while the store is open, and a second tap joins the same purchase', async () => {
+    const store = deferred<'purchased' | 'cancelled' | 'pending'>();
+    storeMock.mockReturnValue(store.promise);
+    const rendered = await renderSubscribe();
+    expect(rendered.result.current.subscribing).toBe(false);
+    let a: Promise<SubscribeOutcome> | undefined;
+    let b: Promise<SubscribeOutcome> | undefined;
+    await act(async () => {
+      a = rendered.result.current.subscribe(yearlyPackageFixture);
+      b = rendered.result.current.subscribe(yearlyPackageFixture);
+    });
+    expect(rendered.result.current.subscribing).toBe(true);
+    await act(async () => store.resolve('purchased'));
+    await expect(a).resolves.toBe('subscribed');
+    await expect(b).resolves.toBe('subscribed');
+    expect(storeMock).toHaveBeenCalledTimes(1);
+    expect(rendered.result.current.subscribing).toBe(false);
+  });
+
+  it('can subscribe again after a finished attempt', async () => {
+    storeMock.mockResolvedValueOnce('cancelled');
+    const rendered = await renderSubscribe();
+    expect(await subscribe(rendered)).toBe('cancelled');
+    expect(await subscribe(rendered)).toBe('subscribed');
+    expect(storeMock).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('without a trip (the paywall opened from Settings)', () => {
+  const renderNoTrip = () => renderHook(() => ({ pro: useTripPro(), purchase: useBuyTripPro() }), { wrapper });
+
+  it('PRO is the subscription alone: "pro", "free" or "unknown", and no trip is ever read', async () => {
+    mockPro = null;
+    const rendered = await renderNoTrip();
+    await advance(0);
+    expect(rendered.result.current.pro).toBe('unknown');
+    mockPro = true;
+    await rendered.rerender({});
+    expect(rendered.result.current.pro).toBe('pro');
+    mockPro = false;
+    await rendered.rerender({});
+    await advance(0);
+    expect(rendered.result.current.pro).toBe('free');
+    expect(readMock).not.toHaveBeenCalled();
+  });
+
+  it('a waiting payment is never "waiting" here, and buy answers "failed" without calling anything', async () => {
+    unlockAnswers('no_purchase', 'no_purchase');
+    const first = await render();
+    await buy(first);
+    expect(first.result.current.purchase.paymentWaiting).toBe(true);
+    unlockMock.mockClear();
+    storeMock.mockClear();
+    const rendered = await renderNoTrip();
+    expect(rendered.result.current.purchase.paymentWaiting).toBe(false);
+    let outcome: TripProOutcome | undefined;
+    await act(async () => {
+      outcome = await rendered.result.current.purchase.buy(oneTripPackageFixture);
+    });
+    expect(outcome).toBe('failed');
+    expect(unlockMock).not.toHaveBeenCalled();
+    expect(storeMock).not.toHaveBeenCalled();
+    expect(rendered.result.current.purchase.buying).toBe(false);
   });
 });

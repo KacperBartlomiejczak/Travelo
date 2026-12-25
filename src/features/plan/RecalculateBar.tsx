@@ -10,6 +10,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { IconButton } from '@/components/IconButton';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TextButton } from '@/components/TextButton';
+import { ProPaywall } from '@/features/pro/ProPaywall';
 import { ProBadge } from '@/features/profile/ProBadge';
 import { useAnnounce } from '@/hooks/useAnnounce';
 import { usePlaceDetails } from '@/hooks/usePlaceDetails';
@@ -27,7 +28,6 @@ import { useTheme } from '@/theme/useTheme';
 
 import { ErrorLine } from './AdjustPlanSheet';
 import { MAX_SELECTED, selectedPlaces, type PlacePick, type SelectedPlace } from './selectedPlaces';
-import { TripProSheet } from './TripProSheet';
 
 const { spacing, typography } = tokens;
 // The most ids one details request takes.
@@ -102,7 +102,7 @@ export function RecalculateBar({ tripId, ownerId, destination, members, picks, o
           </View>
         )}
       </View>
-      <TripProSheet tripId={tripId} visible={proOpen} onClose={() => setProOpen(false)} />
+      <ProPaywall tripId={tripId} visible={proOpen} onClose={() => setProOpen(false)} />
       {sheetOpen ? (
         <PlacesSheet
           tripId={tripId}

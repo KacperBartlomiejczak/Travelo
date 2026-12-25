@@ -1,6 +1,10 @@
-import Purchases, { type PurchasesStoreProduct } from 'react-native-purchases';
+import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 
-import { RevenueCatConfigSchema, TRIP_PRO_PRODUCT_ID } from '@/schemas';
+import { hasPro } from '@/lib/pro';
+import { RevenueCatConfigSchema } from '@/schemas';
+
+// The package of PRO for one trip in the `trip` offering (RevenueCat dashboard).
+const ONE_TRIP_PACKAGE_ID = 'one_trip';
 
 let configured = false;
 
@@ -14,16 +18,24 @@ export function configurePurchases(): void {
   configured = true;
 }
 
-/** The store product of PRO for one trip, or null when the store does not know it. */
-export async function fetchTripProProduct(): Promise<PurchasesStoreProduct | null> {
-  const products = await Purchases.getProducts([TRIP_PRO_PRODUCT_ID], Purchases.PRODUCT_CATEGORY.NON_SUBSCRIPTION);
-  return products.find((product) => product.identifier === TRIP_PRO_PRODUCT_ID) ?? null;
+export type ProPackages = { oneTrip: PurchasesPackage | null; monthly: PurchasesPackage | null; yearly: PurchasesPackage | null };
+
+/**
+ * The packages of a paywall: 'trip' (a lock in a trip, with one-time PRO) reads the `trip` offering, 'settings' the current one.
+ * Null when the offering is missing. A missing package is null.
+ */
+export async function fetchProPackages(source: 'trip' | 'settings'): Promise<ProPackages | null> {
+  const offerings = await Purchases.getOfferings();
+  const offering = source === 'trip' ? offerings.all.trip : offerings.current;
+  if (!offering) return null;
+  const oneTrip = source === 'trip' ? (offering.availablePackages.find((pkg) => pkg.identifier === ONE_TRIP_PACKAGE_ID) ?? null) : null;
+  return { oneTrip, monthly: offering.monthly, yearly: offering.annual };
 }
 
-/** Opens the store for the product; any error other than the mapped codes is rethrown. */
-export async function buyTripPro(product: PurchasesStoreProduct): Promise<'purchased' | 'cancelled' | 'pending'> {
+/** Opens the store for the package; any error other than the mapped codes is rethrown. */
+export async function buyPackage(pkg: PurchasesPackage): Promise<'purchased' | 'cancelled' | 'pending'> {
   try {
-    await Purchases.purchaseStoreProduct(product);
+    await Purchases.purchasePackage(pkg);
     return 'purchased';
   } catch (error) {
     const code = (error as { code?: unknown } | null)?.code;
@@ -33,4 +45,9 @@ export async function buyTripPro(product: PurchasesStoreProduct): Promise<'purch
     if (code === Purchases.PURCHASES_ERROR_CODE.PRODUCT_ALREADY_PURCHASED_ERROR) return 'purchased';
     throw error;
   }
+}
+
+/** Asks the store for the user's earlier purchases; whether PRO is active after that. */
+export async function restorePro(): Promise<boolean> {
+  return hasPro(await Purchases.restorePurchases());
 }

@@ -2,8 +2,6 @@ import { router, Stack } from 'expo-router';
 import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { AccessibilityInfo, AppState, ScrollView, StyleSheet, View, type AppStateStatus } from 'react-native';
 
-import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
-
 import { acceptAppPlanChange, fetchAppPlanChangeRequests, rejectAppPlanChange } from '@/data/app-plan-adjust';
 import { fetchAppPlaceDetails, fetchAppTripPlan } from '@/data/app-trip-plan';
 import { fetchAppTripUnlocked, unlockAppTrip } from '@/data/app-trip-unlock';
@@ -132,7 +130,7 @@ async function open({ owner = true } = {}) {
     },
   } as never);
   setAppProfileRepository(await repositoryWithProfile());
-  await renderRouter({ _layout: Layout, plan: PlanScreen, profile: () => <View />, 'pro-welcome': () => <View /> }, { initialUrl: '/plan' });
+  await renderRouter({ _layout: Layout, plan: PlanScreen, profile: () => <View /> }, { initialUrl: '/plan' });
   await screen.findByText('Why p1');
   await act(async () => {});
 }
@@ -142,16 +140,18 @@ const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const query = (name: string | RegExp) => screen.queryByRole('button', { name });
 const press = (name: string | RegExp) => fireEvent.press(button(name));
 const sheet = () => within(screen.getByTestId('bottom-sheet'));
-// Two sheets while the PRO one is open: it renders inside the proposals sheet, so it comes second in the tree.
+// The PRO paywall is a Modal of its own, rendered inside the proposals sheet: one bottom sheet, the paywall within it.
 const allSheets = () => screen.getAllByTestId('bottom-sheet', { includeHiddenElements: true });
-const proSheet = () => within(allSheets()[1]!);
+const proSheet = () => within(screen.getByTestId('pro-paywall-panel'));
+const paywallGone = () => waitFor(() => expect(screen.queryByTestId('pro-paywall-modal')).toBeNull());
 const expectProSheetInside = () => {
-  expect(allSheets()).toHaveLength(2);
-  expect(within(allSheets()[0]!).getByRole('header', { name: /^(Odblokuj PRO|Unlock PRO)$/, includeHiddenElements: true })).toBeTruthy();
+  expect(allSheets()).toHaveLength(1);
+  expect(within(allSheets()[0]!).getByRole('header', { name: /^Travelo PRO$/, includeHiddenElements: true })).toBeTruthy();
 };
 const closeProSheet = async () => {
   await fireEvent.press(proSheet().getByRole('button', { name: 'Zamknij' }));
-  await waitFor(() => expect(allSheets()).toHaveLength(1));
+  await paywallGone();
+  expect(allSheets()).toHaveLength(1);
 };
 const openSheet = async () => {
   await press(ENTRY);
@@ -180,7 +180,6 @@ beforeEach(async () => {
     return { remove: () => (appListeners = appListeners.filter((l) => l !== listener)) } as never;
   });
   jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {}).mockClear();
-  jest.mocked(RevenueCatUI.presentPaywall).mockReset().mockResolvedValue(PAYWALL_RESULT.CANCELLED);
   jest.mocked(fetchAppTripUnlocked).mockReset().mockResolvedValue(false);
   jest.mocked(unlockAppTrip).mockReset().mockResolvedValue('no_purchase');
   jest.mocked(fetchAppTripPlan).mockReset().mockResolvedValue(plan);
@@ -470,7 +469,6 @@ describe('Proposals sheet', () => {
     await press('Zamień');
     expect(await sheet().findByText('Dostosowanie planu wymaga PRO.')).toBeOnTheScreen();
     await press('Zobacz PRO');
-    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     expectProSheetInside();
     await closeProSheet();
     await press('Zostaw bez zmian');
@@ -487,9 +485,11 @@ describe('Proposals sheet', () => {
     await press('Zamień');
     expect(await sheet().findByText('Dostosowanie planu wymaga PRO.')).toBeOnTheScreen();
     await press('Zobacz PRO');
-    await fireEvent.press(await proSheet().findByRole('button', { name: 'Odblokuj za 20,00 zł' }));
+    await fireEvent.press(await proSheet().findByRole('radio', { name: /^Jednorazowo/ }));
+    await fireEvent.press(await proSheet().findByRole('button', { name: 'Kontynuuj', busy: false }));
     await fireEvent.press(await proSheet().findByRole('button', { name: 'Gotowe' }));
-    await waitFor(() => expect(allSheets()).toHaveLength(1));
+    await paywallGone();
+    expect(allSheets()).toHaveLength(1);
     await press('Zamień');
     await waitFor(() => expect(acceptAppPlanChange).toHaveBeenCalledTimes(2));
   });
@@ -611,7 +611,6 @@ describe('Organizer without PRO', () => {
     // The button's label says "PRO feature", so the badge is out of the reading order.
     expect(sheet().queryByTestId('pro-badge')).toBeNull();
     await press('Zamień, funkcja PRO');
-    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     expectProSheetInside();
     expect(acceptAppPlanChange).not.toHaveBeenCalled();
   });
@@ -626,7 +625,6 @@ describe('Organizer without PRO', () => {
     await openSheet();
     expect(badges()).toHaveLength(1);
     await press(label);
-    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     expectProSheetInside();
     expect(acceptAppPlanChange).not.toHaveBeenCalled();
   });
@@ -668,16 +666,15 @@ describe('Organizer without PRO', () => {
     expect(badges()).toHaveLength(1);
   });
 
-  it('says inside the PRO sheet that the offer cannot be opened', async () => {
+  it('says inside the PRO paywall that the purchase cannot start yet', async () => {
     mockConfirmed = false;
     await open();
     await openSheet();
     await press('Zamień, funkcja PRO');
-    await press('Zobacz subskrypcję');
-    expect(await proSheet().findByText('Nie udało się otworzyć oferty. Spróbuj ponownie.')).toBeOnTheScreen();
+    await fireEvent.press(await proSheet().findByRole('button', { name: 'Kontynuuj', busy: false }));
+    expect(await proSheet().findByText('Nie udało się jeszcze potwierdzić Twojego konta. Spróbuj ponownie za chwilę.')).toBeOnTheScreen();
     // Not in the snackbar, which the open sheet covers.
     expect(screen.queryByTestId('snackbar')).toBeNull();
-    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     mockConfirmed = true;
   });
 
@@ -688,8 +685,8 @@ describe('Organizer without PRO', () => {
     await openSheet();
     await press(OLA_ALFAMA);
     await press('Zamień, funkcja PRO');
-    await press('Zobacz subskrypcję');
-    const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+    await fireEvent.press(await proSheet().findByRole('button', { name: 'Kontynuuj', busy: false }));
+    const error = 'Nie udało się jeszcze potwierdzić Twojego konta. Spróbuj ponownie za chwilę.';
     expect(await proSheet().findByText(error)).toBeOnTheScreen();
     await closeProSheet();
     await press(OLA_CHIADO);
@@ -702,7 +699,6 @@ describe('Organizer without PRO', () => {
     await openSheet();
     await press('Zostaw bez zmian');
     expect(await screen.findByText('Zostaje bez zmian.')).toBeOnTheScreen();
-    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
   });
 
   it('removes an outdated proposal without PRO and without a badge', async () => {

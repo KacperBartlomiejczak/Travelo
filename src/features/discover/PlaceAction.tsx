@@ -6,8 +6,8 @@ import { Text, View } from 'react-native';
 import { TextButton } from '@/components/TextButton';
 import { PlanAdjustCallError, type PlanAdjustErrorKind } from '@/data/plan-adjust';
 import { ErrorLine, ERROR_KEY } from '@/features/plan/AdjustPlanSheet';
-import { TripProSheet } from '@/features/plan/TripProSheet';
 import { MAX_SELECTED, selectedPlaces, type PlacePick } from '@/features/plan/selectedPlaces';
+import { ProPaywall } from '@/features/pro/ProPaywall';
 import { ProBadge } from '@/features/profile/ProBadge';
 import { useAnnounce } from '@/hooks/useAnnounce';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
@@ -153,7 +153,7 @@ export function PlaceAction({ tripId, ownerId, members, place, picks, onPick, on
         </Text>
       ) : null}
       {error ? <ErrorLine message={error} /> : null}
-      <TripProSheet tripId={tripId} visible={proOpen} onClose={() => setProOpen(false)} />
+      <ProPaywall tripId={tripId} visible={proOpen} onClose={() => setProOpen(false)} />
     </View>
   );
 }

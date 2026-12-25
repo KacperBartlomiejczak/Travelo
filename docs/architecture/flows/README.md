@@ -22,7 +22,7 @@ Feature flows live in [`features/`](features/), one file per feature that exists
 | Startup, splash, loading screen | [startup-and-splash.md](features/startup-and-splash.md) | no |
 | Expenses | [expenses.md](features/expenses.md) | no (offline write) |
 | Discover places (Google Places + Gemini) | [discover-places.md](features/discover-places.md) | yes |
-| PRO: subscription (RevenueCat paywall, Customer Center) and one trip (`TripProSheet`) | [subscription.md](features/subscription.md) | purchase and manage: yes; status: no (SDK cache) |
+| PRO: subscription, Customer Center and one trip (`ProPaywall`) | [subscription.md](features/subscription.md) | purchase and manage: yes; status: no (SDK cache) |
 | AI trip plan (one question form, Gemini over Places candidates) | [ai-trip-plan.md](features/ai-trip-plan.md) | generate: yes; read: no (copy) |
 | Adjust the plan, places from Discover (PRO of the organizer) | [plan-adjust.md](features/plan-adjust.md) | yes |
 | Rebuild the rest of today (PRO, reason sheet → preview → replace) | [day-replan.md](features/day-replan.md) | yes |

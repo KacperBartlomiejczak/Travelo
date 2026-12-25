@@ -632,27 +632,10 @@
     "saveError": "Nie udało się zapisać. Spróbuj ponownie."
   },
   "tripPro": {
-    "title": "Odblokuj PRO",
-    "intro": "Z PRO w planie podróży:",
-    "feature": {
-      "towns": "wybierzesz konkretne miejscowości",
-      "adjust": "dostosujesz dni, pory i miejsca",
-      "places": "dodasz miejsca z „Odkryj”",
-      "replan": "przebudujesz resztę dnia"
-    },
-    "tripTitle": "Tylko ta podróż",
-    "tripBody": "Płacisz raz. Inne podróże zostają bez PRO.",
-    "buy": "Odblokuj za {{price}}",
-    "buyLoading": "Wczytywanie ceny",
     "finish": "Dokończ odblokowanie",
-    "allTitle": "Wszystkie podróże",
-    "allBody": "Subskrypcja PRO działa w każdej podróży, którą organizujesz.",
-    "subscribe": "Zobacz subskrypcję",
-    "priceError": "Nie udało się wczytać ceny.",
     "pending": "Płatność czeka na zatwierdzenie. Gdy sklep ją potwierdzi, naciśnij przycisk jeszcze raz, a podróż się odblokuje.",
     "error": {
       "unrecorded": "Masz opłacone PRO, które jeszcze się nie odblokowało. Spróbuj ponownie za chwilę, a użyjemy go w tej podróży.",
-      "unavailable": "Zakup dla jednej podróży jest teraz niedostępny.",
       "offline": "Połącz się z internetem, żeby odblokować PRO.",
       "unconfirmed": "Nie udało się jeszcze potwierdzić Twojego konta. Spróbuj ponownie za chwilę.",
       "failed": "Nie udało się dokończyć zakupu. Jeśli sklep pobrał opłatę, spróbuj ponownie za chwilę: najpierw sprawdzimy wcześniejszą płatność."
@@ -660,6 +643,42 @@
     "successTitle": "PRO odblokowane",
     "successBody": "Funkcje PRO działają już w tej podróży.",
     "done": "Gotowe"
+  },
+  "paywall": {
+    "title": "Travelo PRO",
+    "subtitleTrip": "Dla tej podróży albo dla każdej, którą organizujesz.",
+    "subtitleAll": "Działa w każdej podróży, którą organizujesz.",
+    "benefit": {
+      "towns": "Konkretne miejscowości w planie",
+      "adjust": "Dostosowanie dnia, pory albo miejsca",
+      "places": "Miejsca z „Odkryj” w planie",
+      "replan": "Przebudowa reszty dnia przez AI",
+      "badge": "Odznaka PRO na Twoim profilu",
+      "badgeTrip": "Odznaka PRO przy subskrypcji",
+      "support": "Wspierasz niezależną aplikację podróżniczą",
+      "early": "Wcześniejszy dostęp do nowości PRO"
+    },
+    "plan": {
+      "once": "Jednorazowo",
+      "onceNote": "tylko ta podróż",
+      "monthly": "Miesięcznie",
+      "monthlyNote": "miesięcznie",
+      "yearly": "Rocznie",
+      "yearlyNote": "{{price}} / mies.",
+      "best": "Najlepsza oferta"
+    },
+    "continue": "Kontynuuj",
+    "renewsAll": "Odnawia się automatycznie. Anuluj w każdej chwili.",
+    "renewsTrip": "Jednorazowo: bez odnawiania. Subskrypcję anulujesz w każdej chwili.",
+    "restore": "Przywróć zakupy",
+    "restoreNone": "Nie znaleźliśmy aktywnej subskrypcji.",
+    "terms": "Regulamin",
+    "privacy": "Prywatność",
+    "priceError": "Nie udało się wczytać cen.",
+    "unavailable": "Zakup PRO jest teraz niedostępny.",
+    "pending": "Płatność czeka na zatwierdzenie. Gdy sklep ją potwierdzi, PRO włączy się samo.",
+    "failed": "Nie udało się dokończyć zakupu. Jeśli sklep pobrał opłatę, użyj „Przywróć zakupy”.",
+    "restoreFailed": "Nie udało się przywrócić zakupów. Spróbuj ponownie za chwilę."
   },
   "deleteTrip": {
     "title": "Usunąć podróż „{{name}}”?",
@@ -826,8 +845,7 @@
     "pro": {
       "title": "Przejdź na PRO",
       "subtitle": "Więcej możliwości w Travelo",
-      "offline": "Połącz się z internetem, żeby przejść na PRO.",
-      "error": "Nie udało się otworzyć oferty. Spróbuj ponownie."
+      "offline": "Połącz się z internetem, żeby przejść na PRO."
     },
     "subscription": {
       "title": "Subskrypcja",
@@ -836,7 +854,11 @@
     },
     "theme": "Motyw",
     "chartStyle": "Wykres budżetu",
-    "chart": { "line": "Liniowy", "bar": "Słupkowy", "donut": "Donut" },
+    "chart": {
+      "line": "Liniowy",
+      "bar": "Słupkowy",
+      "donut": "Donut"
+    },
     "language": "Język",
     "system": "Systemowy",
     "light": "Jasny",
@@ -854,8 +876,14 @@
     "deleteAccountOffline": "Połącz się z internetem, żeby usunąć konto.",
     "deleteAccountNeedsProfile": "Aby usunąć konto, najpierw wczytaj profil.",
     "deleteAccountCaption": "Usuwa konto i podróże, które organizujesz. Najpierw potwierdzisz.",
-    "section": { "preferences": "Preferencje", "legal": "Prawne i informacje o aplikacji" },
-    "offlineMaps": { "title": "Mapy offline i zapisane podróże", "soon": "Wkrótce" },
+    "section": {
+      "preferences": "Preferencje",
+      "legal": "Prawne i informacje o aplikacji"
+    },
+    "offlineMaps": {
+      "title": "Mapy offline i zapisane podróże",
+      "soon": "Wkrótce"
+    },
     "delete": {
       "title": "Usunąć konto?",
       "message": "Trwale usuniemy Twoje konto, profil i zdjęcie oraz wszystkie podróże, które organizujesz, z planami, wydatkami i zdjęciami. Znikną też u połączonych znajomych. W cudzych podróżach zostaną Twój nick i Twoje wydatki. Tego nie da się cofnąć.",
