@@ -59,7 +59,7 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 - [x] 3. [backend] Wspólne sprawdzanie dostępu w funkcjach planu.
 - [x] 4. [backend] Zakup i odczyt odblokowania w aplikacji.
 - [x] 5. [frontend] Arkusz zakupu, podmiana blokad, ostrzeżenie przy usuwaniu; potem ui-critic.
-- [ ] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem. Potem na prawdziwej odpowiedzi sprawdzić `non_subscriptions` (przeniesione z kroku 2).
+- [x] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem. Potem na prawdziwej odpowiedzi sprawdzić `non_subscriptions` (przeniesione z kroku 2).
 - [ ] 7. Dokumentacja, FAQ na stronie („PRO odblokowuje trzy rzeczy”, także wybór miejscowości z planu 1; Kacper, 2026-12-24) i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
 
 ## Po stronie Kacpra
@@ -72,7 +72,7 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 ## Ryzyka
 - Ktoś może dostać zwrot i zachować dostęp (P4).
 - Zakup przez niewłaściwe konto RevenueCat: przycisk działa dopiero po potwierdzeniu tożsamości, jak obecny paywall.
-- Pola `non_subscriptions` (`id`, `is_sandbox`, `purchase_date`) znamy tylko z dokumentacji RevenueCat; potwierdzamy je na prawdziwej odpowiedzi w kroku 6, bo wcześniej nie ma produktu.
+- Pola `non_subscriptions` (`id`, `is_sandbox`, `purchase_date`): potwierdzone na prawdziwej odpowiedzi Test Store 2026-12-25; dla Google Play i App Store jeszcze nie.
 - **Do decyzji Kacpra przed wydaniem na iOS:** recenzenci App Store kupują w trybie testowym. Przy domyślnym odrzucaniu zakupów testowych ich zakup nie odblokuje podróży i Apple może odrzucić aplikację. Wyjście: `ALLOW_SANDBOX_PURCHASES=true` na czas recenzji albo na stałe.
 
 ## Dziennik postępu
@@ -105,3 +105,8 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Uwaga ui-critic odrzucona: przypięcie przycisku zakupu na dole; subskrypcja trafiłaby wtedy nad ofertę na jedną podróż.
   - Do kroku 7, na telefonie: arkusz otwarty wewnątrz innego arkusza na iPhonie, duży tekst, tryb ciemny, TalkBack (ostrzeżenie przy usuwaniu i płatność oczekująca). Teksty indonezyjskie powinna przejrzeć osoba, dla której to język ojczysty.
   - Niesprawdzone: wygląd na telefonie ani w symulatorze, prawdziwy zakup.
+- Krok 6 (2026-12-25; bez zmian w kodzie, więc bez testów i verifiera): za zgodą Kacpra utworzony w Test Store produkt `trip_pro` (`prodced4b39706`, consumable), niepodpięty do `travelo_pro`.
+  - Prawdziwa odpowiedź RevenueCat po dwóch testowych zakupach losowego użytkownika (zapytanie takie jak z SDK): `non_subscriptions.trip_pro` ma osobny wpis z własnym `id` na każdy zakup, `is_sandbox: true` i `purchase_date`; `listPurchases` z `unlock-trip` czyta oba, a `travelo_pro` pozostaje nieaktywne.
+  - Test Store przyjmuje ceny tylko w USD, więc 20 zł nie da się tam ustawić. Za zgodą Kacpra cena testowa to 5,99 $; zapytanie takie jak z SDK zwraca produkt z tą ceną. Ceny w Google Play i App Store Kacper ustawia osobno.
+  - W danych testowych RevenueCat został jeden losowy użytkownik z dwoma zakupami.
+  - Do kroku 7: zakup w aplikacji (arkusz, odblokowanie podróży) wymaga wdrożenia na hosted Supabase: najpierw migracja `trip_unlocks`, potem funkcje, z `ALLOW_SANDBOX_PURCHASES=true` na czas testów. Każde wdrożenie za osobną zgodą Kacpra.
