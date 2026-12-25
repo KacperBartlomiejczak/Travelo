@@ -1,5 +1,5 @@
 import { Stack } from 'expo-router';
-import { act, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 
 import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
@@ -7,6 +7,7 @@ import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 import { fetchAppPlaceRecommendations } from '@/data/app-places';
 import { acceptAppPlanChange, fetchAppPlanChangeRequests, proposeAppPlanChange, rejectAppPlanChange } from '@/data/app-plan-adjust';
 import { fetchAppPlaceDetails, fetchAppTripPlan, generateAppTripPlan } from '@/data/app-trip-plan';
+import { fetchAppTripUnlocked, unlockAppTrip } from '@/data/app-trip-unlock';
 import { PlanAdjustCallError, type PlanAdjustErrorKind } from '@/data/plan-adjust';
 import { LOCAL_PROFILE_ID } from '@/data/profile-repository';
 import { TripPlanCallError, TripPlanPlaceUnavailableError } from '@/data/trip-plan';
@@ -45,11 +46,13 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => ({ width: 750, height: 1334, scale: 2, fontScale: mockFontScale }),
 }));
-let mockPro = true;
+// null: RevenueCat has not answered yet (neither a lock nor an offer is shown then).
+let mockPro: boolean | null = true;
 let mockConfirmed = true;
 jest.mock('@/providers/Purchases', () => ({
   ...jest.requireActual('@/providers/Purchases'),
-  useIsPro: () => mockPro,
+  useIsPro: () => mockPro === true,
+  useProStatus: () => mockPro,
   useIsProIdentityConfirmed: () => mockConfirmed,
 }));
 
@@ -165,6 +168,8 @@ beforeEach(async () => {
   cards = ['d1', 'd2', 'p1'];
   jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
   jest.mocked(RevenueCatUI.presentPaywall).mockReset().mockResolvedValue(PAYWALL_RESULT.CANCELLED);
+  jest.mocked(fetchAppTripUnlocked).mockReset().mockResolvedValue(false);
+  jest.mocked(unlockAppTrip).mockReset().mockResolvedValue('no_purchase');
   jest.mocked(fetchAppTripPlan).mockReset().mockImplementation(async () => saved);
   jest.mocked(fetchAppPlaceDetails).mockReset().mockImplementation(details);
   jest.mocked(fetchAppPlaceRecommendations).mockReset().mockImplementation(async () => ({ places: cards.map(card), remainingToday: 4 }));
@@ -226,24 +231,27 @@ describe('Discover card, organizer', () => {
     expect(button('Przelicz plan (10)')).toBeOnTheScreen();
   });
 
-  it('without PRO opens the paywall, with one badge for the list', async () => {
+  it('without PRO opens the PRO sheet, with one badge for the list', async () => {
     mockPro = false;
     await open();
     await goDiscover();
     expect(screen.getByText('Dodawanie miejsc do planu to funkcja PRO.')).toBeOnTheScreen();
     expect(screen.getAllByTestId('pro-badge', { includeHiddenElements: true })).toHaveLength(1);
     await press(`${add('d1')}, funkcja PRO`);
-    expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('header', { name: 'Odblokuj PRO' })).toBeOnTheScreen();
+    expect(screen.getAllByTestId('bottom-sheet', { includeHiddenElements: true })).toHaveLength(1);
+    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     expect(query(BAR)).toBeNull();
   });
 
-  it('without a confirmed purchase identity says so on the card, and forgets it once the paywall opens', async () => {
+  it('without a confirmed purchase identity says so in the PRO sheet, and forgets it once the paywall opens', async () => {
     mockPro = false;
     mockConfirmed = false;
     await open();
     await goDiscover();
     const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
     await press(`${add('d1')}, funkcja PRO`);
+    await press('Zobacz subskrypcję');
     expect(screen.getByText(error)).toBeOnTheScreen();
     expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     mockConfirmed = true;
@@ -251,7 +259,10 @@ describe('Discover card, organizer', () => {
     await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
     await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
     await settle();
+    await press('Zamknij');
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Odblokuj PRO' })).toBeNull());
     await press(`${add('d1')}, funkcja PRO`);
+    await press('Zobacz subskrypcję');
     expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(error)).toBeNull();
   });
@@ -516,12 +527,13 @@ describe('Recalculate sheet', () => {
     expect(screen.queryByText('Plan przeliczony.')).toBeNull();
   });
 
-  it('opens the paywall when PRO ran out', async () => {
+  it('opens the PRO sheet when the server says PRO ran out', async () => {
     jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanCallError('pro_required', 'x'));
     await openWithPick();
     await press('Przelicz plan (1)');
     await press(SUBMIT);
-    expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('header', { name: 'Odblokuj PRO' })).toBeOnTheScreen();
+    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
   });
 
   it('opens the wizard with the places kept when the plan has no settings', async () => {
@@ -636,13 +648,16 @@ describe('Friends proposals sheet, places', () => {
     expect(screen.getByText('Propozycja odrzucona.')).toBeOnTheScreen();
   });
 
-  it('leads to the paywall without PRO', async () => {
+  it('leads to the PRO sheet, inside the proposals sheet, without PRO', async () => {
     mockPro = false;
     server = [pending()];
     await open();
     await press('Propozycje znajomych (1)');
     await press('Dodaj do wybranych, funkcja PRO');
-    expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
+    const sheets = screen.getAllByTestId('bottom-sheet', { includeHiddenElements: true });
+    expect(sheets).toHaveLength(2);
+    expect(within(sheets[0]!).getByRole('header', { name: 'Odblokuj PRO', includeHiddenElements: true })).toBeTruthy();
+    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     expect(acceptAppPlanChange).not.toHaveBeenCalled();
   });
 });
@@ -751,13 +766,18 @@ describe('After the UI review', () => {
     expect(sheet().queryByText('Zaznacz co najmniej jedno miejsce.')).toBeNull();
   });
 
-  it('opens the paywall instead of generating when PRO ends with the sheet open', async () => {
+  it('opens the PRO sheet instead of generating when PRO ends with the sheet open', async () => {
     server = [request(1)];
     await open();
     await press('Przelicz plan (1)');
     mockPro = false;
+    // The status is read again once the subscription is gone; a blip in the connection renders the screen with it.
+    await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
+    await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
+    await settle();
     await press(SUBMIT);
-    expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('header', { name: 'Odblokuj PRO' })).toBeOnTheScreen();
+    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     expect(generateAppTripPlan).not.toHaveBeenCalled();
   });
 
@@ -898,15 +918,20 @@ describe('Second UI review', () => {
   it.each([
     ['with a plan', 'Przelicz plan (1)', () => planOf()],
     ['without a plan', 'Ułóż plan z miejscami (1)', () => null],
-  ])('opens the paywall from the bar without PRO, %s', async (_, name, stored) => {
+  ])('opens the PRO sheet from the bar without PRO, %s', async (_, name, stored) => {
     mockPro = false;
     saved = stored();
     server = [request(1)];
     await open();
     await press(`${name}, funkcja PRO`);
-    expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('bottom-sheet')).toBeNull();
+    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
+    // The only sheet is the PRO one: the places sheet did not open.
+    expect(screen.getAllByTestId('bottom-sheet', { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getByRole('header', { name: 'Odblokuj PRO' })).toBeOnTheScreen();
     expect(within(screen.getByTestId('recalculate-bar')).getAllByTestId('pro-badge', { includeHiddenElements: true })).toHaveLength(1);
+    // The sheet is modal; the screen behind it is reached again once it is closed.
+    await press('Zamknij');
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Odblokuj PRO' })).toBeNull());
     if (!saved) expect(button('Ułóż plan z AI')).toBeEnabled();
     mockPro = true;
     await goDiscover();
@@ -914,20 +939,21 @@ describe('Second UI review', () => {
     expect(query(`${name}, funkcja PRO`)).toBeNull();
   });
 
-  it("drops the bar's paywall error once a later press opens the paywall", async () => {
+  it("drops the PRO sheet's paywall error once a later press opens the paywall (bar)", async () => {
     mockPro = false;
     mockConfirmed = false;
     server = [request(1)];
     await open();
     const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
     await press('Przelicz plan (1), funkcja PRO');
+    await press('Zobacz subskrypcję');
     expect(screen.getByText(error)).toBeOnTheScreen();
     mockConfirmed = true;
     // A network blip renders the bar again, so it sees the confirmed identity.
     await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
     await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
     await settle();
-    await press('Przelicz plan (1), funkcja PRO');
+    await press('Zobacz subskrypcję');
     expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(error)).toBeNull();
   });
@@ -978,5 +1004,88 @@ describe('Second UI review', () => {
     await open();
     await press('Przelicz plan (1)');
     expect(sheet().queryByText('Zaznacz co najmniej jedno miejsce.')).toBeNull();
+  });
+});
+
+// PRO for one trip (trip-pro step 5): the four hosts of this file (Discover note, card action, bar, proposals) lock only a free trip.
+describe('PRO for one trip', () => {
+  const LOCK = /funkcja PRO/;
+  const read = async () => {
+    await waitFor(() => expect(fetchAppTripUnlocked).toHaveBeenCalled());
+    await settle();
+  };
+
+  it('an unlocked trip without a subscription has no lock, note or badge anywhere, and selects and recalculates normally', async () => {
+    mockPro = false;
+    jest.mocked(fetchAppTripUnlocked).mockResolvedValue(true);
+    server = [request(1)];
+    await open();
+    await goDiscover();
+    await read();
+    expect(screen.queryByText('Dodawanie miejsc do planu to funkcja PRO.')).toBeNull();
+    expect(screen.queryAllByTestId('pro-badge', { includeHiddenElements: true })).toHaveLength(0);
+    expect(query(LOCK)).toBeNull();
+    await press(add('d1'));
+    expect(button(add('d1'))).toBeSelected();
+    expect(button('Przelicz plan (2)')).toBeOnTheScreen();
+    await press('Przelicz plan (2)');
+    // The places sheet opened, not the PRO one.
+    expect(screen.getAllByTestId('bottom-sheet')).toHaveLength(1);
+    expect(screen.queryByRole('header', { name: 'Odblokuj PRO' })).toBeNull();
+  });
+
+  it('a trip whose unlock is not known has no lock, and the first server pro_required opens the PRO sheet', async () => {
+    mockPro = false;
+    jest.mocked(fetchAppTripUnlocked).mockRejectedValue(new TripPlanCallError('failed', 'x'));
+    jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanCallError('pro_required', 'x'));
+    server = [request(1)];
+    await open();
+    await goDiscover();
+    await read();
+    expect(screen.queryByText('Dodawanie miejsc do planu to funkcja PRO.')).toBeNull();
+    expect(query(LOCK)).toBeNull();
+    await press('Przelicz plan (1)');
+    await press(SUBMIT);
+    expect(screen.getByRole('header', { name: 'Odblokuj PRO' })).toBeOnTheScreen();
+    expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
+  });
+
+  it('while RevenueCat has not answered there is no lock either', async () => {
+    mockPro = null;
+    server = [request(1)];
+    await open();
+    await goDiscover();
+    await read();
+    expect(screen.queryByText('Dodawanie miejsc do planu to funkcja PRO.')).toBeNull();
+    expect(query(LOCK)).toBeNull();
+  });
+
+  it('another trip that was unlocked does not unlock this one', async () => {
+    mockPro = false;
+    jest.mocked(fetchAppTripUnlocked).mockImplementation(async (tripId) => tripId !== TRIP_ID);
+    server = [request(1)];
+    await open();
+    await goDiscover();
+    await read();
+    expect(jest.mocked(fetchAppTripUnlocked).mock.calls.map(([tripId]) => tripId)).toContain(TRIP_ID);
+    expect(screen.getByText('Dodawanie miejsc do planu to funkcja PRO.')).toBeOnTheScreen();
+    expect(button(`${add('d1')}, funkcja PRO`)).toBeOnTheScreen();
+    expect(button('Przelicz plan (1), funkcja PRO')).toBeOnTheScreen();
+  });
+
+  it('after buying PRO for the trip from a card, every lock of the trip is gone', async () => {
+    mockPro = false;
+    jest.mocked(unlockAppTrip).mockResolvedValueOnce('no_purchase').mockResolvedValueOnce('unlocked');
+    server = [request(1)];
+    await open();
+    await goDiscover();
+    await press(`${add('d1')}, funkcja PRO`);
+    await press('Odblokuj za 20,00 zł');
+    await press('Gotowe');
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'PRO odblokowane' })).toBeNull());
+    expect(screen.queryByText('Dodawanie miejsc do planu to funkcja PRO.')).toBeNull();
+    expect(query(LOCK)).toBeNull();
+    await press(add('d1'));
+    expect(button(add('d1'))).toBeSelected();
   });
 });

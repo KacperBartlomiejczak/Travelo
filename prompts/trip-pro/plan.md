@@ -4,6 +4,7 @@ Status: w trakcie. Zaakceptowany przez Kacpra 2026-12-24 (z P1–P5). `plan-town
 ## Decyzje Kacpra (2026-12-24)
 - **D1:** jednorazowy zakup za 20 zł w Polsce i 5 € międzynarodowo.
 - **D2:** odblokowuje całe PRO dla tej jednej podróży: wybrane miejscowości, „Dostosuj”, miejsca z Odkrywaj, przebudowę dnia.
+- **D3 (2026-12-25):** płatność czekająca na zatwierdzenie (np. przez rodzica) nie blokuje przycisku; arkusz pokazuje komunikat „Płatność czeka na zatwierdzenie”. Przyjęte ryzyko: drugie kliknięcie i ponowne potwierdzenie w sklepie to druga płatność, która zostaje na kolejną podróż.
 
 ## Zatwierdzone razem z planem (2026-12-24)
 - **P1:** 5 € to cena bazowa; poza strefą euro sklep pokazuje lokalny odpowiednik. Aplikacja zawsze pokazuje cenę ze sklepu, nigdy wpisaną w kod.
@@ -57,7 +58,7 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 - [x] 2. [backend] Edge Function `unlock-trip`.
 - [x] 3. [backend] Wspólne sprawdzanie dostępu w funkcjach planu.
 - [x] 4. [backend] Zakup i odczyt odblokowania w aplikacji.
-- [ ] 5. [frontend] Arkusz zakupu, podmiana blokad, ostrzeżenie przy usuwaniu; potem ui-critic.
+- [x] 5. [frontend] Arkusz zakupu, podmiana blokad, ostrzeżenie przy usuwaniu; potem ui-critic.
 - [ ] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem. Potem na prawdziwej odpowiedzi sprawdzić `non_subscriptions` (przeniesione z kroku 2).
 - [ ] 7. Dokumentacja, FAQ na stronie („PRO odblokowuje trzy rzeczy”, także wybór miejscowości z planu 1; Kacper, 2026-12-24) i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
 
@@ -73,8 +74,6 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 - Zakup przez niewłaściwe konto RevenueCat: przycisk działa dopiero po potwierdzeniu tożsamości, jak obecny paywall.
 - Pola `non_subscriptions` (`id`, `is_sandbox`, `purchase_date`) znamy tylko z dokumentacji RevenueCat; potwierdzamy je na prawdziwej odpowiedzi w kroku 6, bo wcześniej nie ma produktu.
 - **Do decyzji Kacpra przed wydaniem na iOS:** recenzenci App Store kupują w trybie testowym. Przy domyślnym odrzucaniu zakupów testowych ich zakup nie odblokuje podróży i Apple może odrzucić aplikację. Wyjście: `ALLOW_SANDBOX_PURCHASES=true` na czas recenzji albo na stałe.
-
-- **Do decyzji Kacpra w kroku 5:** płatność oczekująca (np. zgoda rodzica) nie blokuje ponownego zakupu. Gdy ktoś kliknie drugi raz przed jej zatwierdzeniem i znów potwierdzi w sklepie, może zapłacić dwa razy; druga płatność zostanie wtedy na kolejną podróż. Blokada miałaby inną wadę: po odmowie zakup byłby niemożliwy do ponownego uruchomienia aplikacji.
 
 ## Dziennik postępu
 - Krok 1 (2026-12-25): testy napisane (red ✓: brak modułu `trip-unlock`, brak tabeli `trip_unlocks`) · `src/schemas/trip-unlock.ts`, migracja `20261225120000_trip_unlocks.sql`, typy z `pnpm db:types`, `supabase/tests/trip_unlocks.sql`, rozszerzony `account_delete.sql` · green ✓ (37 zestawów, 1201 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓, testy SQL obu plików ✓ na lokalnej bazie · verifier PASS · użyte skille: brak (subagent bez narzędzia Skill, wzorce z istniejących migracji).
@@ -100,3 +99,9 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Do kroku 6: `trip_pro` musi być w obu sklepach i w RevenueCat produktem jednorazowym zużywalnym (consumable), inaczej drugi zakup na Androidzie się nie uda.
   - Znane, bez poprawki: zmiana konta w trakcie otwartego sklepu może zostawić blokadę u następnego użytkownika do ponownego uruchomienia aplikacji.
   - Niesprawdzone: prawdziwy zakup (produktu jeszcze nie ma), telefon.
+- Krok 5 (2026-12-25): testy napisane (red ✓: 80 testów, brak arkusza, tekstów i blokad dla podróży; poprawki po ocenach też widziane czerwone) · `src/features/plan/TripProSheet.tsx`, blokady w `TripPlanSide`, `RecalculateBar` i `PlaceAction` przez `useTripPro`, ostrzeżenie w `DeleteTripSheet`, teksty `tripPro.*` i `deleteTrip.proWarning` w pl, en i id · green ✓ (51 zestawów powiązanych, 1573 testy; po ostatnich drobnych poprawkach powtórzone tylko dotknięte pliki; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓ · verifier i ui-critic najpierw FAIL, po poprawkach PASS (tylko czytanie) · użyte skille: test-driven-development, ui-design-critic.
+  - Zmiana zachowania: kłódka otwiera arkusz z dwiema ofertami, a dopiero „Zobacz subskrypcję” otwiera paywall. Testy, które oczekiwały paywalla od razu, zostały do tego dostosowane.
+  - Doprecyzowania: (a) przy stanie `unknown` nie ma kłódki, akcja idzie dalej, a gdy serwer odpowie `pro_required`, otwiera się arkusz; (b) po zakupie arkusz pokazuje potwierdzenie z przyciskiem „Gotowe”; (c) „Usuń podróż” czeka na odczyt odblokowania, najwyżej 20 s, żeby ostrzeżenie nie pojawiło się za późno; (d) gdy odczytu nie uda się zrobić, usuwanie działa, ale bez ostrzeżenia.
+  - Uwaga ui-critic odrzucona: przypięcie przycisku zakupu na dole; subskrypcja trafiłaby wtedy nad ofertę na jedną podróż.
+  - Do kroku 7, na telefonie: arkusz otwarty wewnątrz innego arkusza na iPhonie, duży tekst, tryb ciemny, TalkBack (ostrzeżenie przy usuwaniu i płatność oczekująca). Teksty indonezyjskie powinna przejrzeć osoba, dla której to język ojczysty.
+  - Niesprawdzone: wygląd na telefonie ani w symulatorze, prawdziwy zakup.

@@ -631,13 +631,44 @@
     "save": "Zapisz",
     "saveError": "Nie udało się zapisać. Spróbuj ponownie."
   },
+  "tripPro": {
+    "title": "Odblokuj PRO",
+    "intro": "Z PRO w planie podróży:",
+    "feature": {
+      "towns": "wybierzesz konkretne miejscowości",
+      "adjust": "dostosujesz dni, pory i miejsca",
+      "places": "dodasz miejsca z „Odkryj”",
+      "replan": "przebudujesz resztę dnia"
+    },
+    "tripTitle": "Tylko ta podróż",
+    "tripBody": "Płacisz raz. Inne podróże zostają bez PRO.",
+    "buy": "Odblokuj za {{price}}",
+    "buyLoading": "Wczytywanie ceny",
+    "finish": "Dokończ odblokowanie",
+    "allTitle": "Wszystkie podróże",
+    "allBody": "Subskrypcja PRO działa w każdej podróży, którą organizujesz.",
+    "subscribe": "Zobacz subskrypcję",
+    "priceError": "Nie udało się wczytać ceny.",
+    "pending": "Płatność czeka na zatwierdzenie. Gdy sklep ją potwierdzi, naciśnij przycisk jeszcze raz, a podróż się odblokuje.",
+    "error": {
+      "unrecorded": "Masz opłacone PRO, które jeszcze się nie odblokowało. Spróbuj ponownie za chwilę, a użyjemy go w tej podróży.",
+      "unavailable": "Zakup dla jednej podróży jest teraz niedostępny.",
+      "offline": "Połącz się z internetem, żeby odblokować PRO.",
+      "unconfirmed": "Nie udało się jeszcze potwierdzić Twojego konta. Spróbuj ponownie za chwilę.",
+      "failed": "Nie udało się dokończyć zakupu. Jeśli sklep pobrał opłatę, spróbuj ponownie za chwilę: najpierw sprawdzimy wcześniejszą płatność."
+    },
+    "successTitle": "PRO odblokowane",
+    "successBody": "Funkcje PRO działają już w tej podróży.",
+    "done": "Gotowe"
+  },
   "deleteTrip": {
     "title": "Usunąć podróż „{{name}}”?",
     "body": "Znikną loty, uczestnicy, budżet i zdjęcia. Tego nie da się cofnąć.",
     "confirm": "Usuń podróż",
     "cancel": "Anuluj",
     "error": "Nie udało się usunąć podróży. Spróbuj ponownie.",
-    "deleted": "Podróż usunięta."
+    "deleted": "Podróż usunięta.",
+    "proWarning": "Przepadnie też PRO kupione dla tej podróży. Nie przeniesiesz go na inną."
   },
   "tripPhotos": {
     "title": "Zdjęcia z podróży",

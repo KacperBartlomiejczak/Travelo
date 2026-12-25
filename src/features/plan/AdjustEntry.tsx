@@ -44,7 +44,7 @@ type Props = {
   /** At a slot heading a quiet icon, on a card a text button with the status beside it (the day's entry is in `DayActions`). */
   place: 'slot' | 'card';
   status?: AdjustStatus;
-  /** The organizer without PRO: the action leads to the paywall. */
+  /** The organizer of a trip known to be free: the action opens the PRO sheet. */
   locked: boolean;
   onPress: () => void;
 };

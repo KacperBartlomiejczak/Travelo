@@ -1516,6 +1516,8 @@ describe('Home screen — deleting the trip (trip-edit-menu D7, D8, D9, D11, D19
     expect(screen.getByRole('header', { name: 'Delete trip “Warsaw → Bangkok”?' })).toBeTruthy();
     expect(sheet().getByText("Flights, members, budget and photos will be gone. This can't be undone.")).toBeTruthy();
     deletingLeaves(other);
+    // The button waits for the unlock read.
+    await waitFor(() => expect(sheet().getByRole('button', { name: 'Delete trip' })).toBeEnabled());
     await fireEvent.press(sheet().getByRole('button', { name: 'Delete trip' }));
     expect(await screen.findByText('Trip deleted.')).toBeTruthy();
   });

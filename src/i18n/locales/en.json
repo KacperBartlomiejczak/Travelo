@@ -631,13 +631,44 @@
     "save": "Save",
     "saveError": "Couldn't save. Try again."
   },
+  "tripPro": {
+    "title": "Unlock PRO",
+    "intro": "With PRO in your itinerary:",
+    "feature": {
+      "towns": "choose specific towns",
+      "adjust": "adjust days, times of day and places",
+      "places": "add places from “Discover”",
+      "replan": "rebuild the rest of today"
+    },
+    "tripTitle": "This trip only",
+    "tripBody": "Pay once. Your other trips stay without PRO.",
+    "buy": "Unlock for {{price}}",
+    "buyLoading": "Loading price",
+    "finish": "Finish unlocking",
+    "allTitle": "All trips",
+    "allBody": "A PRO subscription works in every trip you organize.",
+    "subscribe": "See subscription",
+    "priceError": "Couldn't load the price.",
+    "pending": "Your payment is waiting for approval. Once the store confirms it, tap the button again to unlock the trip.",
+    "error": {
+      "unrecorded": "You've paid for PRO that isn't unlocked yet. Try again in a moment and we'll use it for this trip.",
+      "unavailable": "Buying PRO for one trip isn't available right now.",
+      "offline": "Connect to the internet to unlock PRO.",
+      "unconfirmed": "We couldn't confirm your account yet. Try again in a moment.",
+      "failed": "Couldn't complete the purchase. If the store charged you, try again in a moment: we check for an earlier payment first."
+    },
+    "successTitle": "PRO unlocked",
+    "successBody": "PRO features now work in this trip.",
+    "done": "Done"
+  },
   "deleteTrip": {
     "title": "Delete trip “{{name}}”?",
     "body": "Flights, members, budget and photos will be gone. This can't be undone.",
     "confirm": "Delete trip",
     "cancel": "Cancel",
     "error": "Couldn't delete the trip. Try again.",
-    "deleted": "Trip deleted."
+    "deleted": "Trip deleted.",
+    "proWarning": "The PRO you bought for this trip will be lost too. You can't move it to another trip."
   },
   "tripPhotos": {
     "title": "Trip photos",

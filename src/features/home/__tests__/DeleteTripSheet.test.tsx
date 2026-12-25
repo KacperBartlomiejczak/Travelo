@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { fetchAppTripUnlocked } from '@/data/app-trip-unlock';
+import { TripPlanCallError } from '@/data/trip-plan';
 import { createInMemoryTripRepository, type TripRepository } from '@/data/trip-repository';
 import i18n from '@/i18n';
 import { AppProviders } from '@/providers/AppProviders';
@@ -12,6 +14,17 @@ import { lightTheme } from '@/theme/theme';
 import { semantic, tokens } from '@/theme/tokens';
 
 import { DeleteTripSheet } from '../DeleteTripSheet';
+
+// The RevenueCat status: a subscriber can also own a purchased trip, so the warning does not depend on it.
+// useTripPro reads through useTripPlan, whose app modules build the Supabase client.
+jest.mock('@/data/app-trip-plan', () => ({}));
+jest.mock('@/data/app-local-store', () => ({ appLocalStore: jest.fn() }));
+let mockSubscriber: boolean | null = false;
+jest.mock('@/providers/Purchases', () => ({
+  ...jest.requireActual('@/providers/Purchases'),
+  useIsPro: () => mockSubscriber === true,
+  useProStatus: () => mockSubscriber,
+}));
 
 const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
 const TRIP_ID = '0b9e7c4e-6a43-4c4b-9a55-2f6f0f7e1a01';
@@ -37,7 +50,13 @@ function trip(patch: Partial<TripSummary> = {}): TripSummary {
 type Remove = jest.Mock<Promise<void>, [string]>;
 const remove = (impl: () => Promise<void> = async () => {}): Remove => jest.fn((_tripId: string) => impl());
 
-async function setup(deleteTrip: Remove = remove(), visible = true) {
+// TanStack Query tells its observers on a zero-delay timer, so the unlock read is waited out.
+const settle = async () => {
+  for (let round = 0; round < 3; round += 1) await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 0))));
+};
+
+// The delete button waits for the unlock read; `settled = false` leaves that read running.
+async function setup(deleteTrip: Remove = remove(), visible = true, settled = true) {
   const onClose = jest.fn();
   const onDeleted = jest.fn();
   const repository: TripRepository = { ...createInMemoryTripRepository(), delete: deleteTrip };
@@ -48,6 +67,7 @@ async function setup(deleteTrip: Remove = remove(), visible = true) {
       </AppProviders>
     </SafeAreaProvider>,
   );
+  if (settled) await settle();
   return { onClose, onDeleted, deleteTrip };
 }
 
@@ -56,6 +76,8 @@ const cancel = () => screen.getByRole('button', { name: 'Anuluj' });
 const OFFLINE_HINT = 'Bez internetu nie zmienisz nazwy ani nie usuniesz podróży.';
 
 beforeEach(async () => {
+  mockSubscriber = false;
+  jest.mocked(fetchAppTripUnlocked).mockReset().mockResolvedValue(false);
   await i18n.changeLanguage('pl');
 });
 
@@ -187,5 +209,95 @@ describe('DeleteTripSheet (trip-edit-menu D7, D8, D10, D19)', () => {
     expect(screen.getByText("Flights, members, budget and photos will be gone. This can't be undone.")).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Delete trip' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy();
+  });
+});
+
+describe('DeleteTripSheet: PRO bought for the trip (trip-pro P3)', () => {
+  const WARNING = 'Przepadnie też PRO kupione dla tej podróży. Nie przeniesiesz go na inną.';
+  const BODY = 'Znikną loty, uczestnicy, budżet i zdjęcia. Tego nie da się cofnąć.';
+
+  it('warns under the body, above the buttons, when the trip was unlocked by a purchase; deleting stays possible', async () => {
+    jest.mocked(fetchAppTripUnlocked).mockResolvedValue(true);
+    const { deleteTrip } = await setup();
+    // Heavier than the body text, in the primary text colour, and read out politely when it appears.
+    const warning = await screen.findByText(WARNING);
+    expect(warning).toHaveStyle({ ...tokens.typography.scale.bodyMedium, color: lightTheme.textPrimary });
+    expect(warning.props.accessibilityLiveRegion).toBe('polite');
+    expect(jest.mocked(fetchAppTripUnlocked).mock.calls[0]![0]).toBe(TRIP_ID);
+    const tree = JSON.stringify(screen.toJSON());
+    expect(tree.indexOf(BODY)).toBeLessThan(tree.indexOf(WARNING));
+    expect(tree.indexOf(WARNING)).toBeLessThan(tree.indexOf('delete-trip-actions'));
+    expect(confirm()).toBeEnabled();
+    await fireEvent.press(confirm());
+    expect(deleteTrip).toHaveBeenCalledWith(TRIP_ID);
+  });
+
+  it('warns a subscriber too, who can own a purchased trip as well', async () => {
+    mockSubscriber = true;
+    jest.mocked(fetchAppTripUnlocked).mockResolvedValue(true);
+    await setup();
+    expect(await screen.findByText(WARNING)).toBeOnTheScreen();
+  });
+
+  it('has no line when the trip was not unlocked, also for a subscriber', async () => {
+    await setup();
+    await settle();
+    expect(screen.queryByText(WARNING)).toBeNull();
+    await screen.unmount();
+    mockSubscriber = true;
+    await setup();
+    await settle();
+    expect(screen.queryByText(WARNING)).toBeNull();
+  });
+
+  it.each([['offline'], ['failed']] as const)('has no line when it is not known (the read failed: %s), and the delete still works', async (kind) => {
+    jest.mocked(fetchAppTripUnlocked).mockRejectedValue(new TripPlanCallError(kind, 'x'));
+    const { deleteTrip } = await setup();
+    await settle();
+    expect(screen.queryByText(WARNING)).toBeNull();
+    await fireEvent.press(confirm());
+    expect(deleteTrip).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces the warning once when it appears (iOS)', async () => {
+    const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    announce.mockClear();
+    jest.mocked(fetchAppTripUnlocked).mockResolvedValue(true);
+    await setup();
+    expect(announce.mock.calls.filter(([text]) => text === WARNING)).toHaveLength(1);
+  });
+
+  it('keeps the delete button disabled until the first unlock read has settled', async () => {
+    let answer: (unlocked: boolean) => void = () => {};
+    jest.mocked(fetchAppTripUnlocked).mockReturnValue(new Promise<boolean>((resolve) => (answer = resolve)));
+    const { deleteTrip } = await setup(remove(), true, false);
+    expect(confirm()).toBeDisabled();
+    await fireEvent.press(confirm());
+    expect(deleteTrip).not.toHaveBeenCalled();
+    expect(cancel()).toBeEnabled();
+    answer(true);
+    await settle();
+    expect(screen.getByText(WARNING)).toBeOnTheScreen();
+    expect(confirm()).toBeEnabled();
+  });
+
+  it('lets the delete through after a failed read', async () => {
+    jest.mocked(fetchAppTripUnlocked).mockRejectedValue(new TripPlanCallError('failed', 'x'));
+    await setup();
+    expect(confirm()).toBeEnabled();
+  });
+
+  it('reads only while the sheet is visible', async () => {
+    jest.mocked(fetchAppTripUnlocked).mockResolvedValue(true);
+    await setup(remove(), false);
+    await settle();
+    expect(fetchAppTripUnlocked).not.toHaveBeenCalled();
+  });
+
+  it('reads in English', async () => {
+    await i18n.changeLanguage('en');
+    jest.mocked(fetchAppTripUnlocked).mockResolvedValue(true);
+    await setup();
+    expect(await screen.findByText("The PRO you bought for this trip will be lost too. You can't move it to another trip.")).toBeOnTheScreen();
   });
 });

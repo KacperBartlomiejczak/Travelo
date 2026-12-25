@@ -6,19 +6,19 @@ import { Text, View } from 'react-native';
 import { TextButton } from '@/components/TextButton';
 import { PlanAdjustCallError, type PlanAdjustErrorKind } from '@/data/plan-adjust';
 import { ErrorLine, ERROR_KEY } from '@/features/plan/AdjustPlanSheet';
+import { TripProSheet } from '@/features/plan/TripProSheet';
 import { MAX_SELECTED, selectedPlaces, type PlacePick } from '@/features/plan/selectedPlaces';
 import { ProBadge } from '@/features/profile/ProBadge';
 import { useAnnounce } from '@/hooks/useAnnounce';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
 import { usePlanChangeRequests } from '@/hooks/usePlanChangeRequests';
 import { useIsTripOwner } from '@/hooks/useProfile';
-import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useTripPlan } from '@/hooks/useTripPlan';
+import { useTripPro } from '@/hooks/useTripPro';
 import { planPlaceIds } from '@/lib/adjust-scope';
 import { toLocale } from '@/lib/app-locale';
 import { waitingPlaces } from '@/lib/plan-waiting-places';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { useIsPro } from '@/providers/Purchases';
 import { MAX_REQUIRED_PLACES, type TripMember } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -38,12 +38,12 @@ export function PlacesNote({ tripId, ownerId }: TripRef) {
   const { t } = useTranslation();
   const theme = useTheme();
   const owner = useIsTripOwner(ownerId);
-  const isPro = useIsPro();
+  const locked = useTripPro(tripId) === 'free';
   const { cutOff } = useCutOff(tripId);
   const caption = [typography.scale.caption, { color: theme.textSecondary, flexShrink: 1 }];
   return (
     <>
-      {owner && !isPro ? (
+      {owner && locked ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
           <Text style={caption}>{t('plan.places.pro')}</Text>
           {/* The line already says "PRO feature"; keep the badge out of the reading order. */}
@@ -70,13 +70,12 @@ export function PlaceAction({ tripId, ownerId, members, place, picks, onPick, on
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const owner = useIsTripOwner(ownerId);
-  const isPro = useIsPro();
+  const trip = useTripPro(tripId);
   const { plan, cutOff } = useCutOff(tripId);
   const requests = usePlanChangeRequests(tripId);
   const { propose } = usePlanAdjust(tripId);
   const [full, setFull] = useState(false);
-  const [paywallError, setPaywallError] = useState<string | null>(null);
-  const { presentPaywall } = useRevenueCatPresenter(setPaywallError);
+  const [proOpen, setProOpen] = useState(false);
   const busy = useRef(false);
 
   const days = plan.data?.days ?? [];
@@ -91,7 +90,7 @@ export function PlaceAction({ tripId, ownerId, members, place, picks, onPick, on
       : kind === 'already_pending'
         ? 'plan.places.error.alreadyPending'
         : kind && `plan.adjust.error.${ERROR_KEY[kind]}`;
-  const error = errorKey ? t(errorKey, { max: MAX_REQUIRED_PLACES }) : paywallError;
+  const error = errorKey ? t(errorKey, { max: MAX_REQUIRED_PLACES }) : null;
   useAnnounce(fullText);
   useAnnounce(error);
   // Only the note this press brought is announced; the ones already there are just read.
@@ -115,7 +114,8 @@ export function PlaceAction({ tripId, ownerId, members, place, picks, onPick, on
   }
 
   const named = (key: string) => t(key, { name: place.name });
-  const locked = owner && !isPro;
+  // Locked only when the trip is known to be free: while unknown the press goes on and the server decides.
+  const locked = owner && trip === 'free';
   const addLabel = named(owner ? 'plan.places.addLabel' : 'plan.places.proposeLabel');
   const press = () => {
     if (!owner) {
@@ -125,10 +125,7 @@ export function PlaceAction({ tripId, ownerId, members, place, picks, onPick, on
         { action: 'propose', tripId, target: { kind: 'place', placeId: place.placeId }, locale: toLocale(i18n.language) },
         { onSettled: () => (busy.current = false) },
       );
-    } else if (locked) {
-      setPaywallError(null);
-      void presentPaywall();
-    }
+    } else if (locked) setProOpen(true);
     else if (entry) onUnpick(place.placeId);
     else if (selected.length >= MAX_SELECTED) setFull(true);
     else onPick({ ...place, at: Date.now() });
@@ -156,6 +153,7 @@ export function PlaceAction({ tripId, ownerId, members, place, picks, onPick, on
         </Text>
       ) : null}
       {error ? <ErrorLine message={error} /> : null}
+      <TripProSheet tripId={tripId} visible={proOpen} onClose={() => setProOpen(false)} />
     </View>
   );
 }

@@ -5,6 +5,8 @@ import { AccessibilityInfo, Text, View } from 'react-native';
 
 import { BottomSheet } from '@/components/BottomSheet';
 import { TextButton } from '@/components/TextButton';
+import { useAnnounce } from '@/hooks/useAnnounce';
+import { useTripUnlocked } from '@/hooks/useTripPro';
 import { useDeleteTrip } from '@/hooks/useTrips';
 import { useIsOffline } from '@/providers/BudgetSync';
 import type { TripSummary } from '@/schemas';
@@ -21,6 +23,11 @@ export function DeleteTripSheet({ visible, trip, onClose, onDismissed, onDeleted
   const theme = useTheme();
   const remove = useDeleteTrip();
   const offline = useIsOffline();
+  // Read whatever the subscription says: a subscriber can own a purchased trip too. Unknown shows no line.
+  const { unlocked, loading: reading } = useTripUnlocked(trip.id, visible);
+  // The button waits for the first read, so the warning cannot appear under a finger about to press it; a failed read lets it through.
+  const warning = unlocked === true ? t('deleteTrip.proWarning') : null;
+  useAnnounce(warning);
   const pending = remove.isPending;
   const wasVisible = useRef(visible);
   useEffect(() => {
@@ -39,6 +46,12 @@ export function DeleteTripSheet({ visible, trip, onClose, onDismissed, onDeleted
   return (
     <BottomSheet visible={visible} title={t('deleteTrip.title', { name: trip.name })} onClose={onClose} onDismissed={onDismissed} dismissible={!pending}>
       <Text style={[tokens.typography.scale.body, { color: theme.textSecondary }]}>{t('deleteTrip.body')}</Text>
+      {warning && (
+        // Heavier than the body: it is the one thing here that is not obvious. A live region for Android, `useAnnounce` for iOS.
+        <Text accessibilityLiveRegion="polite" style={[tokens.typography.scale.bodyMedium, { color: theme.textPrimary }]}>
+          {warning}
+        </Text>
+      )}
       {remove.isError && (
         // Announced by the call in `confirm`; a live region as well would read it twice.
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1] }}>
@@ -56,7 +69,7 @@ export function DeleteTripSheet({ visible, trip, onClose, onDismissed, onDeleted
       )}
       {offline && <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('tripMenu.offlineHint')}</Text>}
       <View testID="delete-trip-actions" style={{ gap: tokens.spacing[4] }}>
-        <TextButton variant="destructive" label={t('deleteTrip.confirm')} onPress={confirm} disabled={offline || pending} loading={pending} />
+        <TextButton variant="destructive" label={t('deleteTrip.confirm')} onPress={confirm} disabled={offline || pending || reading} loading={pending} />
         <TextButton variant="secondary" label={t('deleteTrip.cancel')} onPress={onClose} disabled={pending} />
       </View>
     </BottomSheet>

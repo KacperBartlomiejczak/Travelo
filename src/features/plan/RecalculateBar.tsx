@@ -16,18 +16,18 @@ import { usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
 import { usePlanChangeRequests } from '@/hooks/usePlanChangeRequests';
 import { useIsTripOwner } from '@/hooks/useProfile';
-import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useTripPlan } from '@/hooks/useTripPlan';
+import { useTripPro } from '@/hooks/useTripPro';
 import { findAirport } from '@/lib/airport-search';
 import { toLocale } from '@/lib/app-locale';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { useIsPro } from '@/providers/Purchases';
 import { PLANS_PER_DAY, type TripMember } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { ErrorLine } from './AdjustPlanSheet';
 import { MAX_SELECTED, selectedPlaces, type PlacePick, type SelectedPlace } from './selectedPlaces';
+import { TripProSheet } from './TripProSheet';
 
 const { spacing, typography } = tokens;
 // The most ids one details request takes.
@@ -62,10 +62,9 @@ export function RecalculateBar({ tripId, ownerId, destination, members, picks, o
   const entries = owner && plan.data !== undefined ? selectedPlaces(requests.data ?? [], plan.data?.days ?? [], picks) : [];
   const cutOff = offline || plan.isError || !!plan.data?.fromCopy;
   const [chosen, setChosen] = useState<Record<string, boolean>>({});
-  const isPro = useIsPro();
-  const [paywallError, setPaywallError] = useState<string | null>(null);
-  const { presentPaywall } = useRevenueCatPresenter(setPaywallError);
-  useAnnounce(paywallError);
+  // Locked only when the trip is known to be free: while unknown the press goes on and the server decides.
+  const locked = useTripPro(tripId) === 'free';
+  const [proOpen, setProOpen] = useState(false);
   const shown = !hidden && entries.length > 0;
   useEffect(() => {
     onShownChange(shown);
@@ -81,7 +80,7 @@ export function RecalculateBar({ tripId, ownerId, destination, members, picks, o
   return (
     <View testID="recalculate-bar" style={{ paddingTop: spacing[3], paddingBottom: bottomPadding, backgroundColor: theme.background }}>
       <View style={{ width: '100%', maxWidth: tokens.layout.maxContentWidth, alignSelf: 'center' }}>
-        {isPro ? (
+        {!locked ? (
           <PrimaryButton label={barLabel} disabled={cutOff} onPress={() => onSheetChange(true)} />
         ) : (
           <View style={{ alignItems: 'center', gap: spacing[1] }}>
@@ -92,10 +91,7 @@ export function RecalculateBar({ tripId, ownerId, destination, members, picks, o
                   label={barLabel}
                   accessibilityLabel={t('plan.adjust.proLabel', { label: barLabel })}
                   disabled={cutOff}
-                  onPress={() => {
-                    setPaywallError(null);
-                    void presentPaywall();
-                  }}
+                  onPress={() => setProOpen(true)}
                 />
               </View>
               {/* The button label already says "PRO feature"; keep the badge out of the reading order. */}
@@ -103,10 +99,10 @@ export function RecalculateBar({ tripId, ownerId, destination, members, picks, o
                 <ProBadge force />
               </View>
             </View>
-            {paywallError ? <ErrorLine message={paywallError} /> : null}
           </View>
         )}
       </View>
+      <TripProSheet tripId={tripId} visible={proOpen} onClose={() => setProOpen(false)} />
       {sheetOpen ? (
         <PlacesSheet
           tripId={tripId}

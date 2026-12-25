@@ -235,6 +235,14 @@ describe('useTripProProduct', () => {
 });
 
 describe('useBuyTripPro: before any payment', () => {
+  it('logs no error when it mounts (the waiting flag has no query function)', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await render();
+    await advance(0);
+    expect(error).not.toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it.each([
     ['offline', (): void => void (mockOffline = true)],
     ['unconfirmed', (): void => void (mockConfirmed = false)],

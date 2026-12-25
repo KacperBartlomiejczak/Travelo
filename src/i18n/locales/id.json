@@ -601,13 +601,44 @@
     "save": "Simpan",
     "saveError": "Tidak dapat disimpan. Coba lagi."
   },
+  "tripPro": {
+    "title": "Buka PRO",
+    "intro": "Dengan PRO di rencana perjalanan:",
+    "feature": {
+      "towns": "pilih kota tertentu",
+      "adjust": "sesuaikan hari, waktu, dan tempat",
+      "places": "tambahkan tempat dari “Jelajahi”",
+      "replan": "susun ulang sisa hari ini"
+    },
+    "tripTitle": "Hanya perjalanan ini",
+    "tripBody": "Bayar sekali. Perjalanan lain tetap tanpa PRO.",
+    "buy": "Buka seharga {{price}}",
+    "buyLoading": "Memuat harga",
+    "finish": "Selesaikan pembukaan",
+    "allTitle": "Semua perjalanan",
+    "allBody": "Langganan PRO berlaku di setiap perjalanan yang Anda selenggarakan.",
+    "subscribe": "Lihat langganan",
+    "priceError": "Tidak dapat memuat harga.",
+    "pending": "Pembayaran menunggu persetujuan. Setelah toko mengonfirmasinya, ketuk tombol lagi untuk membuka perjalanan.",
+    "error": {
+      "unrecorded": "Anda sudah membayar PRO yang belum terbuka. Coba lagi sebentar lagi dan kami akan menggunakannya untuk perjalanan ini.",
+      "unavailable": "Pembelian PRO untuk satu perjalanan saat ini tidak tersedia.",
+      "offline": "Sambungkan ke internet untuk membuka PRO.",
+      "unconfirmed": "Akun Anda belum dapat dikonfirmasi. Coba lagi sebentar.",
+      "failed": "Pembelian tidak dapat diselesaikan. Jika toko sudah menagih Anda, coba lagi sebentar: kami memeriksa pembayaran sebelumnya terlebih dahulu."
+    },
+    "successTitle": "PRO terbuka",
+    "successBody": "Fitur PRO kini aktif di perjalanan ini.",
+    "done": "Selesai"
+  },
   "deleteTrip": {
     "title": "Hapus perjalanan “{{name}}”?",
     "body": "Penerbangan, anggota, anggaran, dan foto akan hilang. Tindakan ini tidak dapat dibatalkan.",
     "confirm": "Hapus perjalanan",
     "cancel": "Batal",
     "error": "Perjalanan tidak dapat dihapus. Coba lagi.",
-    "deleted": "Perjalanan dihapus."
+    "deleted": "Perjalanan dihapus.",
+    "proWarning": "PRO yang Anda beli untuk perjalanan ini juga akan hilang dan tidak dapat dipindahkan ke perjalanan lain."
   },
   "tripPhotos": {
     "title": "Foto perjalanan",

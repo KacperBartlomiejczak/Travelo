@@ -36,7 +36,7 @@ type Props = {
   backActive?: boolean;
   /** Places picked for this plan (plan-offline D15). */
   requiredPlaceIds?: string[];
-  /** PRO unlocks choosing towns (plan-towns D2); without it the field is a button that opens the paywall. */
+  /** PRO unlocks choosing towns (plan-towns D2); without it the field is a button that opens the PRO sheet. */
   isPro?: boolean;
   onUpgrade?: () => void;
   /** Days of the trip, first to last: no more towns than days can be asked for. */
@@ -120,7 +120,7 @@ function RemovableTag({ label, accessibilityLabel, onRemove }: { label: string; 
   );
 }
 
-// What a free account sees instead of the town field: it looks like the empty field and opens the paywall.
+// What a free account sees instead of the town field: it looks like the empty field and opens the PRO sheet.
 function LockedTownField({ label, onPress }: { label: string; onPress: () => void }) {
   const { t } = useTranslation();
   const theme = useTheme();

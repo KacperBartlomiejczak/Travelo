@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -16,7 +16,6 @@ import { DayReplanReasonSchema, REPLAN_OTHER_MAX_LENGTH, type DayReplanReason, t
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { ErrorLine } from './ErrorLine';
 import { ProposalCards, useSheetMotion } from './proposalParts';
 
 export type ReplanProposal = Pick<ReplanDayPropose, 'reasons' | 'otherText'>;
@@ -34,8 +33,8 @@ type Props = {
   errorCode?: 'quota' | 'no_places' | 'pro_required' | 'generic' | null;
   /** The last apply failed; Zamień stays enabled to retry. */
   applyError?: boolean;
-  /** The paywall could not be opened; shown under its button. */
-  paywallError?: string | null;
+  /** The PRO sheet, rendered inside this sheet: iOS cannot show two sibling modals. */
+  proSheet?: ReactNode;
   onPropose: (proposal: ReplanProposal) => void;
   onApply: () => void;
   onUpgrade: () => void;
@@ -46,7 +45,7 @@ const REASONS = DayReplanReasonSchema.options;
 const ERROR_KEY = { quota: 'quota', no_places: 'noPlaces', generic: 'generic' } as const;
 
 // Day replan sheet (day-replan plan, interaction design 2–6). Presentational: the caller owns the propose/apply calls.
-export function ReplanDaySheet({ visible, onClose, slots, status, items = [], places = [], resolvePeople, isOffline, errorCode, applyError = false, paywallError, onPropose, onApply, onUpgrade }: Props) {
+export function ReplanDaySheet({ visible, onClose, slots, status, items = [], places = [], resolvePeople, isOffline, errorCode, applyError = false, proSheet, onPropose, onApply, onUpgrade }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { open: openUrl, failed: openFailed } = useOpenUrl();
@@ -127,15 +126,15 @@ export function ReplanDaySheet({ visible, onClose, slots, status, items = [], pl
               </View>
             ) : null}
             {errorCode === 'pro_required' ? (
-              <View style={{ alignItems: 'flex-start', gap: spacing[1] }}>
+              <View style={{ alignItems: 'flex-start' }}>
                 <TextButton variant="secondary" label={t('plan.replan.seePro')} onPress={onUpgrade} />
-                {paywallError ? <ErrorLine message={paywallError} /> : null}
               </View>
             ) : null}
             <AIButton label={t('plan.replan.submit')} onPress={propose} loading={loading} disabled={!valid || isOffline} />
           </Animated.View>
         )}
       </ScrollView>
+      {proSheet}
     </BottomSheet>
   );
 }
