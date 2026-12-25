@@ -21,7 +21,7 @@ function List({ title, items }: { title: string; items: string[] }) {
 
 export function Pro({ lang, dict }: { lang: Lang; dict: Dict }) {
   const p = dict.pro;
-  const { currency, monthly, yearly } = PRICES[lang];
+  const { currency, trip, monthly, yearly } = PRICES[lang];
   const free = [p.free1, p.free2, p.free3, p.free4, p.free5];
   const pro = [p.pro1, p.pro2, p.pro3, p.pro4];
   return (
@@ -33,6 +33,14 @@ export function Pro({ lang, dict }: { lang: Lang; dict: Dict }) {
         <p className="lead">{p.lead}</p>
       </div>
       <div className="tiers">
+        <article className="card tier">
+          <h3 className="tier-name">{p.trip}</h3>
+          <p className="tier-price num">
+            {formatPrice(trip, currency, lang)}
+            <span className="tier-unit">{p.perTrip}</span>
+          </p>
+          <p className="tier-note">{p.tripNote}</p>
+        </article>
         <article className="card tier">
           <h3 className="tier-name">{p.monthly}</h3>
           <p className="tier-price num">

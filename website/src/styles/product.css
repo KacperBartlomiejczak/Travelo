@@ -37,7 +37,7 @@
 .tiles-item--soft { background: var(--color-primary-soft); transform: rotate(3deg); }
 .tiles-item--glyph { background: var(--color-surface); color: var(--color-primary); transform: rotate(-2deg); }
 
-/* PRO: two plans, one highlighted by a thicker border and a text badge */
+/* PRO: three plans, one highlighted by a thicker border and a text badge */
 .tiers { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); margin-top: var(--space-8); }
 .tier { position: relative; box-shadow: none; border-radius: var(--radius-lg); padding: var(--space-6); }
 .tier--best { border: var(--border-width-strong) solid var(--color-primary); }
@@ -93,9 +93,14 @@
   .bento-pair .bento-media { flex: 1 1 0; width: auto; min-width: 0; max-height: none; align-self: auto; margin-bottom: 0; }
   .bento-pair .bento-media--extra { display: block; }
   .bento-pair .bento-media:last-child { margin-top: var(--space-6); }
-  .tiers, .cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cmp { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cmp { gap: var(--space-16); }
   .why-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Three plans side by side; narrower, the badge gets too close to the plan name */
+@media (min-width: 960px) {
+  .tiers { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* Desktop */

@@ -14,10 +14,12 @@ describe('formatPrice', () => {
   it('formats pl and strips empty decimals', () => {
     expect(norm(formatPrice(PRICES.pl.monthly, PRICES.pl.currency, 'pl'))).toBe('30 zł');
     expect(norm(formatPrice(PRICES.pl.yearly, PRICES.pl.currency, 'pl'))).toBe('150 zł');
+    expect(norm(formatPrice(PRICES.pl.trip, PRICES.pl.currency, 'pl'))).toBe('20 zł');
   });
   it('formats en in dollars without a country prefix, keeping real decimals', () => {
     expect(norm(formatPrice(PRICES.en.monthly, PRICES.en.currency, 'en'))).toBe('$7.99');
     expect(norm(formatPrice(PRICES.en.yearly, PRICES.en.currency, 'en'))).toBe('$39.99');
+    expect(norm(formatPrice(PRICES.en.trip, PRICES.en.currency, 'en'))).toBe('$5.99');
   });
   it('keeps the yearly note true: a year costs about 5 months', () => {
     expect(PRICES.pl.yearly / PRICES.pl.monthly).toBe(5);

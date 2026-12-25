@@ -23,8 +23,8 @@ export const legalUrl = (doc: LegalDoc, lang: Lang) => `${SITE_URL}/${doc}.${lan
 
 // Minor units (grosze / US cents).
 export const PRICES = {
-  pl: { currency: 'PLN', monthly: 3000, yearly: 15000 },
-  en: { currency: 'USD', monthly: 799, yearly: 3999 },
+  pl: { currency: 'PLN', trip: 2000, monthly: 3000, yearly: 15000 },
+  en: { currency: 'USD', trip: 599, monthly: 799, yearly: 3999 },
 } as const;
 
 export function formatPrice(minor: number, currency: string, lang: Lang): string {
