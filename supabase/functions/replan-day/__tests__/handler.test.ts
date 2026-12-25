@@ -71,6 +71,7 @@ function makePorts(overrides: Partial<ReplanPorts> = {}) {
     savedPlanArgs?: [string, unknown, string, string];
     data?: string;
     quota?: [string, number];
+    pro?: [string, string];
   } = {};
   const ports: ReplanPorts = {
     airports: AIRPORTS,
@@ -86,8 +87,9 @@ function makePorts(overrides: Partial<ReplanPorts> = {}) {
       calls.push('loadPlan');
       return { plan: PLAN, version: PLAN_VERSION };
     },
-    isPro: async () => {
+    isPro: async (ownerId, tripId) => {
       calls.push('isPro');
+      seen.pro = [ownerId, tripId];
       return true;
     },
     consumeQuota: async (userId, limit) => {
@@ -187,6 +189,17 @@ describe('handleReplanDay', () => {
     const { ports, calls } = makePorts({ isPro: async () => throws() });
     expect(await handleReplanDay(req(), ports)).toEqual({ status: 503, body: { error: 'upstream_failed' } });
     expect(calls).not.toContain('consumeQuota');
+  });
+
+  it('the PRO check gets the organizer and the requested trip', async () => {
+    const { ports, seen } = makePorts();
+    await handleReplanDay(req(), ports);
+    expect(seen.pro).toEqual([USER, TRIP_ID]);
+  });
+
+  it('a failed PRO check logs only the event name', async () => {
+    await handleReplanDay(req(), makePorts({ isPro: async () => throws() }).ports);
+    expect(jest.mocked(console.error).mock.calls).toEqual([['pro_check_failed']]);
   });
 
   it('429 after the daily limit, with the replan limit and no Google call', async () => {

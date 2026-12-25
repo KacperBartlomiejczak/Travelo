@@ -1576,14 +1576,18 @@ describe('handleGenerateTripPlan: required places and settings', () => {
 
   it('checks the Pro of the owner, and spends nothing when RevenueCat is unreachable', async () => {
     const asked: string[] = [];
+    const trips: string[] = [];
     const t = setup(['ChIJ-req-0'], [GOOD], {
-      isPro: async (id) => {
+      isPro: async (id, tripId) => {
         asked.push(id);
+        trips.push(tripId);
         return throws();
       },
     });
     expect(await t.run()).toEqual({ status: 503, body: { error: 'upstream_failed' } });
     expect(asked).toEqual([USER]);
+    expect(trips).toEqual([TRIP_ID]);
+    expect(jest.mocked(console.error).mock.calls).toEqual([['pro_check_failed']]);
     expect(t.calls).toEqual(['authenticate', 'loadTrip']);
   });
 

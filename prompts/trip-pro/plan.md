@@ -55,7 +55,7 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 ## Kroki
 - [x] 1. [backend] Schematy, migracja, RLS, typy.
 - [x] 2. [backend] Edge Function `unlock-trip`.
-- [ ] 3. [backend] Wspólne sprawdzanie dostępu w funkcjach planu.
+- [x] 3. [backend] Wspólne sprawdzanie dostępu w funkcjach planu.
 - [ ] 4. [backend] Zakup i odczyt odblokowania w aplikacji.
 - [ ] 5. [frontend] Arkusz zakupu, podmiana blokad, ostrzeżenie przy usuwaniu; potem ui-critic.
 - [ ] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem. Potem na prawdziwej odpowiedzi sprawdzić `non_subscriptions` (przeniesione z kroku 2).
@@ -87,3 +87,7 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Poprawka w nowym teście po pierwszym uruchomieniu: przypadek „brak body” wysyłał poprawne body przez domyślny parametr; asercje bez zmian.
   - Niewdrożona. Przed wdrożeniem potrzebna jest też migracja z kroku 1. `index.ts` nie był uruchomiony, bo na Macu nie ma Deno.
   - Do kroku 7 (cve-auditor): `unlock-trip` nie ma limitu wywołań, a każde pyta RevenueCat bez pamięci podręcznej.
+- Krok 3 (2026-12-25): testy napisane (red ✓: 18 testów, brak `isTripUnlocked` i `createIsTripPro`, brak id podróży w sprawdzeniu, 403 zamiast 200 na odblokowanej podróży) · `createIsTripPro` i `isTripUnlocked` w `supabase/functions/replan-day/ports.ts`, używane przez `replan-day`, `adjust-plan`, `generate-trip-plan` i `search-towns`; `unlock-trip` korzysta z tego samego odczytu · green ✓ (10 zestawów, 583 testy; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓ · verifier PASS (tylko czytanie) · skille: ten sam subagent co w kroku 2, brief nie zlecał ponownego czytania.
+  - Doprecyzowania: (a) najpierw pytamy bazę o odblokowanie, bez pamięci podręcznej, dopiero potem RevenueCat; odblokowana podróż działa więc także przy awarii RevenueCat i od razu po zakupie; (b) przy propozycji znajomego liczy się subskrypcja organizatora albo odblokowanie tej podróży; (c) błąd bazy daje 503 przed zużyciem limitu; (d) zdarzenie w logach `revenuecat_failed` nazywa się teraz `pro_check_failed`.
+  - **Kolejność wdrożenia:** najpierw migracja `trip_unlocks`, potem funkcje. Bez tabeli każde sprawdzenie PRO kończy się 503, także u subskrybentów.
+  - Niewdrożone i niesprawdzone na prawdziwej bazie: testy używają podstawionego klienta Supabase.

@@ -3,7 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { TRIP_PRO_PRODUCT_ID } from '../../../src/schemas/trip-unlock.ts';
-import { REVENUECAT_TIMEOUT_MS } from '../replan-day/ports.ts';
+import { isTripUnlocked, REVENUECAT_TIMEOUT_MS } from '../replan-day/ports.ts';
 import type { SaveUnlockResult, UnlockTripPorts } from './handler.ts';
 
 const TripRowSchema = z.object({ owner_id: z.string() });
@@ -32,11 +32,7 @@ export function createPorts({ admin, fetch, env }: PortsConfig): UnlockTripPorts
       if (error) throw error;
       return data ? TripRowSchema.parse(data).owner_id : null;
     },
-    async isUnlocked(tripId) {
-      const { data, error } = await admin.from('trip_unlocks').select('trip_id').eq('trip_id', tripId).maybeSingle();
-      if (error) throw error;
-      return data !== null;
-    },
+    isUnlocked: (tripId) => isTripUnlocked(admin, tripId),
     // Not cached: a purchase made a second ago must be seen.
     async listPurchases(userId) {
       const res = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userId)}`, {

@@ -57,7 +57,7 @@ export interface IsProConfig {
   revenueCatSecretKey: string;
 }
 
-/** The RevenueCat Pro check with a short per-instance cache. Shared with search-towns. */
+/** The RevenueCat Pro check with a short per-instance cache. Used by createIsTripPro. */
 export function createIsPro({ fetch, revenueCatSecretKey }: IsProConfig): (userId: string) => Promise<boolean> {
   // shortcut: one entry per user for as long as the function instance lives; evict if instances ever live for days.
   const proCache = new Map<string, { pro: boolean; until: number }>();
@@ -83,9 +83,24 @@ export function createIsPro({ fetch, revenueCatSecretKey }: IsProConfig): (userI
   };
 }
 
+/** Whether this trip was unlocked with a one-trip purchase. Shared with unlock-trip. */
+export async function isTripUnlocked(admin: SupabaseClient, tripId: string): Promise<boolean> {
+  const { data, error } = await admin.from('trip_unlocks').select('trip_id').eq('trip_id', tripId).maybeSingle();
+  if (error) throw error;
+  return data !== null;
+}
+
+/** PRO for a trip: the trip is unlocked, or the organizer subscribes. Shared with search-towns. */
+export function createIsTripPro({ admin, ...config }: IsProConfig & { admin: SupabaseClient }): (ownerId: string, tripId: string) => Promise<boolean> {
+  const isPro = createIsPro(config);
+  // The database first and uncached: a paid trip works through a RevenueCat outage, and an unlock counts at once
+  // even while "not PRO" is cached.
+  return async (ownerId, tripId) => (await isTripUnlocked(admin, tripId)) || isPro(ownerId);
+}
+
 export function createReplanPorts({ admin, fetch, env, airports, nearbyTimeoutMs }: ReplanPortsConfig): ReplanPorts {
   const { authenticate, loadTrip, nearbySearch } = createPlanPorts({ admin, fetch, env, airports, nearbyTimeoutMs });
-  const isPro = createIsPro({ fetch, revenueCatSecretKey: env.revenueCatSecretKey });
+  const isPro = createIsTripPro({ admin, fetch, revenueCatSecretKey: env.revenueCatSecretKey });
 
   return {
     airports,

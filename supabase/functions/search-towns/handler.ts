@@ -16,7 +16,7 @@ export interface SearchTownsPorts {
   airports: readonly Airport[];
   authenticate(jwt: string): Promise<AuthResult>;
   loadTrip(tripId: string): Promise<{ ownerId: string; destination: string } | null>;
-  isPro(userId: string): Promise<boolean>;
+  isPro(ownerId: string, tripId: string): Promise<boolean>;
   consumeQuota(userId: string, limit: number): Promise<number | null>;
   autocomplete(body: TownSearchBody): Promise<unknown>;
 }
@@ -61,7 +61,7 @@ export async function handleSearchTowns({ method, authorization, body }: SearchT
   if (!trip || trip.ownerId !== userId) return fail(403, 'forbidden');
 
   try {
-    if (!(await ports.isPro(userId))) return fail(403, 'pro_required');
+    if (!(await ports.isPro(userId, tripId))) return fail(403, 'pro_required');
   } catch {
     return fail(503, 'upstream_failed');
   }

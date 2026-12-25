@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { TOWN_SEARCH_FIELD_MASK } from '../../../src/lib/town-search.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
-import { createIsPro, quotaPorts } from '../replan-day/ports.ts';
+import { createIsTripPro, quotaPorts } from '../replan-day/ports.ts';
 import type { SearchTownsPorts } from './handler.ts';
 
 const AUTOCOMPLETE_URL = 'https://places.googleapis.com/v1/places:autocomplete';
@@ -35,7 +35,7 @@ export function createPorts({ admin, fetch, airports, env }: PortsConfig): Searc
       const row = TripRowSchema.parse(data);
       return { ownerId: row.owner_id, destination: row.destination };
     },
-    isPro: createIsPro({ fetch, revenueCatSecretKey: env.revenueCatSecretKey }),
+    isPro: createIsTripPro({ admin, fetch, revenueCatSecretKey: env.revenueCatSecretKey }),
     consumeQuota: quotaPorts(admin, 'town_search').consumeQuota,
     async autocomplete(body) {
       const res = await fetch(AUTOCOMPLETE_URL, {
