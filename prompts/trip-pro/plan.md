@@ -1,5 +1,5 @@
 # Zadanie: PRO dla jednej podróży (zakup jednorazowy)
-Status: zaakceptowany przez Kacpra 2026-12-24 (z P1–P5). Realizacja po merge `prompts/plan-towns`.
+Status: w trakcie. Zaakceptowany przez Kacpra 2026-12-24 (z P1–P5). `plan-towns` zmergowany 2026-12-25 (PR 142).
 
 ## Decyzje Kacpra (2026-12-24)
 - **D1:** jednorazowy zakup za 20 zł w Polsce i 5 € międzynarodowo.
@@ -53,7 +53,7 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 - `ui-design-critic` — krok 5
 
 ## Kroki
-- [ ] 1. [backend] Schematy, migracja, RLS, typy.
+- [x] 1. [backend] Schematy, migracja, RLS, typy.
 - [ ] 2. [backend] Edge Function `unlock-trip`.
 - [ ] 3. [backend] Wspólne sprawdzanie dostępu w funkcjach planu.
 - [ ] 4. [backend] Zakup i odczyt odblokowania w aplikacji.
@@ -62,8 +62,8 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 - [ ] 7. Dokumentacja, FAQ na stronie („PRO odblokowuje trzy rzeczy”, także wybór miejscowości z planu 1; Kacper, 2026-12-24) i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
 
 ## Po stronie Kacpra
-- Google Play: produkt jednorazowy `trip_pro`, 20 zł dla Polski, 5 € jako baza.
-- App Store Connect: consumable z tymi samymi cenami oraz klucze podpięte w RevenueCat (2026-12-24 brak klucza App Store Connect i klucza subskrypcji).
+- Google Play: produkt jednorazowy `trip_pro`, 20 zł dla Polski, 5 € jako baza, $5.99 dla USA ustawione ręcznie (tę cenę pokazuje angielska strona, `prompts/website-trip-pro/plan.md` P1).
+- App Store Connect: consumable z tymi samymi cenami (sprawdzić, czy App Store ma próg równo 20 zł; wcześniej z powodu progów było 21,99 zł, `prompts/landing-page/plan.md` D20) oraz klucze podpięte w RevenueCat (2026-12-24 brak klucza App Store Connect i klucza subskrypcji).
 
 ## Weryfikacja
 Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push. Na telefonie: zakup testowy, zamknięcie aplikacji zaraz po płatności, druga podróż nadal zablokowana, reinstalacja.
@@ -74,3 +74,10 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 - Identyfikator transakcji w `non_subscriptions` potwierdzamy na prawdziwej odpowiedzi w kroku 2.
 
 ## Dziennik postępu
+- Krok 1 (2026-12-25): testy napisane (red ✓: brak modułu `trip-unlock`, brak tabeli `trip_unlocks`) · `src/schemas/trip-unlock.ts`, migracja `20261225120000_trip_unlocks.sql`, typy z `pnpm db:types`, `supabase/tests/trip_unlocks.sql`, rozszerzony `account_delete.sql` · green ✓ (37 zestawów, 1201 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓, testy SQL obu plików ✓ na lokalnej bazie · verifier PASS · użyte skille: brak (subagent bez narzędzia Skill, wzorce z istniejących migracji).
+  - Doprecyzowanie: `user_id` kasuje się razem z kontem (`on delete cascade`), bo strona o usuwaniu konta obiecuje, że nic więcej nie zostaje.
+  - Poprawka w nowym teście SQL po pierwszym uruchomieniu: `service_role` dostał prawo do schematu `test_helpers`, asercje bez zmian.
+  - Migracja jest tylko w lokalnej bazie. Wdrożenie na hosted Supabase wymaga osobnej zgody Kacpra.
+  - Do kroku 2: `unlock-trip` musi zapisać `user_id` równe właścicielowi podróży, bo baza tego nie pilnuje; dopisać do `trip_unlocks.sql` usunięcie podróży przez zalogowanego właściciela (sprawdzone ręcznie: działa, `trip_id` staje się null).
+  - Do kroku 7: opisać w dokumentach prawnych, że po usunięciu samej podróży zostaje identyfikator transakcji powiązany z kontem, aż do usunięcia konta.
+  - Zauważone, poza zakresem: w bazie odtworzonej z `pg_dump` pada `account_delete.sql`, także w wersji z `main`. Klucze obce mają tam inną kolejność i usunięcie konta organizatora kończy się błędem. Baza zbudowana z migracji działa poprawnie.

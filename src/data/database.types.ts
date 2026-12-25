@@ -170,6 +170,25 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"trip_unlocks": {
+                  Row: {
+                    "created_at": string,"is_sandbox": boolean,"transaction_id": string,"trip_id": string | null,"user_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"is_sandbox": boolean,"transaction_id": string,"trip_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"is_sandbox"?: boolean,"transaction_id"?: string,"trip_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "trip_unlocks_trip_id_fkey"
+      columns: ["trip_id"]
+isOneToOne: true
+      referencedRelation: "trips"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"trips": {
                   Row: {
                     "base_currency": string,"budget_updated_at": string,"cover_image_uri": string,"created_at": string,"daily_budget_minor": number,"destination": string,"end_date": string,"id": string,"name": string,"owner_id": string,"start_date": string

@@ -27,3 +27,4 @@ export * from './trip';
 export * from './trip-budget';
 export * from './trip-photo';
 export * from './trip-plan';
+export * from './trip-unlock';
