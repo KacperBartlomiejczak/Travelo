@@ -56,7 +56,7 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 - [x] 1. [backend] Schematy, migracja, RLS, typy.
 - [x] 2. [backend] Edge Function `unlock-trip`.
 - [x] 3. [backend] Wspólne sprawdzanie dostępu w funkcjach planu.
-- [ ] 4. [backend] Zakup i odczyt odblokowania w aplikacji.
+- [x] 4. [backend] Zakup i odczyt odblokowania w aplikacji.
 - [ ] 5. [frontend] Arkusz zakupu, podmiana blokad, ostrzeżenie przy usuwaniu; potem ui-critic.
 - [ ] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem. Potem na prawdziwej odpowiedzi sprawdzić `non_subscriptions` (przeniesione z kroku 2).
 - [ ] 7. Dokumentacja, FAQ na stronie („PRO odblokowuje trzy rzeczy”, także wybór miejscowości z planu 1; Kacper, 2026-12-24) i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
@@ -73,6 +73,8 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 - Zakup przez niewłaściwe konto RevenueCat: przycisk działa dopiero po potwierdzeniu tożsamości, jak obecny paywall.
 - Pola `non_subscriptions` (`id`, `is_sandbox`, `purchase_date`) znamy tylko z dokumentacji RevenueCat; potwierdzamy je na prawdziwej odpowiedzi w kroku 6, bo wcześniej nie ma produktu.
 - **Do decyzji Kacpra przed wydaniem na iOS:** recenzenci App Store kupują w trybie testowym. Przy domyślnym odrzucaniu zakupów testowych ich zakup nie odblokuje podróży i Apple może odrzucić aplikację. Wyjście: `ALLOW_SANDBOX_PURCHASES=true` na czas recenzji albo na stałe.
+
+- **Do decyzji Kacpra w kroku 5:** płatność oczekująca (np. zgoda rodzica) nie blokuje ponownego zakupu. Gdy ktoś kliknie drugi raz przed jej zatwierdzeniem i znów potwierdzi w sklepie, może zapłacić dwa razy; druga płatność zostanie wtedy na kolejną podróż. Blokada miałaby inną wadę: po odmowie zakup byłby niemożliwy do ponownego uruchomienia aplikacji.
 
 ## Dziennik postępu
 - Krok 1 (2026-12-25): testy napisane (red ✓: brak modułu `trip-unlock`, brak tabeli `trip_unlocks`) · `src/schemas/trip-unlock.ts`, migracja `20261225120000_trip_unlocks.sql`, typy z `pnpm db:types`, `supabase/tests/trip_unlocks.sql`, rozszerzony `account_delete.sql` · green ✓ (37 zestawów, 1201 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓, testy SQL obu plików ✓ na lokalnej bazie · verifier PASS · użyte skille: brak (subagent bez narzędzia Skill, wzorce z istniejących migracji).
@@ -91,3 +93,10 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Doprecyzowania: (a) najpierw pytamy bazę o odblokowanie, bez pamięci podręcznej, dopiero potem RevenueCat; odblokowana podróż działa więc także przy awarii RevenueCat i od razu po zakupie; (b) przy propozycji znajomego liczy się subskrypcja organizatora albo odblokowanie tej podróży; (c) błąd bazy daje 503 przed zużyciem limitu; (d) zdarzenie w logach `revenuecat_failed` nazywa się teraz `pro_check_failed`.
   - **Kolejność wdrożenia:** najpierw migracja `trip_unlocks`, potem funkcje. Bez tabeli każde sprawdzenie PRO kończy się 503, także u subskrybentów.
   - Niewdrożone i niesprawdzone na prawdziwej bazie: testy używają podstawionego klienta Supabase.
+- Krok 4 (2026-12-25): testy napisane (red ✓: brak modułów i funkcji; potem osobno red dla poprawek po verifierze) · `src/data/trip-unlock.ts`, `src/data/app-trip-unlock.ts`, `fetchTripProProduct` i `buyTripPro` w `src/data/purchases.ts`, `src/hooks/useTripPro.ts` (`useTripPro`, `useTripProProduct`, `useBuyTripPro`), `useProStatus` w `src/providers/Purchases.tsx` · green ✓ (44 zestawy, 1239 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓ · verifier najpierw FAIL, po poprawkach PASS (tylko czytanie) · użyte skille: test-driven-development (subagent), purchase-flow z RevenueCat (orkiestrator).
+  - Po FAIL: dopóki RevenueCat nie odpowie, stan to `unknown`, a nie `free`; inaczej subskrybent widziałby przez chwilę kłódki i ofertę zakupu.
+  - Doprecyzowania: (a) `useTripPro` zwraca `pro`, `free` albo `unknown`; przy `unknown` (wczytywanie, brak sieci) ekran nie pokazuje kłódek ani oferty; (b) odblokowanie nie jest zapisywane na telefonie, zakres offline bez zmian; (c) sklep otwiera się dopiero, gdy serwer odpowie, że nie ma nieużytego zakupu; (d) płatność, której serwer jeszcze nie zapisał, blokuje następną do czasu zapisu; ta blokada jest tylko w pamięci i znika po zamknięciu aplikacji.
+  - Do kroku 5: wynik `unrecorded` znaczy „zapłacono, jeszcze nie odblokowano”; kolejne kliknięcie nie pobiera pieniędzy. Taką płatność może zużyć inna podróż, więc tekst nie może obiecywać, że czeka na tę konkretną. `failed` nie może zapewniać, że nic nie pobrano. Arkusz nie powinien dać się zamknąć w trakcie zakupu.
+  - Do kroku 6: `trip_pro` musi być w obu sklepach i w RevenueCat produktem jednorazowym zużywalnym (consumable), inaczej drugi zakup na Androidzie się nie uda.
+  - Znane, bez poprawki: zmiana konta w trakcie otwartego sklepu może zostawić blokadę u następnego użytkownika do ponownego uruchomienia aplikacji.
+  - Niesprawdzone: prawdziwy zakup (produktu jeszcze nie ma), telefon.

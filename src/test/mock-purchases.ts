@@ -1,4 +1,4 @@
-import type { CustomerInfo } from 'react-native-purchases';
+import type { CustomerInfo, PurchasesStoreProduct } from 'react-native-purchases';
 
 type Listener = (customerInfo: CustomerInfo) => void;
 
@@ -30,6 +30,44 @@ export function customerInfoFixture({ pro }: { pro: boolean }): CustomerInfo {
   } as unknown as CustomerInfo;
 }
 
+/** The store product of PRO for one trip (`trip_pro`), as the SDK returns it. */
+export const tripProProductFixture = {
+  identifier: 'trip_pro',
+  description: 'PRO for one trip',
+  title: 'Trip PRO',
+  price: 20,
+  priceString: '20,00 zł',
+  currencyCode: 'PLN',
+  introPrice: null,
+  discounts: null,
+  productCategory: 'NON_SUBSCRIPTION',
+  productType: 'CONSUMABLE',
+  subscriptionPeriod: null,
+  defaultOption: null,
+  subscriptionOptions: null,
+  presentedOfferingIdentifier: null,
+  presentedOfferingContext: null,
+  pricePerWeek: null,
+  pricePerMonth: null,
+  pricePerYear: null,
+  pricePerWeekString: null,
+  pricePerMonthString: null,
+  pricePerYearString: null,
+} as unknown as PurchasesStoreProduct;
+
+// Same values as the real enums (@revenuecat/purchases-typescript-internal); not jest mocks, so the reset leaves them alone.
+export const PRODUCT_CATEGORY = { SUBSCRIPTION: 'SUBSCRIPTION', NON_SUBSCRIPTION: 'NON_SUBSCRIPTION' } as const;
+export const PURCHASES_ERROR_CODE = {
+  PURCHASE_CANCELLED_ERROR: '1',
+  STORE_PROBLEM_ERROR: '2',
+  PRODUCT_ALREADY_PURCHASED_ERROR: '6',
+  NETWORK_ERROR: '10',
+  PAYMENT_PENDING_ERROR: '20',
+} as const;
+
+/** An SDK error with the given `PURCHASES_ERROR_CODE`. */
+export const purchasesError = (code: string) => Object.assign(new Error(`purchases error ${code}`), { code });
+
 export const purchasesMock = {
   configure: jest.fn(),
   logIn: jest.fn(),
@@ -38,6 +76,11 @@ export const purchasesMock = {
   getAppUserID: jest.fn(),
   addCustomerInfoUpdateListener: jest.fn(),
   removeCustomerInfoUpdateListener: jest.fn(),
+  getProducts: jest.fn(),
+  purchaseStoreProduct: jest.fn(),
+  // The SDK's statics on its default export.
+  PRODUCT_CATEGORY,
+  PURCHASES_ERROR_CODE,
 };
 
 // Default behaviour; also re-applied on every reset so once-queues (mockReturnValueOnce) never leak between tests.
@@ -51,6 +94,12 @@ function applyPurchasesDefaults() {
     listeners.add(listener);
   });
   purchasesMock.removeCustomerInfoUpdateListener.mockImplementation((listener: Listener) => listeners.delete(listener));
+  purchasesMock.getProducts.mockImplementation(async () => [tripProProductFixture]);
+  purchasesMock.purchaseStoreProduct.mockImplementation(async (product: PurchasesStoreProduct) => ({
+    productIdentifier: product.identifier,
+    customerInfo: customerInfoFixture({ pro: false }),
+    transaction: { transactionIdentifier: 'tx-1', productIdentifier: product.identifier, purchaseDate: '2026-12-25T10:00:00Z' },
+  }));
 }
 applyPurchasesDefaults();
 
@@ -75,7 +124,9 @@ export function emitCustomerInfo(customerInfo: CustomerInfo) {
 
 export function resetPurchasesMocks() {
   listeners.clear();
-  Object.values(purchasesMock).forEach((fn) => fn.mockReset());
+  Object.values(purchasesMock).forEach((value) => {
+    if (jest.isMockFunction(value)) value.mockReset();
+  });
   applyPurchasesDefaults();
   Object.values(purchasesUiMock).forEach((fn) => fn.mockClear());
 }

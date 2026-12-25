@@ -6,13 +6,19 @@ import { hasPro } from '@/lib/pro';
 
 import { useSession } from './Session';
 
-const PurchasesContext = createContext<boolean | null>(null);
+// undefined = outside the provider; null = RevenueCat has not answered for this session yet.
+const PurchasesContext = createContext<boolean | null | undefined>(undefined);
+
+/** The PRO entitlement: null until RevenueCat answered for this session, false on any SDK error. */
+export function useProStatus(): boolean | null {
+  const value = useContext(PurchasesContext);
+  if (value === undefined) throw new Error('useIsPro must be used inside AppProviders');
+  return value;
+}
 
 /** Whether the signed-in user has the PRO entitlement. False until known and on any SDK error. */
 export function useIsPro(): boolean {
-  const value = useContext(PurchasesContext);
-  if (value === null) throw new Error('useIsPro must be used inside AppProviders');
-  return value;
+  return useProStatus() === true;
 }
 
 const IdentityConfirmedContext = createContext<boolean | null>(null);
@@ -34,8 +40,9 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
   const key = `${status}:${userId}`;
   const [session, setSession] = useState({ key, id: 0 });
   if (session.key !== key) setSession({ key, id: session.id + 1 });
-  const [pro, setPro] = useState({ id: 0, value: false });
-  const isPro = pro.id === session.id && pro.value;
+  // id -1: no answer yet for the first session either.
+  const [pro, setPro] = useState({ id: -1, value: false });
+  const proStatus = pro.id === session.id ? pro.value : null;
   const [confirmedState, setConfirmedState] = useState({ id: 0, value: false });
   const isConfirmed = confirmedState.id === session.id && confirmedState.value;
 
@@ -104,7 +111,7 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
   }, [session.id, status, userId]);
 
   return (
-    <PurchasesContext.Provider value={isPro}>
+    <PurchasesContext.Provider value={proStatus}>
       <IdentityConfirmedContext.Provider value={isConfirmed}>{children}</IdentityConfirmedContext.Provider>
     </PurchasesContext.Provider>
   );
