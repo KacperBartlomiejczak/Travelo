@@ -52,6 +52,13 @@ export class TripPlanPlaceUnavailableError extends TripPlanCallError {
   }
 }
 
+/** A picked town is unknown, not a town or too far from the trip (`generate-trip-plan` only); `failed` elsewhere. */
+export class TripPlanTownUnavailableError extends TripPlanCallError {
+  constructor(message: string) {
+    super('failed', message);
+  }
+}
+
 const PLACE_DETAILS_CHUNK = 40;
 
 /** The error code the Edge Function put in its body, or null when there is none or it is unreadable. */
@@ -89,6 +96,7 @@ export async function invoke(
     if (status === 422 && code === 'no_places') throw new TripPlanCallError('no_places', error.message);
     if (status === 422 && code === 'trip_too_long') throw new TripPlanCallError('trip_too_long', error.message);
     if (status === 422 && code === 'place_unavailable') throw new TripPlanPlaceUnavailableError(error.message);
+    if (status === 422 && code === 'town_unavailable') throw new TripPlanTownUnavailableError(error.message);
     if (status === 403 && code === 'pro_required') throw new TripPlanCallError('pro_required', error.message);
     if (status === 404) throw new TripPlanCallError('not_found', error.message);
     if (status === 403 && code === 'forbidden') throw new TripPlanCallError('forbidden', error.message);

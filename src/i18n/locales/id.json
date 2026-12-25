@@ -298,6 +298,21 @@
         "invalid": "Kota ini sudah ada di rencana",
         "remove": "Hapus kota, {{city}}"
       },
+      "towns": {
+        "title": "Kota tertentu",
+        "hint": "Opsional, maksimal {{max}}. Setiap kota mendapat minimal satu hari dalam rencana.",
+        "field": "Tambah kota tertentu",
+        "placeholder": "Ketik minimal 3 huruf",
+        "loading": "Mencari kota…",
+        "empty": "Kota ini tidak ditemukan",
+        "emptyHint": "Periksa ejaannya. Kami mencari hingga {{km}} km dari tujuan.",
+        "offline": "Pencarian kota memerlukan koneksi internet.",
+        "limit": "Batas pencarian hari ini sudah habis. Coba lagi besok.",
+        "error": "Pencarian kota gagal.",
+        "pro": "Memilih kota adalah fitur PRO.",
+        "duplicate": "Kota ini sudah ditambahkan",
+        "remove": "Hapus kota, {{town}}"
+      },
       "preferences": {
         "title": "Rencana seperti apa?",
         "hint": "Opsional, pilih sebanyak yang Anda mau.",
@@ -366,7 +381,9 @@
       "noPlaces": "Kami tidak menemukan cukup tempat yang sesuai. Ubah minat atau rentang harinya.",
       "offline": "Menyusun rencana memerlukan koneksi internet.",
       "retry": "Coba lagi",
-      "cancel": "Batal"
+      "cancel": "Batal",
+      "townUnavailable": "Kota yang dipilih tidak dapat ditambahkan ke rencana. Ubah pengaturan dan coba lagi.",
+      "changeSettings": "Ubah pengaturan"
     },
     "pickedFor": "Dipilih untuk",
     "match": {
@@ -961,6 +978,7 @@
           "paragraphs": [
             "• Saat Anda menggunakan \"Jelajahi tempat\", kami mengirimkan kepada Google hanya nama kota dan daftar minat. Kami tidak mengirimkan nama panggilan, email, foto, nama teman, atau lokasi perangkat Anda.",
             "• Saat Anda membuat rencana perjalanan (\"Rencana\"), server kami mengirimkan kepada Google Places lokasi kota-kota perjalanan (tujuan, kota terdekat yang dipilih, dan bandara transit) serta minat para peserta, dan mengirimkan kepada Google Gemini: tanggal perjalanan, waktu tiba dan berangkat, waktu transit, kota-kota, preferensi yang Anda pilih (misalnya tempo), daftar tempat yang ditemukan, dan minat setiap orang yang hanya ditandai dengan simbol (P1, P2…). Gemini dapat meminta server kami melakukan pencarian Google Places tambahan. Kami tidak mengirimkan nama, nama panggilan, email, nama perjalanan, foto, atau pengeluaran.",
+            "• Saat Anda mencari kota tertentu di formulir rencana (fitur PRO), server kami mengirimkan kepada Google Places teks yang Anda ketik, bahasa aplikasi, dan lokasi tujuan perjalanan. Jangan mengetik data pribadi di sana. Teks yang Anda ketik tidak kami simpan dan tidak kami kirimkan kepada Google Gemini. Kami hanya menyimpan pengenal kota yang Anda pilih. Sebelum memulai, server kami memeriksa di RevenueCat apakah Anda memiliki langganan PRO yang aktif.",
             "• Rencana yang disimpan berisi: tanggal, kota (kode bandara atau pengenal kota Google), transit (bandara dan waktu), pengenal tempat Google, bagian hari, alasan singkat dari AI, untuk siapa di antara para peserta setiap tempat dipilih (penyelenggara atau pengenal teman, tanpa nama), berapa peserta yang memiliki minat yang cocok dengan tempat tersebut, siapa yang menambahkan tempat secara manual, pengaturan rencana Anda, dan nama model AI yang digunakan. Kami tidak menyimpan nama, alamat, atau tautan tempat sebagai data terpisah — Aplikasi mengambilnya dari Google saat menampilkan rencana. Alasan singkat dari AI kadang dapat menyebut nama tempat. Semua orang yang memiliki akses ke perjalanan dapat melihat rencana.",
             "• \"Susun ulang sisa hari ini\" (fitur PRO) menggunakan Google Places dan mengirimkan kepada Google Gemini pengenal tempat dalam rencana hari itu, saran baru dari Google (beserta nama), minat orang-orang yang ditandai dengan simbol (P1, P2…), alasan yang Anda pilih (misalnya cuaca buruk, panas, tempat tutup, kelelahan), dan — jika Anda memilih \"Lainnya\" — teks yang Anda ketik. Jangan mengetik data pribadi di sana. Usulan perubahan disimpan sampai Anda mengonfirmasinya atau meminta yang baru; kami tidak menyimpan teks yang Anda ketik. Sebelum memulai, server kami memeriksa di RevenueCat apakah Anda memiliki langganan PRO yang aktif.",
             "• \"Sesuaikan\" dan penambahan tempat dari \"Jelajahi\" ke rencana (fitur PRO milik penyelenggara perjalanan). Untuk \"Sesuaikan\", server kami mengirimkan kepada Google Places lokasi pusat pencarian, jenis tempat yang cocok dengan minat para peserta, dan pengenal tempat dalam rencana, serta mengirimkan kepada Google Gemini: tanggal dan bagian hari, saran baru dari Google (beserta nama) atau tempat dalam rencana (pengenal dan alasan singkat), minat orang-orang yang ditandai dengan simbol (P1, P2…), dan alasan yang dipilih dari daftar tetap. Saat rencana dihitung ulang dengan tempat pilihan, kami mengirimkan data yang sama seperti saat membuat rencana, ditambah pengenal dan nama tempat tersebut. Kami tidak mengirimkan nama atau nama panggilan orang. Server kami memeriksa di RevenueCat apakah penyelenggara perjalanan memiliki langganan PRO yang aktif, juga saat teman menyarankan perubahan.",
@@ -1026,7 +1044,7 @@
           "paragraphs": [
             "• Supabase Inc. — hosting basis data, proses masuk, berkas, dan fungsi server (pemroses berdasarkan perjanjian pemrosesan data). Data disimpan di Irlandia (AWS eu-west-1).",
             "• Brevo (perusahaan Prancis, Paris) — pengiriman email berisi kode masuk (pemroses). Brevo menerima alamat email Anda dan pesan berisi kode, hanya jika Anda masuk dengan email. Data disimpan di server di Prancis dan Belgia.",
-            "• Google — (a) jika Anda masuk dengan Google: Google, sebagai pengendali data terpisah, mengautentikasi Anda dan meneruskan email Anda kepada kami; (b) Google Places API, Weather API, dan Gemini API hanya menerima data yang dijelaskan di bagian 2.6 (kota, posisi bandara tujuan, minat, tanggal dan waktu perjalanan, tempat, orang yang ditandai dengan simbol, teks yang diketik untuk alasan \"Lainnya\"), dan Gemini API juga menerima berkas tiket jika pembacaan otomatis tidak cukup (lihat 2.8). Permintaan dikirim oleh server kami, bukan oleh ponsel Anda. Kami menggunakan paket berbayar Gemini API, di mana Google tidak menggunakan permintaan untuk melatih modelnya.",
+            "• Google — (a) jika Anda masuk dengan Google: Google, sebagai pengendali data terpisah, mengautentikasi Anda dan meneruskan email Anda kepada kami; (b) Google Places API, Weather API, dan Gemini API hanya menerima data yang dijelaskan di bagian 2.6 (kota, posisi bandara tujuan, minat, tanggal dan waktu perjalanan, tempat, orang yang ditandai dengan simbol, teks yang diketik untuk alasan \"Lainnya\" dan saat mencari kota), dan Gemini API juga menerima berkas tiket jika pembacaan otomatis tidak cukup (lihat 2.8). Permintaan dikirim oleh server kami, bukan oleh ponsel Anda. Kami menggunakan paket berbayar Gemini API, di mana Google tidak menggunakan permintaan untuk melatih modelnya.",
             "• Google Play dan Apple (App Store) — jika Anda membeli PRO, toko menangani pembayaran sebagai pengendali data terpisah (lihat 2.10).",
             "• Discord Inc. — jika Anda masuk dengan Discord, sebagai pengendali data terpisah.",
             "• RevenueCat, Inc. — pengelolaan langganan PRO (pemroses, lihat 2.10).",

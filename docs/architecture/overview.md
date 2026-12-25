@@ -126,7 +126,7 @@ The original plan was a monorepo (`apps/mobile/`, `packages/schemas/`, `supabase
 | `apps/mobile/` | Expo app | repository root (`src/`) |
 | `packages/schemas/` | Zod schemas | `src/schemas/` |
 | `supabase/migrations/` | SQL migrations | exists (at the root, as planned) |
-| `supabase/functions/` | Edge Functions | exists: `delete-account`, `recommend-places`, `generate-trip-plan`, `place-details`, `extract-ticket`, `replan-day`, `adjust-plan`, `weather` |
+| `supabase/functions/` | Edge Functions | exists: `delete-account`, `recommend-places`, `generate-trip-plan`, `place-details`, `extract-ticket`, `replan-day`, `adjust-plan`, `weather`, `search-towns` |
 
 
 ## Modules

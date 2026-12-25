@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { CITY_FIELD_MASK, NEARBY_FIELD_MASK, TEXT_SEARCH_FIELD_MASK } from '../../../src/lib/place-types.ts';
+import { parseTownDetails, TOWN_DETAILS_FIELD_MASK } from '../../../src/lib/town-search.ts';
 import type { Airport } from '../../../src/schemas/airport.ts';
 import { GeminiContentSchema } from '../../../src/schemas/gemini.ts';
 import { InterestTagSchema } from '../../../src/schemas/interests.ts';
@@ -124,6 +125,23 @@ export type CreatedPlanPorts = Omit<GeneratePlanPorts, 'nearbySearch' | 'isPro' 
 };
 
 export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLACES_TIMEOUT_MS }: PortsConfig): CreatedPlanPorts {
+  // Place Details JSON, or null when Google has no such place. A body that is not JSON throws.
+  const detailsJson = async (placeId: string, locale: string, fieldMask: string): Promise<unknown> => {
+    // The id comes from the client and goes into a URL that carries the API key.
+    if (!/^[A-Za-z0-9_-]+$/.test(placeId)) return null;
+    const res = await fetch(`https://places.googleapis.com/v1/places/${placeId}?languageCode=${locale}`, {
+      headers: { 'X-Goog-Api-Key': env.placesApiKey, 'X-Goog-FieldMask': fieldMask },
+      signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
+    });
+    if (res.status === 404) return null; // Google knows no such place
+    if (res.status === 400) {
+      // So does a 400, unless our key is at fault: that, or a body that is not JSON, throws, so the run is refunded.
+      const failure = PlacesErrorSchema.safeParse(await res.json());
+      if (!failure.data?.error.details?.some((d) => d.reason?.startsWith('API_KEY_'))) return null;
+    }
+    if (!res.ok) throw new Error(`Place Details failed: ${res.status}`);
+    return res.json();
+  };
   return {
     model: env.geminiModel,
     airports,
@@ -215,24 +233,17 @@ export function createPorts({ admin, fetch, env, airports, nearbyTimeoutMs = PLA
       return res.json();
     },
     async placeDetails(placeId, locale) {
-      // The id comes from the client and goes into a URL that carries the API key.
-      if (!/^[A-Za-z0-9_-]+$/.test(placeId)) return null;
-      const res = await fetch(`https://places.googleapis.com/v1/places/${placeId}?languageCode=${locale}`, {
-        headers: { 'X-Goog-Api-Key': env.placesApiKey, 'X-Goog-FieldMask': DETAILS_FIELD_MASK },
-        signal: AbortSignal.timeout(PLACES_TIMEOUT_MS),
-      });
-      if (res.status === 404) return null; // Google knows no such place
-      if (res.status === 400) {
-        // So does a 400, unless our key is at fault: that, or a body that is not JSON, throws, so the run is refunded.
-        const failure = PlacesErrorSchema.safeParse(await res.json());
-        if (!failure.data?.error.details?.some((d) => d.reason?.startsWith('API_KEY_'))) return null;
-      }
-      if (!res.ok) throw new Error(`Place Details failed: ${res.status}`);
-      // A body that is not JSON throws; an answer we cannot use is an unavailable place, which counts (D30).
-      const answer = RequiredPlaceSchema.safeParse(await res.json());
+      const raw = await detailsJson(placeId, locale, DETAILS_FIELD_MASK);
+      if (raw === null) return null;
+      // An answer we cannot use is an unavailable place, which counts (D30).
+      const answer = RequiredPlaceSchema.safeParse(raw);
       if (!answer.success) return null;
       const { displayName, types, location, formattedAddress, googleMapsUri } = answer.data;
       return location ? { name: displayName.text, types, location, address: formattedAddress, googleMapsUri } : null;
+    },
+    async townDetails(placeId, locale) {
+      const raw = await detailsJson(placeId, locale, TOWN_DETAILS_FIELD_MASK);
+      return raw === null ? null : parseTownDetails(placeId, raw);
     },
     async textSearch(body) {
       const res = await fetch('https://places.googleapis.com/v1/places:searchText', {

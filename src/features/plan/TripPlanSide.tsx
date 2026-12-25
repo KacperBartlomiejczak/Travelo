@@ -4,6 +4,7 @@ import { CircleAlert, Sparkles, Users } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AIButton } from '@/components/AIButton';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -11,7 +12,8 @@ import { OfflineBanner } from '@/components/OfflineBanner';
 import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
-import { TripPlanCallError, TripPlanPlaceUnavailableError } from '@/data/trip-plan';
+import { TripPlanCallError, TripPlanPlaceUnavailableError, TripPlanTownUnavailableError } from '@/data/trip-plan';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useGenerateTripPlan } from '@/hooks/useGenerateTripPlan';
 import { planPlaceIds, usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlaceLocations } from '@/hooks/usePlaceLocations';
@@ -25,6 +27,7 @@ import { findAirport } from '@/lib/airport-search';
 import { toLocale } from '@/lib/app-locale';
 import { planPeopleView } from '@/lib/plan-people-view';
 import { slotsFrom } from '@/lib/replan-slots';
+import { tripDayCount } from '@/lib/trip-days';
 import { deviceToday } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsPro } from '@/providers/Purchases';
@@ -33,11 +36,11 @@ import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { adjustStatuses } from './AdjustEntry';
-import { AdjustPlanSheet, useAnnounce } from './AdjustPlanSheet';
+import { AdjustPlanSheet } from './AdjustPlanSheet';
 import { ChangeRequestsSheet } from './ChangeRequestsSheet';
 import { PlanGenerating } from './PlanGenerating';
 import { PlanResult } from './PlanResult';
-import { PlanWizard } from './PlanWizard';
+import { PlanWizard, type PlanWizardChoices } from './PlanWizard';
 import { ReplanDaySheet } from './ReplanDaySheet';
 import { formatSavedAt } from './saved-at';
 import { selectedPlaces, type PlacePick } from './selectedPlaces';
@@ -46,7 +49,7 @@ const { spacing, typography, iconography } = tokens;
 
 // The "Plan" side of the Plan tab (ai-trip-plan step 9): load the saved plan, or let the owner generate one.
 type Props = {
-  trip: Pick<TripSummary, 'id' | 'ownerId' | 'destination'>;
+  trip: Pick<TripSummary, 'id' | 'ownerId' | 'destination' | 'startDate' | 'endDate'>;
   members: Pick<TripMember, 'id' | 'userId' | 'displayName'>[];
   /** The organizer's nick when the viewer is a linked member (friend-invite D4). */
   organizerUsername?: string;
@@ -67,6 +70,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const focused = useIsFocused();
+  const insets = useSafeAreaInsets();
   const today = useToday();
   const offline = useIsOffline();
   const owner = useIsTripOwner(trip.ownerId);
@@ -97,6 +101,10 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const generate = useGenerateTripPlan(trip.id);
   const [wizard, setWizard] = useState(false);
   const [wizardPlaces, setWizardPlaces] = useState<string[]>([]);
+  // The last form's choices, in memory only: Google's terms forbid storing place names. Only "Change settings" reopens the form with them.
+  // A recalculation from the saved settings replaces them with those settings, keeping only the towns whose ids it saved.
+  const [choices, setChoices] = useState<PlanWizardChoices | undefined>();
+  const [wizardInitial, setWizardInitial] = useState<PlanWizardChoices | undefined>();
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [lastRequest, setLastRequest] = useState<GenerateTripPlanRequest | null>(null);
   const isPro = useIsPro();
@@ -162,9 +170,10 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
       <SkeletonBlock width="100%" height={spacing[10]} />
     </View>
   );
-  const openWizard = (placeIds: string[] = []) => {
+  const openWizard = (placeIds: string[] = [], initial?: PlanWizardChoices) => {
     generate.reset();
     setWizardPlaces(placeIds);
+    setWizardInitial(initial);
     setWizard(true);
   };
 
@@ -199,8 +208,16 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
     onRecalculateTaken?.();
     const settings = plan.data?.settings;
     if (!isPro) upgrade();
-    else if (settings) start({ tripId: trip.id, ...settings, locale, requiredPlaceIds: placeIds });
-    else openWizard(placeIds);
+    else if (settings) {
+      setChoices({
+        scope: settings.scope.kind,
+        radiusKm: settings.scope.kind === 'nearby' ? settings.scope.radiusKm : 100,
+        cities: settings.extraCities.flatMap((iata) => findAirport(iata) ?? []),
+        towns: (choices?.towns ?? []).filter((town) => settings.townPlaceIds?.includes(town.placeId)),
+        preferences: settings.preferences,
+      });
+      start({ tripId: trip.id, ...settings, locale, requiredPlaceIds: placeIds });
+    } else openWizard(placeIds);
   });
   useEffect(() => {
     if (!recalculate || plan.isPending) return;
@@ -223,34 +240,40 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
 
   const kind = generate.error instanceof TripPlanCallError ? generate.error.kind : 'failed';
   const doesNotFit = generate.error instanceof TripPlanPlaceUnavailableError;
-  const errorText = doesNotFit
-    ? t('plan.places.doesNotFit')
-    : kind === 'limit_reached'
-      ? t('plan.error.limit', { count: PLANS_PER_DAY })
-      : kind === 'trip_too_long'
-        ? t('plan.error.tripTooLong', { max: MAX_PLAN_DAYS })
-        : kind === 'no_places'
-        ? t('plan.error.noPlaces')
-        : kind === 'offline'
-          ? t('plan.error.offline')
-          : t('plan.error.title');
+  const townFails = generate.error instanceof TripPlanTownUnavailableError;
+  const errorText = townFails
+    ? t('plan.error.townUnavailable')
+    : doesNotFit
+      ? t('plan.places.doesNotFit')
+      : kind === 'limit_reached'
+        ? t('plan.error.limit', { count: PLANS_PER_DAY })
+        : kind === 'trip_too_long'
+          ? t('plan.error.tripTooLong', { max: MAX_PLAN_DAYS })
+          : kind === 'no_places'
+            ? t('plan.error.noPlaces')
+            : kind === 'offline'
+              ? t('plan.error.offline')
+              : t('plan.error.title');
   // Shown alone when there is no saved plan, above the plan when a regeneration failed (DESIGN §9.4, §12 #8).
   const errorPanel = (
     <View style={{ gap: spacing[2], alignItems: 'flex-start' }}>
       {kind === 'limit_reached' || kind === 'trip_too_long'
         ? message(errorText, true)
-        : doesNotFit
-          ? // The same list would fail again: back to it instead of a retry.
-            failure(
-              errorText,
-              () => {
-                generate.reset();
-                onShowPlaces?.();
-              },
-              t('plan.places.backToList'),
-              true,
-            )
-          : failure(errorText, () => (lastRequest ? start(lastRequest) : openWizard()), t('plan.error.retry'), true)}
+        : townFails
+          ? // The same towns would fail again: back to the form, with the places picked before.
+            failure(errorText, () => openWizard(lastRequest?.requiredPlaceIds ?? [], choices), t('plan.error.changeSettings'), true)
+          : doesNotFit
+            ? // The same list would fail again: back to it instead of a retry.
+              failure(
+                errorText,
+                () => {
+                  generate.reset();
+                  onShowPlaces?.();
+                },
+                t('plan.places.backToList'),
+                true,
+              )
+            : failure(errorText, () => (lastRequest ? start(lastRequest) : openWizard()), t('plan.error.retry'), true)}
       <TextButton variant="ghost" label={t('plan.error.cancel')} onPress={() => generate.reset()} />
     </View>
   );
@@ -270,6 +293,13 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
         destination={destination}
         backActive={focused}
         requiredPlaceIds={wizardPlaces}
+        initial={wizardInitial}
+        onChoices={setChoices}
+        isPro={isPro}
+        onUpgrade={upgrade}
+        tripDays={tripDayCount(trip.startDate, trip.endDate)}
+        // Mirrors PlanScreen's top padding (the form is the first thing under it); change them together.
+        keyboardOffset={insets.top + spacing[4]}
         onCancel={() => setWizard(false)}
         onSubmit={(request) => {
           setWizard(false);

@@ -32,6 +32,7 @@ import {
   searchPlacesParametersJsonSchema,
   planResponseJsonSchema,
   MAX_REQUIRED_PLACES,
+  MAX_PLAN_TOWNS,
   PlanSettingsSchema,
 } from '../trip-plan';
 
@@ -514,5 +515,38 @@ describe('Indonesian locale', () => {
     expect(GenerateTripPlanRequestSchema.safeParse({ ...request, locale: 'de' }).success).toBe(false);
     expect(PlaceDetailsRequestSchema.safeParse({ placeIds: ['a'], locale: 'id' }).success).toBe(true);
     expect(PlaceDetailsRequestSchema.safeParse({ placeIds: ['a'], locale: 'de' }).success).toBe(false);
+  });
+});
+
+describe('townPlaceIds (towns picked by the organizer)', () => {
+  const ids = (n: number) => Array.from({ length: n }, (_, i) => `town-${i}`);
+  const parse = (townPlaceIds: unknown) => GenerateTripPlanRequestSchema.safeParse({ ...request, townPlaceIds });
+  const settings = { scope: { kind: 'nearby', radiusKm: 100 }, extraCities: ['MAD'], preferences: ['more_food'] };
+
+  it('defaults to none, so requests from older apps stay valid', () => {
+    expect(GenerateTripPlanRequestSchema.parse(request).townPlaceIds).toEqual([]);
+  });
+
+  it('takes up to 3 unique ids of 1 to 300 characters', () => {
+    expect(MAX_PLAN_TOWNS).toBe(3);
+    expect(parse(ids(3)).data?.townPlaceIds).toEqual(ids(3));
+    expect(parse(['x'.repeat(300)]).success).toBe(true);
+  });
+
+  it.each([[ids(4)], [['a', 'a']], [['']], [['x'.repeat(301)]]])('rejects %j', (bad) => {
+    expect(parse(bad).success).toBe(false);
+  });
+
+  it('settings keep the towns when given and gain no key when absent', () => {
+    expect(PlanSettingsSchema.parse({ ...settings, townPlaceIds: ['a'] })).toStrictEqual({ ...settings, townPlaceIds: ['a'] });
+    expect(Object.keys(PlanSettingsSchema.parse(settings))).toEqual(Object.keys(settings));
+  });
+
+  it.each([[ids(4)], [['a', 'a']]])('settings reject towns %j', (bad) => {
+    expect(PlanSettingsSchema.safeParse({ ...settings, townPlaceIds: bad }).success).toBe(false);
+  });
+
+  it('town_unavailable is a known error', () => {
+    expect(TripPlanErrorSchema.safeParse({ error: 'town_unavailable' }).success).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { findAirport, searchAirports } from '@/lib/airport-search';
 import type { Airport } from '@/schemas';
@@ -8,6 +8,7 @@ import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { Field, inputBoxStyle, inputCursorProps, inputTextStyle } from './Field';
+import { FieldListBox, FieldOption } from './FieldOptions';
 
 type Props = {
   label: string;
@@ -19,50 +20,8 @@ type Props = {
   onQueryChange?: (text: string) => void;
 };
 
-const { input, listRow } = tokens.components;
+const { listRow } = tokens.components;
 const { scale } = tokens.typography;
-
-// One result: a list row (DESIGN §8). Pressed is surfaceSecondary, focused a 2dp inset primary border (paid for by the padding,
-// so the text stays put); the divider above starts at the text column.
-function AirportOption({ airport, first, onChoose }: { airport: Airport; first: boolean; onChoose: (airport: Airport) => void }) {
-  const theme = useTheme();
-  const [focused, setFocused] = useState(false);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${airport.city} · ${airport.iata}, ${airport.name}`}
-      onPress={() => onChoose(airport)}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
-      style={({ pressed }) => ({
-        minHeight: listRow.minHeight,
-        justifyContent: 'center',
-        paddingHorizontal: listRow.horizontalPadding - (focused ? input.focusBorderWidth : 0),
-        paddingVertical: tokens.spacing[3] - (focused ? input.focusBorderWidth : 0),
-        backgroundColor: pressed ? theme.surfaceSecondary : theme.surface,
-        ...(focused ? { borderWidth: input.focusBorderWidth, borderColor: theme.primary } : {}),
-      })}
-    >
-      {!first && (
-        <View
-          testID="airport-option-divider"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: listRow.horizontalPadding,
-            right: 0,
-            height: input.borderWidth,
-            backgroundColor: theme.divider,
-          }}
-        />
-      )}
-      <Text style={[scale.bodyMedium, { color: theme.textPrimary }]}>{`${airport.city} · ${airport.iata}`}</Text>
-      <Text numberOfLines={1} style={[scale.caption, { color: theme.textSecondary }]}>
-        {airport.name}
-      </Text>
-    </Pressable>
-  );
-}
 
 // Type a city or code, pick from the bundled airport list (D9).
 export function AirportField({ label, iata, onSelect, error, onQueryChange }: Props) {
@@ -103,16 +62,7 @@ export function AirportField({ label, iata, onSelect, error, onQueryChange }: Pr
         style={[inputBoxStyle(theme, { focused, error: Boolean(error) }), inputTextStyle(theme)]}
       />
       {query ? (
-        <View
-          testID="airport-field-list"
-          style={{
-            borderWidth: input.borderWidth,
-            borderColor: theme.border,
-            borderRadius: input.radius,
-            backgroundColor: theme.surface,
-            overflow: 'hidden',
-          }}
-        >
+        <FieldListBox testID="airport-field-list">
           {results.length === 0 ? (
             <View style={{ padding: listRow.horizontalPadding }}>
               <Text style={[scale.bodyMedium, { color: theme.textPrimary }]}>{t('airportField.noResults')}</Text>
@@ -120,10 +70,18 @@ export function AirportField({ label, iata, onSelect, error, onQueryChange }: Pr
             </View>
           ) : (
             results.map((airport, index) => (
-              <AirportOption key={airport.iata} airport={airport} first={index === 0} onChoose={choose} />
+              <FieldOption
+                key={airport.iata}
+                title={`${airport.city} · ${airport.iata}`}
+                subtitle={airport.name}
+                accessibilityLabel={`${airport.city} · ${airport.iata}, ${airport.name}`}
+                first={index === 0}
+                dividerTestID="airport-option-divider"
+                onPress={() => choose(airport)}
+              />
             ))
           )}
-        </View>
+        </FieldListBox>
       ) : null}
     </Field>
   );

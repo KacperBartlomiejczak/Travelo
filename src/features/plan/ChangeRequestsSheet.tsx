@@ -12,6 +12,7 @@ import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { TextButton } from '@/components/TextButton';
 import { ProBadge } from '@/features/profile/ProBadge';
 import type { PlanAdjustErrorKind } from '@/data/plan-adjust';
+import { useAnnounce } from '@/hooks/useAnnounce';
 import { useOpenUrl } from '@/hooks/useOpenUrl';
 import { usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlanAdjust } from '@/hooks/usePlanAdjust';
@@ -24,7 +25,7 @@ import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
 import { targetPlaceIds } from './AdjustEntry';
-import { ERROR_KEY, errorKind, ErrorLine, RETRYABLE, useAnnounce } from './AdjustPlanSheet';
+import { ERROR_KEY, errorKind, ErrorLine, RETRYABLE } from './AdjustPlanSheet';
 import { ChangePreview, ProposalCards, useSheetMotion } from './proposalParts';
 
 const { spacing, typography, iconography, focusRing, components, radii } = tokens;

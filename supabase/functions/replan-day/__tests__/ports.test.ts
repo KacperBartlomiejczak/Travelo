@@ -4,7 +4,7 @@ import { PLAN_NEARBY_FIELD_MASK } from '../../../../src/lib/place-types';
 import { REPLAN_DAY_TIMEOUT_MS } from '../../../../src/data/fetch-timeout';
 import type { StoredPlanDay } from '../../../../src/schemas/trip-plan';
 import { PLACES_TIMEOUT_MS } from '../../generate-trip-plan/ports';
-import { createReplanPorts, REPLAN_GEMINI_TIMEOUT_MS, REVENUECAT_TIMEOUT_MS } from '../ports';
+import { createIsPro, createReplanPorts, REPLAN_GEMINI_TIMEOUT_MS, REVENUECAT_TIMEOUT_MS } from '../ports';
 
 const env = { placesApiKey: 'p', geminiApiKey: 'g', geminiModel: 'm', revenueCatSecretKey: 'rc-secret' };
 const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json }) as Response;
@@ -303,4 +303,17 @@ it('saveDraft answers null when the trip is gone, and throws on any other databa
   };
   await expect(save({ code: '23503' })).resolves.toBeNull();
   await expect(save({ code: '08006' })).rejects.toBeDefined();
+});
+
+it.each([
+  ['Pro', withEntitlements({ travelo_pro: { expires_date: null } })],
+  ['not Pro', bad(404)],
+])('createIsPro alone answers like ports.isPro (%s)', async (_name, response) => {
+  const fetchMock = jest.fn(async () => response);
+  const isProAlone = createIsPro({ fetch: fetchMock as unknown as typeof fetch, revenueCatSecretKey: 'rc-secret' });
+  expect(await isProAlone('user 1/x')).toBe(await isPro(response));
+  expect(fetchMock).toHaveBeenCalledWith('https://api.revenuecat.com/v1/subscribers/user%201%2Fx', {
+    headers: { Authorization: 'Bearer rc-secret' },
+    signal: expect.any(AbortSignal),
+  });
 });

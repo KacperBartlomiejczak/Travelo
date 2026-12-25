@@ -134,6 +134,7 @@ export function PlanScreen() {
   const tripRef = trip && { tripId: trip.id, ownerId: trip.ownerId };
 
   return (
+    // TripPlanSide passes this top padding to PlanWizard as the keyboard offset; change them together.
     <View testID="plan-screen" style={{ flex: 1, backgroundColor: theme.background, paddingTop: insets.top + spacing[4] }}>
       {showHeader && (
         <View style={{ paddingHorizontal: gutter }}>

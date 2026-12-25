@@ -28,8 +28,12 @@ export const MAX_LAYOVER_ITEMS = 3;
 export const MAX_REQUIRED_PLACES = 10;
 // Requested ones plus those kept from the current plan.
 export const MAX_TOTAL_REQUIRED_PLACES = 20;
+// Towns the organizer picked from Google suggestions (placeIds only, never free text).
+export const MAX_PLAN_TOWNS = 3;
 
 const isUnique = (items: readonly unknown[]) => new Set(items).size === items.length;
+
+const TownPlaceIdsSchema = z.array(z.string().min(1).max(300)).max(MAX_PLAN_TOWNS).refine(isUnique, 'duplicate towns');
 
 export const PlanScopeSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('city_only') }),
@@ -52,12 +56,16 @@ export const GenerateTripPlanRequestSchema = z.object({
     .refine((p) => !(p.includes('pace_relaxed') && p.includes('pace_intense')), 'conflicting pace'),
   locale: LocaleSchema,
   requiredPlaceIds: z.array(z.string().min(1).max(300)).max(MAX_REQUIRED_PLACES).refine(isUnique, 'duplicate places').default([]),
+  townPlaceIds: TownPlaceIdsSchema.default([]),
 });
 // The input type: this is what the app builds, so `requiredPlaceIds` may be left out.
 export type GenerateTripPlanRequest = z.input<typeof GenerateTripPlanRequestSchema>;
 
 // The wizard choices kept with a plan, to recalculate it later.
-export const PlanSettingsSchema = GenerateTripPlanRequestSchema.pick({ scope: true, extraCities: true, preferences: true });
+export const PlanSettingsSchema = GenerateTripPlanRequestSchema.pick({ scope: true, extraCities: true, preferences: true }).extend({
+  // No default: settings saved before towns parse to exactly what they were.
+  townPlaceIds: TownPlaceIdsSchema.optional(),
+});
 export type PlanSettings = z.infer<typeof PlanSettingsSchema>;
 
 export const PlanSlotSchema = z.enum(['morning', 'afternoon', 'evening']);
@@ -207,7 +215,7 @@ export type GenerateTripPlanResponse = z.infer<typeof GenerateTripPlanResponseSc
 export const MAX_PLAN_DAYS = 30;
 
 export const TripPlanErrorSchema = z.object({
-  error: z.enum(['invalid_input', 'unauthorized', 'forbidden', 'limit_reached', 'no_places', 'upstream_failed', 'pro_required', 'not_found', 'place_unavailable', 'trip_too_long']),
+  error: z.enum(['invalid_input', 'unauthorized', 'forbidden', 'limit_reached', 'no_places', 'upstream_failed', 'pro_required', 'not_found', 'place_unavailable', 'trip_too_long', 'town_unavailable']),
 });
 export type TripPlanError = z.infer<typeof TripPlanErrorSchema>;
 
