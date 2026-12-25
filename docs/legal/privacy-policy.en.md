@@ -1,6 +1,6 @@
 # Travelo Privacy Policy
 
-Version of 24 December 2026
+Version of 25 December 2026
 
 This policy explains what personal data the Travelo mobile app (the "App") processes, why, for how long, and what rights you have.
 
@@ -69,11 +69,12 @@ The App **does not use** advertising tools or marketing analytics and **does not
 - The App also measures performance: how long screens and server requests take, and which parts of the code use processor time.
 - We **do not attach** your e-mail, nickname, friends' names, trip contents, expenses or photos, screenshots or screen recordings to reports. Sentry does not store your IP address with a report.
 
-### 2.10 Travelo PRO subscription (RevenueCat)
-- You buy the PRO subscription in Google Play (Android) or the App Store (iPhone). Google or Apple, respectively, handles the payment as a separate controller — we do not receive your card or payment account details.
-- We use RevenueCat to manage the subscription. The App passes RevenueCat your App account identifier (a random string, without your e-mail or nickname) and a random identifier assigned before you sign in.
+### 2.10 Travelo PRO (RevenueCat)
+- You buy PRO (the subscription or a one-trip purchase) in Google Play (Android) or the App Store (iPhone). Google or Apple, respectively, handles the payment as a separate controller — we do not receive your card or payment account details.
+- We use RevenueCat to manage PRO purchases. The App passes RevenueCat your App account identifier (a random string, without your e-mail or nickname) and a random identifier assigned before you sign in.
 - RevenueCat receives purchase data from Google Play or the App Store: the product, price and currency, the purchase, renewal and expiry dates and the transaction identifiers. It also records the App version, the platform and system version and the approximate country worked out from the connection.
 - The App and our server use this to check whether you have an active PRO subscription.
+- When you buy PRO for one trip, our server checks the purchase with RevenueCat and saves in our database: the transaction identifier, the trip, your account, whether it was a test purchase, and the date it was unlocked. This way one purchase unlocks one trip.
 
 ## 3. Purposes and legal bases
 
@@ -85,7 +86,7 @@ The App **does not use** advertising tools or marketing analytics and **does not
 | Discovering places, the trip plan, "Rebuild the rest of today" and "Adjust" (AI), suggested changes to the plan, weather | Art. 6(1)(b) — performance of a contract |
 | Flight ticket import (reading flight details from a file) | Art. 6(1)(b) — performance of a contract |
 | Security, logs, the AI and weather request limits, preventing abuse | Art. 6(1)(f) — legitimate interest: security of the service |
-| Managing the PRO subscription: purchase, renewals, access checks (RevenueCat) | Art. 6(1)(b) — performance of the contract |
+| Managing PRO: purchase, renewals, access checks (RevenueCat) | Art. 6(1)(b) — performance of the contract |
 | Detecting and fixing errors, measuring performance (Sentry) | Art. 6(1)(f) — legitimate interest: a stable and smooth App |
 | Replying to messages, complaints, defending against claims | Art. 6(1)(f) and Art. 6(1)(c) (consumer-law obligations) |
 
@@ -100,7 +101,7 @@ We do not make decisions about you based solely on automated processing that pro
 - **Google** — (a) if you sign in with Google: Google, as a separate controller, authenticates you and passes us your e-mail; (b) the Google Places API, the Weather API and the Gemini API receive only the data described in section 2.6 (cities, the position of the destination airport, interests, trip dates and times, places, people marked by symbols, the text typed with the "Other" reason and in the town search), and the Gemini API also receives the ticket file when automatic reading is not enough (see 2.8). The request is sent by our server, not by your phone. We use the paid tier of the Gemini API, where Google does not use requests to train its models.
 - **Google Play** and **Apple (App Store)** — if you buy PRO, the store handles the payment as a separate controller (see 2.10).
 - **Discord Inc.** — if you sign in with Discord, as a separate controller.
-- **RevenueCat, Inc.** — managing the PRO subscription (processor, see 2.10).
+- **RevenueCat, Inc.** — managing PRO purchases (processor, see 2.10).
 - **Functional Software, Inc. (Sentry)** — error reports and App performance data (processor, see 2.9). The data is stored in the **European Union (Germany)** region.
 - **Friends with an account** whom you add to a trip, or who added you — they see that trip's data (see 2.3).
 - Public authorities — only where the law requires it.
@@ -121,7 +122,8 @@ Supabase, Google, Apple, Discord, Sentry and RevenueCat are US companies (or the
 - Technical logs — for the period set by the hosting provider, usually a few days.
 - Error reports and performance data (Sentry) — no longer than 90 days.
 - History of sent sign-in code e-mails (Brevo) — for one month after sending, also after you delete your account; it is then deleted automatically, which may take a few days.
-- Subscription data (RevenueCat) — until you delete your account; we then ask RevenueCat to delete your record. Google and Apple keep their Google Play and App Store purchase records under their own rules.
+- The record of PRO bought for one trip — until you delete your account. If you delete only the trip, the transaction identifier linked to your account stays, so that the same purchase cannot be used twice.
+- PRO purchase data (RevenueCat) — until you delete your account; we then ask RevenueCat to delete your record. Google and Apple keep their Google Play and App Store purchase records under their own rules.
 - Correspondence with us — until the matter is closed; for complaints or claims, until the limitation period ends.
 
 ## 7. Your rights
@@ -143,7 +145,7 @@ If you were added to someone's trip without an account and want your data remove
 
 You can delete your account yourself in the App: **Profile → Settings → Delete account** (needs internet). This erases your account, profile, profile photo and every trip you organize, with its expenses and photos — also for the friends added to it. You can also ask us by e-mail to delete your account (see [Delete your account](delete-account.en.html)).
 
-When you delete your account, we also ask RevenueCat to delete your subscription record. Deleting your account does not cancel a PRO subscription in Google Play or the App Store — cancel it there first, or the store will keep charging you.
+When you delete your account, we also ask RevenueCat to delete your purchase record. PRO bought for one trip is lost together with the account. Deleting your account does not cancel a PRO subscription in Google Play or the App Store — cancel it there first, or the store will keep charging you.
 
 ## 9. Security
 

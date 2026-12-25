@@ -13,6 +13,9 @@ describe.each(['pl', 'en'] as Lang[])('Faq (%s)', (lang) => {
     expect(count(html, '<details')).toBe(6);
     expect(html.match(/<details[^>]*\sname="faq"/g)).toHaveLength(6);
   });
+  it('lists the town choice among the four PRO features', () => {
+    expect(html).toContain(lang === 'pl' ? 'cztery rzeczy: wybór konkretnych miejscowości w planie' : 'four things: choosing specific towns in the plan');
+  });
   it('is a left-aligned section of the new design', () => {
     expect(html).toContain('id="faq"');
     expect(html).toContain('class="sec-head"');

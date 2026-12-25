@@ -161,8 +161,20 @@
 - **Settings redesign (2026-11-11, updated in alpine-redesign):**
   - The account e-mail is missing after an offline start with an expired session, or one within 90 s of expiry (it cannot be read then).
 - **Profile upgrade (2026-11-11):** Past trips are a plain `map` without paging (O4). A list copy saved before this change has no `travellerCount`, so its cards show no friends line until the next online read. Airport city names are English in both languages (R3). The screen-reader label of a card without a friends line joins name and place with a literal ", " (no i18n key). Tapping a past trip keeps it as the current trip (R2).
+- **PRO for one trip (2026-12-25, `prompts/trip-pro/plan.md`):**
+  - A refund does not take the unlock away (P4); that needs a RevenueCat webhook.
+  - "Paid, not recorded yet" is remembered only in memory. After an app restart the server is still asked first, but if RevenueCat has not listed the payment by then, the store can open again. A payment waiting for approval does not block the button at all (D3). A second payment is not lost: it stays unused and unlocks the next trip.
+  - Changing the account while the store sheet is open can leave the "payment waiting" flag for the next user until a restart.
+  - The unlock is not stored on the phone: offline the status is `unknown`, so no locks and no offer.
+  - If the unlock cannot be read, the delete sheet shows no warning and deleting still works.
+  - App Review buys in the sandbox, which `unlock-trip` refuses by default; set `SANDBOX_PURCHASE_STORES=app_store` for the review and unset it afterwards; `test_store` only while testing before the release.
+  - `unlock-trip` has no call limit; each call by a trip owner asks RevenueCat once. A flood could hit RevenueCat's rate limit and make subscribers' PRO checks answer 503 (cve-auditor, 2026-12-25; the limit itself was not checked). Fix if it ever shows: a daily quota like the other functions.
+  - Deleting the account also deletes the record of used purchases. If a store ever restored a used one-trip purchase to a new account, it could unlock one more trip (not checked with real stores).
+  - Anyone who knows a user's account id can read that user's RevenueCat purchase data with the public SDK key; the app never shows that id.
+  - `trip_pro` must be a **consumable** in Google Play, the App Store and RevenueCat, or a second purchase fails on Android.
+  - Only checked with a Test Store purchase read by the server code; not in the app, on a device or with a real store.
 - **PRO subscription (2026-11-11, `prompts/revenuecat/plan.md`):**
-  - The status is only in the app (RevenueCat SDK); the server does not know who is PRO, so a server-side PRO limit (e.g. Discover searches) needs a RevenueCat → Supabase webhook first (R3).
+  - No webhook: the server asks RevenueCat on each PRO request instead of knowing who is PRO (R3).
   - The key is a Test Store `test_` key; release builds need the App Store / Google Play apps and `appl_` / `goog_` keys (R1). A missing or invalid key does not crash the app: everyone is silently non-PRO.
   - The paywall and Customer Center use RevenueCat's own look, not Alpine Origin (R4; custom 5D paywall is planned in Part B10); the disabled banner only greys its text, the gradient art is not dimmed.
   - Not covered by tests: a listener update during the same-user `logIn` window is dropped (`logIn` refreshes anyway); `logOut` and a quick next `logIn` are not serialized by the app (order left to the SDK).

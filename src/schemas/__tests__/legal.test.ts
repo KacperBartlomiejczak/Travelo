@@ -38,13 +38,13 @@ describe('legal schemas', () => {
     expect(keyPaths(id.legal)).toEqual(keyPaths(en.legal));
   });
 
-  it('carries the privacy 24 Dec and terms 21 Dec 2026 versions and the ticket-import wording in both languages', () => {
-    expect(pl.legal.privacy.updated).toBe('Wersja z 24 grudnia 2026 r.');
-    expect(pl.legal.terms.updated).toBe('Wersja z 21 grudnia 2026 r.');
-    expect(en.legal.privacy.updated).toBe('Version of 24 December 2026');
-    expect(en.legal.terms.updated).toBe('Version of 21 December 2026');
-    expect(id.legal.privacy.updated).toMatch(/^Versi 24 Desember 2026\./);
-    expect(id.legal.terms.updated).toMatch(/^Versi 21 Desember 2026\./);
+  it('carries the privacy and terms 25 Dec 2026 versions and the ticket-import wording in both languages', () => {
+    expect(pl.legal.privacy.updated).toBe('Wersja z 25 grudnia 2026 r.');
+    expect(pl.legal.terms.updated).toBe('Wersja z 25 grudnia 2026 r.');
+    expect(en.legal.privacy.updated).toBe('Version of 25 December 2026');
+    expect(en.legal.terms.updated).toBe('Version of 25 December 2026');
+    expect(id.legal.privacy.updated).toMatch(/^Versi 25 Desember 2026\./);
+    expect(id.legal.terms.updated).toMatch(/^Versi 25 Desember 2026\./);
     for (const doc of ['privacy', 'terms'] as const) expect(id.legal[doc].updated).toContain('versi bahasa Polandia yang berlaku');
     expect(id.legal.privacy.sections.some((s) => s.heading.startsWith('2.8'))).toBe(true);
     expect(pl.legal.privacy.sections.some((s) => s.heading === '2.8 Import biletu lotniczego')).toBe(true);
@@ -171,7 +171,7 @@ describe('legal schemas', () => {
       const sections = dict.legal.privacy.sections;
       const s210 = sections.find((s) => s.heading.startsWith('2.10'));
       expect(s210?.heading).toContain('RevenueCat');
-      expect(s210?.paragraphs).toHaveLength(4);
+      expect(s210?.paragraphs).toHaveLength(5);
       expect(sections.findIndex((s) => s.heading.startsWith('2.10'))).toBe(sections.findIndex((s) => s.heading.startsWith('2.9')) + 1);
       for (const n of ['3.', '4.', '5.', '6.', '8.']) {
         const sec = sections.find((s) => s.heading.startsWith(n));
@@ -188,6 +188,35 @@ describe('legal schemas', () => {
       const added = sections.find((s) => s.heading.startsWith('8.'))?.paragraphs.find((p) => p.includes('RevenueCat')) ?? '';
       expect(added).not.toBe('');
       expect(md).toContain(added);
+    });
+  });
+
+  describe('PRO for one trip (trip-pro)', () => {
+    const langs = [
+      { lang: 'pl', dict: pl, trip: /na jedną podróż/ },
+      { lang: 'en', dict: en, trip: /for one trip/ },
+      { lang: 'id', dict: id, trip: /untuk satu perjalanan/ },
+    ] as const;
+    const md = (lang: string, file: string) => readFileSync(join(__dirname, `../../../docs/legal/${file}.${lang}.md`), 'utf8').replace(/\*\*/g, '');
+    const find = (sections: { heading: string; paragraphs: string[] }[], n: string) => sections.find((s) => s.heading.startsWith(n))?.paragraphs ?? [];
+
+    it.each(langs)('$lang: terms section 7 has 8 points; 1.4, 7 and 9.2 match the markdown source', ({ lang, dict }) => {
+      const sections = dict.legal.terms.sections;
+      expect(find(sections, '7.')).toHaveLength(8);
+      const source = md(lang, 'terms');
+      for (const p of [find(sections, '1.')[3], find(sections, '9.')[1], ...find(sections, '7.')]) expect(source).toContain(p);
+      expect(source).toContain(sections.find((s) => s.heading.startsWith('7.'))?.heading ?? '');
+    });
+
+    it.each(langs)('$lang: 2.10 has the one-trip paragraph and section 6 the one-trip record bullet, both matching the markdown source', ({ lang, dict, trip }) => {
+      const sections = dict.legal.privacy.sections;
+      const source = md(lang, 'privacy-policy');
+      const paragraph = find(sections, '2.10').find((p) => trip.test(p) && p.startsWith('• ') && /transaksi|transakcji|transaction/.test(p));
+      const bullet = find(sections, '6.').find((p) => trip.test(p) && p.startsWith('• '));
+      expect(paragraph).toBeDefined();
+      expect(bullet).toBeDefined();
+      expect(source).toContain(paragraph!.replace(/^• /, ''));
+      expect(source).toContain(bullet!.replace(/^• /, ''));
     });
   });
 

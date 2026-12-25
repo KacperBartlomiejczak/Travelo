@@ -114,6 +114,29 @@ select test_helpers.ok(
 delete from public.trip_unlocks where transaction_id = 'tx-unlock-o2';
 reset role;
 
+-- A paid trip stays the same trip: app roles cannot move it, whether unlocked (u1) or not (u2) (trip-pro, step 7).
+select test_helpers.login('00000000-0000-4000-a000-0000000000d1');
+select test_helpers.throws(format('update public.trips set %s where id = %L', change, trip), '42501',
+         format('the owner cannot run "set %s" on %s', change, trip))
+from (values ('destination = ''HKT'''), ('start_date = ''2027-01-01'''), ('end_date = ''2027-12-31'''),
+             ('id = gen_random_uuid()'), ('created_at = now()')) as c(change),
+     (values ('10000000-0000-4000-8000-0000000000d1'), ('10000000-0000-4000-8000-0000000000d2')) as t(trip);
+update public.trips set name = 'Renamed', cover_image_uri = 'preset:majorka' where id = '10000000-0000-4000-8000-0000000000d1';
+select public.set_trip_budget('10000000-0000-4000-8000-0000000000d1', 200000, '[]', '2030-01-01T00:00:00Z');
+reset role;
+select test_helpers.ok(
+  (select name = 'Renamed' and cover_image_uri = 'preset:majorka' and daily_budget_minor = 200000
+          and destination = 'BKK' and start_date = '2026-11-03' and end_date = '2026-11-15'
+   from public.trips where id = '10000000-0000-4000-8000-0000000000d1'),
+  'the owner still changes name, cover and the budget (through set_trip_budget), and nothing else');
+set local role service_role;
+update public.trips set destination = 'HKT', start_date = '2026-11-04', end_date = '2026-11-16'
+where id = '10000000-0000-4000-8000-0000000000d2';
+select test_helpers.ok(
+  (select destination = 'HKT' and start_date = '2026-11-04' from public.trips where id = '10000000-0000-4000-8000-0000000000d2'),
+  'the service role is not limited to those columns');
+reset role;
+
 -- Constraints.
 select test_helpers.throws(
   $q$insert into public.trip_unlocks (transaction_id, trip_id, user_id, is_sandbox)

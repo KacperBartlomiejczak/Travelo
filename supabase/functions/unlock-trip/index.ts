@@ -2,7 +2,7 @@
 // SUPABASE_URL and the service role key are injected; REVENUECAT_SECRET_KEY is a function secret. A missing one fails
 // at startup, not on the first request.
 import { createClient } from '@supabase/supabase-js';
-import { handleUnlockTrip } from './handler.ts';
+import { handleUnlockTrip, parseSandboxStores } from './handler.ts';
 import { createPorts } from './ports.ts';
 
 const required = (name: string): string => {
@@ -19,8 +19,8 @@ const ports = createPorts({
   fetch,
   env: {
     revenueCatSecretKey: required('REVENUECAT_SECRET_KEY'),
-    // Only the exact value "true" accepts sandbox (test) purchases; unset means they are rejected.
-    allowSandbox: Deno.env.get('ALLOW_SANDBOX_PURCHASES') === 'true',
+    // Unset or empty: no sandbox (test) purchase is accepted.
+    sandboxStores: parseSandboxStores(Deno.env.get('SANDBOX_PURCHASE_STORES')),
   },
 });
 

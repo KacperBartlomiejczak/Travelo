@@ -1,9 +1,9 @@
-# PRO subscription (RevenueCat)
+# PRO: subscription and one trip (RevenueCat)
 
-Entry: the "Go PRO" banner (subtitle "More from Travelo") and the "Subscription" row on Settings (`/settings`); the "PRO" badge on "Profile" (spoken as "PRO account"). PRO unlocks the day replan ([day-replan.md](day-replan.md)), "Adjust" and places from Discover in the plan ([plan-adjust.md](plan-adjust.md)), and specific towns in the AI plan ([ai-trip-plan.md](ai-trip-plan.md)); the Edge Functions check it again on the server.
+Entry: the "Go PRO" banner (subtitle "More from Travelo") and the "Subscription" row on Settings (`/settings`); the "PRO" badge on "Profile" (spoken as "PRO account"). PRO unlocks the day replan ([day-replan.md](day-replan.md)), "Adjust" and places from Discover in the plan ([plan-adjust.md](plan-adjust.md)), and specific towns in the AI plan ([ai-trip-plan.md](ai-trip-plan.md)); the Edge Functions check it again on the server. PRO comes from a subscription (every trip the user organizes) or from a one-time purchase for one trip (last section).
 
 - **SDK setup:** `PurchasesProvider` (`src/providers/Purchases.tsx`, inside `SessionProvider` in `AppProviders`) calls `configurePurchases()` (`src/data/purchases.ts`) once per app run with `EXPO_PUBLIC_REVENUECAT_API_KEY`, validated by `RevenueCatConfigSchema` (`test_` / `appl_` / `goog_` keys only). A missing or invalid key is swallowed by the provider: everyone is non-PRO, nothing crashes.
-- **Status:** `useIsPro()` = an active `travelo_pro` entitlement (`hasPro` in `src/lib/pro.ts`) on the RevenueCat `CustomerInfo`. The status lives only in the app (no server copy, no webhook, D1).
+- **Status:** `useIsPro()` = an active `travelo_pro` entitlement (`hasPro` in `src/lib/pro.ts`) on the RevenueCat `CustomerInfo`. `useProStatus()` is the same with `null` until RevenueCat has answered for this session. No server copy and no webhook (D1); the server asks RevenueCat itself.
 - **Identity** (Z1, D5): the session's Supabase user id is the RevenueCat app user id.
   - signed in with a user id: if the SDK already holds that user (`Purchases.getAppUserID()`), its cached `getCustomerInfo()` status shows at once (works offline) and `logIn(userId)` refreshes it; a failed `logIn` keeps it. Another user in the SDK → not PRO until `logIn` answers.
   - signed in without a user id (offline start): the SDK's cached status, but the identity is not confirmed (D7). Once a token refresh gives the session its user id, the path above runs.
@@ -14,4 +14,15 @@ Entry: the "Go PRO" banner (subtitle "More from Travelo") and the "Subscription"
 - **Offline:** banner and row are disabled with a reason under them (D3): "Connect to the internet to go PRO." and "Connect to the internet to manage your subscription."; the badge still shows from the SDK cache.
 - **Tests:** `react-native-purchases` and `react-native-purchases-ui` are mocked globally (`src/test/mock-purchases.ts`, reset after each test in `jest.setup.ts`).
 
-Plan and decisions: `prompts/revenuecat/plan.md`.
+## PRO for one trip
+
+Entry: any locked PRO feature of a trip, organizer only (Plan, Discover, `RecalculateBar`, the proposals sheet, the plan form), or the server's `pro_required`. Opens `TripProSheet` (`src/features/plan/TripProSheet.tsx`): the features, "This trip only" with the store price, then "All trips" → the subscription paywall. Settings offers only the subscription.
+
+- **Status:** `useTripPro(tripId)` = subscriber, or a row in `trip_unlocks` (read by the trip owner through RLS, never stored on the phone). `unknown` shows neither locks nor the offer.
+- **Purchase** (`useBuyTripPro`): `unlock-trip` first (an earlier payment may be unused) → only on `no_purchase` the store opens for `trip_pro` → `unlock-trip` again → the trip shows as PRO at once. If the server cannot be asked, no payment starts. One run at a time in the whole app.
+- **Paid but not recorded:** the button becomes "Finish unlocking" and asks only the server until an unlock succeeds; the store stays closed meanwhile. The flag is in memory only and counts for the user, not the trip, because the server uses the oldest unused purchase.
+- **Outcomes in the sheet:** cancelled → nothing; waiting for approval → a calm note, the button keeps working (D3); price or product missing, offline, identity not confirmed, failure → text under the button; paywall errors under the subscription button; success → "PRO unlocked" and "Done". The sheet cannot be closed while buying.
+- **Server:** [backend.md](../../backend.md) (`unlock-trip`, "PRO of a trip", `trip_unlocks`).
+- **Deleting the trip** loses the purchase; `DeleteTripSheet` warns ([trip-edit.md](trip-edit.md)).
+
+Plans and decisions: `prompts/revenuecat/plan.md`, `prompts/trip-pro/plan.md`.

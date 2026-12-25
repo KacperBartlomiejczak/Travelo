@@ -1,13 +1,13 @@
 # Ketentuan Penggunaan Travelo
 
-Versi 21 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.
+Versi 25 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.
 
 ## 1. Umum
 
 1. Ketentuan ini mengatur penggunaan aplikasi seluler Travelo ("Aplikasi") dan merupakan ketentuan penyediaan layanan secara elektronik.
 2. Penyedia layanan adalah **Kacper Bartłomiejczak**, perorangan yang menjalankan kegiatan usaha tidak terdaftar (działalność nierejestrowana), alamat korespondensi: **ul. Różana 28/3, 62-600 Koło**, Polandia, email: **kacperbartlomiejczak@proton.me** ("Penyedia", "kami").
 3. Aplikasi membantu penyelenggara merencanakan perjalanan bersama teman: menyimpan penerbangan, teman, dan anggaran, menambahkan foto dan pengeluaran, menjelajahi tempat, serta membuat rencana perjalanan dengan bantuan kecerdasan buatan (AI).
-4. Versi dasar Aplikasi **gratis**. Fitur tambahan tersedia dengan langganan berbayar **Travelo PRO** (bagian 7).
+4. Versi dasar Aplikasi **gratis**. Fitur tambahan tersedia dengan **Travelo PRO** berbayar (bagian 7).
 5. Cara pemrosesan data pribadi dijelaskan dalam **Kebijakan Privasi**.
 
 ## 2. Persyaratan teknis
@@ -51,15 +51,16 @@ Versi 21 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi
 5. Fitur AI memiliki batas harian per akun untuk melindungi layanan dari penyalahgunaan. Saat Anda mencapai batas harian, Aplikasi akan memberi tahu Anda.
 6. Impor tiket membaca detail penerbangan dari berkas secara otomatis dan, jika perlu, dengan bantuan AI (Google Gemini). Hasil pembacaan bisa salah — **periksa detailnya sebelum menyimpan perjalanan**. Unggah hanya tiket Anda sendiri atau tiket yang boleh Anda bagikan.
 
-## 7. Langganan Travelo PRO
+## 7. Travelo PRO: langganan dan pembelian untuk satu perjalanan
 
-1. Travelo PRO adalah langganan berbayar yang memberi akses ke fitur tambahan Aplikasi. Cakupan PRO saat ini, harga, dan periode penagihan (satu bulan atau satu tahun) ditampilkan di Aplikasi dan di toko sebelum Anda membeli.
-2. Anda membeli langganan di Google Play atau App Store. Toko menangani pembayaran sesuai aturannya sendiri — kami tidak menerima data kartu atau rekening pembayaran Anda.
+1. Travelo PRO memberi akses ke fitur tambahan Aplikasi. Anda dapat membelinya sebagai langganan, yang berlaku di semua perjalanan yang Anda selenggarakan, atau satu kali untuk satu perjalanan (bagian 7.8). Cakupan PRO saat ini, harga, dan untuk langganan juga periode penagihan (satu bulan atau satu tahun) ditampilkan di Aplikasi dan di toko sebelum Anda membeli.
+2. Anda membeli PRO di Google Play atau App Store. Toko menangani pembayaran sesuai aturannya sendiri — kami tidak menerima data kartu atau rekening pembayaran Anda.
 3. Langganan **diperpanjang secara otomatis** untuk periode berikutnya dengan durasi yang sama, dan toko menagih Anda sampai Anda membatalkannya. Jika kami mengubah harga, toko akan memberi tahu Anda sebelum perpanjangan, sesuai aturannya sendiri.
 4. Anda membatalkan langganan di pengaturan langganan toko (Google Play atau App Store), sebelum periode berjalan berakhir (di App Store paling lambat 24 jam sebelum berakhir). Setelah dibatalkan, PRO tetap berfungsi sampai akhir periode yang sudah dibayar.
-5. Pengembalian dana ditangani oleh toko tempat Anda membeli langganan, sesuai aturannya sendiri.
+5. Pengembalian dana ditangani oleh toko tempat Anda membeli PRO, sesuai aturannya sendiri.
 6. Jika Anda adalah konsumen, Anda memiliki hak yang diberikan oleh ketentuan hukum yang bersifat memaksa, termasuk hak menarik diri dan hak atas layanan digital yang tidak sesuai dengan kontrak. Aturan toko tidak membatasi hak tersebut. Anda juga dapat mengirimkan keluhan tentang cara kerja PRO kepada kami (bagian 11).
-7. Langganan terhubung dengan akun Aplikasi Anda.
+7. Langganan dan pembelian untuk satu perjalanan terhubung dengan akun Aplikasi Anda.
+8. PRO untuk satu perjalanan adalah pembayaran satu kali: **tidak diperpanjang** dan tidak perlu dibatalkan. PRO ini hanya berlaku di perjalanan tempat Anda menggunakannya, juga saat teman yang ditambahkan ke perjalanan itu mengusulkan perubahan pada rencananya, selama perjalanan itu ada di Aplikasi. PRO ini tidak dapat dipindahkan ke perjalanan lain. Jika Anda menghapus perjalanan itu atau akun Anda, PRO yang dibeli untuk perjalanan itu hilang.
 
 ## 8. Pengeluaran dan anggaran
 
@@ -68,7 +69,7 @@ Fitur anggaran dan pengeluaran ditujukan untuk pencatatan pribadi. Jumlah, total
 ## 9. Ketersediaan
 
 1. Kami berupaya sebaik mungkin agar Aplikasi berfungsi dengan benar dan tanpa gangguan, tetapi kami tidak menjamin ketersediaan tanpa henti. Dapat terjadi jeda pemeliharaan, gangguan pada penyedia (misalnya hosting, Google), dan kesalahan.
-2. Kami dapat mengembangkan, mengubah, atau menarik fitur Aplikasi. Kami akan memberi tahu sekurang-kurangnya 30 hari sebelum menarik fitur penting atau menghentikan Aplikasi, agar Anda dapat menyimpan informasi yang diperlukan. Jika suatu perubahan berdampak negatif secara signifikan pada fitur PRO selama periode yang sudah dibayar, Anda dapat menarik diri dari kontrak langganan berdasarkan hukum hak konsumen.
+2. Kami dapat mengembangkan, mengubah, atau menarik fitur Aplikasi. Kami akan memberi tahu sekurang-kurangnya 30 hari sebelum menarik fitur penting atau menghentikan Aplikasi, agar Anda dapat menyimpan informasi yang diperlukan. Jika suatu perubahan berdampak negatif secara signifikan pada fitur PRO selama periode yang sudah dibayar atau di perjalanan yang untuknya Anda membeli PRO, Anda dapat menarik diri dari kontrak PRO berdasarkan hukum hak konsumen.
 3. Simpan salinan informasi penting Anda sendiri (misalnya konfirmasi penerbangan) — Aplikasi tidak menggantikan dokumen perjalanan.
 
 ## 10. Tanggung jawab

@@ -79,7 +79,7 @@ describe('Legal screen', () => {
 describe('Legal documents launch content', () => {
   const dictionaries = { pl, en, id };
   const free = { pl: 'Korzystanie z Aplikacji jest bezpłatne', en: 'Using the App is free of charge' };
-  const updated = { pl: 'Wersja z 21 grudnia 2026 r.', en: 'Version of 21 December 2026' };
+  const updated = { pl: 'Wersja z 25 grudnia 2026 r.', en: 'Version of 25 December 2026' };
   const rebuild = { pl: 'Przebuduj resztę dnia', en: 'Rebuild the rest of today' };
   const appStore = 'App Store';
   const text = (section: { heading: string; paragraphs: string[] }) => [section.heading, ...section.paragraphs].join('\n');

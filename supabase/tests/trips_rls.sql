@@ -302,7 +302,9 @@ select test_helpers.ok((select count(*) from public.trips) = 1, 'C sees the trip
 select test_helpers.ok((select count(*) from public.trip_members) = 3, 'C sees the trip''s members');
 select test_helpers.ok((select count(*) from public.flight_segments) = 3, 'C sees the trip''s segments');
 
-update public.trips set name = 'Changed by C', daily_budget_minor = 1;
+update public.trips set name = 'Changed by C';
+-- The budget column is not updatable by app roles at all (only through set_trip_budget).
+select test_helpers.throws($$update public.trips set daily_budget_minor = 1$$, '42501', 'C cannot update the budget column');
 delete from public.trips;
 update public.trip_members set display_name = 'Changed by C';
 delete from public.trip_members;

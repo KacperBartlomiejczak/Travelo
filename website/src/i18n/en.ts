@@ -107,7 +107,7 @@ export const en: Dict = {
     },
     q4: {
       q: "What does PRO include and how do I cancel?",
-      a: "PRO unlocks three things: rebuilding the rest of a day, adjusting a place, a part of the day or a whole day (\"Adjust\"), and adding places from Discover to the plan. Cancel in your Google Play or App Store subscription settings.",
+      a: "PRO unlocks four things: choosing specific towns in the plan, rebuilding the rest of a day, adjusting a place, a part of the day or a whole day (\"Adjust\"), and adding places from Discover to the plan. Cancel in your Google Play or App Store subscription settings.",
     },
     q5: {
       q: "When will the app be in the stores?",

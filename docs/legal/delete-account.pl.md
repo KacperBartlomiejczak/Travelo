@@ -15,7 +15,7 @@ Potrzebujesz internetu. Usunięcia nie da się cofnąć.
 - Android: Sklep Play → Profil → Płatności i subskrypcje → Subskrypcje,
 - iPhone: Ustawienia → Twoje imię i nazwisko → Subskrypcje.
 
-Usunięcie konta nie anuluje subskrypcji w Google Play ani w App Store, a sklep pobiera opłaty, dopóki jej tam nie anulujesz.
+Usunięcie konta nie anuluje subskrypcji w Google Play ani w App Store, a sklep pobiera opłaty, dopóki jej tam nie anulujesz. PRO kupione na jedną podróż nie wymaga anulowania, ale przepada razem z kontem.
 
 ## Usuń konto bez aplikacji
 
@@ -27,7 +27,8 @@ Jeśli nie masz już aplikacji, napisz na **kacperbartlomiejczak@proton.me** z a
 - profil (nick, zainteresowania, kod znajomego) i zdjęcie profilowe,
 - wszystkie podróże, które organizujesz, z lotami, osobami, planem, wydatkami i zdjęciami — także dla dodanych znajomych,
 - liczniki użyć funkcji AI i pogody,
-- Twój rekord subskrypcji w RevenueCat (naszym serwisie subskrypcji) — prosimy o to automatycznie; jeśli ta prośba się nie powiedzie, napisz do nas, a usuniemy go ręcznie.
+- zapisy o PRO kupionym na jedną podróż,
+- Twój rekord zakupów w RevenueCat (naszym serwisie obsługi zakupów) — prosimy o to automatycznie; jeśli ta prośba się nie powiedzie, napisz do nas, a usuniemy go ręcznie.
 
 ## Co może zostać
 

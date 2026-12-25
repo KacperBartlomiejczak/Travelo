@@ -5,6 +5,9 @@ Status: w trakcie. Zaakceptowany przez Kacpra 2026-12-24 (z P1–P5). `plan-town
 - **D1:** jednorazowy zakup za 20 zł w Polsce i 5 € międzynarodowo.
 - **D2:** odblokowuje całe PRO dla tej jednej podróży: wybrane miejscowości, „Dostosuj”, miejsca z Odkrywaj, przebudowę dnia.
 - **D3 (2026-12-25):** płatność czekająca na zatwierdzenie (np. przez rodzica) nie blokuje przycisku; arkusz pokazuje komunikat „Płatność czeka na zatwierdzenie”. Przyjęte ryzyko: drugie kliknięcie i ponowne potwierdzenie w sklepie to druga płatność, która zostaje na kolejną podróż.
+- **D4 (2026-12-25):** opcje zakupu stoją obok siebie, bez przewijania na zwykłym telefonie, a lista pokazuje wszystkie funkcje PRO. Kłódka w podróży daje trzy opcje (jednorazowo, miesięcznie, rocznie), Ustawienia dwie (miesięcznie, rocznie).
+- **D5 (2026-12-25):** paywall jest własnym ekranem aplikacji w wyglądzie ze szkicu z RevenueCat, bo RevenueCat nie umie animowanej ramki ani zmiany wejścia. Wjeżdża z dołu; wokół planu rocznego kręci się ramka z zielonym gradientem marki (świadomy wyjątek od zasady „gradient tylko dla AI”, bez kolorów AI). Płatności, produkty i ceny nadal z RevenueCat. Zastępuje arkusz z kroku 5 i ekran RevenueCat w Ustawieniach. Zmiana treści wymaga nowej wersji aplikacji.
+- **D6 (2026-12-25):** powitanie PRO po zakupie ma własną animację w duchu „Podróż utworzona”: samolot oblatuje koło i rysuje je za sobą, koło się wypełnia, rysuje się korona, potem wchodzi tekst i przycisk. Pokazuje się także po zakupie na jedną podróż.
 
 ## Zatwierdzone razem z planem (2026-12-24)
 - **P1:** 5 € to cena bazowa; poza strefą euro sklep pokazuje lokalny odpowiednik. Aplikacja zawsze pokazuje cenę ze sklepu, nigdy wpisaną w kod.
@@ -60,6 +63,9 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 - [x] 4. [backend] Zakup i odczyt odblokowania w aplikacji.
 - [x] 5. [frontend] Arkusz zakupu, podmiana blokad, ostrzeżenie przy usuwaniu; potem ui-critic.
 - [x] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem. Potem na prawdziwej odpowiedzi sprawdzić `non_subscriptions` (przeniesione z kroku 2).
+- [x] 6a. [RevenueCat] Paywall z Ustawień: opcje poziomo i wszystkie korzyści, opublikowany 2026-12-25 (działa do wydania wersji z własnym ekranem). Oferta `trip` z pakietami `one_trip`, `$rc_monthly`, `$rc_annual`; jej paywall zostaje nieopublikowanym szkicem.
+- [ ] 6b. [frontend] Własny paywall (D4, D5): z kłódki w podróży i z Ustawień.
+- [ ] 6c. [frontend] Powitanie PRO (D6); potem ui-critic.
 - [ ] 7. Dokumentacja, FAQ na stronie („PRO odblokowuje trzy rzeczy”, także wybór miejscowości z planu 1; Kacper, 2026-12-24) i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
 
 ## Po stronie Kacpra
@@ -73,7 +79,7 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 - Ktoś może dostać zwrot i zachować dostęp (P4).
 - Zakup przez niewłaściwe konto RevenueCat: przycisk działa dopiero po potwierdzeniu tożsamości, jak obecny paywall.
 - Pola `non_subscriptions` (`id`, `is_sandbox`, `purchase_date`): potwierdzone na prawdziwej odpowiedzi Test Store 2026-12-25; dla Google Play i App Store jeszcze nie.
-- **Do decyzji Kacpra przed wydaniem na iOS:** recenzenci App Store kupują w trybie testowym. Przy domyślnym odrzucaniu zakupów testowych ich zakup nie odblokuje podróży i Apple może odrzucić aplikację. Wyjście: `ALLOW_SANDBOX_PURCHASES=true` na czas recenzji albo na stałe.
+- Recenzenci App Store kupują w trybie testowym, a funkcja domyślnie takie zakupy odrzuca. Na czas recenzji ustawić `SANDBOX_PURCHASE_STORES=app_store`, potem usunąć. `test_store` nigdy na produkcji: zakup testowy zrobi każdy, kto ma publiczny klucz (zastępuje `ALLOW_SANDBOX_PURCHASES`, po audycie z kroku 7).
 
 ## Dziennik postępu
 - Krok 1 (2026-12-25): testy napisane (red ✓: brak modułu `trip-unlock`, brak tabeli `trip_unlocks`) · `src/schemas/trip-unlock.ts`, migracja `20261225120000_trip_unlocks.sql`, typy z `pnpm db:types`, `supabase/tests/trip_unlocks.sql`, rozszerzony `account_delete.sql` · green ✓ (37 zestawów, 1201 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓, testy SQL obu plików ✓ na lokalnej bazie · verifier PASS · użyte skille: brak (subagent bez narzędzia Skill, wzorce z istniejących migracji).
@@ -109,4 +115,9 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Prawdziwa odpowiedź RevenueCat po dwóch testowych zakupach losowego użytkownika (zapytanie takie jak z SDK): `non_subscriptions.trip_pro` ma osobny wpis z własnym `id` na każdy zakup, `is_sandbox: true` i `purchase_date`; `listPurchases` z `unlock-trip` czyta oba, a `travelo_pro` pozostaje nieaktywne.
   - Test Store przyjmuje ceny tylko w USD, więc 20 zł nie da się tam ustawić. Za zgodą Kacpra cena testowa to 5,99 $; zapytanie takie jak z SDK zwraca produkt z tą ceną. Ceny w Google Play i App Store Kacper ustawia osobno.
   - W danych testowych RevenueCat został jeden losowy użytkownik z dwoma zakupami.
-  - Do kroku 7: zakup w aplikacji (arkusz, odblokowanie podróży) wymaga wdrożenia na hosted Supabase: najpierw migracja `trip_unlocks`, potem funkcje, z `ALLOW_SANDBOX_PURCHASES=true` na czas testów. Każde wdrożenie za osobną zgodą Kacpra.
+  - Do kroku 7: zakup w aplikacji (arkusz, odblokowanie podróży) wymaga wdrożenia na hosted Supabase: najpierw migracja `trip_unlocks`, potem funkcje, z `SANDBOX_PURCHASE_STORES=test_store` na czas testów. Każde wdrożenie za osobną zgodą Kacpra.
+- Krok 7, część 1 (2026-12-25): dokumentacja, regulamin i polityka prywatności (wersja z 25 grudnia 2026 r.), strona usuwania konta, FAQ na stronie (cztery funkcje PRO) · testy red ✓ (15 na starych tekstach) i green ✓, strona 238 testów ✓, typecheck ✓, lint ✓ · cve-auditor: 3 blokady przed wdrożeniem, 3 mniejsze uwagi · verifier PASS (tylko czytanie).
+  - Naprawione po audycie: (a) `20261225130000_trips_update_columns.sql`: aplikacja może zmieniać w podróży tylko nazwę i okładkę (budżet przez RPC); wcześniej właściciel mógł przez API przenieść opłaconą podróż na nowy cel i daty; (b) `SANDBOX_PURCHASE_STORES` zamiast `ALLOW_SANDBOX_PURCHASES`: lista sklepów, domyślnie pusta. Test SQL widziany czerwony przed migracją; 12 z 13 plików SQL ✓ w kopii schematu, `account_delete.sql` ✓ na lokalnej bazie.
+  - Trzecia blokada to kolejność wdrożenia: obie migracje, potem `unlock-trip` i cztery funkcje, na końcu aplikacja.
+  - Odłożone, zapisane w `known-limitations.md`: brak limitu wywołań `unlock-trip`, zużyte zakupy po usunięciu konta, odczyt danych RevenueCat po znanym id.
+  - FAQ: PR 143 zmienia te same zdania; przy jego merge będzie mały konflikt w `website/src/i18n/{pl,en}.ts`.

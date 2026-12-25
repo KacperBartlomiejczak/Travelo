@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { REVENUECAT_TIMEOUT_MS } from '../../replan-day/ports';
 import { createPorts } from '../ports';
 
-const env = { revenueCatSecretKey: 'rc-secret', allowSandbox: false };
+const env = { revenueCatSecretKey: 'rc-secret', sandboxStores: [] as string[] };
 const USER = 'user/with?odd#chars';
 const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json }) as Response;
 const bad = (status: number) => ({ ok: false, status, json: async () => ({}) }) as Response;
@@ -37,9 +37,9 @@ function insertAdmin(error: unknown) {
 const SAVE = { transactionId: 'tx-1', tripId: 't1', userId: 'u1', isSandbox: true };
 
 describe('unlock-trip ports', () => {
-  it('exposes allowSandbox', () => {
-    expect(createPorts({ admin: {} as SupabaseClient, fetch, env }).allowSandbox).toBe(false);
-    expect(createPorts({ admin: {} as SupabaseClient, fetch, env: { ...env, allowSandbox: true } }).allowSandbox).toBe(true);
+  it('exposes sandboxStores', () => {
+    expect(createPorts({ admin: {} as SupabaseClient, fetch, env }).sandboxStores).toEqual([]);
+    expect(createPorts({ admin: {} as SupabaseClient, fetch, env: { ...env, sandboxStores: ['test_store'] } }).sandboxStores).toEqual(['test_store']);
   });
 
   it('authenticates via the admin client', async () => {
@@ -82,7 +82,7 @@ describe('unlock-trip ports', () => {
     const { ports, fetchMock } = setup(
       rc([{ id: 'cadba0c81b', is_sandbox: true, purchase_date: '2019-04-05T21:52:45Z', store: 'app_store' }]),
     );
-    expect(await ports.listPurchases(USER)).toEqual([{ id: 'cadba0c81b', isSandbox: true, purchasedAt: '2019-04-05T21:52:45Z' }]);
+    expect(await ports.listPurchases(USER)).toEqual([{ id: 'cadba0c81b', isSandbox: true, store: 'app_store', purchasedAt: '2019-04-05T21:52:45Z' }]);
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(USER)}`);
     expect(init?.headers).toEqual({ Authorization: 'Bearer rc-secret' });
@@ -93,9 +93,9 @@ describe('unlock-trip ports', () => {
   });
 
   it('listPurchases does not cache: two calls are two fetches', async () => {
-    const { ports, fetchMock } = setup(rc([]), rc([{ id: 'tx-new', is_sandbox: false, purchase_date: '2026-12-25T10:00:00Z' }]));
+    const { ports, fetchMock } = setup(rc([]), rc([{ id: 'tx-new', is_sandbox: false, purchase_date: '2026-12-25T10:00:00Z', store: 'test_store' }]));
     expect(await ports.listPurchases('u1')).toEqual([]);
-    expect(await ports.listPurchases('u1')).toEqual([{ id: 'tx-new', isSandbox: false, purchasedAt: '2026-12-25T10:00:00Z' }]);
+    expect(await ports.listPurchases('u1')).toEqual([{ id: 'tx-new', isSandbox: false, store: 'test_store', purchasedAt: '2026-12-25T10:00:00Z' }]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -107,9 +107,11 @@ describe('unlock-trip ports', () => {
   it.each([
     ['no subscriber', {}],
     ['entries not an array', { subscriber: { non_subscriptions: { trip_pro: {} } } }],
-    ['empty id', { subscriber: { non_subscriptions: { trip_pro: [{ id: '', is_sandbox: false, purchase_date: '2026-12-25T10:00:00Z' }] } } }],
-    ['missing is_sandbox', { subscriber: { non_subscriptions: { trip_pro: [{ id: 'x', purchase_date: '2026-12-25T10:00:00Z' }] } } }],
-    ['missing purchase_date', { subscriber: { non_subscriptions: { trip_pro: [{ id: 'x', is_sandbox: false }] } } }],
+    ['empty id', { subscriber: { non_subscriptions: { trip_pro: [{ id: '', is_sandbox: false, purchase_date: '2026-12-25T10:00:00Z', store: 'app_store' }] } } }],
+    ['missing is_sandbox', { subscriber: { non_subscriptions: { trip_pro: [{ id: 'x', purchase_date: '2026-12-25T10:00:00Z', store: 'app_store' }] } } }],
+    ['missing purchase_date', { subscriber: { non_subscriptions: { trip_pro: [{ id: 'x', is_sandbox: false, store: 'app_store' }] } } }],
+    ['missing store', { subscriber: { non_subscriptions: { trip_pro: [{ id: 'x', is_sandbox: false, purchase_date: '2026-12-25T10:00:00Z' }] } } }],
+    ['empty store', { subscriber: { non_subscriptions: { trip_pro: [{ id: 'x', is_sandbox: false, purchase_date: '2026-12-25T10:00:00Z', store: '' }] } } }],
   ])('listPurchases throws on a malformed answer (%s)', async (_, json) => {
     await expect(setup(ok(json)).ports.listPurchases('u1')).rejects.toThrow();
   });

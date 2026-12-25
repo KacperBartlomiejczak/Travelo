@@ -1,11 +1,12 @@
 import { UnlockTripErrorSchema, UnlockTripResponseSchema } from '../../../../src/schemas/trip-unlock';
-import { handleUnlockTrip, type SaveUnlockResult, type TripPurchase, type UnlockTripPorts } from '../handler';
+import { handleUnlockTrip, parseSandboxStores, type SaveUnlockResult, type TripPurchase, type UnlockTripPorts } from '../handler';
 
 const TRIP_A = '11111111-1111-4111-8111-111111111111';
 const TRIP_B = '22222222-2222-4222-8222-222222222222';
-const P1: TripPurchase = { id: 'tx-1', isSandbox: false, purchasedAt: '2026-12-20T10:00:00Z' };
-const P2: TripPurchase = { id: 'tx-2', isSandbox: false, purchasedAt: '2026-12-21T10:00:00Z' };
-const SANDBOX: TripPurchase = { id: 'tx-sb', isSandbox: true, purchasedAt: '2026-12-19T10:00:00Z' };
+const P1: TripPurchase = { id: 'tx-1', isSandbox: false, store: 'app_store', purchasedAt: '2026-12-20T10:00:00Z' };
+const P2: TripPurchase = { id: 'tx-2', isSandbox: false, store: 'app_store', purchasedAt: '2026-12-21T10:00:00Z' };
+const SANDBOX: TripPurchase = { id: 'tx-sb', isSandbox: true, store: 'app_store', purchasedAt: '2026-12-19T10:00:00Z' };
+const TEST_STORE: TripPurchase = { id: 'tx-ts', isSandbox: true, store: 'test_store', purchasedAt: '2026-12-18T10:00:00Z' };
 
 type SaveInput = Parameters<UnlockTripPorts['saveUnlock']>[0];
 
@@ -13,7 +14,7 @@ function makePorts(overrides: Partial<UnlockTripPorts> = {}) {
   const calls: string[] = [];
   const saved: SaveInput[] = [];
   const ports: UnlockTripPorts = {
-    allowSandbox: false,
+    sandboxStores: [],
     authenticate: async () => (calls.push('authenticate'), { kind: 'user', id: 'u1' }),
     tripOwner: async (tripId) => (calls.push(`tripOwner:${tripId}`), 'u1'),
     isUnlocked: async () => (calls.push('isUnlocked'), false),
@@ -216,15 +217,55 @@ describe('handleUnlockTrip — sandbox', () => {
   });
 
   it('uses a sandbox purchase when allowed and passes is_sandbox through', async () => {
-    const { ports, saved } = makePorts({ allowSandbox: true, listPurchases: async () => [SANDBOX] });
+    const { ports, saved } = makePorts({ sandboxStores: ['app_store'], listPurchases: async () => [SANDBOX] });
     expect(await handleUnlockTrip(req(), ports)).toEqual({ status: 200, body: { status: 'unlocked' } });
     expect(saved).toEqual([{ transactionId: 'tx-sb', tripId: TRIP_A, userId: 'u1', isSandbox: true }]);
+  });
+
+  it('accepts a production purchase with an empty list', async () => {
+    const { ports, saved } = makePorts({ sandboxStores: [], listPurchases: async () => [P1] });
+    expect(await handleUnlockTrip(req(), ports)).toEqual({ status: 200, body: { status: 'unlocked' } });
+    expect(saved.map((s) => s.transactionId)).toEqual(['tx-1']);
+  });
+
+  it.each([[[]], [['test_store']]])('rejects an app_store sandbox purchase with list %j', async (sandboxStores) => {
+    const { ports, saved } = makePorts({ sandboxStores, listPurchases: async () => [SANDBOX] });
+    expect(await handleUnlockTrip(req(), ports)).toEqual({ status: 200, body: { status: 'no_purchase' } });
+    expect(saved).toEqual([]);
+  });
+
+  it('rejects a test_store purchase with only app_store on the list, accepts it with test_store', async () => {
+    const appOnly = makePorts({ sandboxStores: ['app_store'], listPurchases: async () => [TEST_STORE] });
+    expect(await handleUnlockTrip(req(), appOnly.ports)).toEqual({ status: 200, body: { status: 'no_purchase' } });
+    expect(appOnly.saved).toEqual([]);
+    const testStore = makePorts({ sandboxStores: ['test_store'], listPurchases: async () => [TEST_STORE] });
+    expect(await handleUnlockTrip(req(), testStore.ports)).toEqual({ status: 200, body: { status: 'unlocked' } });
+    expect(testStore.saved).toEqual([{ transactionId: 'tx-ts', tripId: TRIP_A, userId: 'u1', isSandbox: true }]);
+  });
+
+  it('rejects a test_store purchase marked not sandbox when the list is empty', async () => {
+    const { ports, saved } = makePorts({ listPurchases: async () => [{ ...TEST_STORE, isSandbox: false }] });
+    expect(await handleUnlockTrip(req(), ports)).toEqual({ status: 200, body: { status: 'no_purchase' } });
+    expect(saved).toEqual([]);
   });
 
   it('a mix takes the production purchase by default, even when the sandbox one is older', async () => {
     const { ports, saved } = makePorts({ listPurchases: async () => [SANDBOX, P1] });
     await handleUnlockTrip(req(), ports);
     expect(saved.map((s) => s.transactionId)).toEqual(['tx-1']);
+  });
+});
+
+describe('parseSandboxStores', () => {
+  it.each([
+    [undefined, []],
+    ['', []],
+    ['   ', []],
+    [' app_store ', ['app_store']],
+    ['app_store, test_store', ['app_store', 'test_store']],
+    [' ,app_store,, test_store , ', ['app_store', 'test_store']],
+  ])('%p → %j', (value, expected) => {
+    expect(parseSandboxStores(value)).toEqual(expected);
   });
 });
 

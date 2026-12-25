@@ -974,7 +974,7 @@
   "legal": {
     "privacy": {
       "title": "Polityka prywatności aplikacji Travelo",
-      "updated": "Wersja z 24 grudnia 2026 r.",
+      "updated": "Wersja z 25 grudnia 2026 r.",
       "sections": [
         {
           "heading": "",
@@ -1075,12 +1075,13 @@
           ]
         },
         {
-          "heading": "2.10 Subskrypcja Travelo PRO (RevenueCat)",
+          "heading": "2.10 Travelo PRO (RevenueCat)",
           "paragraphs": [
-            "• Subskrypcję PRO kupujesz w Google Play (Android) albo w App Store (iPhone). Płatność obsługuje odpowiednio Google albo Apple jako osobny administrator — nie dostajemy danych Twojej karty ani konta płatniczego.",
-            "• Do obsługi subskrypcji używamy RevenueCat. Aplikacja przekazuje RevenueCat identyfikator Twojego konta w Aplikacji (losowy ciąg znaków, bez e-maila i nicku) oraz losowy identyfikator nadawany przed zalogowaniem.",
+            "• PRO (subskrypcję albo zakup na jedną podróż) kupujesz w Google Play (Android) albo w App Store (iPhone). Płatność obsługuje odpowiednio Google albo Apple jako osobny administrator — nie dostajemy danych Twojej karty ani konta płatniczego.",
+            "• Do obsługi zakupów PRO używamy RevenueCat. Aplikacja przekazuje RevenueCat identyfikator Twojego konta w Aplikacji (losowy ciąg znaków, bez e-maila i nicku) oraz losowy identyfikator nadawany przed zalogowaniem.",
             "• RevenueCat dostaje od Google Play albo App Store dane zakupów: produkt, cenę i walutę, daty zakupu, odnowienia i wygaśnięcia oraz identyfikatory transakcji. Zapisuje też wersję Aplikacji, platformę i wersję systemu oraz przybliżony kraj ustalony na podstawie połączenia.",
-            "• Na tej podstawie Aplikacja i nasz serwer sprawdzają, czy masz aktywne PRO."
+            "• Na tej podstawie Aplikacja i nasz serwer sprawdzają, czy masz aktywne PRO.",
+            "• Gdy kupisz PRO na jedną podróż, nasz serwer sprawdza ten zakup w RevenueCat i zapisuje w naszej bazie: identyfikator transakcji, podróż, Twoje konto, informację, czy zakup był testowy, i datę odblokowania. Dzięki temu jeden zakup odblokowuje jedną podróż."
           ]
         },
         {
@@ -1092,7 +1093,7 @@
             "Odkrywanie miejsc, plan podróży, „Przebuduj resztę dnia” i „Dostosuj” (AI), propozycje zmian w planie, pogoda — art. 6 ust. 1 lit. b — wykonanie umowy",
             "Import biletu lotniczego (odczyt danych lotu z pliku) — art. 6 ust. 1 lit. b — wykonanie umowy",
             "Bezpieczeństwo, logi, limit zapytań AI i pogody, zapobieganie nadużyciom — art. 6 ust. 1 lit. f — prawnie uzasadniony interes: bezpieczeństwo usługi",
-            "Obsługa subskrypcji PRO: zakup, odnowienia, sprawdzanie dostępu (RevenueCat) — art. 6 ust. 1 lit. b — wykonanie umowy",
+            "Obsługa PRO: zakup, odnowienia, sprawdzanie dostępu (RevenueCat) — art. 6 ust. 1 lit. b — wykonanie umowy",
             "Wykrywanie i naprawianie błędów, pomiar wydajności (Sentry) — art. 6 ust. 1 lit. f — prawnie uzasadniony interes: stabilne i sprawne działanie Aplikacji",
             "Odpowiedzi na wiadomości, reklamacje, obrona przed roszczeniami — art. 6 ust. 1 lit. f oraz art. 6 ust. 1 lit. c (obowiązki z prawa konsumenckiego)",
             "Podanie danych jest dobrowolne, ale bez adresu e-mail (lub konta Google/Discord) i nicku nie da się założyć konta.",
@@ -1107,7 +1108,7 @@
             "• Google — (a) jeśli logujesz się przez Google: Google jako osobny administrator uwierzytelnia Cię i przekazuje nam e-mail; (b) Google Places API, Weather API i Gemini API dostają tylko dane opisane w punkcie 2.6 (miasta, położenie lotniska docelowego, zainteresowania, daty i godziny podróży, miejsca, osoby oznaczone symbolami, tekst wpisany przy powodzie „Inne” i przy szukaniu miejscowości), a Gemini API — także plik biletu, gdy automatyczny odczyt nie wystarczy (patrz 2.8). Zapytanie wysyła nasz serwer, nie Twój telefon. Używamy płatnej wersji Gemini API, w której Google nie wykorzystuje zapytań do trenowania modeli.",
             "• Google Play i Apple (App Store) — jeśli kupujesz PRO, sklep jako osobny administrator obsługuje płatność (patrz 2.10).",
             "• Discord Inc. — jeśli logujesz się przez Discord, jako osobny administrator.",
-            "• RevenueCat, Inc. — obsługa subskrypcji PRO (podmiot przetwarzający, patrz 2.10).",
+            "• RevenueCat, Inc. — obsługa zakupów PRO (podmiot przetwarzający, patrz 2.10).",
             "• Functional Software, Inc. (Sentry) — raporty błędów i dane o wydajności Aplikacji (podmiot przetwarzający, patrz 2.9). Dane są przechowywane w regionie Unii Europejskiej (Niemcy).",
             "• Znajomi z kontem, których dodasz do podróży lub którzy dodali Ciebie — widzą dane tej podróży (patrz 2.3).",
             "• Organy publiczne — tylko gdy wymaga tego prawo.",
@@ -1131,7 +1132,8 @@
             "• Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.",
             "• Raporty błędów i dane o wydajności (Sentry) — nie dłużej niż 90 dni.",
             "• Historia wysłanych e-maili z kodem logowania (Brevo) — przez miesiąc od wysłania, także po usunięciu konta; potem jest kasowana automatycznie, co może potrwać kilka dni.",
-            "• Dane subskrypcji (RevenueCat) — do usunięcia konta; wtedy prosimy RevenueCat o usunięcie Twojego rekordu. Zapisy zakupów w Google Play i App Store przechowują Google i Apple na własnych zasadach.",
+            "• Zapis o PRO kupionym na jedną podróż — do usunięcia konta. Po usunięciu samej podróży zostaje identyfikator transakcji powiązany z Twoim kontem, żeby tego samego zakupu nie dało się użyć drugi raz.",
+            "• Dane zakupów PRO (RevenueCat) — do usunięcia konta; wtedy prosimy RevenueCat o usunięcie Twojego rekordu. Zapisy zakupów w Google Play i App Store przechowują Google i Apple na własnych zasadach.",
             "• Korespondencja z nami — do czasu załatwienia sprawy, a jeśli dotyczy reklamacji lub roszczeń — do upływu terminu przedawnienia."
           ]
         },
@@ -1154,7 +1156,7 @@
           "heading": "8. Usunięcie konta",
           "paragraphs": [
             "Konto usuniesz sam w Aplikacji: Profil → Ustawienia → Usuń konto (wymaga internetu). Usunięcie kasuje konto, profil, zdjęcie profilowe i wszystkie podróże, których jesteś organizatorem, razem z ich wydatkami i zdjęciami — także dla dodanych znajomych. Możesz też poprosić o usunięcie konta e-mailem (zob. Usuń konto (https://kacperbartlomiejczak.github.io/Travelo/delete-account.pl.html)).",
-            "Przy usuwaniu konta prosimy też RevenueCat o usunięcie Twojego rekordu subskrypcji. Usunięcie konta nie anuluje subskrypcji PRO w Google Play ani w App Store — anuluj ją tam wcześniej, bo inaczej sklep będzie dalej pobierać opłaty."
+            "Przy usuwaniu konta prosimy też RevenueCat o usunięcie Twojego rekordu zakupów. PRO kupione na jedną podróż przepada razem z kontem. Usunięcie konta nie anuluje subskrypcji PRO w Google Play ani w App Store — anuluj ją tam wcześniej, bo inaczej sklep będzie dalej pobierać opłaty."
           ]
         },
         {
@@ -1179,7 +1181,7 @@
     },
     "terms": {
       "title": "Regulamin aplikacji Travelo",
-      "updated": "Wersja z 21 grudnia 2026 r.",
+      "updated": "Wersja z 25 grudnia 2026 r.",
       "sections": [
         {
           "heading": "1. Postanowienia ogólne",
@@ -1187,7 +1189,7 @@
             "1. Regulamin określa zasady korzystania z aplikacji mobilnej Travelo („Aplikacja”) i jest regulaminem świadczenia usług drogą elektroniczną.",
             "2. Usługodawcą jest Kacper Bartłomiejczak, osoba fizyczna prowadząca działalność nierejestrowaną, adres do korespondencji: ul. Różana 28/3, 62-600 Koło, Polska, e-mail: kacperbartlomiejczak@proton.me („Usługodawca”, „my”).",
             "3. Aplikacja pomaga organizatorowi zaplanować wspólną podróż ze znajomymi: zapisać loty, znajomych i budżet, dodawać zdjęcia i wydatki, odkrywać miejsca i układać plan podróży z pomocą sztucznej inteligencji (AI).",
-            "4. Podstawowa wersja Aplikacji jest bezpłatna. Dodatkowe funkcje są dostępne w płatnej subskrypcji Travelo PRO (pkt 7).",
+            "4. Podstawowa wersja Aplikacji jest bezpłatna. Dodatkowe funkcje są dostępne w płatnym Travelo PRO (pkt 7).",
             "5. Zasady przetwarzania danych osobowych opisuje Polityka prywatności."
           ]
         },
@@ -1243,15 +1245,16 @@
           ]
         },
         {
-          "heading": "7. Subskrypcja Travelo PRO",
+          "heading": "7. Travelo PRO: subskrypcja i zakup na jedną podróż",
           "paragraphs": [
-            "1. Travelo PRO to płatna subskrypcja, która daje dostęp do dodatkowych funkcji Aplikacji. Aktualny zakres PRO, cenę i okres rozliczeniowy (miesiąc albo rok) widzisz w Aplikacji i w sklepie przed zakupem.",
-            "2. Subskrypcję kupujesz w Google Play albo w App Store. Płatność obsługuje sklep na swoich zasadach — nie otrzymujemy danych Twojej karty ani konta płatniczego.",
+            "1. Travelo PRO daje dostęp do dodatkowych funkcji Aplikacji. Kupisz je jako subskrypcję, która działa we wszystkich podróżach, które organizujesz, albo jednorazowo dla jednej podróży (pkt 7.8). Aktualny zakres PRO, cenę, a przy subskrypcji także okres rozliczeniowy (miesiąc albo rok), widzisz w Aplikacji i w sklepie przed zakupem.",
+            "2. PRO kupujesz w Google Play albo w App Store. Płatność obsługuje sklep na swoich zasadach — nie otrzymujemy danych Twojej karty ani konta płatniczego.",
             "3. Subskrypcja odnawia się automatycznie na kolejny taki sam okres, a sklep pobiera opłatę, dopóki jej nie anulujesz. Jeśli zmienimy cenę, sklep poinformuje Cię o tym przed odnowieniem, na swoich zasadach.",
             "4. Subskrypcję anulujesz w ustawieniach subskrypcji w sklepie (Google Play albo App Store), najpóźniej przed końcem bieżącego okresu (w App Store co najmniej 24 godziny przed jego końcem). Po anulowaniu PRO działa do końca opłaconego okresu.",
-            "5. Zwroty rozpatruje sklep, w którym kupiłeś subskrypcję, według swoich zasad.",
+            "5. Zwroty rozpatruje sklep, w którym kupiłeś PRO, według swoich zasad.",
             "6. Jeśli jesteś konsumentem, przysługują Ci prawa wynikające z bezwzględnie obowiązujących przepisów, w tym prawo odstąpienia od umowy i prawa z tytułu niezgodności usługi cyfrowej z umową. Zasady sklepu ich nie ograniczają. Reklamacje dotyczące działania PRO możesz składać także do nas (pkt 11).",
-            "7. Subskrypcja jest przypisana do Twojego konta w Aplikacji."
+            "7. Subskrypcja i zakupy na jedną podróż są przypisane do Twojego konta w Aplikacji.",
+            "8. Zakup PRO na jedną podróż to jednorazowa opłata: nie odnawia się i nie trzeba go anulować. Działa tylko w podróży, dla której go użyjesz, także gdy zmiany w jej planie proponują dodani do niej znajomi, dopóki ta podróż istnieje w Aplikacji. Nie można go przenieść na inną podróż. Jeśli usuniesz tę podróż albo konto, stracisz PRO kupione dla tej podróży."
           ]
         },
         {
@@ -1264,7 +1267,7 @@
           "heading": "9. Dostępność usługi",
           "paragraphs": [
             "1. Dokładamy starań, żeby Aplikacja działała poprawnie i bez przerw, ale nie gwarantujemy nieprzerwanej dostępności. Mogą zdarzać się przerwy techniczne, awarie dostawców (np. hostingu, Google) i błędy.",
-            "2. Możemy rozwijać, zmieniać lub wycofywać funkcje Aplikacji. O wycofaniu istotnej funkcji albo zakończeniu działania Aplikacji poinformujemy z co najmniej 30-dniowym wyprzedzeniem, żebyś mógł zachować potrzebne informacje. Jeśli zmiana istotnie i na niekorzyść dotyczy funkcji PRO w opłaconym okresie, możesz odstąpić od umowy subskrypcji na zasadach z przepisów o prawach konsumenta.",
+            "2. Możemy rozwijać, zmieniać lub wycofywać funkcje Aplikacji. O wycofaniu istotnej funkcji albo zakończeniu działania Aplikacji poinformujemy z co najmniej 30-dniowym wyprzedzeniem, żebyś mógł zachować potrzebne informacje. Jeśli zmiana istotnie i na niekorzyść dotyczy funkcji PRO w opłaconym okresie albo w podróży, dla której kupiłeś PRO, możesz odstąpić od umowy dotyczącej PRO na zasadach z przepisów o prawach konsumenta.",
             "3. Dbaj o własne kopie ważnych informacji (np. potwierdzeń lotów) — Aplikacja nie zastępuje dokumentów podróży."
           ]
         },

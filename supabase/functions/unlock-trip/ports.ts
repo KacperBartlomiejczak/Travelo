@@ -9,17 +9,17 @@ import type { SaveUnlockResult, UnlockTripPorts } from './handler.ts';
 const TripRowSchema = z.object({ owner_id: z.string() });
 // Only the trip_pro entries are validated, so another product's shape cannot break the unlock.
 const SubscriberSchema = z.object({ subscriber: z.object({ non_subscriptions: z.record(z.string(), z.unknown()) }) });
-const PurchasesSchema = z.array(z.object({ id: z.string().min(1), is_sandbox: z.boolean(), purchase_date: z.string() }));
+const PurchasesSchema = z.array(z.object({ id: z.string().min(1), is_sandbox: z.boolean(), store: z.string().min(1), purchase_date: z.string() }));
 
 export interface PortsConfig {
   admin: SupabaseClient;
   fetch: typeof fetch;
-  env: { revenueCatSecretKey: string; allowSandbox: boolean };
+  env: { revenueCatSecretKey: string; sandboxStores: string[] };
 }
 
 export function createPorts({ admin, fetch, env }: PortsConfig): UnlockTripPorts {
   return {
-    allowSandbox: env.allowSandbox,
+    sandboxStores: env.sandboxStores,
     async authenticate(jwt) {
       const { data, error } = await admin.auth.getUser(jwt);
       if (data.user) return { kind: 'user', id: data.user.id };
@@ -43,7 +43,7 @@ export function createPorts({ admin, fetch, env }: PortsConfig): UnlockTripPorts
       if (!res.ok) throw new Error(`RevenueCat subscriber failed: ${res.status}`);
       const products = SubscriberSchema.parse(await res.json()).subscriber.non_subscriptions;
       const entries = PurchasesSchema.parse(products[TRIP_PRO_PRODUCT_ID] ?? []);
-      return entries.map((e) => ({ id: e.id, isSandbox: e.is_sandbox, purchasedAt: e.purchase_date }));
+      return entries.map((e) => ({ id: e.id, isSandbox: e.is_sandbox, store: e.store, purchasedAt: e.purchase_date }));
     },
     async saveUnlock({ transactionId, tripId, userId, isSandbox }): Promise<SaveUnlockResult> {
       const { error } = await admin

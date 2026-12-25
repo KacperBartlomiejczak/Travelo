@@ -7,11 +7,20 @@ import {
 } from '../../../src/schemas/trip-unlock.ts';
 
 export type AuthResult = { kind: 'user'; id: string } | { kind: 'invalid' };
-export interface TripPurchase { id: string; isSandbox: boolean; purchasedAt: string }
+export interface TripPurchase { id: string; isSandbox: boolean; store: string; purchasedAt: string }
+
+/** RevenueCat's own test store: anyone with the public test key can buy there, so it is never production. */
+export const TEST_STORE = 'test_store';
+
+/** SANDBOX_PURCHASE_STORES, e.g. "app_store" or "test_store": comma separated, spaces and empty items ignored. */
+export function parseSandboxStores(value: string | undefined): string[] {
+  return (value ?? '').split(',').map((s) => s.trim()).filter((s) => s.length > 0);
+}
 export type SaveUnlockResult = 'saved' | 'transaction_used' | 'trip_unlocked' | 'trip_gone';
 
 export interface UnlockTripPorts {
-  allowSandbox: boolean;
+  /** Stores whose sandbox (test) purchases are accepted; empty = none. */
+  sandboxStores: string[];
   authenticate(jwt: string): Promise<AuthResult>;
   tripOwner(tripId: string): Promise<string | null>;
   isUnlocked(tripId: string): Promise<boolean>;
@@ -65,7 +74,7 @@ export async function handleUnlockTrip({ method, authorization, body }: UnlockTr
     return fail(503, 'upstream_failed');
   }
   const usable = purchases
-    .filter((p) => ports.allowSandbox || !p.isSandbox)
+    .filter((p) => (!p.isSandbox && p.store !== TEST_STORE) || ports.sandboxStores.includes(p.store))
     .sort((a, b) => Date.parse(a.purchasedAt) - Date.parse(b.purchasedAt));
 
   try {
