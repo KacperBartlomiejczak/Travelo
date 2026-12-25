@@ -55,6 +55,12 @@ insert into public.trip_unlocks (transaction_id, trip_id, user_id, is_sandbox) v
 select test_helpers.ok(
   (select relrowsecurity from pg_class where oid = 'public.trip_unlocks'::regclass),
   'Row Level Security is enabled on trip_unlocks');
+-- unlock-trip maps 23505 by these names (trip-pro, step 2).
+select test_helpers.ok(
+  exists (select 1 from pg_constraint where conrelid = 'public.trip_unlocks'::regclass and contype = 'p' and conname = 'trip_unlocks_pkey')
+    and exists (select 1 from pg_constraint where conrelid = 'public.trip_unlocks'::regclass and contype = 'u'
+                  and conname = 'trip_unlocks_trip_id_key'),
+  'the unique constraints are named trip_unlocks_pkey and trip_unlocks_trip_id_key');
 
 -- Reads: the owner sees only their own trip's unlock.
 select test_helpers.login('00000000-0000-4000-a000-0000000000d1');
@@ -142,5 +148,16 @@ select test_helpers.ok(
 select test_helpers.login('00000000-0000-4000-a000-0000000000d1');
 select test_helpers.ok((select count(*) from public.trip_unlocks) = 0, 'the owner no longer sees the unlock of a deleted trip');
 reset role;
+
+-- The signed-in owner deletes their own unlocked trip: the delete works and the unlock stays without a trip.
+insert into public.trip_unlocks (transaction_id, trip_id, user_id, is_sandbox)
+values ('tx-unlock-o2', '10000000-0000-4000-8000-0000000000d2', '00000000-0000-4000-a000-0000000000d1', false);
+select test_helpers.login('00000000-0000-4000-a000-0000000000d1');
+delete from public.trips where id = '10000000-0000-4000-8000-0000000000d2';
+reset role;
+select test_helpers.ok(
+  not exists (select 1 from public.trips where id = '10000000-0000-4000-8000-0000000000d2')
+    and (select trip_id is null from public.trip_unlocks where transaction_id = 'tx-unlock-o2'),
+  'the owner deletes their unlocked trip and the unlock stays with trip_id null');
 
 rollback;

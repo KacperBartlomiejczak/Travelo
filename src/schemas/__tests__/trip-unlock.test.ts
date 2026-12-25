@@ -1,4 +1,10 @@
-import { TripUnlockSchema, UnlockTripRequestSchema, UnlockTripResponseSchema } from '../trip-unlock';
+import {
+  TRIP_PRO_PRODUCT_ID,
+  TripUnlockSchema,
+  UnlockTripErrorSchema,
+  UnlockTripRequestSchema,
+  UnlockTripResponseSchema,
+} from '../trip-unlock';
 
 const tripId = '11111111-1111-4111-8111-111111111111';
 
@@ -34,5 +40,21 @@ describe('TripUnlockSchema', () => {
     { tripId: undefined },
   ])('rejects %j', (patch) => {
     expect(TripUnlockSchema.safeParse({ tripId, createdAt: '2026-12-25T12:00:00Z', ...patch }).success).toBe(false);
+  });
+});
+
+describe('UnlockTripErrorSchema', () => {
+  it.each(['invalid_input', 'unauthorized', 'forbidden', 'upstream_failed'])('accepts %s', (error) => {
+    expect(UnlockTripErrorSchema.safeParse({ error }).success).toBe(true);
+  });
+
+  it('rejects an unknown code', () => {
+    expect(UnlockTripErrorSchema.safeParse({ error: 'pro_required' }).success).toBe(false);
+  });
+});
+
+describe('TRIP_PRO_PRODUCT_ID', () => {
+  it('is the store product of PRO for one trip', () => {
+    expect(TRIP_PRO_PRODUCT_ID).toBe('trip_pro');
   });
 });

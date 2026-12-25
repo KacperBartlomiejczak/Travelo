@@ -54,11 +54,11 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 
 ## Kroki
 - [x] 1. [backend] Schematy, migracja, RLS, typy.
-- [ ] 2. [backend] Edge Function `unlock-trip`.
+- [x] 2. [backend] Edge Function `unlock-trip`.
 - [ ] 3. [backend] Wspólne sprawdzanie dostępu w funkcjach planu.
 - [ ] 4. [backend] Zakup i odczyt odblokowania w aplikacji.
 - [ ] 5. [frontend] Arkusz zakupu, podmiana blokad, ostrzeżenie przy usuwaniu; potem ui-critic.
-- [ ] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem.
+- [ ] 6. Produkt w Test Store RevenueCat, osobno potwierdzony przez Kacpra przed utworzeniem. Potem na prawdziwej odpowiedzi sprawdzić `non_subscriptions` (przeniesione z kroku 2).
 - [ ] 7. Dokumentacja, FAQ na stronie („PRO odblokowuje trzy rzeczy”, także wybór miejscowości z planu 1; Kacper, 2026-12-24) i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
 
 ## Po stronie Kacpra
@@ -71,7 +71,8 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 ## Ryzyka
 - Ktoś może dostać zwrot i zachować dostęp (P4).
 - Zakup przez niewłaściwe konto RevenueCat: przycisk działa dopiero po potwierdzeniu tożsamości, jak obecny paywall.
-- Identyfikator transakcji w `non_subscriptions` potwierdzamy na prawdziwej odpowiedzi w kroku 2.
+- Pola `non_subscriptions` (`id`, `is_sandbox`, `purchase_date`) znamy tylko z dokumentacji RevenueCat; potwierdzamy je na prawdziwej odpowiedzi w kroku 6, bo wcześniej nie ma produktu.
+- **Do decyzji Kacpra przed wydaniem na iOS:** recenzenci App Store kupują w trybie testowym. Przy domyślnym odrzucaniu zakupów testowych ich zakup nie odblokuje podróży i Apple może odrzucić aplikację. Wyjście: `ALLOW_SANDBOX_PURCHASES=true` na czas recenzji albo na stałe.
 
 ## Dziennik postępu
 - Krok 1 (2026-12-25): testy napisane (red ✓: brak modułu `trip-unlock`, brak tabeli `trip_unlocks`) · `src/schemas/trip-unlock.ts`, migracja `20261225120000_trip_unlocks.sql`, typy z `pnpm db:types`, `supabase/tests/trip_unlocks.sql`, rozszerzony `account_delete.sql` · green ✓ (37 zestawów, 1201 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓, testy SQL obu plików ✓ na lokalnej bazie · verifier PASS · użyte skille: brak (subagent bez narzędzia Skill, wzorce z istniejących migracji).
@@ -81,3 +82,8 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Do kroku 2: `unlock-trip` musi zapisać `user_id` równe właścicielowi podróży, bo baza tego nie pilnuje; dopisać do `trip_unlocks.sql` usunięcie podróży przez zalogowanego właściciela (sprawdzone ręcznie: działa, `trip_id` staje się null).
   - Do kroku 7: opisać w dokumentach prawnych, że po usunięciu samej podróży zostaje identyfikator transakcji powiązany z kontem, aż do usunięcia konta.
   - Zauważone, poza zakresem: w bazie odtworzonej z `pg_dump` pada `account_delete.sql`, także w wersji z `main`. Klucze obce mają tam inną kolejność i usunięcie konta organizatora kończy się błędem. Baza zbudowana z migracji działa poprawnie.
+- Krok 2 (2026-12-25): testy napisane (red ✓: brak modułów `handler` i `ports`, `UnlockTripErrorSchema`, `TRIP_PRO_PRODUCT_ID`) · `supabase/functions/unlock-trip/`, schemat błędu i stała produktu w `trip-unlock.ts`, `ALLOW_SANDBOX_PURCHASES` w `.env.example` · green ✓ (8 zestawów, 176 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓, testy SQL ✓ · prawdziwy handler na lokalnej bazie, z podstawioną odpowiedzią RevenueCat: 14 z 14 sprawdzeń, w tym równoległe wywołania · verifier PASS · użyte skille (czytane przez subagenta): test-driven-development, security-and-hardening, supabase.
+  - Doprecyzowania: (a) jako `transaction_id` zapisujemy pole `id` z RevenueCat; (b) najpierw zużywany jest najstarszy zakup; (c) gdy zakupów zabraknie, funkcja jeszcze raz sprawdza podróż, żeby równoległe wywołanie nie dostało `no_purchase` dla podróży właśnie odblokowanej; (d) zakupy testowe są odrzucane, chyba że `ALLOW_SANDBOX_PURCHASES` ma dokładnie wartość `true`.
+  - Poprawka w nowym teście po pierwszym uruchomieniu: przypadek „brak body” wysyłał poprawne body przez domyślny parametr; asercje bez zmian.
+  - Niewdrożona. Przed wdrożeniem potrzebna jest też migracja z kroku 1. `index.ts` nie był uruchomiony, bo na Macu nie ma Deno.
+  - Do kroku 7 (cve-auditor): `unlock-trip` nie ma limitu wywołań, a każde pyta RevenueCat bez pamięci podręcznej.
