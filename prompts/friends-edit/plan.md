@@ -132,6 +132,7 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - [x] 5. [frontend] `ErrorModal`, panel kodu i panel zainteresowań (karta przeniesiona do kroku 6).
 - [x] 6. [frontend] Kreator: nowa karta znajomego i nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
 - [x] 7. [frontend] Ekran osób w podróży, wejścia z Home i menu ⋮, wszystkie stany.
+- [x] 7a. [frontend] Trzy drobiazgi z ui-critic, wybrane przez Kacpra (2026-12-26): pytanie przy „Anuluj” na wypełnionej nowej karcie, kółko na przycisku w trakcie zapisu i usuwania, imię w dwóch liniach.
 - [ ] 8. Zamknięcie: ui-critic, cve-auditor, dokumentacja, końcowy verifier z CodeRabbit, **migracja na produkcji po osobnej zgodzie Kacpra**, test na telefonie, PR.
 
 ## Weryfikacja
@@ -175,6 +176,10 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
   - Decyzja prowadzącego: gdy internet zniknie w trakcie edycji, zapis jest próbowany i pokazuje pełny ekran „Brak połączenia”, zamiast po cichu zgubić zmianę (Z2 dotyczy rozpoczynania akcji offline).
   - Przerwa 400 ms między oknami to `shortcut:` w kodzie, bo `ConfirmDialog` nie zgłasza końca animacji. Kolejność okien na iPhonie sprawdzić na telefonie.
   - Stara usterka poza zakresem: `home.test.tsx` nie zamyka Jest po zakończeniu, także bez tych zmian.
+- Krok 8, audyty (2026-12-26): ui-critic PASS (drobiazgi → krok 7a) · cve-auditor CLEAN; dwie uwagi niskiej wagi: właściciel może przez Data API zmienić `role` swojego członka (sprzed tej gałęzi, bez skutku w uprawnieniach) i `daily_budget_minor` nowej osoby pochodzi z telefonu (celowo, żeby uwzględnić niewysłaną zmianę budżetu) · dokumentacja napisana.
+- 2026-12-26: Kacper zgodził się na nałożenie migracji `20261226120000_trip_member_edit.sql` na produkcję **po końcowym PASS** verifiera.
+- Krok 7a (2026-12-26): testy napisane (red ✓: 11) · pytanie przy „Anuluj”, kółko na użytym przycisku, imię w dwóch liniach (`TextButton` dostał opcjonalne `busy`) · green ✓: 55 zestawów, 1322 testy (kreator, ekran osób, Home, wydatki, profil, wspólne komponenty), typecheck ✓, lint ✓. Test wykrył błąd naprawiony od razu: „Edytuj imię” było aktywne w trakcie usuwania osoby.
+- Krok 8, końcowa ocena (2026-12-26): verifier z CodeRabbit FAIL przez jeden poważny błąd (CodeRabbit: 27 uwag, żadna nie została potwierdzona jako poważna): po udanym „Spróbuj ponownie” karta nowej osoby była tylko ukryta i wracała wypełniona po usunięciu tej osoby. Test (red ✓: 2) · poprawka w `TripFriendsScreen` · green ✓: 119 testów ekranu osób i karty, typecheck ✓, lint ✓. Ponowna ocena: verifier PASS dla całej gałęzi. Drobne uwagi czekają na decyzję Kacpra.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.

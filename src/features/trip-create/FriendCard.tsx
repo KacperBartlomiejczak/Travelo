@@ -5,6 +5,7 @@ import { Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInpu
 import Animated, { Easing, FadeIn } from 'react-native-reanimated';
 
 import { Avatar } from '@/components/Avatar';
+import { ButtonSpinner } from '@/components/ButtonSpinner';
 import { Card } from '@/components/Card';
 import { Field, inputBoxStyle, inputCursorProps, inputTextStyle } from '@/components/Field';
 import { GROUP_CATEGORY } from '@/components/InterestChips';
@@ -41,8 +42,8 @@ type Props = {
   onNameCommit?: (name: string) => void;
   /** An extra full-width row at the foot of the card, e.g. "Usuń z podróży" (destructive) or "Anuluj". */
   bottomAction?: { label: string; accessibilityLabel?: string; onPress: () => void; destructive?: boolean; icon?: LucideIcon };
-  /** A change of this card is being saved: every action is off and marked busy. */
-  busy?: boolean;
+  /** A change of this card is being saved: every action is off and marked busy; the control that was used also shows a spinner. */
+  busy?: false | 'name' | 'interests' | 'remove' | 'add';
   /** Every action is off (offline). */
   disabled?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
@@ -88,6 +89,7 @@ function AddPill({
   large = false,
   off = false,
   busy = false,
+  spinner = false,
 }: {
   label: string;
   accessibilityLabel: string;
@@ -95,6 +97,7 @@ function AddPill({
   large?: boolean;
   off?: boolean;
   busy?: boolean;
+  spinner?: boolean;
 }) {
   const theme = useTheme();
   const height = large ? chip.largeHeight : chip.compactHeight;
@@ -110,6 +113,9 @@ function AddPill({
       style={({ pressed }) => ({
         minHeight: height,
         alignSelf: 'flex-start',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: tokens.spacing[2],
         justifyContent: 'center',
         paddingHorizontal: large ? tokens.spacing[4] : chip.compactHorizontalPadding,
         borderRadius: chip.radius,
@@ -118,6 +124,7 @@ function AddPill({
         backgroundColor: pressed ? theme.surfaceTertiary : theme.surfaceSecondary,
       })}
     >
+      {spinner && <ButtonSpinner testID="card-spinner" color={theme.textTertiary} size={tokens.iconography.size.xs} />}
       <Text style={[large ? tokens.typography.scale.bodyMedium : tokens.typography.scale.label, { color: off ? theme.textTertiary : theme.primary }]}>{label}</Text>
     </Pressable>
   );
@@ -135,6 +142,7 @@ function BottomRow({
   flush = true,
   off,
   busy,
+  spinner = false,
 }: {
   label: string;
   accessibilityLabel?: string;
@@ -145,6 +153,7 @@ function BottomRow({
   flush?: boolean;
   off: boolean;
   busy: boolean;
+  spinner?: boolean;
 }) {
   const theme = useTheme();
   const tint = off ? theme.textTertiary : color;
@@ -172,7 +181,12 @@ function BottomRow({
         backgroundColor: pressed ? theme.surfaceSecondary : 'transparent',
       })}
     >
-      <Icon size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={tint} aria-hidden />
+      {/* The spinner takes the icon's place, so nothing shifts. */}
+      {spinner ? (
+        <ButtonSpinner testID="card-spinner" color={tint} size={tokens.iconography.size.sm} />
+      ) : (
+        <Icon size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={tint} aria-hidden />
+      )}
       <Text style={[tokens.typography.scale.bodyMedium, { color: tint, flex: 1 }]}>{label}</Text>
       {chevron && <ChevronRight size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={tint} aria-hidden />}
     </Pressable>
@@ -205,7 +219,8 @@ export function FriendCard({
   const { layout } = useRowMotion();
   const reduceMotion = useReduceMotion() !== false;
   const nameRef = useRef<TextInputInstance>(null);
-  const off = disabled || busy;
+  const off = disabled || busy !== false;
+  const isBusy = busy !== false;
   const [focused, setFocused] = useState(false);
 
   const name = friend.displayName.trim();
@@ -265,7 +280,8 @@ export function FriendCard({
       color={bottomAction.destructive ? semantic.error[theme.mode] : theme.primary}
       icon={bottomAction.icon ?? (bottomAction.destructive ? Trash2 : X)}
       off={off}
-      busy={busy}
+      busy={isBusy}
+      spinner={busy === 'remove'}
     />
   );
   const errorText = (text: string) => (
@@ -282,7 +298,7 @@ export function FriendCard({
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] }}>
               {avatarView}
               <View style={{ flex: 1, minWidth: 0, gap: tokens.spacing[1] }}>
-                <Text numberOfLines={1} style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>
+                <Text numberOfLines={2} style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>
                   {friend.displayName}
                 </Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1] }}>
@@ -309,7 +325,7 @@ export function FriendCard({
           <Animated.View key="summary" entering={fade} style={{ gap: tokens.spacing[3] }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] }}>
               {avatarView}
-              <Text numberOfLines={1} style={[tokens.typography.scale.h4, { color: theme.textPrimary, flex: 1 }]}>
+              <Text numberOfLines={2} style={[tokens.typography.scale.h4, { color: theme.textPrimary, flex: 1 }]}>
                 {friend.displayName}
               </Text>
               <TextButton
@@ -317,8 +333,10 @@ export function FriendCard({
                 compact
                 label={t('newTrip.friends.editName')}
                 accessibilityLabel={t('newTrip.friends.editNameLabel', { name })}
-                disabled={disabled}
-                loading={busy}
+                // Off for any busy kind; for 'name' only `loading` (keeps today's look).
+                disabled={disabled || (busy !== false && busy !== 'name')}
+                loading={busy === 'name'}
+                busy={isBusy}
                 onPress={() => {
                   focusAfterEdit.current = true;
                   setSummary(false);
@@ -332,7 +350,8 @@ export function FriendCard({
                 accessibilityLabel={t(friend.interests.length > 0 ? 'newTrip.friends.addMoreLabel' : 'newTrip.friends.addInterestsLabel', { name })}
                 onPress={onOpenInterests}
                 off={off}
-                busy={busy}
+                busy={isBusy}
+                spinner={busy === 'interests'}
               />
             </View>
             {interestsError && errorText(interestsError)}
@@ -376,7 +395,8 @@ export function FriendCard({
                     accessibilityLabel={t('newTrip.friends.addInterestsLabel', { name })}
                     onPress={onOpenInterests}
                     off={off}
-                    busy={busy}
+                    busy={isBusy}
+                    spinner={busy === 'interests'}
                   />
                   {interestsError && errorText(interestsError)}
                 </View>
@@ -394,7 +414,7 @@ export function FriendCard({
                       chevron
                       flush={!bottomAction}
                       off={off}
-                      busy={busy}
+                      busy={isBusy}
                     />
                   )}
                   {bottomRow}

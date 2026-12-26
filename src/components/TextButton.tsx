@@ -25,6 +25,8 @@ type Props = {
   compact?: boolean;
   /** A toggle's state for screen readers; the label stays the same. */
   selected?: boolean;
+  /** Marked busy for screen readers without a spinner (something else on the card is saving). */
+  busy?: boolean;
 };
 
 const { button } = tokens.components;
@@ -38,7 +40,7 @@ const labelStyle = {
 
 // Secondary, ghost and destructive buttons, DESIGN §8.1 (all 48 dp, radius 12): secondary = surfaceSecondary fill with
 // textPrimary text and no border, ghost = text only in primary, destructive = solid error fill with the onError label. Pressed adds a 4 % ink overlay.
-export function TextButton({ variant, label, onPress, icon: Icon, disabled = false, loading = false, accessibilityLabel, flushLeft = false, compact = false, selected }: Props) {
+export function TextButton({ variant, label, onPress, icon: Icon, disabled = false, loading = false, accessibilityLabel, flushLeft = false, compact = false, selected, busy = false }: Props) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
   const { style: motionStyle, ...pressHandlers } = usePressScale();
@@ -64,7 +66,7 @@ export function TextButton({ variant, label, onPress, icon: Icon, disabled = fal
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel ?? label}
-        accessibilityState={{ disabled, busy: loading, selected }}
+        accessibilityState={{ disabled, busy: loading || busy, selected }}
         disabled={disabled || loading}
         onPress={onPress}
         {...pressHandlers}

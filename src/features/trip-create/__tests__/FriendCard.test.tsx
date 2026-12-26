@@ -420,13 +420,46 @@ describe('FriendCard: the trip screen’s extras (step 7)', () => {
     for (const name of [/Edytuj imię/, /Dodaj więcej zainteresowań/, /^Usuń z podróży/]) expect(button(name).props.accessibilityState).toMatchObject({ disabled: true });
   });
 
-  it('busy: the buttons are off and marked busy, so a second action cannot start', async () => {
+  it('busy (any kind): the buttons are off and marked busy, so a second action cannot start', async () => {
     const onOpenInterests = jest.fn();
-    await render(card({ friend: NAMED, busy: true, onOpenInterests, bottomAction: bottom() }));
+    await render(card({ friend: NAMED, busy: 'remove', onOpenInterests, bottomAction: bottom() }));
     for (const name of [/Edytuj imię/, /Dodaj więcej zainteresowań/, /^Usuń z podróży/]) {
       expect(button(name).props.accessibilityState).toMatchObject({ disabled: true, busy: true });
     }
     await fireEvent.press(button(/Dodaj więcej zainteresowań/));
     expect(onOpenInterests).not.toHaveBeenCalled();
+  });
+
+  // Step 7a: only the control that was used shows the spinner; the others are off but have none.
+  it.each(['name', 'interests', 'remove'] as const)('busy "%s": a spinner in that control only', async (kind) => {
+    const controls = { name: /Edytuj imię/, interests: /Dodaj więcej zainteresowań/, remove: /^Usuń z podróży/ } as const;
+    await render(card({ friend: NAMED, busy: kind, bottomAction: bottom() }));
+    for (const [other, control] of Object.entries(controls)) {
+      const spinners = within(button(control)).queryAllByTestId(/spinner/, { includeHiddenElements: true });
+      if (other === kind) expect(spinners.length).toBeGreaterThan(0);
+      else expect(spinners).toHaveLength(0);
+    }
+  });
+
+  it('shows no spinner when nothing is saving', async () => {
+    await render(card({ friend: NAMED, bottomAction: bottom() }));
+    for (const name of [/Edytuj imię/, /Dodaj więcej zainteresowań/, /^Usuń z podróży/]) {
+      expect(within(button(name)).queryAllByTestId(/spinner/, { includeHiddenElements: true })).toHaveLength(0);
+    }
+  });
+
+  it.each([
+    ['named', NAMED],
+    ['linked', LINKED],
+  ])('lets a long name of the %s card take two lines, then an ellipsis', async (_name, base) => {
+    const long = 'Bardzo Długie Imię Znajomego Z Dwóch Części';
+    await render(card({ friend: { ...base, displayName: long } }));
+    expect(screen.getByText(long).props.numberOfLines).toBe(2);
+  });
+
+  it('keeps "Edytuj imię" on its side, centred against a two-line name', async () => {
+    await render(card({ friend: { ...NAMED, displayName: 'Bardzo Długie Imię Znajomego Z Dwóch Części' } }));
+    const row = screen.getByText('Bardzo Długie Imię Znajomego Z Dwóch Części').parent!;
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({ flexDirection: 'row', alignItems: 'center' });
   });
 });

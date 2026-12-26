@@ -401,6 +401,27 @@ describe('Trip friends: adding a person', () => {
     await waitFor(() => expect(screen.queryByTestId('trip-friend-new')).toBeNull());
     expect(button('Dodaj osobę')).toBeTruthy();
     expect(spies.addMember).not.toHaveBeenCalled();
+    expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull();
+  });
+
+  it('asks before "Anuluj" drops a new card that has something in it: "Zostań" keeps it, "Odrzuć" removes it and stays', async () => {
+    await setup();
+    await openFriends();
+    await fillNewCard('Ewa');
+    await fireEvent.press(newCard().getByRole('button', { name: 'Anuluj' }));
+    expect(await screen.findByText('Odrzucić nową osobę?')).toBeTruthy();
+    expect(screen.getByText('Ta osoba nie zostanie dodana do podróży.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Zostań' }));
+    await waitFor(() => expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull());
+    expect(newCard().getByText('Ewa')).toBeTruthy();
+    expect(newCard().getByTestId('interest-pill-museums')).toBeTruthy();
+
+    await fireEvent.press(newCard().getByRole('button', { name: 'Anuluj' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Odrzuć' }));
+    await waitFor(() => expect(screen.queryByTestId('trip-friend-new')).toBeNull());
+    expect(app.getPathname()).toBe(`/trips/${tripId}/friends`);
+    expect(button('Dodaj osobę')).toBeTruthy();
+    expect(spies.addMember).not.toHaveBeenCalled();
   });
 
   it('with a missing name or interests opens the same full-screen error as the wizard, and sends nothing', async () => {
@@ -749,6 +770,49 @@ describe('Trip friends: nothing is lost when saves overlap or the user leaves', 
     });
   });
 
+  // A person added through "Spróbuj ponownie" and removed later must not come back as a filled new card.
+  describe('a person added by a retry and then removed', () => {
+    const failsFirstAdd = (saved: boolean): Patch => {
+      let first = true;
+      return (base) => ({
+        addMember: async (arg) => {
+          if (!first) return base.addMember(arg);
+          first = false;
+          if (saved) await base.addMember(arg); // the answer is lost
+          throw new ServerUnreachableError('down');
+        },
+      });
+    };
+
+    it.each([
+      ['the server saved the first try (lost answer)', true],
+      ['the server did not save the first try', false],
+    ])('is gone for good when %s', async (_name, saved) => {
+      await setup(failsFirstAdd(saved));
+      await openFriends();
+      await fillNewCard('Ewa');
+      await submitNew();
+      await screen.findByText(TITLE.add);
+      await fireEvent.press(button('Spróbuj ponownie'));
+      await waitFor(() => expect(spies.addMember).toHaveBeenCalledTimes(2));
+      const ewa = spies.addMember.mock.calls[0][0].id; // the id the new card was given, kept by the retry
+      await screen.findByTestId(`trip-friend-${ewa}`);
+
+      await fireEvent.press(removeButton(ewa));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Usuń' }));
+      await waitFor(() => expect(spies.removeMember).toHaveBeenCalledWith({ id: ewa, tripId }));
+      // Wait until the removal is finished on screen before looking for what might come back.
+      await waitFor(() => expect(screen.queryByTestId(`trip-friend-${ewa}`)).toBeNull());
+
+      expect(screen.queryByTestId('trip-friend-new')).toBeNull();
+      expect(screen.queryByText('Ewa')).toBeNull();
+      expect(button('Dodaj osobę')).toBeTruthy();
+      await act(async () => router.back());
+      await waitFor(() => expect(app.getPathname()).toBe('/'));
+      expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull();
+    });
+  });
+
   describe('errors wait for every modal of the screen (iOS presents one at a time)', () => {
     const wait = async (ms: number) => {
       const end = Date.now() + ms;
@@ -789,6 +853,22 @@ describe('Trip friends: nothing is lost when saves overlap or the user leaves', 
       await fireEvent.press(button('Dodaj osobę'));
       await typeName(newCard(), 'Znajomy 3', 'Ew');
       await act(async () => router.back());
+      await screen.findByText('Odrzucić nową osobę?');
+      await save.fail();
+      await wait(600);
+      expect(screen.queryByText(TITLE.update)).toBeNull();
+      await fireEvent.press(screen.getByRole('button', { name: 'Zostań' }));
+      expect(await screen.findByText(TITLE.update)).toBeTruthy();
+    });
+
+    it('a failure that arrives while the "Anuluj" dialog is open shows only after it has closed', async () => {
+      const save = failingSave();
+      await setup(save.patch);
+      await openFriends();
+      await renameKasia();
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(1));
+      await fillNewCard('Ewa');
+      await fireEvent.press(newCard().getByRole('button', { name: 'Anuluj' }));
       await screen.findByText('Odrzucić nową osobę?');
       await save.fail();
       await wait(600);
@@ -838,5 +918,39 @@ describe('Trip friends: nothing is lost when saves overlap or the user leaves', 
     await waitFor(() => expect(cardOf(kasiaId).getByLabelText('Znajomy 1').props.value).toBe('Kasia'));
     await act(async () => router.back());
     await waitFor(() => expect(app.getPathname()).toBe('/'));
+  });
+
+  describe('busy feedback: the used control shows a spinner (step 7a)', () => {
+    const spinnerIn = (control: ReturnType<typeof button>) => within(control).queryAllByTestId(/spinner/, { includeHiddenElements: true }).length > 0;
+    const never = () => new Promise<void>(() => {});
+
+    it('the name button while a name is saving', async () => {
+      await setup(() => ({ updateMember: never }));
+      await openFriends();
+      await renameKasia();
+      const edit = await cardOf(kasiaId).findByRole('button', { name: /Edytuj imię/ });
+      await waitFor(() => expect(spinnerIn(edit)).toBe(true));
+      expect(spinnerIn(removeButton(kasiaId))).toBe(false);
+    });
+
+    it('the interests pill while interests are saving, and not the name button', async () => {
+      await setup(() => ({ updateMember: never }));
+      await openFriends();
+      await openInterestsOf(kasiaId, 'Kasia');
+      await fireEvent.press(await checkbox('Muzea'));
+      await fireEvent.press(screen.getByRole('button', { name: /^Gotowe/ }));
+      const pill = await cardOf(kasiaId).findByRole('button', { name: /^Dodaj więcej zainteresowań, / });
+      await waitFor(() => expect(spinnerIn(pill)).toBe(true));
+      expect(spinnerIn(cardOf(kasiaId).getByRole('button', { name: /Edytuj imię/ }))).toBe(false);
+    });
+
+    it('the "Usuń z podróży" row while the person is removed', async () => {
+      await setup(() => ({ removeMember: never }));
+      await openFriends();
+      await trigger.remove();
+      await waitFor(() => expect(spinnerIn(removeButton(kasiaId))).toBe(true));
+      expect(spinnerIn(cardOf(kasiaId).getByRole('button', { name: /Edytuj imię/ }))).toBe(false);
+      expect(removeButton(kasiaId).props.accessibilityState).toMatchObject({ busy: true });
+    });
   });
 });

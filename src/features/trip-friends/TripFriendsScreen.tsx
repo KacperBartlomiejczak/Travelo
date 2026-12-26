@@ -67,16 +67,18 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
 
   const [typed, setTyped] = useState<Record<string, string>>({});
   const [nameErrors, setNameErrors] = useState<Record<string, string | undefined>>({});
-  const [newState, setNewCard] = useState<{ id: string; friend: FriendDraft } | null>(null);
-  // A lost answer: the add was saved after all, so the person is already in the list and the new card goes.
-  const newCard = newState && !members.some((m) => m.id === newState.id) ? newState : null;
+  const [newCard, setNewCard] = useState<{ id: string; friend: FriendDraft } | null>(null);
+  // Once the person is in the list (the add, a retry of it or a lost answer saved them) the card is dropped for good: kept, it
+  // would come back with their name when they are removed later. Adjusted while rendering, like `wasBlocked` in useMemberSaves.
+  if (newCard && members.some((m) => m.id === newCard.id)) setNewCard(null);
   const [missingOpen, setMissingOpen] = useState(false);
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
   const [removeFor, setRemoveFor] = useState<{ id: string; name: string; linked: boolean } | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
-  const [pendingLeave, setPendingLeave] = useState<{ repeat: () => void } | null>(null);
+  // One dialog for leaving and for "Anuluj" on a new card with something in it: what "Odrzuć" does is in `confirm`.
+  const [pendingDiscard, setPendingDiscard] = useState<{ confirm: () => void } | null>(null);
   const [leaveConfirmed, setLeaveConfirmed] = useState(false);
   const flushing = useRef(false);
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -85,7 +87,7 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
   const saves = useMemberSaves({
     hasPlan,
     // Every modal of this screen: iOS presents one at a time.
-    blocked: removeOpen || sheetOpen || codeOpen || pendingLeave !== null || missingOpen,
+    blocked: removeOpen || sheetOpen || codeOpen || pendingDiscard !== null || missingOpen,
     onDone: (key) => setTyped((all) => without(all, key)), // the card shows the trip's real data again
   });
   const { run, busy } = saves;
@@ -111,7 +113,7 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
   }
   usePreventRemove(
     (dirty || busy.length > 0 || Object.keys(typed).length > 0) && !leaveConfirmed,
-    ({ repeat }) => (dirty ? setPendingLeave((cur) => cur ?? { repeat }) : void flushAndLeave(repeat)),
+    ({ repeat }) => (dirty ? setPendingDiscard((cur) => cur ?? { confirm: () => void flushAndLeave(repeat) }) : void flushAndLeave(repeat)),
   );
 
   function commitName(member: TripMember, raw: string) {
@@ -126,7 +128,7 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
       return;
     }
     setTyped((all) => ({ ...all, [member.id]: name }));
-    void run(member.id, 'change', member.displayName, () => update.mutateAsync({ id: member.id, tripId, displayName: name }));
+    void run(member.id, 'change', member.displayName, () => update.mutateAsync({ id: member.id, tripId, displayName: name }), 'name');
   }
 
   function openInterests(key: string, name: string, interests: readonly InterestTag[]) {
@@ -145,7 +147,7 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
     }
     const member = members.find((m) => m.id === sheet.key);
     if (member && member.userId === null) {
-      void run(member.id, 'change', member.displayName, () => update.mutateAsync({ id: member.id, tripId, interests: sheet.selected }));
+      void run(member.id, 'change', member.displayName, () => update.mutateAsync({ id: member.id, tripId, interests: sheet.selected }), 'interests');
     }
   }
 
@@ -161,6 +163,7 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
     const { id } = newCard;
     const saved = await run(NEW, 'add', parsed.data.displayName, () =>
       add.mutateAsync({ id, tripId, friend: parsed.data, dailyBudgetMinor: trip.dailyBudget.amountMinor }),
+      'add',
     );
     if (saved) setNewCard(null);
   }
@@ -224,14 +227,14 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
               }}
               onNameCommit={(name) => commitName(member, name)}
               onOpenInterests={() => openInterests(member.id, member.displayName, member.interests)}
-              busy={busy.includes(member.id)}
+              busy={saves.saving[member.id] ?? false}
               disabled={offline}
               bottomAction={{
                 label: t('tripFriends.remove'),
                 accessibilityLabel: t('tripFriends.removeLabel', { name: member.displayName }),
                 destructive: true,
                 onPress: () => {
-                                setRemoveFor({ id: member.id, name: member.displayName, linked: member.userId !== null });
+                  setRemoveFor({ id: member.id, name: member.displayName, linked: member.userId !== null });
                   setRemoveOpen(true);
                 },
               }}
@@ -258,9 +261,9 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
                 onOpenInterests={() => openInterests(NEW, newCard.friend.displayName, newCard.friend.interests)}
                 onOpenCode={() => setCodeOpen(true)}
                 linkedAction={{ label: t('newTrip.friends.unlink'), onPress: () => setNewCard({ ...newCard, friend: emptyFriend() }) }}
-                busy={busy.includes(NEW)}
+                busy={saves.saving[NEW] ?? false}
                 disabled={offline}
-                bottomAction={{ label: t('tripFriends.cancelNew'), destructive: false, onPress: () => setNewCard(null) }}
+                bottomAction={{ label: t('tripFriends.cancelNew'), destructive: false, onPress: () => (dirty ? setPendingDiscard({ confirm: () => setNewCard(null) }) : setNewCard(null)) }}
               />
             </View>
           )}
@@ -308,22 +311,22 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
           setRemoveOpen(false);
           if (removeFor) {
             const { id, name } = removeFor;
-            void run(id, 'remove', name, () => remove.mutateAsync({ id, tripId }));
+            void run(id, 'remove', name, () => remove.mutateAsync({ id, tripId }), 'remove');
           }
         }}
       />
       <ConfirmDialog
-        visible={pendingLeave !== null}
+        visible={pendingDiscard !== null}
         destructive
         title={t('tripFriends.leave.title')}
         message={t('tripFriends.leave.message')}
         confirmLabel={t('tripFriends.leave.confirm')}
         cancelLabel={t('tripFriends.leave.cancel')}
-        onCancel={() => setPendingLeave(null)}
+        onCancel={() => setPendingDiscard(null)}
         onConfirm={() => {
-          const leave = pendingLeave;
-          setPendingLeave(null);
-          if (leave) void flushAndLeave(leave.repeat);
+          const discard = pendingDiscard;
+          setPendingDiscard(null);
+          discard?.confirm();
         }}
       />
       <ErrorModal

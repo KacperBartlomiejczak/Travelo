@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 
 import type { FailureKind } from './failure';
 
+/** What a card is saving: tells the card which control shows the spinner. */
+export type Saving = 'name' | 'interests' | 'remove' | 'add';
 export type Failing = { kind: FailureKind; name: string; error: unknown; retry: () => void };
 
 // An error must not open while the dialog or sheet before it is still sliding out: iOS cannot present two modals at once and
@@ -24,6 +26,7 @@ type Options = {
 export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState<string[]>([]);
+  const [saving, setSaving] = useState<Record<string, Saving>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [failing, setFailing] = useState<Failing | null>(null);
   const [failureOpen, setFailureOpen] = useState(false);
@@ -38,6 +41,7 @@ export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
   }
   const alive = useRef(true);
   const counts = useRef(new Map<string, number>());
+  const what = useRef(new Map<string, Saving>());
   const tails = useRef(new Map<string, Promise<boolean>>());
   const latest = useRef({ hasPlan, onDone, t });
   useEffect(() => {
@@ -55,13 +59,20 @@ export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
     return () => clearTimeout(timer);
   }, [blocked, closedCount]);
 
-  const publishBusy = () => alive.current && setBusy([...counts.current].filter(([, count]) => count > 0).map(([key]) => key));
+  const publishBusy = () => {
+    if (!alive.current) return;
+    setBusy([...counts.current].filter(([, count]) => count > 0).map(([key]) => key));
+    setSaving(Object.fromEntries(what.current));
+  };
 
   /** Queues `job` after the saves of the same card; resolves true when it was saved. Never rejects. */
-  function run(key: string, kind: FailureKind, name: string, job: () => Promise<unknown>): Promise<boolean> {
+  function run(key: string, kind: FailureKind, name: string, job: () => Promise<unknown>, doing: Saving): Promise<boolean> {
+    if (!what.current.has(key)) what.current.set(key, doing);
     counts.current.set(key, (counts.current.get(key) ?? 0) + 1);
     publishBusy();
     const execute = async () => {
+      what.current.set(key, doing); // queued changes of one card: the one that runs now
+      publishBusy();
       try {
         await job();
         if (alive.current) {
@@ -71,14 +82,17 @@ export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
         return true;
       } catch (error) {
         if (alive.current) {
-          setFailing({ kind, name, error, retry: () => void run(key, kind, name, job) });
+          setFailing({ kind, name, error, retry: () => void run(key, kind, name, job, doing) });
           setFailureOpen(true);
         }
         return false;
       } finally {
         const left = (counts.current.get(key) ?? 1) - 1;
         counts.current.set(key, left);
-        if (left <= 0) tails.current.delete(key); // only saves still running count for a leave
+        if (left <= 0) {
+          tails.current.delete(key); // only saves still running count for a leave
+          what.current.delete(key);
+        }
         publishBusy();
         if (alive.current) latest.current.onDone(key);
       }
@@ -95,6 +109,7 @@ export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
     run,
     allSaved,
     busy,
+    saving,
     notice,
     clearNotice: () => setNotice(null),
     failing,
