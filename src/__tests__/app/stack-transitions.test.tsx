@@ -115,7 +115,7 @@ describe('unified stack header options (Step 1e)', () => {
 
   it('root stack screens use h4 + textPrimary title, centered alignment, and 48x48 IconButton back controls', async () => {
     const root = await render(<RootLayout />);
-    const captured = (['settings', 'edit-profile', 'discover', 'legal/[doc]'] as const).map((name) => [name, resolveOptions(name)] as const);
+    const captured = (['settings', 'edit-profile', 'discover', 'legal/[doc]', 'trips/[tripId]/friends'] as const).map((name) => [name, resolveOptions(name)] as const);
     await root.unmount();
 
     for (const [, opts] of captured) {
@@ -134,6 +134,15 @@ describe('unified stack header options (Step 1e)', () => {
       mockRouterBack.mockClear();
       await view.unmount();
     }
+  });
+
+  // friends-edit step 7: a regular pushed screen with a header, not a full-screen modal like the photos.
+  it('registers the trip friends screen with the title "Osoby w podróży", a header and no modal presentation', async () => {
+    await render(<RootLayout />);
+    const options = resolveOptions('trips/[tripId]/friends');
+    expect(options).toMatchObject({ title: 'Osoby w podróży' });
+    expect(options.headerShown).not.toBe(false);
+    expect(options.presentation).toBeUndefined();
   });
 
   it('auth stack email & code screens use h4 + textPrimary title and centered alignment', async () => {

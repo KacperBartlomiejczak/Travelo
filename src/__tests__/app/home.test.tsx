@@ -2194,3 +2194,44 @@ describe('Home screen — weather card in view (home-weather)', () => {
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 });
+
+// friends-edit step 7 (G): the two entries to the screen of the trip's people. Only the organizer has them.
+describe('Home screen — entries to the trip’s people (friends-edit step 7)', () => {
+  const EDIT_PEOPLE = 'Edytuj osoby w podróży';
+  const renderWithFriends = () =>
+    renderRouter({
+      _layout: RootLayout,
+      '(drawer)/_layout': DrawerLayout,
+      '(drawer)/(tabs)/_layout': TabsLayout,
+      '(drawer)/(tabs)/index': HomeScreen,
+      'trips/[tripId]/friends': () => null,
+      'trips/new/index': () => null,
+    });
+
+  it('shows a text button "Edytuj" in the travellers card header, named "Edytuj osoby w podróży", and opens the screen', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    const app = await renderWithFriends();
+    const people = within(await screen.findByTestId('home-travellers'));
+    const edit = people.getByRole('button', { name: EDIT_PEOPLE });
+    expect(within(edit).getByText('Edytuj')).toBeTruthy();
+    await fireEvent.press(edit);
+    await waitFor(() => expect(app.getPathname()).toBe(`/trips/${TRIP_ID}/friends`));
+  });
+
+  it('has a row "Osoby w podróży" in the ⋮ menu that closes the sheet before opening the screen', async () => {
+    mockCurrent = () => Promise.resolve(overview());
+    const app = await renderWithFriends();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Opcje podróży' }));
+    await fireEvent.press(within(await screen.findByTestId('bottom-sheet')).getByRole('button', { name: 'Osoby w podróży' }));
+    await waitFor(() => expect(app.getPathname()).toBe(`/trips/${TRIP_ID}/friends`));
+    await waitFor(() => expect(screen.queryByTestId('bottom-sheet')).toBeNull());
+  });
+
+  it('gives a friend neither the header button nor the menu row', async () => {
+    mockCurrent = () => Promise.resolve(overview({ ownerId: '5b1f0f6a-2c7d-4a8e-9b3c-1d2e3f4a5b6c' }));
+    await renderWithFriends();
+    await within(await screen.findByTestId('home-travellers')).findByText('Kasia');
+    expect(screen.queryByRole('button', { name: EDIT_PEOPLE })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Opcje podróży' })).toBeNull();
+  });
+});

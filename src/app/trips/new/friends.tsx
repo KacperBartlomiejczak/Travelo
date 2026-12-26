@@ -11,14 +11,12 @@ import { fieldErrors } from '@/features/trip-create/field-errors';
 import { FriendCard } from '@/features/trip-create/FriendCard';
 import { FriendCodeSheet } from '@/features/trip-create/FriendCodeSheet';
 import { FriendInterestsSheet } from '@/features/trip-create/FriendInterestsSheet';
+import { interestsMissing, missingFriendsMessage, nameMissing } from '@/features/trip-create/missing-friends';
 import { useTripDraft } from '@/features/trip-create/TripDraftContext';
 import { useGoToNextStep, WizardScreen } from '@/features/trip-create/WizardScreen';
 import { DISPLAY_NAME_MAX_LENGTH, FriendsStepInputSchema, type FoundFriend } from '@/schemas';
 import { tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
-
-const nameMissing = (friend: FriendDraft) => friend.displayName.trim() === '';
-const interestsMissing = (friend: FriendDraft) => friend.friendCode === null && friend.interests.length === 0;
 
 // Step 2 — who flies along and what they like (D7, D11, D32). A friend with an account is linked by the friend code (friend-invite).
 // The cards only show and ask; the two sheets (interests, code) belong to the screen and open for the card that was tapped.
@@ -97,13 +95,7 @@ export default function FriendsStep() {
   const sheetFriend = draft.friends[interestsFor] ?? emptyFriend();
   const takenCodes = draft.friends.flatMap((other, i) => (i !== codeFor && other.friendCode ? [other.friendCode] : []));
 
-  const missing = draft.friends.map((friend, i) => ({ friend, i })).filter(({ friend }) => nameMissing(friend) || interestsMissing(friend));
-  const lines = missing.map(({ friend, i }) =>
-    t(`newTrip.friends.missing.${nameMissing(friend) ? (interestsMissing(friend) ? 'both' : 'name') : 'interests'}`, {
-      who: friend.displayName.trim() || t('newTrip.friends.card', { number: i + 1 }),
-    }),
-  );
-  const needsInterests = missing.some(({ friend }) => interestsMissing(friend));
+  const missingMessage = missingFriendsMessage(draft.friends, t);
 
   return (
     <>
@@ -169,7 +161,7 @@ export default function FriendsStep() {
       <ErrorModal
         visible={missingOpen}
         title={t('newTrip.friends.missing.title')}
-        message={[lines.join('\n'), needsInterests ? t('newTrip.friends.missing.why') : ''].filter(Boolean).join('\n\n')}
+        message={missingMessage}
         actionLabel={t('newTrip.friends.missing.action')}
         onAction={() => {
           setMissingOpen(false);

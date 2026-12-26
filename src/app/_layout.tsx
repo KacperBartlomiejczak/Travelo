@@ -159,6 +159,15 @@ function GateContent({ view, retry }: ReturnType<typeof useGateView>) {
             headerLeft: () => <IconButton icon={ArrowLeft} label={t("discover.back")} onPress={() => router.back()} />,
           }}
         />
+        {/* The people of the current trip (friends-edit step 7); a plain pushed screen with a back button. */}
+        <Stack.Screen
+          name="trips/[tripId]/friends"
+          options={{
+            ...stackHeader,
+            title: t("tripFriends.title"),
+            headerLeft: () => <IconButton icon={ArrowLeft} label={t("tripFriends.back")} onPress={() => router.back()} />,
+          }}
+        />
         {/* The profile photo full screen over the profile screen (profile-settings D13). */}
         <Stack.Screen name="avatar" options={{ headerShown: false, presentation: 'fullScreenModal', animation: modalAnimation }} />
         {/* The trip's photos full screen over the home screen (trip-photos D6, P4). */}

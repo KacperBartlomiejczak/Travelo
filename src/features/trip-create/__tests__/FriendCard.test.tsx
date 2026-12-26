@@ -4,7 +4,7 @@ import { StyleSheet, TextInput } from 'react-native';
 
 import { useReduceMotion } from '@/hooks/useReduceMotion';
 import i18n from '@/i18n';
-import { interestColors, tokens } from '@/theme/tokens';
+import { interestColors, semantic, tokens } from '@/theme/tokens';
 
 import { emptyFriend, withFoundFriend, type FriendDraft } from '../draft';
 import { FriendCard } from '../FriendCard';
@@ -350,5 +350,83 @@ describe('FriendCard in English', () => {
     await view.unmount();
     await render(card({ title: 'Friend 1', friend: LINKED, linkedAction: { label: 'Unlink', onPress: jest.fn() } }));
     expect(screen.getByText('Uses Travelo')).toBeTruthy();
+  });
+});
+
+// friends-edit step 7, PHASE A: what the screen of an existing trip needs from the same card. The wizard passes none of
+// these props, so its card stays as it is (also checked above and in the wizard's own tests).
+describe('FriendCard: the trip screen’s extras (step 7)', () => {
+  const NAMED = { ...emptyFriend(), displayName: 'Kasia', interests: ['museums' as const] };
+  const bottom = (props: Partial<NonNullable<Props['bottomAction']>> = {}) => ({ label: 'Usuń z podróży', onPress: jest.fn(), destructive: true, ...props });
+
+  it('shows no bottom action and no extra button unless the screen passes one', async () => {
+    await render(card({ friend: NAMED }));
+    expect(queryButton(/Usuń z podróży|Anuluj/)).toBeNull();
+  });
+
+  it.each([
+    ['named', NAMED],
+    ['linked', LINKED],
+    ['entry', emptyFriend()],
+  ])('puts the bottom action in a row at the foot of the %s card, with the label naming the person, and presses it', async (_name, friend) => {
+    const onPress = jest.fn();
+    await render(card({ friend, bottomAction: bottom({ onPress }) }));
+    const row = button(/^Usuń z podróży/);
+    expectTarget(row);
+    await fireEvent.press(row);
+    expect(onPress).toHaveBeenCalledTimes(1);
+    // Same shape as the code row: a full-width row with a top divider.
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({ borderTopWidth: tokens.components.card.borderWidth });
+  });
+
+  it('keeps the code row above a bottom action on an entry card', async () => {
+    await render(card({ bottomAction: bottom({ label: 'Anuluj', destructive: false }) }));
+    expect(button(/Ma Travelo\? Użyj kodu/)).toBeTruthy();
+    expect(button('Anuluj')).toBeTruthy();
+  });
+
+  it('puts the code row and a bottom action directly under each other, with no field gap between them', async () => {
+    await render(card({ bottomAction: bottom({ label: 'Anuluj', destructive: false }) }));
+    const code = button(/Ma Travelo\? Użyj kodu/);
+    const cancel = button('Anuluj');
+    expect(code.parent).toBe(cancel.parent);
+    expect(StyleSheet.flatten(code.parent!.props.style)?.gap).toBeUndefined();
+  });
+
+  it('paints a destructive bottom action in the error colour, and a plain one in the primary colour', async () => {
+    const view = await render(card({ friend: NAMED, bottomAction: bottom() }));
+    expect(within(button(/^Usuń z podróży/)).getByText('Usuń z podróży')).toHaveStyle({ color: semantic.error.light });
+    await view.unmount();
+    await render(card({ friend: NAMED, bottomAction: bottom({ label: 'Anuluj', destructive: false }) }));
+    expect(within(button('Anuluj')).getByText('Anuluj')).not.toHaveStyle({ color: semantic.error.light });
+  });
+
+  it('tells the screen when the name field is left, with the text as typed, also when it is blank', async () => {
+    const onNameCommit = jest.fn();
+    await render(<Typing onNameCommit={onNameCommit} />);
+    await typeName('  Kasia ');
+    expect(onNameCommit).not.toHaveBeenCalled();
+    await leaveName();
+    expect(onNameCommit).toHaveBeenCalledTimes(1);
+    expect(onNameCommit).toHaveBeenCalledWith('  Kasia ');
+    await fireEvent.press(button(/Edytuj imię/));
+    await typeName('   ');
+    await leaveName();
+    expect(onNameCommit).toHaveBeenLastCalledWith('   ');
+  });
+
+  it('disabled: every button of the card is off (offline), and the name cannot be opened', async () => {
+    await render(card({ friend: NAMED, disabled: true, bottomAction: bottom() }));
+    for (const name of [/Edytuj imię/, /Dodaj więcej zainteresowań/, /^Usuń z podróży/]) expect(button(name).props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('busy: the buttons are off and marked busy, so a second action cannot start', async () => {
+    const onOpenInterests = jest.fn();
+    await render(card({ friend: NAMED, busy: true, onOpenInterests, bottomAction: bottom() }));
+    for (const name of [/Edytuj imię/, /Dodaj więcej zainteresowań/, /^Usuń z podróży/]) {
+      expect(button(name).props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+    }
+    await fireEvent.press(button(/Dodaj więcej zainteresowań/));
+    expect(onOpenInterests).not.toHaveBeenCalled();
   });
 });

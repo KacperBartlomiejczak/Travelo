@@ -92,6 +92,15 @@ describe('PlanResult', () => {
     expect(screen.queryAllByText('')).toHaveLength(0);
   });
 
+  // friends-edit step 7 (H): the only person of an item was removed from the trip, so nobody resolves.
+  it('renders an item whose only person is no longer in the trip, with its place and reason and no person', async () => {
+    const REMOVED = '99999999-9999-4999-8999-999999999999';
+    const orphan: TripPlan = { ...plan, days: [{ ...plan.days[1], items: [{ ...plan.days[1].items[0], forPeople: [REMOVED] }] }] };
+    await setup(true, '2026-01-01', orphan);
+    expect(screen.getByText('Park Guell')).toBeOnTheScreen();
+    expect(screen.getByText('Again')).toBeOnTheScreen();
+  });
+
   it('hides a reason that mentions a person id (D31) but keeps the place and a normal reason', async () => {
     const reason = 'Hard Rock Cafe offers live music for P1.';
     const legacy: TripPlan = {

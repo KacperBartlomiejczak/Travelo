@@ -131,7 +131,7 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - [x] 4. [backend] Repozytorium i hooki: dodaj, zmień, usuń; mapowanie błędów; niewysłane wydatki i budżet.
 - [x] 5. [frontend] `ErrorModal`, panel kodu i panel zainteresowań (karta przeniesiona do kroku 6).
 - [x] 6. [frontend] Kreator: nowa karta znajomego i nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
-- [ ] 7. [frontend] Ekran osób w podróży, wejścia z Home i menu ⋮, wszystkie stany.
+- [x] 7. [frontend] Ekran osób w podróży, wejścia z Home i menu ⋮, wszystkie stany.
 - [ ] 8. Zamknięcie: ui-critic, cve-auditor, dokumentacja, końcowy verifier z CodeRabbit, **migracja na produkcji po osobnej zgodzie Kacpra**, test na telefonie, PR.
 
 ## Weryfikacja
@@ -170,6 +170,11 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
   - Znane: po szybkim odłączeniu dwóch osób „Cofnij” przywraca tylko ostatnią.
   - Do kroku 7: karta zgłasza każdą literę imienia, więc ekran podróży potrzebuje sygnału „imię gotowe” (np. `onNameCommit`), żeby nie zapisywać po każdej literze.
   - Na telefonie: stuknięcie przycisku na karcie przy otwartej klawiaturze.
+- Krok 7 (2026-12-26): testy napisane (red ✓: brak ekranu i 15 nowych przypadków; potem osobno 6 + 4) · trasa `/trips/[tripId]/friends`, `TripFriendsScreen`, `useMemberSaves`, `failure.ts`, wspólne `missing-friends.ts`, wejścia z karty „Podróżni” i z menu ⋮ · green ✓: 25 zestawów, 750 testów, typecheck ✓, lint ✓ · verifier: FAIL, poprawki, PASS · **Kacper zaakceptował wygląd ekranu** (2026-12-26) · skille: emil-design-eng, better-writing.
+  - Naprawione przed commitem, każde z testem, który bez poprawki pada: wyjście strzałką wstecz gubiło wpisane imię lub błąd trwającego zapisu; zainteresowania wybrane w trakcie zapisu imienia przepadały; po utraconej odpowiedzi osoba była na liście dwa razy; błąd otwierał się nad innym oknem (iOS pokazuje jedno naraz); podwójne „Gotowe” zapisywało dwa razy.
+  - Decyzja prowadzącego: gdy internet zniknie w trakcie edycji, zapis jest próbowany i pokazuje pełny ekran „Brak połączenia”, zamiast po cichu zgubić zmianę (Z2 dotyczy rozpoczynania akcji offline).
+  - Przerwa 400 ms między oknami to `shortcut:` w kodzie, bo `ConfirmDialog` nie zgłasza końca animacji. Kolejność okien na iPhonie sprawdzić na telefonie.
+  - Stara usterka poza zakresem: `home.test.tsx` nie zamyka Jest po zakończeniu, także bez tych zmian.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.

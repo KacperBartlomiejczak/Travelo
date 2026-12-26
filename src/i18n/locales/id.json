@@ -628,7 +628,9 @@
     "editDetailsCaption": "Ganti nama perjalanan atau pilih sampul baru",
     "budgetCaptionShared": "Saat ini {{amount}} per hari per orang",
     "budgetCaptionSeparate": "Jumlah terpisah untuk tiap orang",
-    "deleteCaption": "Menghapus penerbangan, peserta, anggaran, rencana, pengeluaran, dan foto. Anda akan diminta konfirmasi dulu."
+    "deleteCaption": "Menghapus penerbangan, peserta, anggaran, rencana, pengeluaran, dan foto. Anda akan diminta konfirmasi dulu.",
+    "people": "Orang di perjalanan",
+    "peopleCaption": "Tambah, hapus atau ubah minat"
   },
   "tripDetails": {
     "title": "Nama dan foto",
@@ -1391,5 +1393,53 @@
   },
   "timeline": {
     "next": "Berikutnya"
+  },
+  "tripFriends": {
+    "title": "Orang di perjalanan",
+    "back": "Kembali",
+    "edit": "Ubah",
+    "editLabel": "Ubah orang di perjalanan",
+    "remove": "Hapus dari perjalanan",
+    "removeLabel": "Hapus dari perjalanan, {{name}}",
+    "cancelNew": "Batal",
+    "add": "Tambah orang",
+    "submit": "Tambahkan ke perjalanan",
+    "saved": "Perubahan disimpan.",
+    "planNote": "Rencana harian akan memakainya saat Anda membuatnya lagi.",
+    "offline": "Tanpa internet, Anda tidak bisa mengubah orang di perjalanan.",
+    "limit": "Satu perjalanan maksimal 19 teman.",
+    "empty": "Belum ada teman di perjalanan ini. Tambahkan orang yang ikut terbang bersama Anda.",
+    "loadError": "Gagal memuat orang. Coba lagi.",
+    "retry": "Coba lagi",
+    "confirm": {
+      "title": "Hapus dari perjalanan: {{name}}?",
+      "message": "{{name}} akan dihapus dari daftar orang di perjalanan ini.",
+      "messageLinked": "{{name}} tidak akan bisa lagi mengakses perjalanan ini.",
+      "confirm": "Hapus",
+      "cancel": "Batal"
+    },
+    "leave": {
+      "title": "Buang orang baru?",
+      "message": "Orang ini tidak akan ditambahkan ke perjalanan.",
+      "confirm": "Buang",
+      "cancel": "Tetap di sini"
+    },
+    "error": {
+      "change": "Gagal menyimpan perubahan",
+      "add": "Gagal menambahkan orang",
+      "remove": "Gagal menghapus orang",
+      "unreachable": "Tidak bisa terhubung ke server. Periksa internet lalu coba lagi.",
+      "unknown": "Ada yang salah di pihak kami. Coba lagi.",
+      "ownCode": "Kode teman ini milik Anda. Masukkan kode orang lain.",
+      "alreadyAdded": "Orang ini sudah ada di perjalanan ini.",
+      "codeLimit": "Batas kode teman hari ini sudah habis. Tambahkan orang tanpa kode atau coba besok.",
+      "expenses_other": "{{name}} punya {{count}} pengeluaran. Hapus atau pindahkan ke orang lain.",
+      "expensesNoCount": "{{name}} punya pengeluaran tersimpan. Hapus atau pindahkan ke orang lain.",
+      "unsent": "Pengeluaran orang ini belum terkirim dari ponsel ini. Periksa internet lalu coba lagi sebentar lagi.",
+      "notEditable": "Orang ini tidak bisa diubah lagi. Kami menampilkan data perjalanan terbaru.",
+      "showExpenses": "Lihat pengeluaran",
+      "close": "Tutup",
+      "ok": "OK"
+    }
   }
 }

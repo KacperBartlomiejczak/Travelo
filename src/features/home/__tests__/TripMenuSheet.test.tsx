@@ -42,7 +42,7 @@ const equalMembers = [member(KASIA, 300000), member(OLA, 300000)];
 const unequalMembers = [member(KASIA, 300000), member(OLA, 150000)];
 
 async function setup(offline: boolean, members: TripMember[] = equalMembers, wrapper?: typeof DarkThemeScope, visible = true) {
-  const handlers = { onEditDetails: jest.fn(), onChangeBudget: jest.fn(), onDelete: jest.fn(), onClose: jest.fn() };
+  const handlers = { onEditDetails: jest.fn(), onEditPeople: jest.fn(), onChangeBudget: jest.fn(), onDelete: jest.fn(), onClose: jest.fn() };
   await render(
     <SafeAreaProvider initialMetrics={metrics}>
       <TripMenuSheet visible={visible} trip={trip} members={members} offline={offline} {...handlers} />
@@ -266,5 +266,34 @@ describe('TripMenuSheet (trip-edit-menu D3, D15, alpine-redesign step 11, TripMe
     expect(screen.getByRole('button', { name: 'Delete trip' })).toBeDisabled();
     expect(screen.getByText('A separate amount for each person')).toBeTruthy();
     expect(screen.getByText('You need internet to rename or delete the trip.')).toBeTruthy();
+  });
+});
+
+// friends-edit step 7 (G): the entry to the screen of the trip's people, between the details and the budget.
+describe('TripMenuSheet: people row (friends-edit step 7)', () => {
+  const PEOPLE = 'Osoby w podróży';
+
+  it('has the row between "Nazwa i zdjęcie" and "Zmień budżet", with its caption and an icon', async () => {
+    await setup(false);
+    const labels = screen.getAllByRole('button').map((row) => row.props.accessibilityLabel);
+    expect(labels.filter((label) => [EDIT, PEOPLE, BUDGET].includes(label))).toEqual([EDIT, PEOPLE, BUDGET]);
+    const row = screen.getByRole('button', { name: PEOPLE });
+    expect(within(row).getByText('Dodaj, usuń albo zmień zainteresowania')).toBeTruthy();
+    expect(row.props.accessibilityHint).toBe('Dodaj, usuń albo zmień zainteresowania');
+    expect(within(row).getByTestId('trip-menu-icon', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('asks the screen to open the people on press', async () => {
+    const { onEditPeople } = await setup(false);
+    await fireEvent.press(screen.getByRole('button', { name: PEOPLE }));
+    expect(onEditPeople).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays enabled offline: the list is still shown there, and the screen explains what it cannot do', async () => {
+    const { onEditPeople } = await setup(true);
+    const row = screen.getByRole('button', { name: PEOPLE });
+    expect(row.props.accessibilityState?.disabled).toBeFalsy();
+    await fireEvent.press(row);
+    expect(onEditPeople).toHaveBeenCalledTimes(1);
   });
 });

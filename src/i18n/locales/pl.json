@@ -658,7 +658,9 @@
     "editDetailsCaption": "Zmień nazwę albo wybierz nową okładkę",
     "budgetCaptionShared": "Teraz {{amount}} dziennie na osobę",
     "budgetCaptionSeparate": "Osobna kwota dla każdego",
-    "deleteCaption": "Usuwa loty, osoby, budżet, plan, wydatki i zdjęcia. Najpierw potwierdzisz."
+    "deleteCaption": "Usuwa loty, osoby, budżet, plan, wydatki i zdjęcia. Najpierw potwierdzisz.",
+    "people": "Osoby w podróży",
+    "peopleCaption": "Dodaj, usuń albo zmień zainteresowania"
   },
   "tripDetails": {
     "title": "Nazwa i zdjęcie",
@@ -1430,5 +1432,56 @@
   },
   "timeline": {
     "next": "Następny"
+  },
+  "tripFriends": {
+    "title": "Osoby w podróży",
+    "back": "Wstecz",
+    "edit": "Edytuj",
+    "editLabel": "Edytuj osoby w podróży",
+    "remove": "Usuń z podróży",
+    "removeLabel": "Usuń z podróży, {{name}}",
+    "cancelNew": "Anuluj",
+    "add": "Dodaj osobę",
+    "submit": "Dodaj do podróży",
+    "saved": "Zapisano zmiany.",
+    "planNote": "Plan dnia uwzględni to, gdy wygenerujesz go ponownie.",
+    "offline": "Bez internetu nie zmienisz osób w podróży.",
+    "limit": "W podróży może być najwyżej 19 znajomych.",
+    "empty": "W tej podróży nie ma jeszcze znajomych. Dodaj osoby, z którymi lecisz.",
+    "loadError": "Nie udało się wczytać osób. Spróbuj ponownie.",
+    "retry": "Spróbuj ponownie",
+    "confirm": {
+      "title": "Usunąć z podróży: {{name}}?",
+      "message": "{{name}} zniknie z listy osób w tej podróży.",
+      "messageLinked": "{{name}} straci dostęp do tej podróży.",
+      "confirm": "Usuń",
+      "cancel": "Anuluj"
+    },
+    "leave": {
+      "title": "Odrzucić nową osobę?",
+      "message": "Ta osoba nie zostanie dodana do podróży.",
+      "confirm": "Odrzuć",
+      "cancel": "Zostań"
+    },
+    "error": {
+      "change": "Nie udało się zapisać zmian",
+      "add": "Nie udało się dodać osoby",
+      "remove": "Nie udało się usunąć osoby",
+      "unreachable": "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
+      "unknown": "Coś poszło nie tak po naszej stronie. Spróbuj ponownie.",
+      "ownCode": "Ten kod znajomego należy do Ciebie. Wpisz kod innej osoby.",
+      "alreadyAdded": "Ta osoba jest już w tej podróży.",
+      "codeLimit": "Dzisiejszy limit kodów znajomych został wykorzystany. Dodaj osobę bez kodu albo spróbuj jutro.",
+      "expenses_one": "{{name}} ma {{count}} wydatek. Usuń go albo przypisz komuś innemu.",
+      "expenses_few": "{{name}} ma {{count}} wydatki. Usuń je albo przypisz komuś innemu.",
+      "expenses_many": "{{name}} ma {{count}} wydatków. Usuń je albo przypisz komuś innemu.",
+      "expenses_other": "{{name}} ma {{count}} wydatku. Usuń je albo przypisz komuś innemu.",
+      "expensesNoCount": "{{name}} ma zapisane wydatki. Usuń je albo przypisz komuś innemu.",
+      "unsent": "Wydatki tej osoby nie zostały jeszcze wysłane z tego telefonu. Sprawdź internet i spróbuj ponownie za chwilę.",
+      "notEditable": "Tej osoby nie da się już zmienić. Pokazujemy aktualne dane podróży.",
+      "showExpenses": "Pokaż wydatki",
+      "close": "Zamknij",
+      "ok": "OK"
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { Check, ChevronRight, Link } from 'lucide-react-native';
+import { Check, ChevronRight, Link, Trash2, X, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInputInstance } from 'react-native';
@@ -27,7 +27,8 @@ type Props = {
   onNameChange: (name: string) => void;
   /** The screen owns the interests sheet (and the code sheet): the card only asks. */
   onOpenInterests: () => void;
-  onOpenCode: () => void;
+  /** Without it the card has no code row (an existing trip adds no code to a friend later). */
+  onOpenCode?: () => void;
   /** Translated name error; it takes the card back to the name field. */
   nameError?: string;
   /** Translated interests error, shown as text on the card. */
@@ -36,6 +37,14 @@ type Props = {
   codeError?: string;
   /** The one action of a card linked by a code; the label comes from the screen (wizard: "Odłącz"). */
   linkedAction?: { label: string; onPress: () => void };
+  /** Called with the text as typed when the name field is left (also when blank), so a screen can save once, not per letter. */
+  onNameCommit?: (name: string) => void;
+  /** An extra full-width row at the foot of the card, e.g. "Usuń z podróży" (destructive) or "Anuluj". */
+  bottomAction?: { label: string; accessibilityLabel?: string; onPress: () => void; destructive?: boolean; icon?: LucideIcon };
+  /** A change of this card is being saved: every action is off and marked busy. */
+  busy?: boolean;
+  /** Every action is off (offline). */
+  disabled?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
   testID?: string;
 };
@@ -72,7 +81,21 @@ function Pill({ tag }: { tag: InterestTag }) {
 }
 
 // A pill-shaped button: the look is `height`, the 48 dp target is reached with the hit slop so a wrapped row keeps its height.
-function AddPill({ label, accessibilityLabel, onPress, large = false }: { label: string; accessibilityLabel: string; onPress: () => void; large?: boolean }) {
+function AddPill({
+  label,
+  accessibilityLabel,
+  onPress,
+  large = false,
+  off = false,
+  busy = false,
+}: {
+  label: string;
+  accessibilityLabel: string;
+  onPress: () => void;
+  large?: boolean;
+  off?: boolean;
+  busy?: boolean;
+}) {
   const theme = useTheme();
   const height = large ? chip.largeHeight : chip.compactHeight;
   const slop = (chip.hitHeight - height) / 2;
@@ -80,6 +103,8 @@ function AddPill({ label, accessibilityLabel, onPress, large = false }: { label:
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: off, busy }}
+      disabled={off}
       hitSlop={{ top: slop, bottom: slop }}
       onPress={onPress}
       style={({ pressed }) => ({
@@ -93,7 +118,63 @@ function AddPill({ label, accessibilityLabel, onPress, large = false }: { label:
         backgroundColor: pressed ? theme.surfaceTertiary : theme.surfaceSecondary,
       })}
     >
-      <Text style={[large ? tokens.typography.scale.bodyMedium : tokens.typography.scale.label, { color: theme.primary }]}>{label}</Text>
+      <Text style={[large ? tokens.typography.scale.bodyMedium : tokens.typography.scale.label, { color: off ? theme.textTertiary : theme.primary }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// A full-width row at the foot of the card, edge to edge with a divider on top, as in the prototype ("Ma Travelo?" row).
+// `flush` pulls it over the card's bottom padding; with a second row below, only the last one is flush.
+function BottomRow({
+  label,
+  accessibilityLabel,
+  onPress,
+  color,
+  icon: Icon,
+  chevron = false,
+  flush = true,
+  off,
+  busy,
+}: {
+  label: string;
+  accessibilityLabel?: string;
+  onPress: () => void;
+  color: string;
+  icon: LucideIcon;
+  chevron?: boolean;
+  flush?: boolean;
+  off: boolean;
+  busy: boolean;
+}) {
+  const theme = useTheme();
+  const tint = off ? theme.textTertiary : color;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityState={{ disabled: off, busy }}
+      disabled={off}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: tokens.layout.touchTarget,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: tokens.spacing[2],
+        marginHorizontal: -tokens.components.card.padding,
+        ...(flush && { marginBottom: -tokens.components.card.padding }),
+        paddingHorizontal: tokens.components.card.padding,
+        borderTopWidth: tokens.components.card.borderWidth,
+        borderTopColor: theme.divider,
+        ...(flush && {
+          borderBottomLeftRadius: tokens.components.card.radius - tokens.components.card.borderWidth,
+          borderBottomRightRadius: tokens.components.card.radius - tokens.components.card.borderWidth,
+        }),
+        backgroundColor: pressed ? theme.surfaceSecondary : 'transparent',
+      })}
+    >
+      <Icon size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={tint} aria-hidden />
+      <Text style={[tokens.typography.scale.bodyMedium, { color: tint, flex: 1 }]}>{label}</Text>
+      {chevron && <ChevronRight size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={tint} aria-hidden />}
     </Pressable>
   );
 }
@@ -112,6 +193,10 @@ export function FriendCard({
   interestsError,
   codeError,
   linkedAction,
+  onNameCommit,
+  bottomAction,
+  busy = false,
+  disabled = false,
   onLayout,
   testID,
 }: Props) {
@@ -120,6 +205,7 @@ export function FriendCard({
   const { layout } = useRowMotion();
   const reduceMotion = useReduceMotion() !== false;
   const nameRef = useRef<TextInputInstance>(null);
+  const off = disabled || busy;
   const [focused, setFocused] = useState(false);
 
   const name = friend.displayName.trim();
@@ -171,6 +257,17 @@ export function FriendCard({
   // The avatar stays level with the input box (under the label), also when an error line shows below it.
   const nameTop = tokens.typography.scale.label.lineHeight + tokens.components.input.labelGap + (tokens.components.input.height - tokens.components.avatar.md) / 2;
   const pillRow = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.spacing[2] } as const;
+  const bottomRow = bottomAction && (
+    <BottomRow
+      label={bottomAction.label}
+      accessibilityLabel={bottomAction.accessibilityLabel}
+      onPress={bottomAction.onPress}
+      color={bottomAction.destructive ? semantic.error[theme.mode] : theme.primary}
+      icon={bottomAction.icon ?? (bottomAction.destructive ? Trash2 : X)}
+      off={off}
+      busy={busy}
+    />
+  );
   const errorText = (text: string) => (
     <Text accessibilityRole="alert" style={[tokens.typography.scale.caption, { color: semantic.error[theme.mode] }]}>
       {text}
@@ -199,12 +296,14 @@ export function FriendCard({
                   compact
                   label={linkedAction.label}
                   accessibilityLabel={`${linkedAction.label}, ${friend.displayName}`}
+                  disabled={off}
                   onPress={linkedAction.onPress}
                 />
               )}
             </View>
             {friend.interests.length > 0 && <View style={pillRow}>{pills}</View>}
             {codeError && errorText(codeError)}
+            {bottomRow}
           </Animated.View>
         ) : showSummary ? (
           <Animated.View key="summary" entering={fade} style={{ gap: tokens.spacing[3] }}>
@@ -218,6 +317,8 @@ export function FriendCard({
                 compact
                 label={t('newTrip.friends.editName')}
                 accessibilityLabel={t('newTrip.friends.editNameLabel', { name })}
+                disabled={disabled}
+                loading={busy}
                 onPress={() => {
                   focusAfterEdit.current = true;
                   setSummary(false);
@@ -230,10 +331,13 @@ export function FriendCard({
                 label={t(friend.interests.length > 0 ? 'newTrip.friends.addMore' : 'newTrip.friends.addInterests')}
                 accessibilityLabel={t(friend.interests.length > 0 ? 'newTrip.friends.addMoreLabel' : 'newTrip.friends.addInterestsLabel', { name })}
                 onPress={onOpenInterests}
+                off={off}
+                busy={busy}
               />
             </View>
             {interestsError && errorText(interestsError)}
             {codeError && errorText(codeError)}
+            {bottomRow}
           </Animated.View>
         ) : (
           <Animated.View key="entry" entering={fade}>
@@ -251,10 +355,12 @@ export function FriendCard({
                       placeholderTextColor={theme.textTertiary}
                       autoCapitalize="words"
                       onChangeText={onNameChange}
+                      editable={!off}
                       onFocus={() => setFocused(true)}
                       onBlur={() => {
                         setFocused(false);
                         if (name !== '') setSummary(true);
+                        onNameCommit?.(friend.displayName);
                       }}
                       {...inputCursorProps(theme)}
                       style={[inputBoxStyle(theme, { focused, error: Boolean(nameError) }), inputTextStyle(theme)]}
@@ -269,35 +375,31 @@ export function FriendCard({
                     label={t('newTrip.friends.addInterests')}
                     accessibilityLabel={t('newTrip.friends.addInterestsLabel', { name })}
                     onPress={onOpenInterests}
+                    off={off}
+                    busy={busy}
                   />
                   {interestsError && errorText(interestsError)}
                 </View>
               )}
               {codeError && errorText(codeError)}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('newTrip.friends.codeRow')}
-                onPress={onOpenCode}
-                // Edge to edge and flush with the card's bottom, as in the prototype.
-                style={({ pressed }) => ({
-                  minHeight: tokens.layout.touchTarget,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: tokens.spacing[2],
-                  marginHorizontal: -tokens.components.card.padding,
-                  marginBottom: -tokens.components.card.padding,
-                  paddingHorizontal: tokens.components.card.padding,
-                  borderTopWidth: tokens.components.card.borderWidth,
-                  borderTopColor: theme.divider,
-                  borderBottomLeftRadius: tokens.components.card.radius - tokens.components.card.borderWidth,
-                  borderBottomRightRadius: tokens.components.card.radius - tokens.components.card.borderWidth,
-                  backgroundColor: pressed ? theme.surfaceSecondary : 'transparent',
-                })}
-              >
-                <Link size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={theme.primary} aria-hidden />
-                <Text style={[tokens.typography.scale.bodyMedium, { color: theme.primary, flex: 1 }]}>{t('newTrip.friends.codeRow')}</Text>
-                <ChevronRight size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={theme.primary} aria-hidden />
-              </Pressable>
+              {/* Together, so only the hairline separates the rows (the fields' gap would put 16 dp between them). */}
+              {(onOpenCode || bottomRow) && (
+                <View>
+                  {onOpenCode && (
+                    <BottomRow
+                      label={t('newTrip.friends.codeRow')}
+                      onPress={onOpenCode}
+                      color={theme.primary}
+                      icon={Link}
+                      chevron
+                      flush={!bottomAction}
+                      off={off}
+                      busy={busy}
+                    />
+                  )}
+                  {bottomRow}
+                </View>
+              )}
             </View>
           </Animated.View>
         )}

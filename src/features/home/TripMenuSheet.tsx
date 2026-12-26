@@ -1,4 +1,4 @@
-import { ChevronRight, Image, Trash2, Wallet, type LucideIcon } from 'lucide-react-native';
+import { ChevronRight, Image, Trash2, Users, Wallet, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
@@ -18,6 +18,7 @@ type Props = {
   members: TripMember[];
   offline: boolean;
   onEditDetails: () => void;
+  onEditPeople: () => void;
   onChangeBudget: () => void;
   onDelete: () => void;
   onClose: () => void;
@@ -30,7 +31,7 @@ const { scale } = tokens.typography;
 // The ⋮ menu (trip-edit-menu D3, D15; TripMenu.dc.html): a header with the cover, name and dates, then three rows with
 // captions. Name and delete are server-first (D5, D8), so offline they are disabled with a hint under the list; the
 // budget works offline and stays enabled.
-export function TripMenuSheet({ visible, trip, members, offline, onEditDetails, onChangeBudget, onDelete, onClose, onDismissed }: Props) {
+export function TripMenuSheet({ visible, trip, members, offline, onEditDetails, onEditPeople, onChangeBudget, onDelete, onClose, onDismissed }: Props) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const amount = trip.dailyBudget.amountMinor;
@@ -65,6 +66,8 @@ export function TripMenuSheet({ visible, trip, members, offline, onEditDetails, 
           style={{ height: card.borderWidth, backgroundColor: theme.divider, marginBottom: tokens.spacing[2] }}
         />
         <MenuRow icon={Image} label={t('tripMenu.editDetails')} caption={t('tripMenu.editDetailsCaption')} disabled={offline} onPress={onEditDetails} />
+        {/* Works offline: the list is still shown there, and the screen says what it cannot do. */}
+        <MenuRow icon={Users} label={t('tripMenu.people')} caption={t('tripMenu.peopleCaption')} onPress={onEditPeople} />
         <MenuRow icon={Wallet} label={t('tripMenu.changeBudget')} caption={budgetCaption} onPress={onChangeBudget} />
         {/* Groups the destructive row apart from the other two. */}
         <View testID="trip-menu-divider" style={{ height: card.borderWidth, backgroundColor: theme.divider }} />

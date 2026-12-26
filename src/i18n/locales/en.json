@@ -658,7 +658,9 @@
     "editDetailsCaption": "Rename the trip or pick a new cover",
     "budgetCaptionShared": "Now {{amount}} per day per person",
     "budgetCaptionSeparate": "A separate amount for each person",
-    "deleteCaption": "Removes flights, people, budget, plan, expenses and photos. You'll confirm first."
+    "deleteCaption": "Removes flights, people, budget, plan, expenses and photos. You'll confirm first.",
+    "people": "People on the trip",
+    "peopleCaption": "Add, remove or change interests"
   },
   "tripDetails": {
     "title": "Name and photo",
@@ -1430,5 +1432,56 @@
   },
   "timeline": {
     "next": "Next"
+  },
+  "tripFriends": {
+    "title": "People on the trip",
+    "back": "Back",
+    "edit": "Edit",
+    "editLabel": "Edit people on the trip",
+    "remove": "Remove from trip",
+    "removeLabel": "Remove from trip, {{name}}",
+    "cancelNew": "Cancel",
+    "add": "Add person",
+    "submit": "Add to trip",
+    "saved": "Changes saved.",
+    "planNote": "The day plan will use this when you generate it again.",
+    "offline": "You can't change the people on this trip offline.",
+    "limit": "A trip can have at most 19 friends.",
+    "empty": "There are no friends on this trip yet. Add the people you're flying with.",
+    "loadError": "Couldn't load the people. Try again.",
+    "retry": "Try again",
+    "confirm": {
+      "title": "Remove from trip: {{name}}?",
+      "message": "{{name}} will be removed from this trip's people.",
+      "messageLinked": "{{name}} will lose access to this trip.",
+      "confirm": "Remove",
+      "cancel": "Cancel"
+    },
+    "leave": {
+      "title": "Discard the new person?",
+      "message": "This person won't be added to the trip.",
+      "confirm": "Discard",
+      "cancel": "Stay"
+    },
+    "error": {
+      "change": "Couldn't save the changes",
+      "add": "Couldn't add the person",
+      "remove": "Couldn't remove the person",
+      "unreachable": "Can't reach the server. Check your internet and try again.",
+      "unknown": "Something went wrong on our side. Try again.",
+      "ownCode": "That friend code is yours. Enter another person's code.",
+      "alreadyAdded": "This person is already on this trip.",
+      "codeLimit": "Today's friend code limit is used up. Add the person without a code or try tomorrow.",
+      "expenses_one": "{{name}} has {{count}} expense. Delete it or assign it to someone else.",
+      "expenses_few": "{{name}} has {{count}} expenses. Delete them or assign them to someone else.",
+      "expenses_many": "{{name}} has {{count}} expenses. Delete them or assign them to someone else.",
+      "expenses_other": "{{name}} has {{count}} expenses. Delete them or assign them to someone else.",
+      "expensesNoCount": "{{name}} has saved expenses. Delete them or assign them to someone else.",
+      "unsent": "This person's expenses haven't been sent from this phone yet. Check your internet and try again in a moment.",
+      "notEditable": "This person can no longer be changed. We're showing the trip's current data.",
+      "showExpenses": "Show expenses",
+      "close": "Close",
+      "ok": "OK"
+    }
   }
 }

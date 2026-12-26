@@ -183,6 +183,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
   const handleDismissed = () => {
     if (!sheetOpenRef.current) setSheet(null);
   };
+  const editPeople = () => router.push({ pathname: '/trips/[tripId]/friends', params: { tripId: trip.id } });
   const days = tripDayCount(trip.startDate, trip.endDate);
 
   return (
@@ -253,6 +254,7 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
               organizerUsername={organizerUsername}
               organizerInterests={myProfile?.interests ?? []}
               myProfile={myProfile}
+              onEdit={owner ? editPeople : undefined}
             />
             <WeatherCard trip={trip} onReveal={revealWeather} />
             <BudgetCard
@@ -272,6 +274,10 @@ export function CurrentTrip({ overview, budgetSyncStatus, onOpenMenu, onDeleted 
         members={members}
         offline={offline}
         onEditDetails={() => openSheet('details')}
+        onEditPeople={() => {
+          closeSheet();
+          editPeople();
+        }}
         onChangeBudget={() => openSheet('budget')}
         onDelete={() => openSheet('delete')}
         onClose={closeSheet}
@@ -545,6 +551,7 @@ function TravellersCard({
   organizerUsername,
   organizerInterests,
   myProfile,
+  onEdit,
 }: {
   trip: TripOverview['trip'];
   members: TripOverview['members'];
@@ -553,6 +560,8 @@ function TravellersCard({
   organizerUsername?: string;
   organizerInterests: readonly InterestTag[];
   myProfile?: { username: string; avatarUrl?: string };
+  /** The organizer's way to the screen of the trip's people. */
+  onEdit?: () => void;
 }) {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -609,11 +618,14 @@ function TravellersCard({
 
   return (
     <Card testID="home-travellers">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2] }}>
-        <Users aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.icon} />
-        <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary, flexShrink: 1 }]}>
-          {t('newTrip.summary.travellers', { count: trip.travellerCount })}
-        </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing[2] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing[2], flexShrink: 1 }}>
+          <Users aria-hidden size={iconography.size.sm} strokeWidth={iconography.strokeWidth} color={theme.icon} />
+          <Text accessibilityRole="header" style={[typography.scale.h4, { color: theme.textPrimary, flexShrink: 1 }]}>
+            {t('newTrip.summary.travellers', { count: trip.travellerCount })}
+          </Text>
+        </View>
+        {onEdit && <TextButton variant="ghost" compact label={t('tripFriends.edit')} accessibilityLabel={t('tripFriends.editLabel')} onPress={onEdit} />}
       </View>
       {rows.map((row, index) => {
         const groups = memberInterestGroups(row.interests);
