@@ -217,6 +217,9 @@ isOneToOne: true
 "add_place_proposal":
 { Args: { "p_id": string,"p_limit": number,"p_place_id": string,"p_settled": (string)[],"p_trip_id": string,"p_user_id": string }; Returns: string
                            },
+"add_trip_member":
+{ Args: { "member": Json }; Returns: undefined
+                           },
 "consume_ai_quota":
 { Args: { "p_limit": number,"p_user_id": string }; Returns: number
                            } |
@@ -232,6 +235,9 @@ isOneToOne: true
                            },
 "refund_ai_quota":
 { Args: { "p_kind": string,"p_user_id": string }; Returns: undefined
+                           },
+"remove_trip_member":
+{ Args: { "member_id": string,"trip_id": string }; Returns: undefined
                            },
 "set_trip_budget":
 { Args: { "members": Json,"organizer_daily_minor": number,"trip_id": string,"updated_at": string }; Returns: undefined

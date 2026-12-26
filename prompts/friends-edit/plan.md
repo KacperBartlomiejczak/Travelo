@@ -64,7 +64,7 @@ Przebudowa kroku Flights z tego samego prototypu, opuszczanie podróży przez zn
 - **Usuwanie** pyta o potwierdzenie (`ConfirmDialog`), bo dotyczy danych na serwerze.
 - **Baza:** dwie nowe funkcje, bez nowych tabel i kolumn.
   - `add_trip_member(member jsonb)`: `security invoker`. Dodaje osobę, a kod łączy przez istniejące `private.link_trip_member` (ten sam limit 30 dziennie, te same błędy `FI001`, `FI003`, `23505`). Ponowienie z tym samym `id` nic nie dubluje. Pilnuje limitu 19 osób.
-  - `remove_trip_member(member_id uuid)`: `security definer` ze sprawdzeniem właściciela. Gdy osoba ma aktywne wydatki, zwraca własny kod błędu i nic nie zmienia. Gdy ma tylko wydatki już skasowane, usuwa te ślady razem z osobą. Bez tego osoba, której wydatki usunięto zgodnie z D1, dalej byłaby nie do usunięcia przez klucz obcy `on delete restrict`.
+  - `remove_trip_member(trip_id uuid, member_id uuid)`: `security definer` ze sprawdzeniem właściciela. Gdy osoba ma aktywne wydatki, zwraca własny kod błędu i nic nie zmienia. Gdy ma tylko wydatki już skasowane, usuwa te ślady razem z osobą. Bez tego osoba, której wydatki usunięto zgodnie z D1, dalej byłaby nie do usunięcia przez klucz obcy `on delete restrict`.
   - Zmiana imienia i zainteresowań: zwykły `update`, bo uprawnienia do tych kolumn już są.
 - **Niewysłane dane na telefonie.** Przed usunięciem osoby aplikacja wysyła oczekujące wydatki. Gdy się to nie uda, usunięcie się zatrzymuje. Z oczekującej zmiany budżetu usuwamy tę osobę, bo `set_trip_budget` odrzuca całą zmianę, gdy zawiera kogoś spoza podróży.
 - **Pełny ekran błędu:** nowy `ErrorModal` (natywny `Modal`) z tytułem, powodem i przyciskiem. Wygląd bierze z istniejącego `FullScreenError`. Po zamknięciu ekran przewija do pierwszej osoby z brakiem.
@@ -127,7 +127,7 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 ## Kroki
 - [x] 1. [frontend] Data powrotu startuje od daty wylotu (D6). Niezależny od reszty.
 - [x] 2. [backend] Schematy Zod i ich testy. Reguła zainteresowań wchodzi do kreatora dopiero w kroku 6, żeby po drodze nie zablokować starego ekranu.
-- [ ] 3. [backend] Migracja z dwiema funkcjami, testy SQL i RLS, typy, parity. Tylko lokalnie.
+- [x] 3. [backend] Migracja z dwiema funkcjami, testy SQL i RLS, typy, parity. Tylko lokalnie.
 - [ ] 4. [backend] Repozytorium i hooki: dodaj, zmień, usuń; mapowanie błędów; niewysłane wydatki i budżet.
 - [ ] 5. [frontend] `ErrorModal`, nowa karta znajomego, panel kodu i panel zainteresowań.
 - [ ] 6. [frontend] Kreator: nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
@@ -147,6 +147,12 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - Krok 2 (2026-12-26): testy napisane (red ✓: 27 z 29, potem osobno „imię i zainteresowania naraz”) · nowy `src/schemas/trip-member-edit.ts` z 4 schematami · green ✓: 3 zestawy, 118 testów, typecheck ✓, lint `src/schemas` ✓ · verifier PASS · odstępstwo: reguła zainteresowań jest w nowym `TripFriendInputSchema`, a nie w `FriendInputSchema`, żeby obecny kreator działał do kroku 6.
   - Do kroku 4: repozytorium nie zmienia osoby połączonej kodem (Z1), bo schemat tego nie pilnuje.
   - Do kroku 6: kreator przechodzi na `TripFriendInputSchema`, a test „valid until step 6” odwracamy.
+- Krok 3 (2026-12-26): testy napisane (red ✓: brak funkcji; 6 testów parity) · migracja `20261226120000_trip_member_edit.sql`, typy z CLI · green ✓: `trip_members_edit`, `friend_invite`, `trips_rls`, `expenses_rls`, `account_delete`, `plan_change_requests`, `trip_unlocks`, `ai_usage`, parity, typecheck ✓, lint ✓.
+  - Verifier: najpierw FAIL, dwa błędy odtworzone i naprawione: przywracany w tej chwili wydatek ginął razem z osobą; pusty kod znajomego omijał wymóg zainteresowań. Potem PASS.
+  - Sprawdzone dwiema równoległymi sesjami: dwa dodania przy 18 znajomych (zostaje 19), nowy wydatek i przywracany wydatek w trakcie usuwania (osoba i kwota zostają).
+  - Testy na osobnej kopii struktury bazy, bo dane demo w lokalnej bazie mają te same identyfikatory co `friend_invite.sql` i `trips_rls.sql`. Migracja nie jest nałożona ani na wspólną lokalną bazę, ani na produkcję.
+  - Odstępstwo: usuwanie przyjmuje też `trip_id`, żeby ponowienie po sukcesie było bezpieczne.
+  - Kody dla kroku 4: `FI004` limit 19, `FI005` wydatki (liczba w `details`), `23503` wydatek przywrócony w trakcie, `22023` brak zainteresowań.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.
