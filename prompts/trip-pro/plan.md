@@ -153,4 +153,4 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
 - Krok 7, część 7 (2026-12-26): zakup testowy na iPhonie 13 ✓: jeden zakup z Test Store o 13:02, serwer odblokował podróż po ok. 1 s · Kacper: wszystko działa, wolniejsza animacja jest dobra · `SANDBOX_PURCHASE_STORES` usunięte z hosted Supabase, sprawdzone.
   - Uwaga: po wgraniu wolniejszej animacji (kod z 13:05) nie ma już żadnego zakupu, więc nic nie potwierdza, że Kacper widział ją po zakupie.
   - Niepotwierdzone w danych: zamknięcie aplikacji zaraz po płatności (wymaga drugiego zakupu), druga podróż nadal zablokowana, reinstalacja.
-  - Do usunięcia za zgodą Kacpra: jeden wiersz `trip_unlocks` z testu (`is_sandbox = true`).
+  - Wiersz `trip_unlocks` z testu usunięty za zgodą Kacpra (2026-12-26). Testowy zakup zostaje w RevenueCat: przy ponownym włączeniu `SANDBOX_PURCHASE_STORES` odblokuje podróż bez nowej płatności.
