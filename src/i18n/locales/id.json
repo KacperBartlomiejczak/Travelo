@@ -113,7 +113,24 @@
       "codeCheckFailed": "Kode tidak dapat diperiksa. Coba lagi.",
       "codeLimit": "Batas pencarian kode teman hari ini sudah habis. Hapus kode untuk menambahkan teman tanpa kode, atau coba lagi besok.",
       "name": "Nama",
-      "interests": "Apa yang mereka sukai?"
+      "interests": "Apa yang mereka sukai?",
+      "interestsSheet": {
+        "title": "Apa yang disukai {{name}}?",
+        "titleNoName": "Apa yang disukai orang ini?",
+        "hint": "Kami akan memakainya untuk rencana harian.",
+        "done": "Selesai ({{count}})",
+        "pickOne": "Pilih setidaknya satu"
+      },
+      "codeSheet": {
+        "title": "Tambah dengan kode teman",
+        "hint": "Minta kode kepada teman Anda. Ada di Travelo, pada tab Profil.",
+        "format": "6 huruf dan angka",
+        "paste": "Tempel",
+        "pasteLabel": "Tempel kode dari papan klip",
+        "found": "Ditemukan: {{name}}",
+        "add": "Tambah teman",
+        "limit": "Batas pencarian kode teman hari ini sudah habis. Tutup jendela ini dan ketik nama, atau coba lagi besok."
+      }
     },
     "budget": {
       "heading": "Berapa yang boleh dikeluarkan tiap orang per hari?",

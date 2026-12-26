@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react-native';
+import { Check, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, withTiming } from 'react-native-reanimated';
@@ -20,6 +20,8 @@ type Props = {
   size?: 'md' | 'sm';
   /** `radio` for a single-choice group (D37), e.g. the budget currency; the parent supplies the radiogroup. */
   role?: 'checkbox' | 'radio';
+  /** Shown in the check mark's place while unselected, so the width never changes when toggled. */
+  icon?: LucideIcon;
 };
 
 const { chip } = components;
@@ -35,7 +37,7 @@ function ease<T extends number | string>(value: T, duration: number, reduceMotio
 // Selectable chip (DESIGN §8.6, alpine.css .chip / .chip.on / .chip-sm). Selected adds a check mark, so the state is not
 // shown by colour alone. The width is the same selected and unselected: an unselected chip keeps the room of the check
 // mark (icon + gap) in its padding, split evenly, so toggling never reflows the chips around it.
-export function Chip({ label, selected, onToggle, disabled = false, category, size = 'md', role = 'checkbox' }: Props) {
+export function Chip({ label, selected, onToggle, disabled = false, category, size = 'md', role = 'checkbox', icon: Icon }: Props) {
   const theme = useTheme();
   const reduceMotion = useReduceMotion() !== false;
   const [focused, setFocused] = useState(false);
@@ -47,7 +49,7 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
   const base = compact ? chip.compactHorizontalPadding : chip.horizontalPadding;
   // Extends the visual height to the 48 dp touch target without changing how it looks.
   const slop = (chip.hitHeight - height) / 2;
-  const padding = base + (selected ? 0 : (chip.iconSize + gap) / 2);
+  const padding = base + (selected || Icon ? 0 : (chip.iconSize + gap) / 2);
 
   const palette = category ? interestColors[category][theme.mode] : null;
   const fill = selected && !disabled ? (palette ? palette.background : theme.primarySoft) : theme.surfaceSecondary;
@@ -134,6 +136,9 @@ export function Chip({ label, selected, onToggle, disabled = false, category, si
           color={contentColor}
           aria-hidden
         />
+      )}
+      {!selected && Icon && (
+        <Icon testID="chip-icon" size={chip.iconSize} strokeWidth={iconography.strokeWidth} color={contentColor} aria-hidden />
       )}
       <Animated.Text style={[typography.scale.label, { flexShrink: 1 }, textColor]}>{label}</Animated.Text>
     </AnimatedPressable>

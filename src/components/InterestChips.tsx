@@ -6,11 +6,14 @@ import { components, spacing, typography, type InterestCategory } from '@/theme/
 import { useTheme } from '@/theme/useTheme';
 
 import { Chip } from './Chip';
+import { INTEREST_ICONS } from './interest-icons';
 
 type Props = {
   selected: readonly InterestTag[];
   onChange: (selected: InterestTag[]) => void;
   disabled?: boolean;
+  /** An icon in front of each unselected interest (the friend sheets); the check mark takes its place when selected. */
+  icons?: boolean;
 };
 
 const { chip } = components;
@@ -26,7 +29,7 @@ export const GROUP_CATEGORY: Record<InterestGroup, InterestCategory> = {
 };
 
 // The 17 interests as toggle chips in 6 groups (D11, D32), shared by the friends step and the profile setup.
-export function InterestChips({ selected, onChange, disabled = false }: Props) {
+export function InterestChips({ selected, onChange, disabled = false, icons = false }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
 
@@ -50,6 +53,7 @@ export function InterestChips({ selected, onChange, disabled = false }: Props) {
                 selected={selected.includes(interest)}
                 category={GROUP_CATEGORY[group]}
                 disabled={disabled}
+                icon={icons ? INTEREST_ICONS[interest] : undefined}
                 onToggle={() => toggle(interest)}
               />
             ))}

@@ -928,3 +928,48 @@ describe('BottomSheet swipe down (trip-edit-menu D18)', () => {
     });
   });
 });
+
+// friends-edit step 5: an optional footer pinned under content that scrolls on its own.
+describe('BottomSheet footer', () => {
+  const metrics = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } };
+  const withFooter = (footer?: ReactNode) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <BottomSheet visible title="Tytuł" onClose={jest.fn()} footer={footer}>
+        <Text>content</Text>
+      </BottomSheet>
+    </SafeAreaProvider>
+  );
+
+  it('shows the footer under the content, inside the sheet', async () => {
+    await render(withFooter(<Text>footer</Text>));
+    expect(within(screen.getByTestId('bottom-sheet')).getByText('footer')).toBeTruthy();
+    expect(screen.getByText('content')).toBeTruthy();
+  });
+
+  it('scrolls the content on its own: the content is in a ScrollView and the footer is not', async () => {
+    await render(withFooter(<Text>footer</Text>));
+    const scroll = screen.getByTestId('bottom-sheet-scroll');
+    expect(within(scroll).getByText('content')).toBeTruthy();
+    expect(within(scroll).queryByText('footer')).toBeNull();
+    const style = StyleSheet.flatten(scroll.props.style);
+    expect(style.flexShrink === 1 || style.flex === 1).toBe(true); // it gives way, so the footer is never pushed off the sheet
+  });
+
+  it('keeps taps working with the keyboard open (the scroll area does not swallow the first tap)', async () => {
+    await render(withFooter(<Text>footer</Text>));
+    expect(screen.getByTestId('bottom-sheet-scroll').props.keyboardShouldPersistTaps).toBe('handled');
+  });
+
+  it('keeps the title row out of the scroll area, so the sheet can still be dragged from its header', async () => {
+    await render(withFooter(<Text>footer</Text>));
+    expect(within(screen.getByTestId('bottom-sheet-scroll')).queryByRole('header')).toBeNull();
+    expect(within(screen.getByTestId('bottom-sheet-header')).getByRole('header', { name: 'Tytuł' })).toBeTruthy();
+  });
+
+  it('without a footer nothing changes: no ScrollView is added around the content', async () => {
+    await render(withFooter());
+    expect(screen.queryByTestId('bottom-sheet-scroll')).toBeNull();
+    expect(JSON.stringify(screen.toJSON())).not.toContain('RCTScrollView'); // no scroll view of any kind
+    expect(screen.getByText('content')).toBeTruthy();
+  });
+});

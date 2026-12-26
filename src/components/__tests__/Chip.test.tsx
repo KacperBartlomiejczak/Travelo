@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { Moon } from 'lucide-react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { Easing } from 'react-native-reanimated';
@@ -267,5 +268,56 @@ describe('Chip selection motion (M4)', () => {
     mockWithTiming.mockClear();
     await press(screen.getByRole('checkbox'));
     expect(instantCalls().map(([value]) => value)).not.toContain(motion.press.chip);
+  });
+});
+
+// friends-edit step 5: an optional icon sits in the check mark's place while unselected, so toggling never changes the width.
+describe('Chip with an icon', () => {
+  const iconOf = () => screen.getByTestId('chip-icon', { includeHiddenElements: true });
+
+  it('shows the icon, at the check mark size, while unselected; the check mark replaces it when selected', async () => {
+    const view = await render(<Chip label="Plaże" icon={Moon} selected={false} onToggle={() => {}} />);
+    expect(iconOf().props.width).toBe(checkSize);
+    expect(screen.queryByTestId('chip-check', { includeHiddenElements: true })).toBeNull();
+    await view.rerender(<Chip label="Plaże" icon={Moon} selected onToggle={() => {}} />);
+    expect(screen.queryByTestId('chip-icon', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('chip-check', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('keeps the same horizontal padding selected and unselected, so the chip is as wide either way', async () => {
+    const view = await render(<Chip label="Plaże" icon={Moon} selected={false} onToggle={() => {}} />);
+    const unselected = flat(screen.getByRole('checkbox'));
+    await view.rerender(<Chip label="Plaże" icon={Moon} selected onToggle={() => {}} />);
+    const selected = flat(screen.getByRole('checkbox'));
+    expect(unselected.paddingLeft).toBe(chip.horizontalPadding);
+    expect(unselected.paddingLeft).toBe(selected.paddingLeft);
+    expect(unselected.paddingRight).toBe(selected.paddingRight);
+    expect(unselected.gap).toBe(selected.gap);
+  });
+
+  it('is hidden from screen readers and does not change the accessible name or state', async () => {
+    await render(<Chip label="Plaże" icon={Moon} selected={false} onToggle={() => {}} />);
+    expect(screen.queryByTestId('chip-icon')).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Plaże' })).not.toBeChecked();
+  });
+
+  it('takes its colour from the label: textSecondary, and textTertiary when disabled', async () => {
+    const view = await render(<Chip label="Plaże" icon={Moon} selected={false} onToggle={() => {}} />);
+    expect(iconOf().props.stroke).toBe(lightTheme.textSecondary);
+    await view.rerender(<Chip label="Plaże" icon={Moon} selected={false} disabled onToggle={() => {}} />);
+    expect(iconOf().props.stroke).toBe(lightTheme.textTertiary);
+  });
+
+  it('without an icon it is exactly as before: no icon, padding keeps the room of the check mark', async () => {
+    await render(<Chip label="Plaże" selected={false} onToggle={() => {}} />);
+    expect(screen.queryByTestId('chip-icon', { includeHiddenElements: true })).toBeNull();
+    expect(flat(screen.getByRole('checkbox')).paddingLeft).toBe(chip.horizontalPadding + (chip.iconSize + chip.iconGap) / 2);
+  });
+
+  it('still toggles on press', async () => {
+    const onToggle = jest.fn();
+    await render(<Chip label="Plaże" icon={Moon} selected={false} onToggle={onToggle} />);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Plaże' }));
+    expect(onToggle).toHaveBeenCalledTimes(1);
   });
 });

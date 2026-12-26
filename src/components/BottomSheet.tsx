@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react-native';
-import { KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type PanResponderGestureState, type PanResponderInstance } from 'react-native';
+import { KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type PanResponderGestureState, type PanResponderInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -21,6 +21,8 @@ type Props = {
   onClose: () => void;
   dismissible?: boolean;
   onDismissed?: () => void; // the Modal is gone, so the caller may present another one (iOS cannot present during a dismissal)
+  /** Pinned under the content, above the keyboard and the home indicator; the content then scrolls on its own. */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
@@ -46,7 +48,7 @@ const dragOffset = (gesture: PanResponderGestureState) => {
 // header (trip-edit-menu D18) and springs back (`motion.spring.gentle`, with the finger's velocity) unless the release, projected with its momentum
 // (P31-a, `sheetGesture.ts`), passes half the sheet; a swipe close then slides out on a spring carrying that velocity. With `dismissible={false}` (a delete
 // is in flight) none of the three closes it: the backdrop and back button do nothing and a swipe always springs back.
-export function BottomSheet({ visible, title, subtitle, leading, onClose, dismissible = true, onDismissed, children }: Props) {
+export function BottomSheet({ visible, title, subtitle, leading, onClose, dismissible = true, onDismissed, footer, children }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -208,7 +210,27 @@ export function BottomSheet({ visible, title, subtitle, leading, onClose, dismis
               {dismissible && <IconButton icon={X} label={t('common.close')} onPress={dismiss} />}
             </View>
           </View>
-          {children}
+          {footer === undefined ? (
+            children
+          ) : (
+            <>
+              {/* `handled`: a tap on a chip or button works with the keyboard open, without closing it first. */}
+              <ScrollView testID="bottom-sheet-scroll" showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexShrink: 1 }}>
+                {children}
+              </ScrollView>
+              <View
+                style={{
+                  marginHorizontal: -bottomSheet.contentPadding,
+                  paddingHorizontal: bottomSheet.contentPadding,
+                  paddingTop: tokens.spacing[3],
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: theme.border,
+                }}
+              >
+                {footer}
+              </View>
+            </>
+          )}
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>

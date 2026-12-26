@@ -120,3 +120,31 @@ describe('InterestChips (extracted from FriendCard, auth-onboarding step 8)', ()
     expect(screen.getByRole('checkbox', { name: 'Museums' })).toBeTruthy();
   });
 });
+
+describe('InterestChips icons (friends-edit step 5)', () => {
+  const icons = () => screen.queryAllByTestId('chip-icon', { includeHiddenElements: true });
+
+  it('shows no icons by default (profile and other users are unchanged)', async () => {
+    await render(<InterestChips selected={[]} onChange={() => {}} />);
+    expect(icons()).toHaveLength(0);
+  });
+
+  it('with icons: every unselected chip has its icon and a selected one has the check mark instead', async () => {
+    await render(<InterestChips icons selected={['museums', 'beaches']} onChange={() => {}} />);
+    expect(icons()).toHaveLength(15);
+    expect(screen.getAllByTestId('chip-check', { includeHiddenElements: true })).toHaveLength(2);
+  });
+
+  it('with icons: all 17 chips carry an icon when nothing is selected', async () => {
+    await render(<InterestChips icons selected={[]} onChange={() => {}} />);
+    expect(icons()).toHaveLength(17);
+  });
+
+  it('with icons: names, state and toggling are the same as without', async () => {
+    const onChange = jest.fn();
+    await render(<InterestChips icons selected={['museums']} onChange={onChange} />);
+    expect(screen.getByRole('checkbox', { name: 'Muzea', checked: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Plaże' }));
+    expect(onChange).toHaveBeenCalledWith(['museums', 'beaches']);
+  });
+});

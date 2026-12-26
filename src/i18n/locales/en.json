@@ -116,7 +116,24 @@
       "codeCheckFailed": "Couldn't check the code. Try again.",
       "codeLimit": "You've reached today's limit for friend code searches. Remove the code to add your friend without it, or try again tomorrow.",
       "name": "Name",
-      "interests": "What do they enjoy?"
+      "interests": "What do they enjoy?",
+      "interestsSheet": {
+        "title": "What does {{name}} like?",
+        "titleNoName": "What does this person like?",
+        "hint": "We'll use this for the day plans.",
+        "done": "Done ({{count}})",
+        "pickOne": "Pick at least one"
+      },
+      "codeSheet": {
+        "title": "Add with a friend code",
+        "hint": "Ask your friend for the code. It's in Travelo, on their Profile tab.",
+        "format": "6 letters and numbers",
+        "paste": "Paste",
+        "pasteLabel": "Paste code from clipboard",
+        "found": "Found: {{name}}",
+        "add": "Add friend",
+        "limit": "You've reached today's limit for friend code searches. Close this and type a name, or try again tomorrow."
+      }
     },
     "budget": {
       "heading": "How much can each person spend per day?",

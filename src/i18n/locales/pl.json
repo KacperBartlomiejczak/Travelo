@@ -116,7 +116,24 @@
       "codeCheckFailed": "Nie udało się sprawdzić kodu. Spróbuj ponownie.",
       "codeLimit": "Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Usuń kod, żeby dodać znajomego bez niego, albo spróbuj jutro.",
       "name": "Imię",
-      "interests": "Co lubi?"
+      "interests": "Co lubi?",
+      "interestsSheet": {
+        "title": "Co lubi {{name}}?",
+        "titleNoName": "Co lubi ta osoba?",
+        "hint": "Na tej podstawie ułożymy plany dni.",
+        "done": "Gotowe ({{count}})",
+        "pickOne": "Wybierz co najmniej jedno"
+      },
+      "codeSheet": {
+        "title": "Dodaj przez kod znajomego",
+        "hint": "Poproś znajomego o kod. Jest w Travelo, w zakładce Profil.",
+        "format": "6 znaków: litery i cyfry",
+        "paste": "Wklej",
+        "pasteLabel": "Wklej kod ze schowka",
+        "found": "Znaleziono: {{name}}",
+        "add": "Dodaj znajomego",
+        "limit": "Dzisiejszy limit wyszukiwania kodów został wykorzystany. Zamknij to okno i wpisz imię albo spróbuj jutro."
+      }
     },
     "budget": {
       "heading": "Ile każdy może wydać dziennie?",

@@ -129,8 +129,8 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - [x] 2. [backend] Schematy Zod i ich testy. Reguła zainteresowań wchodzi do kreatora dopiero w kroku 6, żeby po drodze nie zablokować starego ekranu.
 - [x] 3. [backend] Migracja z dwiema funkcjami, testy SQL i RLS, typy, parity. Tylko lokalnie.
 - [x] 4. [backend] Repozytorium i hooki: dodaj, zmień, usuń; mapowanie błędów; niewysłane wydatki i budżet.
-- [ ] 5. [frontend] `ErrorModal`, nowa karta znajomego, panel kodu i panel zainteresowań.
-- [ ] 6. [frontend] Kreator: nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
+- [x] 5. [frontend] `ErrorModal`, panel kodu i panel zainteresowań (karta przeniesiona do kroku 6).
+- [ ] 6. [frontend] Kreator: nowa karta znajomego i nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
 - [ ] 7. [frontend] Ekran osób w podróży, wejścia z Home i menu ⋮, wszystkie stany.
 - [ ] 8. Zamknięcie: ui-critic, cve-auditor, dokumentacja, końcowy verifier z CodeRabbit, **migracja na produkcji po osobnej zgodzie Kacpra**, test na telefonie, PR.
 
@@ -157,6 +157,12 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
   - Odstępstwo: kopii podróży na telefonie nie zmieniamy ręcznie, hooki odczytują podróż ponownie.
   - Drobne uwagi verifiera, do decyzji w kroku 8: (a) gdy ponowny odczyt po usunięciu się nie uda, zapis budżetu ze starą listą osób będzie odrzucany do następnego zapisu; (b) wydatek dodany w ułamku sekundy między sprawdzeniem a usunięciem zostanie na telefonie jako niewysłany.
   - Do kroku 7: `UnsentExpensesError` pojawia się też, gdy zniknie internet, więc tekst ma obejmować oba przypadki.
+- Krok 5 (2026-12-26): testy napisane (red ✓) · `ErrorModal`, `interest-icons`, `FriendInterestsSheet`, `FriendCodeSheet`; opcjonalne `icon` w `Chip`, `icons` w `InterestChips`, `footer` w `BottomSheet` · green ✓: 28 zestawów, 644 testy, typecheck ✓, lint ✓ · verifier PASS · skille: emil-design-eng, animate, better-writing.
+  - Zrzuty z podglądu webowego: przycisk „Wklej” wychodził poza pole, naprawione i sprawdzone ponownie (po verifierze, tylko 2 style i test).
+  - **Kacper zaakceptował wygląd ekranu błędu** (2026-12-26).
+  - Odstępstwa: karta znajomego przeszła do kroku 6 razem z ekranem, który jej używa; `ErrorModal` jest osobny, a nie rozszerza `FullScreenError`.
+  - Do kroku 6: ochrona przed podwójnym stuknięciem `Dodaj znajomego`; stary tekst `codeLimit` do usunięcia razem z polem kodu na karcie.
+  - Na telefonie: stopka panelu przy otwartej klawiaturze i na małym ekranie, VoiceOver na ekranie błędu.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.
