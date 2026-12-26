@@ -45,8 +45,8 @@ export interface ReplanPorts {
   authenticate(jwt: string): Promise<AuthResult>;
   loadTrip(tripId: string): Promise<PlanTrip | null>;
   loadPlan(tripId: string): Promise<LoadedPlan | null>;
-  /** RevenueCat `travelo_pro` entitlement is active. */
-  isPro(userId: string): Promise<boolean>;
+  /** The organizer's `travelo_pro` subscription is active, or this trip is unlocked (trip_unlocks). */
+  isPro(ownerId: string, tripId: string): Promise<boolean>;
   /** Remaining replans today, or null when the limit was already reached. */
   consumeQuota(userId: string, limit: number): Promise<number | null>;
   refundQuota(userId: string): Promise<void>;
@@ -146,9 +146,9 @@ async function propose(
   // Pro is checked before the quota: a RevenueCat outage must not spend a replan (D7).
   let pro: boolean;
   try {
-    pro = await ports.isPro(userId);
+    pro = await ports.isPro(userId, request.tripId);
   } catch {
-    console.error('revenuecat_failed');
+    console.error('pro_check_failed');
     return fail(503, 'upstream_failed');
   }
   if (!pro) return fail(403, 'pro_required');

@@ -105,7 +105,7 @@ export const pl = {
     },
     q4: {
       q: "Co daje PRO i jak je anulować?",
-      a: "PRO odblokowuje trzy rzeczy: przebudowę reszty dnia, dostosowanie miejsca, części dnia albo całego dnia („Dostosuj”) i dodawanie miejsc z Odkrywania do planu. Subskrypcję anulujesz w ustawieniach Google Play lub App Store.",
+      a: "PRO odblokowuje cztery rzeczy: wybór konkretnych miejscowości w planie, przebudowę reszty dnia, dostosowanie miejsca, części dnia albo całego dnia („Dostosuj”) i dodawanie miejsc z Odkrywania do planu. Subskrypcję anulujesz w ustawieniach Google Play lub App Store.",
     },
     q5: {
       q: "Kiedy aplikacja będzie w sklepach?",

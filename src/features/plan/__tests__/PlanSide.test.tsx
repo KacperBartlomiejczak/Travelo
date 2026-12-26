@@ -3,8 +3,7 @@ import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-rout
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, AccessibilityInfo } from 'react-native';
 
-import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
-
+import { fetchAppTripUnlocked, unlockAppTrip } from '@/data/app-trip-unlock';
 import { applyAppDayReplan, fetchAppPlaceDetails, fetchAppTripPlan, generateAppTripPlan, proposeAppDayReplan } from '@/data/app-trip-plan';
 import { LOCAL_PROFILE_ID } from '@/data/profile-repository';
 import { TripPlanCallError, TripPlanTownUnavailableError } from '@/data/trip-plan';
@@ -15,6 +14,7 @@ import type { GenerateTripPlanRequest, PlaceDetails, TripPlan } from '@/schemas'
 import { deviceToday } from '@/lib/trip-sections';
 import { setAppProfileRepository, repositoryWithProfile } from '@/test/fake-profile-repository';
 import { setNetwork } from '@/test/mock-network';
+import { PURCHASES_ERROR_CODE, purchasesError, purchasesMock } from '@/test/mock-purchases';
 import { colors, tokens } from '@/theme/tokens';
 
 import { PlanScreen } from '../PlanScreen';
@@ -34,9 +34,15 @@ jest.mock('@/data/app-trip-plan', () => ({
   proposeAppDayReplan: jest.fn(),
   applyAppDayReplan: jest.fn(),
 }));
-let mockPro = false;
+// null: RevenueCat has not answered yet (neither a lock nor an offer is shown then).
+let mockPro: boolean | null = false;
 let mockConfirmed = true;
-jest.mock('@/providers/Purchases', () => ({ ...jest.requireActual('@/providers/Purchases'), useIsPro: () => mockPro, useIsProIdentityConfirmed: () => mockConfirmed }));
+jest.mock('@/providers/Purchases', () => ({
+  ...jest.requireActual('@/providers/Purchases'),
+  useIsPro: () => mockPro === true,
+  useProStatus: () => mockPro,
+  useIsProIdentityConfirmed: () => mockConfirmed,
+}));
 // Fixed "now" for the slots (D2): afternoon, so the sheet says "popołudnie i wieczór".
 jest.mock('@/lib/replan-slots', () => ({ slotsFrom: () => ['afternoon', 'evening'] }));
 
@@ -137,7 +143,7 @@ const mockTrip = (ownerId: string, id = TRIP_ID, destination = 'LIS') =>
 async function open(ownerId: string = LOCAL_PROFILE_ID, destination = 'LIS') {
   mockTrip(ownerId, TRIP_ID, destination);
   setAppProfileRepository(await repositoryWithProfile());
-  await renderRouter({ _layout: Layout, plan: PlanScreen, profile: () => <View testID="other-route" />, 'pro-welcome': () => <View testID="pro-welcome" /> }, { initialUrl: '/plan' });
+  await renderRouter({ _layout: Layout, plan: PlanScreen, profile: () => <View testID="other-route" /> }, { initialUrl: '/plan' });
 }
 
 const button = (name: string) => screen.getByRole('button', { name });
@@ -150,7 +156,8 @@ beforeEach(async () => {
   mockResultMounts.mockClear();
   mockPro = false;
   mockConfirmed = true;
-  jest.mocked(RevenueCatUI.presentPaywall).mockReset().mockResolvedValue(PAYWALL_RESULT.CANCELLED);
+  jest.mocked(fetchAppTripUnlocked).mockReset().mockResolvedValue(false);
+  jest.mocked(unlockAppTrip).mockReset().mockResolvedValue('no_purchase');
   jest.mocked(proposeAppDayReplan).mockReset();
   jest.mocked(applyAppDayReplan).mockReset();
   jest.mocked(fetchAppTripPlan).mockReset();
@@ -619,43 +626,51 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
         remainingToday: 4,
       } as never);
 
-    it('non-Pro tap presents the paywall and does not open the sheet', async () => {
+    // The lock opens the app's own PRO paywall (trip-pro step 6b): one-time, monthly and yearly side by side.
+    it('non-Pro tap opens the PRO sheet at the screen root and does not open the replan sheet', async () => {
       await openReplan();
-      await waitFor(() => expect(RevenueCatUI.presentPaywall).toHaveBeenCalled());
+      expect(await screen.findByRole('header', { name: 'Travelo PRO' })).toBeTruthy();
       expect(screen.queryByText('Zmienimy: popołudnie i wieczór')).toBeNull();
+      // The paywall is a Modal of its own, not a bottom sheet: the replan sheet did not open, so there is no sheet at all.
+      expect(screen.queryAllByTestId('bottom-sheet', { includeHiddenElements: true })).toHaveLength(0);
     });
 
-    it('a purchase from the replan paywall opens the PRO welcome screen', async () => {
-      jest.mocked(RevenueCatUI.presentPaywall).mockResolvedValue(PAYWALL_RESULT.PURCHASED);
+    it('a subscription bought in the paywall shows the PRO welcome inside it, on the same screen', async () => {
       await openReplan();
-      expect(await screen.findByTestId('pro-welcome')).toBeTruthy();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Kontynuuj', busy: false }));
+      expect(await screen.findByRole('header', { name: 'Witaj w Travelo PRO' })).toBeTruthy();
+      expect(purchasesMock.purchasePackage).toHaveBeenCalledTimes(1);
+      await fireEvent.press(screen.getByRole('button', { name: 'Super!' }));
+      await waitFor(() => expect(screen.queryByRole('header', { name: 'Witaj w Travelo PRO' })).toBeNull());
     });
 
-    it('a paywall error shows the error snackbar', async () => {
-      jest.mocked(RevenueCatUI.presentPaywall).mockResolvedValue(PAYWALL_RESULT.ERROR);
+    it('a purchase error shows in the PRO paywall, not in a snackbar behind it', async () => {
+      purchasesMock.purchasePackage.mockRejectedValue(purchasesError(PURCHASES_ERROR_CODE.STORE_PROBLEM_ERROR));
       await openReplan();
-      expect(await screen.findByText('Nie udało się otworzyć oferty. Spróbuj ponownie.')).toBeTruthy();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Kontynuuj', busy: false }));
+      expect(await screen.findByText(/Nie udało się dokończyć zakupu/)).toBeTruthy();
+      expect(screen.queryByTestId('snackbar')).toBeNull();
     });
 
-    it('does not open the paywall before the PRO identity is confirmed', async () => {
+    it('does not open the store before the PRO identity is confirmed', async () => {
       mockConfirmed = false;
       await openReplan();
-      expect(await screen.findByText('Nie udało się otworzyć oferty. Spróbuj ponownie.')).toBeTruthy();
-      expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Kontynuuj', busy: false }));
+      expect(await screen.findByText('Nie udało się jeszcze potwierdzić Twojego konta. Spróbuj ponownie za chwilę.')).toBeTruthy();
+      expect(purchasesMock.purchasePackage).not.toHaveBeenCalled();
     });
 
-    it('shows that message again on a press after the snackbar has hidden itself', async () => {
+    it('says that message again on a new attempt (a screen reader hears each press)', async () => {
       mockConfirmed = false;
       const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => {});
       announce.mockClear();
       await openReplan();
-      const error = 'Nie udało się otworzyć oferty. Spróbuj ponownie.';
+      const error = 'Nie udało się jeszcze potwierdzić Twojego konta. Spróbuj ponownie za chwilę.';
       const said = () => announce.mock.calls.filter(([text]) => text === error).length;
+      await fireEvent.press(await screen.findByRole('button', { name: 'Kontynuuj', busy: false }));
       expect(await screen.findByText(error)).toBeTruthy();
-      await act(async () => void (await jest.advanceTimersByTimeAsync(tokens.components.snackbar.duration)));
       expect(said()).toBe(1);
-      // The snackbar announces only a new message, so a second announcement means it had reset.
-      await fireEvent.press(screen.getByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Kontynuuj' }));
       expect(said()).toBe(2);
       announce.mockRestore();
     });
@@ -672,7 +687,6 @@ describe('Plan side of the Plan tab (ai-trip-plan step 9)', () => {
       mockPro = true;
       await openReplan();
       expect(await screen.findByText('Zmienimy: popołudnie i wieczór')).toBeTruthy();
-      expect(RevenueCatUI.presentPaywall).not.toHaveBeenCalled();
     });
 
     it('propose sends the id locale in Indonesian', async () => {
@@ -762,23 +776,25 @@ describe('Plan side: specific towns', () => {
     expect(screen.getByText(`offset:${tokens.spacing[4]}`)).toBeTruthy();
   });
 
-  it('tells the form that the account is not PRO', async () => {
+  it('tells the form that the trip is not PRO', async () => {
     await openForm();
-    expect(screen.getByText('pro:false')).toBeTruthy();
+    // Found, not read at once: "free" is known only after the unlock read answered.
+    expect(await screen.findByText('pro:false')).toBeTruthy();
   });
 
-  it('the form opens the paywall through the side', async () => {
+  it('the form opens the PRO paywall through the side, over the form', async () => {
     await openForm();
     await fireEvent.press(button('stub-upgrade'));
-    await waitFor(() => expect(RevenueCatUI.presentPaywall).toHaveBeenCalledTimes(1));
+    expect(await screen.findByRole('header', { name: 'Travelo PRO' })).toBeTruthy();
     expect(screen.getByTestId('wizard')).toBeTruthy();
   });
 
-  it('a paywall error is visible while the form is open', async () => {
-    jest.mocked(RevenueCatUI.presentPaywall).mockResolvedValue(PAYWALL_RESULT.ERROR);
+  it('a purchase error from that paywall is visible while the form is open', async () => {
+    purchasesMock.purchasePackage.mockRejectedValue(purchasesError(PURCHASES_ERROR_CODE.STORE_PROBLEM_ERROR));
     await openForm();
     await fireEvent.press(button('stub-upgrade'));
-    expect(await screen.findByText('Nie udało się otworzyć oferty. Spróbuj ponownie.')).toBeTruthy();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Kontynuuj', busy: false }));
+    expect(await screen.findByText(/Nie udało się dokończyć zakupu/)).toBeTruthy();
     expect(screen.getByTestId('wizard')).toBeTruthy();
   });
 
@@ -955,5 +971,116 @@ describe('Plan side: "Zmień ustawienia" after a failed recalculation', () => {
     await recalculateAndChange();
     expect(screen.getByText('initial:nearby Zakopane')).toBeTruthy();
     expect(screen.getByText(SAVED_REST)).toBeTruthy();
+  });
+});
+
+// PRO for one trip (trip-pro step 5): a lock only when the trip is known to be free; the sheet sits in the sheet that is open.
+describe('Plan side: PRO for one trip', () => {
+  const todayPlan: TripPlan = { ...plan, days: [{ ...plan.days[0]!, date: deviceToday(new Date()) }] };
+  const LOCKED = 'Przebuduj resztę dnia, funkcja PRO';
+  const OPEN = 'Przebuduj resztę dnia';
+  const read = async () => {
+    await waitFor(() => expect(fetchAppTripUnlocked).toHaveBeenCalled());
+    await act(async () => {});
+  };
+  const openToday = async () => {
+    jest.mocked(fetchAppTripPlan).mockResolvedValue(todayPlan);
+    await open();
+    await screen.findByText('Alfama');
+    await read();
+  };
+  const sheets = () => screen.getAllByTestId('bottom-sheet', { includeHiddenElements: true });
+
+  it('an unlocked trip without a subscription has no lock and opens the replan sheet', async () => {
+    jest.mocked(fetchAppTripUnlocked).mockResolvedValue(true);
+    await openToday();
+    expect(screen.queryByRole('button', { name: LOCKED })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: OPEN }));
+    expect(await screen.findByText('Zmienimy: popołudnie i wieczór')).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Travelo PRO' })).toBeNull();
+  });
+
+  it('gives an unlocked trip a form without locks', async () => {
+    jest.mocked(fetchAppTripUnlocked).mockResolvedValue(true);
+    jest.mocked(fetchAppTripPlan).mockResolvedValue(null);
+    await open();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Ułóż plan z AI' }));
+    expect(await screen.findByText('pro:true')).toBeTruthy();
+  });
+
+  it('another trip that was unlocked does not unlock this one', async () => {
+    jest.mocked(fetchAppTripUnlocked).mockImplementation(async (tripId) => tripId !== TRIP_ID);
+    await openToday();
+    expect(jest.mocked(fetchAppTripUnlocked).mock.calls.map(([tripId]) => tripId)).toContain(TRIP_ID);
+    expect(screen.getByRole('button', { name: LOCKED })).toBeTruthy();
+  });
+
+  it('while RevenueCat has not answered there is no lock and the action goes on', async () => {
+    mockPro = null;
+    await openToday();
+    expect(screen.queryByRole('button', { name: LOCKED })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: OPEN }));
+    expect(await screen.findByText('Zmienimy: popołudnie i wieczór')).toBeTruthy();
+  });
+
+  it('when the unlock cannot be read there is no lock, and the form is not locked either', async () => {
+    jest.mocked(fetchAppTripUnlocked).mockRejectedValue(new TripPlanCallError('offline', 'x'));
+    await openToday();
+    expect(screen.queryByRole('button', { name: LOCKED })).toBeNull();
+    expect(screen.getByRole('button', { name: OPEN })).toBeTruthy();
+  });
+
+  it('when the unlock is not known, pro_required from the server opens the PRO sheet INSIDE the replan sheet', async () => {
+    jest.mocked(fetchAppTripUnlocked).mockRejectedValue(new TripPlanCallError('failed', 'x'));
+    jest.mocked(proposeAppDayReplan).mockRejectedValue(new TripPlanCallError('pro_required', 'x'));
+    await openToday();
+    await fireEvent.press(screen.getByRole('button', { name: OPEN }));
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Deszcz / zła pogoda' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pokaż propozycję' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Zobacz PRO' }));
+    // One bottom sheet, the PRO paywall (a Modal) inside it: iOS cannot show two sibling modals.
+    expect(sheets()).toHaveLength(1);
+    expect(within(sheets()[0]!).getByRole('header', { name: 'Travelo PRO', includeHiddenElements: true })).toBeTruthy();
+    expect(within(sheets()[0]!).getByRole('header', { name: 'Przebuduj resztę dnia', includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('a lock with no sheet open puts the PRO sheet at the screen root', async () => {
+    await openToday();
+    await fireEvent.press(screen.getByRole('button', { name: LOCKED }));
+    expect(await screen.findByRole('header', { name: 'Travelo PRO' })).toBeTruthy();
+    // The paywall is a Modal of its own, not a bottom sheet.
+    expect(screen.queryAllByTestId('bottom-sheet', { includeHiddenElements: true })).toHaveLength(0);
+  });
+
+  it('pro_required while making the first plan opens the PRO sheet', async () => {
+    jest.mocked(generateAppTripPlan).mockRejectedValue(new TripPlanCallError('pro_required', 'x'));
+    await ownerReady();
+    await fireEvent.press(button('Ułóż plan z AI'));
+    await fireEvent.press(button('stub-submit'));
+    expect(await screen.findByRole('header', { name: 'Travelo PRO' })).toBeTruthy();
+  });
+
+  it('after the purchase the lock is gone and the action opens', async () => {
+    jest.mocked(unlockAppTrip).mockResolvedValueOnce('no_purchase').mockResolvedValueOnce('unlocked');
+    await openToday();
+    await fireEvent.press(screen.getByRole('button', { name: LOCKED }));
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Jednorazowo/ }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Kontynuuj', busy: false }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Gotowe' }));
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'PRO odblokowane' })).toBeNull());
+    expect(screen.queryByRole('button', { name: LOCKED })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: OPEN }));
+    expect(await screen.findByText('Zmienimy: popołudnie i wieczór')).toBeTruthy();
+  });
+
+  it('closes the PRO sheet by itself when a subscription turns the trip PRO', async () => {
+    await openToday();
+    await fireEvent.press(screen.getByRole('button', { name: LOCKED }));
+    await screen.findByRole('header', { name: 'Travelo PRO' });
+    mockPro = true;
+    // The status hook is mocked, so a blip in the connection re-renders the screen with the new answer.
+    await act(async () => setNetwork({ isConnected: false, isInternetReachable: false }));
+    await act(async () => setNetwork({ isConnected: true, isInternetReachable: true }));
+    await waitFor(() => expect(screen.queryByRole('header', { name: 'Travelo PRO' })).toBeNull());
   });
 });

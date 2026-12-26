@@ -601,13 +601,63 @@
     "save": "Simpan",
     "saveError": "Tidak dapat disimpan. Coba lagi."
   },
+  "tripPro": {
+    "finish": "Selesaikan pembukaan",
+    "pending": "Pembayaran menunggu persetujuan. Setelah toko mengonfirmasinya, ketuk tombol lagi untuk membuka perjalanan.",
+    "error": {
+      "unrecorded": "Anda sudah membayar PRO yang belum terbuka. Coba lagi sebentar lagi dan kami akan menggunakannya untuk perjalanan ini.",
+      "offline": "Sambungkan ke internet untuk membuka PRO.",
+      "unconfirmed": "Akun Anda belum dapat dikonfirmasi. Coba lagi sebentar.",
+      "failed": "Pembelian tidak dapat diselesaikan. Jika toko sudah menagih Anda, coba lagi sebentar: kami memeriksa pembayaran sebelumnya terlebih dahulu."
+    },
+    "successTitle": "PRO terbuka",
+    "successBody": "Fitur PRO kini aktif di perjalanan ini.",
+    "done": "Selesai"
+  },
+  "paywall": {
+    "title": "Travelo PRO",
+    "subtitleTrip": "Untuk perjalanan ini atau untuk setiap perjalanan yang Anda selenggarakan.",
+    "subtitleAll": "Berlaku di setiap perjalanan yang Anda selenggarakan.",
+    "benefit": {
+      "towns": "Kota tertentu dalam rencana",
+      "adjust": "Sesuaikan hari, waktu, atau tempat",
+      "places": "Tempat dari Jelajahi dalam rencana",
+      "replan": "AI menyusun ulang sisa hari Anda",
+      "badge": "Lencana PRO di profil Anda",
+      "badgeTrip": "Lencana PRO dengan langganan",
+      "support": "Dukung aplikasi perjalanan independen"
+    },
+    "plan": {
+      "once": "Sekali bayar",
+      "onceNote": "perjalanan ini saja",
+      "monthly": "Bulanan",
+      "monthlyNote": "per bulan",
+      "yearly": "Tahunan",
+      "yearlyNote": "{{price}} / bulan",
+      "best": "Penawaran terbaik"
+    },
+    "continue": "Lanjutkan",
+    "renewsAll": "Diperpanjang otomatis. Batalkan kapan saja.",
+    "renewsTrip": "Sekali bayar tidak diperpanjang. Langganan dapat dibatalkan kapan saja.",
+    "restore": "Pulihkan pembelian",
+    "restoreNone": "Kami tidak menemukan langganan aktif.",
+    "terms": "Ketentuan",
+    "privacy": "Privasi",
+    "priceError": "Tidak dapat memuat harga.",
+    "unavailable": "Pembelian PRO saat ini tidak tersedia.",
+    "pending": "Pembayaran menunggu persetujuan. PRO akan aktif dengan sendirinya setelah toko mengonfirmasinya.",
+    "failed": "Pembelian tidak dapat diselesaikan. Jika toko sudah menagih Anda, gunakan “Pulihkan pembelian”.",
+    "inactive": "Langganan tidak aktif di akun ini. Jika Anda memilikinya di toko, gunakan “Pulihkan pembelian”.",
+    "restoreFailed": "Pembelian tidak dapat dipulihkan. Coba lagi sebentar."
+  },
   "deleteTrip": {
     "title": "Hapus perjalanan “{{name}}”?",
     "body": "Penerbangan, anggota, anggaran, dan foto akan hilang. Tindakan ini tidak dapat dibatalkan.",
     "confirm": "Hapus perjalanan",
     "cancel": "Batal",
     "error": "Perjalanan tidak dapat dihapus. Coba lagi.",
-    "deleted": "Perjalanan dihapus."
+    "deleted": "Perjalanan dihapus.",
+    "proWarning": "PRO yang Anda beli untuk perjalanan ini juga akan hilang dan tidak dapat dipindahkan ke perjalanan lain."
   },
   "tripPhotos": {
     "title": "Foto perjalanan",
@@ -759,8 +809,7 @@
     "pro": {
       "title": "Beralih ke PRO",
       "subtitle": "Lebih banyak fitur di Travelo",
-      "offline": "Sambungkan ke internet untuk beralih ke PRO.",
-      "error": "Penawaran tidak dapat dibuka. Coba lagi."
+      "offline": "Sambungkan ke internet untuk beralih ke PRO."
     },
     "subscription": {
       "title": "Langganan",
@@ -914,7 +963,7 @@
   "legal": {
     "privacy": {
       "title": "Kebijakan Privasi Travelo",
-      "updated": "Versi 24 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.",
+      "updated": "Versi 25 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.",
       "sections": [
         {
           "heading": "",
@@ -1015,12 +1064,13 @@
           ]
         },
         {
-          "heading": "2.10 Langganan Travelo PRO (RevenueCat)",
+          "heading": "2.10 Travelo PRO (RevenueCat)",
           "paragraphs": [
-            "• Anda membeli langganan PRO di Google Play (Android) atau App Store (iPhone). Pembayaran ditangani oleh Google atau Apple sebagai pengendali data terpisah — kami tidak menerima data kartu atau rekening pembayaran Anda.",
-            "• Kami menggunakan RevenueCat untuk mengelola langganan. Aplikasi meneruskan kepada RevenueCat pengenal akun Aplikasi Anda (rangkaian acak, tanpa email atau nama panggilan) dan pengenal acak yang diberikan sebelum Anda masuk.",
+            "• Anda membeli PRO (langganan atau pembelian untuk satu perjalanan) di Google Play (Android) atau App Store (iPhone). Pembayaran ditangani oleh Google atau Apple sebagai pengendali data terpisah — kami tidak menerima data kartu atau rekening pembayaran Anda.",
+            "• Kami menggunakan RevenueCat untuk mengelola pembelian PRO. Aplikasi meneruskan kepada RevenueCat pengenal akun Aplikasi Anda (rangkaian acak, tanpa email atau nama panggilan) dan pengenal acak yang diberikan sebelum Anda masuk.",
             "• RevenueCat menerima data pembelian dari Google Play atau App Store: produk, harga dan mata uang, tanggal pembelian, perpanjangan dan berakhirnya langganan, serta pengenal transaksi. RevenueCat juga mencatat versi Aplikasi, platform dan versi sistem, serta perkiraan negara berdasarkan koneksi.",
-            "• Aplikasi dan server kami menggunakannya untuk memeriksa apakah Anda memiliki langganan PRO yang aktif."
+            "• Aplikasi dan server kami menggunakannya untuk memeriksa apakah Anda memiliki langganan PRO yang aktif.",
+            "• Saat Anda membeli PRO untuk satu perjalanan, server kami memeriksa pembelian itu di RevenueCat dan menyimpan di basis data kami: pengenal transaksi, perjalanan, akun Anda, apakah itu pembelian uji coba, dan tanggal pembukaannya. Dengan begitu satu pembelian membuka satu perjalanan."
           ]
         },
         {
@@ -1032,7 +1082,7 @@
             "Menjelajahi tempat, rencana perjalanan, \"Susun ulang sisa hari ini\" dan \"Sesuaikan\" (AI), saran perubahan rencana, cuaca — Pasal 6(1)(b) — pelaksanaan kontrak",
             "Impor tiket pesawat (membaca detail penerbangan dari berkas) — Pasal 6(1)(b) — pelaksanaan kontrak",
             "Keamanan, log, batas permintaan AI dan cuaca, pencegahan penyalahgunaan — Pasal 6(1)(f) — kepentingan yang sah: keamanan layanan",
-            "Mengelola langganan PRO: pembelian, perpanjangan, pemeriksaan akses (RevenueCat) — Pasal 6(1)(b) — pelaksanaan kontrak",
+            "Mengelola PRO: pembelian, perpanjangan, pemeriksaan akses (RevenueCat) — Pasal 6(1)(b) — pelaksanaan kontrak",
             "Mendeteksi dan memperbaiki kesalahan, mengukur kinerja (Sentry) — Pasal 6(1)(f) — kepentingan yang sah: Aplikasi yang stabil dan lancar",
             "Menjawab pesan, keluhan, pembelaan terhadap klaim — Pasal 6(1)(f) dan Pasal 6(1)(c) (kewajiban hukum konsumen)",
             "Pemberian data bersifat sukarela, tetapi akun tidak dapat dibuat tanpa alamat email (atau akun Google/Discord) dan nama panggilan.",
@@ -1047,7 +1097,7 @@
             "• Google — (a) jika Anda masuk dengan Google: Google, sebagai pengendali data terpisah, mengautentikasi Anda dan meneruskan email Anda kepada kami; (b) Google Places API, Weather API, dan Gemini API hanya menerima data yang dijelaskan di bagian 2.6 (kota, posisi bandara tujuan, minat, tanggal dan waktu perjalanan, tempat, orang yang ditandai dengan simbol, teks yang diketik untuk alasan \"Lainnya\" dan saat mencari kota), dan Gemini API juga menerima berkas tiket jika pembacaan otomatis tidak cukup (lihat 2.8). Permintaan dikirim oleh server kami, bukan oleh ponsel Anda. Kami menggunakan paket berbayar Gemini API, di mana Google tidak menggunakan permintaan untuk melatih modelnya.",
             "• Google Play dan Apple (App Store) — jika Anda membeli PRO, toko menangani pembayaran sebagai pengendali data terpisah (lihat 2.10).",
             "• Discord Inc. — jika Anda masuk dengan Discord, sebagai pengendali data terpisah.",
-            "• RevenueCat, Inc. — pengelolaan langganan PRO (pemroses, lihat 2.10).",
+            "• RevenueCat, Inc. — pengelolaan pembelian PRO (pemroses, lihat 2.10).",
             "• Functional Software, Inc. (Sentry) — laporan kesalahan dan data kinerja Aplikasi (pemroses, lihat 2.9). Data disimpan di wilayah Uni Eropa (Jerman).",
             "• Teman yang memiliki akun yang Anda tambahkan ke perjalanan, atau yang menambahkan Anda — mereka melihat data perjalanan tersebut (lihat 2.3).",
             "• Otoritas publik — hanya jika diwajibkan oleh hukum.",
@@ -1071,7 +1121,8 @@
             "• Log teknis — selama jangka waktu yang ditetapkan penyedia hosting, biasanya beberapa hari.",
             "• Laporan kesalahan dan data kinerja (Sentry) — tidak lebih dari 90 hari.",
             "• Riwayat email kode masuk yang terkirim (Brevo) — selama satu bulan setelah pengiriman, juga setelah Anda menghapus akun; setelah itu dihapus secara otomatis, yang dapat memakan waktu beberapa hari.",
-            "• Data langganan (RevenueCat) — sampai Anda menghapus akun; kami kemudian meminta RevenueCat menghapus catatan Anda. Google dan Apple menyimpan catatan pembelian Google Play dan App Store sesuai aturan mereka sendiri.",
+            "• Catatan PRO yang dibeli untuk satu perjalanan — sampai Anda menghapus akun. Jika Anda hanya menghapus perjalanannya, pengenal transaksi yang terkait dengan akun Anda tetap disimpan agar pembelian yang sama tidak dapat digunakan dua kali.",
+            "• Data pembelian PRO (RevenueCat) — sampai Anda menghapus akun; kami kemudian meminta RevenueCat menghapus catatan Anda. Google dan Apple menyimpan catatan pembelian Google Play dan App Store sesuai aturan mereka sendiri.",
             "• Korespondensi dengan kami — sampai urusan selesai; untuk keluhan atau klaim, sampai masa kedaluwarsa berakhir."
           ]
         },
@@ -1094,7 +1145,7 @@
           "heading": "8. Menghapus akun Anda",
           "paragraphs": [
             "Anda dapat menghapus akun sendiri di Aplikasi: Profil → Pengaturan → Hapus akun (memerlukan internet). Tindakan ini menghapus akun, profil, foto profil, dan setiap perjalanan yang Anda selenggarakan, beserta pengeluaran dan fotonya — juga bagi teman yang ditambahkan ke dalamnya. Anda juga dapat meminta kami menghapus akun melalui email (lihat Hapus akun Anda (https://gettravelo.app/delete-account.id.html)).",
-            "Saat Anda menghapus akun, kami juga meminta RevenueCat menghapus catatan langganan Anda. Menghapus akun tidak membatalkan langganan PRO di Google Play atau App Store — batalkan di sana terlebih dahulu, jika tidak, toko akan terus menagih Anda."
+            "Saat Anda menghapus akun, kami juga meminta RevenueCat menghapus catatan pembelian Anda. PRO yang dibeli untuk satu perjalanan hilang bersama akun. Menghapus akun tidak membatalkan langganan PRO di Google Play atau App Store — batalkan di sana terlebih dahulu, jika tidak, toko akan terus menagih Anda."
           ]
         },
         {
@@ -1119,7 +1170,7 @@
     },
     "terms": {
       "title": "Ketentuan Penggunaan Travelo",
-      "updated": "Versi 21 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.",
+      "updated": "Versi 25 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.",
       "sections": [
         {
           "heading": "1. Umum",
@@ -1127,7 +1178,7 @@
             "1. Ketentuan ini mengatur penggunaan aplikasi seluler Travelo (\"Aplikasi\") dan merupakan ketentuan penyediaan layanan secara elektronik.",
             "2. Penyedia layanan adalah Kacper Bartłomiejczak, perorangan yang menjalankan kegiatan usaha tidak terdaftar (działalność nierejestrowana), alamat korespondensi: ul. Różana 28/3, 62-600 Koło, Polandia, email: kacperbartlomiejczak@proton.me (\"Penyedia\", \"kami\").",
             "3. Aplikasi membantu penyelenggara merencanakan perjalanan bersama teman: menyimpan penerbangan, teman, dan anggaran, menambahkan foto dan pengeluaran, menjelajahi tempat, serta membuat rencana perjalanan dengan bantuan kecerdasan buatan (AI).",
-            "4. Versi dasar Aplikasi gratis. Fitur tambahan tersedia dengan langganan berbayar Travelo PRO (bagian 7).",
+            "4. Versi dasar Aplikasi gratis. Fitur tambahan tersedia dengan Travelo PRO berbayar (bagian 7).",
             "5. Cara pemrosesan data pribadi dijelaskan dalam Kebijakan Privasi."
           ]
         },
@@ -1183,15 +1234,16 @@
           ]
         },
         {
-          "heading": "7. Langganan Travelo PRO",
+          "heading": "7. Travelo PRO: langganan dan pembelian untuk satu perjalanan",
           "paragraphs": [
-            "1. Travelo PRO adalah langganan berbayar yang memberi akses ke fitur tambahan Aplikasi. Cakupan PRO saat ini, harga, dan periode penagihan (satu bulan atau satu tahun) ditampilkan di Aplikasi dan di toko sebelum Anda membeli.",
-            "2. Anda membeli langganan di Google Play atau App Store. Toko menangani pembayaran sesuai aturannya sendiri — kami tidak menerima data kartu atau rekening pembayaran Anda.",
+            "1. Travelo PRO memberi akses ke fitur tambahan Aplikasi. Anda dapat membelinya sebagai langganan, yang berlaku di semua perjalanan yang Anda selenggarakan, atau satu kali untuk satu perjalanan (bagian 7.8). Cakupan PRO saat ini, harga, dan untuk langganan juga periode penagihan (satu bulan atau satu tahun) ditampilkan di Aplikasi dan di toko sebelum Anda membeli.",
+            "2. Anda membeli PRO di Google Play atau App Store. Toko menangani pembayaran sesuai aturannya sendiri — kami tidak menerima data kartu atau rekening pembayaran Anda.",
             "3. Langganan diperpanjang secara otomatis untuk periode berikutnya dengan durasi yang sama, dan toko menagih Anda sampai Anda membatalkannya. Jika kami mengubah harga, toko akan memberi tahu Anda sebelum perpanjangan, sesuai aturannya sendiri.",
             "4. Anda membatalkan langganan di pengaturan langganan toko (Google Play atau App Store), sebelum periode berjalan berakhir (di App Store paling lambat 24 jam sebelum berakhir). Setelah dibatalkan, PRO tetap berfungsi sampai akhir periode yang sudah dibayar.",
-            "5. Pengembalian dana ditangani oleh toko tempat Anda membeli langganan, sesuai aturannya sendiri.",
+            "5. Pengembalian dana ditangani oleh toko tempat Anda membeli PRO, sesuai aturannya sendiri.",
             "6. Jika Anda adalah konsumen, Anda memiliki hak yang diberikan oleh ketentuan hukum yang bersifat memaksa, termasuk hak menarik diri dan hak atas layanan digital yang tidak sesuai dengan kontrak. Aturan toko tidak membatasi hak tersebut. Anda juga dapat mengirimkan keluhan tentang cara kerja PRO kepada kami (bagian 11).",
-            "7. Langganan terhubung dengan akun Aplikasi Anda."
+            "7. Langganan dan pembelian untuk satu perjalanan terhubung dengan akun Aplikasi Anda.",
+            "8. PRO untuk satu perjalanan adalah pembayaran satu kali: tidak diperpanjang dan tidak perlu dibatalkan. PRO ini hanya berlaku di perjalanan tempat Anda menggunakannya, juga saat teman yang ditambahkan ke perjalanan itu mengusulkan perubahan pada rencananya, selama perjalanan itu ada di Aplikasi. PRO ini tidak dapat dipindahkan ke perjalanan lain. Jika Anda menghapus perjalanan itu atau akun Anda, PRO yang dibeli untuk perjalanan itu hilang."
           ]
         },
         {
@@ -1204,7 +1256,7 @@
           "heading": "9. Ketersediaan",
           "paragraphs": [
             "1. Kami berupaya sebaik mungkin agar Aplikasi berfungsi dengan benar dan tanpa gangguan, tetapi kami tidak menjamin ketersediaan tanpa henti. Dapat terjadi jeda pemeliharaan, gangguan pada penyedia (misalnya hosting, Google), dan kesalahan.",
-            "2. Kami dapat mengembangkan, mengubah, atau menarik fitur Aplikasi. Kami akan memberi tahu sekurang-kurangnya 30 hari sebelum menarik fitur penting atau menghentikan Aplikasi, agar Anda dapat menyimpan informasi yang diperlukan. Jika suatu perubahan berdampak negatif secara signifikan pada fitur PRO selama periode yang sudah dibayar, Anda dapat menarik diri dari kontrak langganan berdasarkan hukum hak konsumen.",
+            "2. Kami dapat mengembangkan, mengubah, atau menarik fitur Aplikasi. Kami akan memberi tahu sekurang-kurangnya 30 hari sebelum menarik fitur penting atau menghentikan Aplikasi, agar Anda dapat menyimpan informasi yang diperlukan. Jika suatu perubahan berdampak negatif secara signifikan pada fitur PRO selama periode yang sudah dibayar atau di perjalanan yang untuknya Anda membeli PRO, Anda dapat menarik diri dari kontrak PRO berdasarkan hukum hak konsumen.",
             "3. Simpan salinan informasi penting Anda sendiri (misalnya konfirmasi penerbangan) — Aplikasi tidak menggantikan dokumen perjalanan."
           ]
         },

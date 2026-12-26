@@ -15,7 +15,7 @@ Anda memerlukan koneksi internet. Penghapusan tidak dapat dibatalkan.
 - Android: Play Store → Profil → Pembayaran & langganan → Langganan,
 - iPhone: Pengaturan → nama Anda → Langganan.
 
-Menghapus akun tidak membatalkan langganan Google Play atau App Store, dan toko akan terus menagih sampai Anda membatalkannya di sana.
+Menghapus akun tidak membatalkan langganan Google Play atau App Store, dan toko akan terus menagih sampai Anda membatalkannya di sana. PRO yang dibeli untuk satu perjalanan tidak perlu dibatalkan, tetapi hilang bersama akun.
 
 ## Menghapus akun tanpa aplikasi
 
@@ -27,7 +27,8 @@ Jika Anda sudah tidak memiliki aplikasi, tulis ke **kacperbartlomiejczak@proton.
 - profil Anda (nama panggilan, minat, kode teman) dan foto profil,
 - setiap perjalanan yang Anda selenggarakan, beserta penerbangan, orang, rencana, pengeluaran, dan fotonya — juga bagi teman yang ditambahkan ke dalamnya,
 - hitungan penggunaan fitur AI dan cuaca Anda,
-- catatan langganan Anda di RevenueCat (layanan langganan kami) — kami memintanya secara otomatis; jika permintaan itu gagal, tulis kepada kami dan kami akan menghapusnya secara manual.
+- catatan PRO yang dibeli untuk satu perjalanan,
+- catatan pembelian Anda di RevenueCat (layanan pengelolaan pembelian kami) — kami memintanya secara otomatis; jika permintaan itu gagal, tulis kepada kami dan kami akan menghapusnya secara manual.
 
 ## Yang mungkin tetap disimpan
 

@@ -1,6 +1,6 @@
 # Kebijakan Privasi Travelo
 
-Versi 24 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.
+Versi 25 Desember 2026. Dokumen ini adalah terjemahan; jika ada perbedaan, versi bahasa Polandia yang berlaku.
 
 Kebijakan ini menjelaskan data pribadi apa yang diproses oleh aplikasi seluler Travelo ("Aplikasi"), untuk apa, berapa lama, dan apa saja hak Anda.
 
@@ -69,11 +69,12 @@ Aplikasi **tidak menggunakan** alat iklan atau analitik pemasaran dan **tidak me
 - Aplikasi juga mengukur kinerja: berapa lama layar dan permintaan ke server berlangsung, serta bagian kode mana yang memakai waktu prosesor.
 - Kami **tidak menyertakan** email, nama panggilan, nama teman, isi perjalanan, pengeluaran atau foto, tangkapan layar atau rekaman layar Anda dalam laporan. Sentry tidak menyimpan alamat IP Anda bersama laporan.
 
-### 2.10 Langganan Travelo PRO (RevenueCat)
-- Anda membeli langganan PRO di Google Play (Android) atau App Store (iPhone). Pembayaran ditangani oleh Google atau Apple sebagai pengendali data terpisah — kami tidak menerima data kartu atau rekening pembayaran Anda.
-- Kami menggunakan RevenueCat untuk mengelola langganan. Aplikasi meneruskan kepada RevenueCat pengenal akun Aplikasi Anda (rangkaian acak, tanpa email atau nama panggilan) dan pengenal acak yang diberikan sebelum Anda masuk.
+### 2.10 Travelo PRO (RevenueCat)
+- Anda membeli PRO (langganan atau pembelian untuk satu perjalanan) di Google Play (Android) atau App Store (iPhone). Pembayaran ditangani oleh Google atau Apple sebagai pengendali data terpisah — kami tidak menerima data kartu atau rekening pembayaran Anda.
+- Kami menggunakan RevenueCat untuk mengelola pembelian PRO. Aplikasi meneruskan kepada RevenueCat pengenal akun Aplikasi Anda (rangkaian acak, tanpa email atau nama panggilan) dan pengenal acak yang diberikan sebelum Anda masuk.
 - RevenueCat menerima data pembelian dari Google Play atau App Store: produk, harga dan mata uang, tanggal pembelian, perpanjangan dan berakhirnya langganan, serta pengenal transaksi. RevenueCat juga mencatat versi Aplikasi, platform dan versi sistem, serta perkiraan negara berdasarkan koneksi.
 - Aplikasi dan server kami menggunakannya untuk memeriksa apakah Anda memiliki langganan PRO yang aktif.
+- Saat Anda membeli PRO untuk satu perjalanan, server kami memeriksa pembelian itu di RevenueCat dan menyimpan di basis data kami: pengenal transaksi, perjalanan, akun Anda, apakah itu pembelian uji coba, dan tanggal pembukaannya. Dengan begitu satu pembelian membuka satu perjalanan.
 
 ## 3. Tujuan dan dasar hukum
 
@@ -85,7 +86,7 @@ Aplikasi **tidak menggunakan** alat iklan atau analitik pemasaran dan **tidak me
 | Menjelajahi tempat, rencana perjalanan, "Susun ulang sisa hari ini" dan "Sesuaikan" (AI), saran perubahan rencana, cuaca | Pasal 6(1)(b) — pelaksanaan kontrak |
 | Impor tiket pesawat (membaca detail penerbangan dari berkas) | Pasal 6(1)(b) — pelaksanaan kontrak |
 | Keamanan, log, batas permintaan AI dan cuaca, pencegahan penyalahgunaan | Pasal 6(1)(f) — kepentingan yang sah: keamanan layanan |
-| Mengelola langganan PRO: pembelian, perpanjangan, pemeriksaan akses (RevenueCat) | Pasal 6(1)(b) — pelaksanaan kontrak |
+| Mengelola PRO: pembelian, perpanjangan, pemeriksaan akses (RevenueCat) | Pasal 6(1)(b) — pelaksanaan kontrak |
 | Mendeteksi dan memperbaiki kesalahan, mengukur kinerja (Sentry) | Pasal 6(1)(f) — kepentingan yang sah: Aplikasi yang stabil dan lancar |
 | Menjawab pesan, keluhan, pembelaan terhadap klaim | Pasal 6(1)(f) dan Pasal 6(1)(c) (kewajiban hukum konsumen) |
 
@@ -100,7 +101,7 @@ Kami tidak mengambil keputusan tentang Anda yang semata-mata didasarkan pada pem
 - **Google** — (a) jika Anda masuk dengan Google: Google, sebagai pengendali data terpisah, mengautentikasi Anda dan meneruskan email Anda kepada kami; (b) Google Places API, Weather API, dan Gemini API hanya menerima data yang dijelaskan di bagian 2.6 (kota, posisi bandara tujuan, minat, tanggal dan waktu perjalanan, tempat, orang yang ditandai dengan simbol, teks yang diketik untuk alasan "Lainnya" dan saat mencari kota), dan Gemini API juga menerima berkas tiket jika pembacaan otomatis tidak cukup (lihat 2.8). Permintaan dikirim oleh server kami, bukan oleh ponsel Anda. Kami menggunakan paket berbayar Gemini API, di mana Google tidak menggunakan permintaan untuk melatih modelnya.
 - **Google Play** dan **Apple (App Store)** — jika Anda membeli PRO, toko menangani pembayaran sebagai pengendali data terpisah (lihat 2.10).
 - **Discord Inc.** — jika Anda masuk dengan Discord, sebagai pengendali data terpisah.
-- **RevenueCat, Inc.** — pengelolaan langganan PRO (pemroses, lihat 2.10).
+- **RevenueCat, Inc.** — pengelolaan pembelian PRO (pemroses, lihat 2.10).
 - **Functional Software, Inc. (Sentry)** — laporan kesalahan dan data kinerja Aplikasi (pemroses, lihat 2.9). Data disimpan di wilayah **Uni Eropa (Jerman)**.
 - **Teman yang memiliki akun** yang Anda tambahkan ke perjalanan, atau yang menambahkan Anda — mereka melihat data perjalanan tersebut (lihat 2.3).
 - Otoritas publik — hanya jika diwajibkan oleh hukum.
@@ -121,7 +122,8 @@ Supabase, Google, Apple, Discord, Sentry, dan RevenueCat adalah perusahaan AS (a
 - Log teknis — selama jangka waktu yang ditetapkan penyedia hosting, biasanya beberapa hari.
 - Laporan kesalahan dan data kinerja (Sentry) — tidak lebih dari 90 hari.
 - Riwayat email kode masuk yang terkirim (Brevo) — selama satu bulan setelah pengiriman, juga setelah Anda menghapus akun; setelah itu dihapus secara otomatis, yang dapat memakan waktu beberapa hari.
-- Data langganan (RevenueCat) — sampai Anda menghapus akun; kami kemudian meminta RevenueCat menghapus catatan Anda. Google dan Apple menyimpan catatan pembelian Google Play dan App Store sesuai aturan mereka sendiri.
+- Catatan PRO yang dibeli untuk satu perjalanan — sampai Anda menghapus akun. Jika Anda hanya menghapus perjalanannya, pengenal transaksi yang terkait dengan akun Anda tetap disimpan agar pembelian yang sama tidak dapat digunakan dua kali.
+- Data pembelian PRO (RevenueCat) — sampai Anda menghapus akun; kami kemudian meminta RevenueCat menghapus catatan Anda. Google dan Apple menyimpan catatan pembelian Google Play dan App Store sesuai aturan mereka sendiri.
 - Korespondensi dengan kami — sampai urusan selesai; untuk keluhan atau klaim, sampai masa kedaluwarsa berakhir.
 
 ## 7. Hak Anda
@@ -143,7 +145,7 @@ Jika Anda ditambahkan ke perjalanan seseorang tanpa akun dan ingin data Anda dih
 
 Anda dapat menghapus akun sendiri di Aplikasi: **Profil → Pengaturan → Hapus akun** (memerlukan internet). Tindakan ini menghapus akun, profil, foto profil, dan setiap perjalanan yang Anda selenggarakan, beserta pengeluaran dan fotonya — juga bagi teman yang ditambahkan ke dalamnya. Anda juga dapat meminta kami menghapus akun melalui email (lihat [Hapus akun Anda](delete-account.id.html)).
 
-Saat Anda menghapus akun, kami juga meminta RevenueCat menghapus catatan langganan Anda. Menghapus akun tidak membatalkan langganan PRO di Google Play atau App Store — batalkan di sana terlebih dahulu, jika tidak, toko akan terus menagih Anda.
+Saat Anda menghapus akun, kami juga meminta RevenueCat menghapus catatan pembelian Anda. PRO yang dibeli untuk satu perjalanan hilang bersama akun. Menghapus akun tidak membatalkan langganan PRO di Google Play atau App Store — batalkan di sana terlebih dahulu, jika tidak, toko akan terus menagih Anda.
 
 ## 9. Keamanan
 

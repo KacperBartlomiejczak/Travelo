@@ -1,13 +1,13 @@
 # Travelo Terms of Use
 
-Version of 21 December 2026
+Version of 25 December 2026
 
 ## 1. General
 
 1. These Terms set the rules for using the Travelo mobile app (the "App") and are the terms of providing services by electronic means.
 2. The service provider is **Kacper Bartłomiejczak**, a natural person running an unregistered business activity (działalność nierejestrowana), correspondence address: **ul. Różana 28/3, 62-600 Koło**, Poland, e-mail: **kacperbartlomiejczak@proton.me** (the "Provider", "we").
 3. The App helps an organizer plan a shared trip with friends: save flights, friends and a budget, add photos and expenses, discover places and build a trip plan with the help of artificial intelligence (AI).
-4. The basic version of the App is **free of charge**. Extra features are available with the paid **Travelo PRO** subscription (section 7).
+4. The basic version of the App is **free of charge**. Extra features are available with the paid **Travelo PRO** (section 7).
 5. How personal data is processed is described in the **Privacy Policy**.
 
 ## 2. Technical requirements
@@ -51,15 +51,16 @@ Version of 21 December 2026
 5. AI features have daily limits per account to protect the service from abuse. When you reach a daily limit, the App tells you.
 6. Ticket import reads flight details from a file automatically and, if needed, with the help of AI (Google Gemini). The reading may be wrong — **check the details before saving the trip**. Only upload your own ticket or one you have permission to share.
 
-## 7. Travelo PRO subscription
+## 7. Travelo PRO: subscription and one-trip purchase
 
-1. Travelo PRO is a paid subscription that gives access to extra features of the App. You see the current scope of PRO, the price and the billing period (a month or a year) in the App and in the store before you buy.
-2. You buy the subscription in Google Play or the App Store. The store handles the payment under its own rules — we do not receive your card or payment account details.
+1. Travelo PRO gives access to extra features of the App. You can buy it as a subscription, which works in all the trips you organize, or once for a single trip (section 7.8). You see the current scope of PRO, the price and, for the subscription, the billing period (a month or a year) in the App and in the store before you buy.
+2. You buy PRO in Google Play or the App Store. The store handles the payment under its own rules — we do not receive your card or payment account details.
 3. The subscription **renews automatically** for another period of the same length, and the store charges you until you cancel it. If we change the price, the store tells you before the renewal, under its own rules.
 4. You cancel the subscription in the store's subscription settings (Google Play or the App Store), before the current period ends (in the App Store at least 24 hours before it ends). After cancelling, PRO works until the end of the paid period.
-5. Refunds are handled by the store you bought the subscription in, under its own rules.
+5. Refunds are handled by the store you bought PRO in, under its own rules.
 6. If you are a consumer, you have the rights given by mandatory law, including the right of withdrawal and the rights for a digital service that does not conform with the contract. The store's rules do not limit them. You can also send us complaints about how PRO works (section 11).
-7. The subscription is linked to your App account.
+7. The subscription and one-trip purchases are linked to your App account.
+8. PRO for one trip is a one-time payment: it **does not renew** and there is nothing to cancel. It works only in the trip you use it for, also when friends added to that trip suggest changes to its plan, for as long as the trip exists in the App. It cannot be moved to another trip. If you delete that trip or your account, you lose the PRO bought for the trip.
 
 ## 8. Expenses and budget
 
@@ -68,7 +69,7 @@ The budget and expense features are for private record-keeping. Amounts, totals 
 ## 9. Availability
 
 1. We do our best to keep the App working correctly and without interruption, but we do not guarantee uninterrupted availability. There may be maintenance breaks, outages at providers (e.g. hosting, Google) and bugs.
-2. We may develop, change or withdraw features of the App. We will give at least 30 days' notice before withdrawing a significant feature or shutting the App down, so you can keep the information you need. If a change significantly and negatively affects PRO features during a paid period, you may withdraw from the subscription contract under consumer-rights law.
+2. We may develop, change or withdraw features of the App. We will give at least 30 days' notice before withdrawing a significant feature or shutting the App down, so you can keep the information you need. If a change significantly and negatively affects PRO features during a paid period or in a trip you bought PRO for, you may withdraw from the PRO contract under consumer-rights law.
 3. Keep your own copies of important information (e.g. flight confirmations) — the App does not replace travel documents.
 
 ## 10. Liability

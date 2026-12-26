@@ -168,12 +168,12 @@ export async function handleAdjustPlan(
   }
 }
 
-/** The organizer's Pro, never the caller's; null when the answer is Pro. */
-async function proFailure(ownerId: string, ports: AdjustPorts): Promise<HandlerResponse | null> {
+/** PRO of the organizer or of this trip, never the caller's; null when the answer is PRO. */
+async function proFailure(ownerId: string, tripId: string, ports: AdjustPorts): Promise<HandlerResponse | null> {
   try {
-    return (await ports.isPro(ownerId)) ? null : fail(403, 'pro_required');
+    return (await ports.isPro(ownerId, tripId)) ? null : fail(403, 'pro_required');
   } catch {
-    console.error('revenuecat_failed');
+    console.error('pro_check_failed');
     return fail(503, 'upstream_failed');
   }
 }
@@ -227,7 +227,7 @@ async function settledPlaceIds(tripId: string, days: StoredPlanDay[], ports: Adj
 
 // No AI, no Google and no quota: the place waits for the organizer at once (D15: also without a plan).
 async function proposePlace(tripId: string, placeId: string, trip: PlanTrip, userId: string, ports: AdjustPorts): Promise<HandlerResponse> {
-  const noPro = await proFailure(trip.ownerId, ports);
+  const noPro = await proFailure(trip.ownerId, tripId, ports);
   if (noPro) return noPro;
   const days = (await ports.loadPlan(tripId))?.plan.days ?? [];
   if (planPlaceIds(days).includes(placeId)) return alreadyInPlan();
@@ -295,7 +295,7 @@ async function accept(
   // The owner's own draft needs no approval (D6).
   const waiting = request?.status === 'pending' || (request?.status === 'draft' && request.requestedBy === userId);
   if (!request || !waiting) return notFound();
-  const noPro = await proFailure(trip.ownerId, ports);
+  const noPro = await proFailure(trip.ownerId, tripId, ports);
   if (noPro) return noPro;
   // A place request is never a draft, so it is pending here.
   if (request.target.kind === 'place') return acceptPlace(request, request.target.placeId, ports);
@@ -355,7 +355,7 @@ async function propose(
   const scope = scopeItems(days, target);
   if (!day || scope.length === 0) return notFound();
 
-  const noPro = await proFailure(trip.ownerId, ports);
+  const noPro = await proFailure(trip.ownerId, tripId, ports);
   if (noPro) return noPro;
 
   if (userId !== trip.ownerId && (await isAlreadyPending(tripId, target, days, ports))) return fail(409, 'already_pending');

@@ -18,6 +18,7 @@ import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
 import { usePressScale } from '@/components/usePressScale';
+import { ProPaywall } from '@/features/pro/ProPaywall';
 import { DeleteAccountDialog } from '@/features/profile/DeleteAccountDialog';
 import { selection } from '@/hooks/haptics';
 import { useAccountEmail } from '@/hooks/useAccountEmail';
@@ -323,7 +324,8 @@ export function SettingsScreen() {
   const hasProfile = Boolean(myProfile.data);
   const email = useAccountEmail();
   const isPro = useIsPro();
-  const { present, presentPaywall, confirmed } = useRevenueCatPresenter(setSnackbar);
+  const { present, confirmed } = useRevenueCatPresenter(setSnackbar);
+  const [paywall, setPaywall] = useState(false);
 
   async function ask() {
     if (offline || checking || pending) return;
@@ -362,7 +364,7 @@ export function SettingsScreen() {
       >
         <IdentityBlock loading={myProfile.isPending && myProfile.fetchStatus !== 'idle'} profile={myProfile.data?.profile} email={email} failed={myProfile.isError} onRetry={() => void myProfile.refetch()} />
         <View style={{ gap: spacing[4] }}>
-          {!isPro && <ProBanner disabled={offline || !confirmed} onPress={() => void presentPaywall()} />}
+          {!isPro && <ProBanner disabled={offline || !confirmed} onPress={() => setPaywall(true)} />}
           <View style={{ gap: spacing[2] }}>
             <SectionLabel>{t('settings.section.preferences')}</SectionLabel>
             <SettingsGroup>
@@ -465,6 +467,8 @@ export function SettingsScreen() {
         onCancel={() => setDialog((current) => ({ ...current, visible: false }))}
       />
       <DeleteAccountDialog visible={deleting} onClose={() => setDeleting(false)} />
+      {/* Outside the banner's condition: the PRO welcome inside it must outlive the subscription turning `isPro` on. */}
+      <ProPaywall visible={paywall} onClose={() => setPaywall(false)} />
       <Snackbar
         message={failed ? t('settings.signOutFailed') : snackbar}
         // Only the message on screen is cleared: one that arrived behind the sign-out error shows next.

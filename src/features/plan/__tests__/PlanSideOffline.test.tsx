@@ -3,6 +3,7 @@ import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testi
 import { AppState, type AppStateStatus, Linking, View } from 'react-native';
 
 import { appLocalStore } from '@/data/app-local-store';
+import { fetchAppTripUnlocked } from '@/data/app-trip-unlock';
 import { fetchAppPlaceDetails, fetchAppTripPlan } from '@/data/app-trip-plan';
 import type { LocalStore } from '@/data/local-store';
 import { LOCAL_PROFILE_ID } from '@/data/profile-repository';
@@ -23,7 +24,7 @@ jest.mock('react-native-safe-area-context', () => ({
 }));
 jest.mock('@/hooks/useTrips');
 let mockPro = false;
-jest.mock('@/providers/Purchases', () => ({ ...jest.requireActual('@/providers/Purchases'), useIsPro: () => mockPro, useIsProIdentityConfirmed: () => true }));
+jest.mock('@/providers/Purchases', () => ({ ...jest.requireActual('@/providers/Purchases'), useIsPro: () => mockPro, useProStatus: () => mockPro, useIsProIdentityConfirmed: () => true }));
 jest.mock('@/data/app-places', () => ({ fetchAppPlaceRecommendations: jest.fn() }));
 jest.mock('@/data/app-local-store', () => ({ appLocalStore: jest.fn() }));
 jest.mock('@/data/app-plan-adjust', () => ({ fetchAppPlanChangeRequests: jest.fn(() => Promise.resolve([])) }));
@@ -122,6 +123,7 @@ beforeEach(async () => {
   jest.mocked(appLocalStore).mockImplementation(async () => store);
   mockResultMounts.mockClear();
   mockPro = false;
+  jest.mocked(fetchAppTripUnlocked).mockReset().mockResolvedValue(false);
   jest.mocked(fetchAppTripPlan).mockReset().mockResolvedValue(plan);
   jest.mocked(fetchAppPlaceDetails).mockReset().mockResolvedValue(places);
   await i18n.changeLanguage('pl');
@@ -350,6 +352,17 @@ describe('saved plan offline (plan-offline step 4)', () => {
     jest.mocked(fetchAppTripPlan).mockRejectedValue(unreachable);
     await open();
     expect(await screen.findByRole('button', { name: 'Przebuduj resztę dnia, funkcja PRO' })).toBeDisabled();
+  });
+
+  it('shows no lock when the server is unreachable and the trip\'s unlock cannot be read; the rebuild opens in its offline state', async () => {
+    jest.mocked(fetchAppTripUnlocked).mockRejectedValue(unreachable);
+    const today: TripPlan = { ...plan, days: [{ date: deviceToday(new Date()), cityIata: 'LIS', items: [item('p1', 'Nice view')] }] };
+    await store.cachePlan(today, SAVED_AT);
+    jest.mocked(fetchAppTripPlan).mockRejectedValue(unreachable);
+    await open();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Przebuduj resztę dnia' }));
+    expect(await screen.findByText('Potrzebujesz internetu, aby przebudować dzień.')).toBeTruthy();
+    expect(screen.queryByRole('header', { name: 'Travelo PRO' })).toBeNull();
   });
 
   it('opens the day rebuild in its offline state for PRO when the server is unreachable', async () => {

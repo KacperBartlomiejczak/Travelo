@@ -212,9 +212,9 @@ export async function handleGenerateTripPlan(
   if (hasRequired || hasTowns) {
     let pro: boolean;
     try {
-      pro = await ports.isPro(userId);
+      pro = await ports.isPro(userId, request.tripId);
     } catch {
-      console.error('revenuecat_failed');
+      console.error('pro_check_failed');
       return fail(503, 'upstream_failed');
     }
     if (!pro) return fail(403, 'pro_required');

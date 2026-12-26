@@ -542,10 +542,10 @@ select test_helpers.ok(
 select test_helpers.ok(
   test_helpers.changes($$update public.trips set name = 'Hacked' where id = '10000000-0000-4000-8000-000000000001'$$) = 0,
   'B cannot update the trip');
-select test_helpers.ok(
-  test_helpers.changes($$update public.trips set daily_budget_minor = 1, budget_updated_at = '2030-01-01T00:00:00Z'
-    where id = '10000000-0000-4000-8000-000000000001'$$) = 0,
-  'B cannot change the budget');
+select test_helpers.throws(
+  $$update public.trips set daily_budget_minor = 1, budget_updated_at = '2030-01-01T00:00:00Z'
+    where id = '10000000-0000-4000-8000-000000000001'$$,
+  '42501', 'B cannot change the budget');
 select test_helpers.ok(
   test_helpers.changes($$update public.trip_members set display_name = 'Hacked' where trip_id = '10000000-0000-4000-8000-000000000001'$$) = 0,
   'B cannot update members');

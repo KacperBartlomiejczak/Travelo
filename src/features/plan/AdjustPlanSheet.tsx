@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, Text, View } from 'react-native';
 import Animated from 'react-native-reanimated';
@@ -58,12 +58,12 @@ type Props = {
   /** The proposal was sent or applied; the message confirms it. */
   onDone: (message: string) => void;
   onUpgrade: () => void;
-  /** The paywall could not be opened; shown under its button. */
-  paywallError?: string | null;
+  /** The PRO sheet, rendered inside this sheet: iOS cannot show two sibling modals. */
+  proSheet?: ReactNode;
 };
 
 // "Adjust" sheet (plan-offline step 9). Mounted only while open, so closing it discards the draft.
-export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, isOffline, resolvePeople, onClose, onDone, onUpgrade, paywallError }: Props) {
+export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, isOffline, resolvePeople, onClose, onDone, onUpgrade, proSheet }: Props) {
   const { t } = useTranslation();
   const theme = useTheme();
   const { propose, send, accept } = usePlanAdjust(tripId);
@@ -142,9 +142,8 @@ export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, i
   const errorLine = (message: string | null) => (message ? <ErrorLine message={message} /> : null);
   const seePro = (kind: PlanAdjustErrorKind | null) =>
     kind === 'pro_required' && owner ? (
-      <View style={{ alignItems: 'flex-start', gap: spacing[1] }}>
+      <View style={{ alignItems: 'flex-start' }}>
         <TextButton variant="secondary" label={t('plan.replan.seePro')} onPress={onUpgrade} />
-        {errorLine(paywallError ?? null)}
       </View>
     ) : null;
   return (
@@ -210,6 +209,7 @@ export function AdjustPlanSheet({ tripId, target, plan, places, locale, owner, i
           </Animated.View>
         )}
       </ScrollView>
+      {proSheet}
     </BottomSheet>
   );
 }

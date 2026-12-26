@@ -1,13 +1,13 @@
 # Regulamin aplikacji Travelo
 
-Wersja z 21 grudnia 2026 r.
+Wersja z 25 grudnia 2026 r.
 
 ## 1. Postanowienia ogólne
 
 1. Regulamin określa zasady korzystania z aplikacji mobilnej Travelo („Aplikacja”) i jest regulaminem świadczenia usług drogą elektroniczną.
 2. Usługodawcą jest **Kacper Bartłomiejczak**, osoba fizyczna prowadząca działalność nierejestrowaną, adres do korespondencji: **ul. Różana 28/3, 62-600 Koło**, Polska, e-mail: **kacperbartlomiejczak@proton.me** („Usługodawca”, „my”).
 3. Aplikacja pomaga organizatorowi zaplanować wspólną podróż ze znajomymi: zapisać loty, znajomych i budżet, dodawać zdjęcia i wydatki, odkrywać miejsca i układać plan podróży z pomocą sztucznej inteligencji (AI).
-4. Podstawowa wersja Aplikacji jest **bezpłatna**. Dodatkowe funkcje są dostępne w płatnej subskrypcji **Travelo PRO** (pkt 7).
+4. Podstawowa wersja Aplikacji jest **bezpłatna**. Dodatkowe funkcje są dostępne w płatnym **Travelo PRO** (pkt 7).
 5. Zasady przetwarzania danych osobowych opisuje **Polityka prywatności**.
 
 ## 2. Wymagania techniczne
@@ -51,15 +51,16 @@ Wersja z 21 grudnia 2026 r.
 5. Funkcje AI mają dzienne limity na konto, żeby chronić usługę przed nadużyciami. Gdy wykorzystasz dzienny limit, Aplikacja Cię o tym poinformuje.
 6. Import biletu odczytuje dane lotu z pliku automatycznie, a w razie potrzeby z pomocą AI (Google Gemini). Odczyt może być błędny — **sprawdź dane przed zapisaniem podróży**. Wgrywaj tylko swój bilet albo bilet osoby, która się na to zgodziła.
 
-## 7. Subskrypcja Travelo PRO
+## 7. Travelo PRO: subskrypcja i zakup na jedną podróż
 
-1. Travelo PRO to płatna subskrypcja, która daje dostęp do dodatkowych funkcji Aplikacji. Aktualny zakres PRO, cenę i okres rozliczeniowy (miesiąc albo rok) widzisz w Aplikacji i w sklepie przed zakupem.
-2. Subskrypcję kupujesz w Google Play albo w App Store. Płatność obsługuje sklep na swoich zasadach — nie otrzymujemy danych Twojej karty ani konta płatniczego.
+1. Travelo PRO daje dostęp do dodatkowych funkcji Aplikacji. Kupisz je jako subskrypcję, która działa we wszystkich podróżach, które organizujesz, albo jednorazowo dla jednej podróży (pkt 7.8). Aktualny zakres PRO, cenę, a przy subskrypcji także okres rozliczeniowy (miesiąc albo rok), widzisz w Aplikacji i w sklepie przed zakupem.
+2. PRO kupujesz w Google Play albo w App Store. Płatność obsługuje sklep na swoich zasadach — nie otrzymujemy danych Twojej karty ani konta płatniczego.
 3. Subskrypcja **odnawia się automatycznie** na kolejny taki sam okres, a sklep pobiera opłatę, dopóki jej nie anulujesz. Jeśli zmienimy cenę, sklep poinformuje Cię o tym przed odnowieniem, na swoich zasadach.
 4. Subskrypcję anulujesz w ustawieniach subskrypcji w sklepie (Google Play albo App Store), najpóźniej przed końcem bieżącego okresu (w App Store co najmniej 24 godziny przed jego końcem). Po anulowaniu PRO działa do końca opłaconego okresu.
-5. Zwroty rozpatruje sklep, w którym kupiłeś subskrypcję, według swoich zasad.
+5. Zwroty rozpatruje sklep, w którym kupiłeś PRO, według swoich zasad.
 6. Jeśli jesteś konsumentem, przysługują Ci prawa wynikające z bezwzględnie obowiązujących przepisów, w tym prawo odstąpienia od umowy i prawa z tytułu niezgodności usługi cyfrowej z umową. Zasady sklepu ich nie ograniczają. Reklamacje dotyczące działania PRO możesz składać także do nas (pkt 11).
-7. Subskrypcja jest przypisana do Twojego konta w Aplikacji.
+7. Subskrypcja i zakupy na jedną podróż są przypisane do Twojego konta w Aplikacji.
+8. Zakup PRO na jedną podróż to jednorazowa opłata: **nie odnawia się** i nie trzeba go anulować. Działa tylko w podróży, dla której go użyjesz, także gdy zmiany w jej planie proponują dodani do niej znajomi, dopóki ta podróż istnieje w Aplikacji. Nie można go przenieść na inną podróż. Jeśli usuniesz tę podróż albo konto, stracisz PRO kupione dla tej podróży.
 
 ## 8. Wydatki i budżet
 
@@ -68,7 +69,7 @@ Funkcje budżetu i wydatków służą do prywatnej ewidencji. Kwoty, sumy i sald
 ## 9. Dostępność usługi
 
 1. Dokładamy starań, żeby Aplikacja działała poprawnie i bez przerw, ale nie gwarantujemy nieprzerwanej dostępności. Mogą zdarzać się przerwy techniczne, awarie dostawców (np. hostingu, Google) i błędy.
-2. Możemy rozwijać, zmieniać lub wycofywać funkcje Aplikacji. O wycofaniu istotnej funkcji albo zakończeniu działania Aplikacji poinformujemy z co najmniej 30-dniowym wyprzedzeniem, żebyś mógł zachować potrzebne informacje. Jeśli zmiana istotnie i na niekorzyść dotyczy funkcji PRO w opłaconym okresie, możesz odstąpić od umowy subskrypcji na zasadach z przepisów o prawach konsumenta.
+2. Możemy rozwijać, zmieniać lub wycofywać funkcje Aplikacji. O wycofaniu istotnej funkcji albo zakończeniu działania Aplikacji poinformujemy z co najmniej 30-dniowym wyprzedzeniem, żebyś mógł zachować potrzebne informacje. Jeśli zmiana istotnie i na niekorzyść dotyczy funkcji PRO w opłaconym okresie albo w podróży, dla której kupiłeś PRO, możesz odstąpić od umowy dotyczącej PRO na zasadach z przepisów o prawach konsumenta.
 3. Dbaj o własne kopie ważnych informacji (np. potwierdzeń lotów) — Aplikacja nie zastępuje dokumentów podróży.
 
 ## 10. Odpowiedzialność

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Linking, Text } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ReplanDaySheet } from '@/features/plan/ReplanDaySheet';
@@ -254,8 +254,13 @@ describe('ReplanDaySheet avatar label (plan-offline step 4c)', () => {
   });
 });
 
-it('shows a paywall error under "See PRO" like the other sheets', async () => {
-  await setup({ errorCode: 'pro_required', paywallError: 'Nie udało się otworzyć oferty.' });
-  expect(screen.getByText('Nie udało się otworzyć oferty.')).toBeOnTheScreen();
-  expect(screen.getByTestId('adjust-error-icon', { includeHiddenElements: true })).toBeTruthy();
+// The PRO sheet (trip-pro step 5) is rendered by the host and handed in, so it sits inside this sheet's modal: iOS cannot show two sibling modals.
+it('renders the PRO sheet it is given inside its own sheet', async () => {
+  await setup({ errorCode: 'pro_required', proSheet: <Text testID="pro-sheet-stand-in">PRO sheet</Text> });
+  expect(within(screen.getByTestId('bottom-sheet')).getByTestId('pro-sheet-stand-in', { includeHiddenElements: true })).toBeTruthy();
+});
+
+it('renders nothing extra without a PRO sheet', async () => {
+  await setup({ errorCode: 'pro_required' });
+  expect(screen.queryByTestId('pro-sheet-stand-in', { includeHiddenElements: true })).toBeNull();
 });

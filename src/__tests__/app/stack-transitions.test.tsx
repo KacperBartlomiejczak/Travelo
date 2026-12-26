@@ -48,7 +48,7 @@ jest.mock('@/providers/AppProviders', () => ({ AppProviders: ({ children }: { ch
 jest.mock('@/components/AnimatedSplash', () => ({ AnimatedSplash: () => null }));
 jest.mock('@/features/auth/useGateView', () => ({ useGateView: () => ({ view: 'app', retry: jest.fn() }) }));
 
-const MODALS = ['avatar', 'pro-welcome', 'trips/[tripId]/photos'];
+const MODALS = ['avatar', 'trips/[tripId]/photos'];
 
 beforeEach(() => {
   mockStacks.length = 0;
@@ -88,6 +88,13 @@ describe('root full-screen modals', () => {
     for (const name of MODALS) {
       expect(mockScreens[name]).toMatchObject({ presentation: 'fullScreenModal', animation: 'fade' });
     }
+  });
+
+  // trip-pro step 6b: PRO's welcome is part of the paywall's own Modal. A route would open under our modal sheets.
+  it('has no pro-welcome route', async () => {
+    await render(<RootLayout />);
+    expect(Object.keys(mockScreens)).not.toContain('pro-welcome');
+    expect(Object.keys(mockScreens).length).toBeGreaterThan(0);
   });
 });
 

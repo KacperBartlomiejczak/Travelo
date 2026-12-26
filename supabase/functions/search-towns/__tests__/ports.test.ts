@@ -69,12 +69,23 @@ describe('search-towns ports', () => {
     await expect(withAdmin({ rpc: async () => ({ data: null, error: new Error('db') }) }).consumeQuota('u1', 100)).rejects.toThrow('db');
   });
 
-  it('isPro asks RevenueCat with the given secret', async () => {
-    const { ports, fetchMock } = setup(ok({ subscriber: { entitlements: { travelo_pro: { expires_date: null } } } }));
-    expect(await ports.isPro('u1')).toBe(true);
+  it('isPro asks RevenueCat with the given secret when the trip is not unlocked', async () => {
+    const fetchMock = jest.fn(async (_url: string, _init?: RequestInit) => ok({ subscriber: { entitlements: { travelo_pro: { expires_date: null } } } }));
+    const { admin, calls } = tripsAdmin({ data: null, error: null });
+    const ports = createPorts({ admin: admin as unknown as SupabaseClient, fetch: fetchMock as unknown as typeof fetch, airports: [], env });
+    expect(await ports.isPro('u1', 't1')).toBe(true);
+    expect(calls).toEqual([['from', 'trip_unlocks'], ['select', 'trip_id'], ['eq', 'trip_id', 't1']]);
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://api.revenuecat.com/v1/subscribers/u1');
     expect(init?.headers).toEqual({ Authorization: 'Bearer rc-secret' });
+  });
+
+  it('isPro is true for an unlocked trip without asking RevenueCat', async () => {
+    const fetchMock = jest.fn(async () => bad(500));
+    const { admin } = tripsAdmin({ data: { trip_id: 't1' }, error: null });
+    const ports = createPorts({ admin: admin as unknown as SupabaseClient, fetch: fetchMock as unknown as typeof fetch, airports: [], env });
+    expect(await ports.isPro('u1', 't1')).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('POSTs places:autocomplete with the key and field mask in headers and the body as JSON', async () => {

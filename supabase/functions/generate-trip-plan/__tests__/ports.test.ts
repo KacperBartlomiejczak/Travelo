@@ -525,4 +525,19 @@ describe('createGeneratePorts', () => {
     }
     expect(ports.model).toBe('gemini-env-model');
   });
+
+  it('isPro is the trip-aware check: an unlocked trip is PRO without asking RevenueCat', async () => {
+    const fetchMock = jest.fn(async () => ({ ok: false, status: 500, json: async () => ({}) }) as Response);
+    const chain = { select: () => chain, eq: () => chain, maybeSingle: async () => ({ data: { trip_id: 't1' }, error: null }) };
+    const from = jest.fn(() => chain);
+    const ports = createGeneratePorts({
+      admin: { from } as unknown as SupabaseClient,
+      fetch: fetchMock as unknown as typeof fetch,
+      env: { ...env, revenueCatSecretKey: 'rc' },
+      airports,
+    });
+    expect(await ports.isPro('u1', 't1')).toBe(true);
+    expect(from).toHaveBeenCalledWith('trip_unlocks');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
 });

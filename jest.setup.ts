@@ -33,6 +33,8 @@ jest.mock('@/data/app-ticket-import', () => ({
 }));
 // Town search builds the Supabase client, which needs env variables CI does not have; tests that care mock it themselves.
 jest.mock('@/data/app-town-search', () => ({ searchAppTowns: jest.fn(async () => []) }));
+// The trip unlock builds the Supabase client too: a locked trip with no unused payment unless a test mocks it itself.
+jest.mock('@/data/app-trip-unlock', () => ({ fetchAppTripUnlocked: jest.fn(async () => false), unlockAppTrip: jest.fn(async () => 'no_purchase') }));
 jest.mock('@/data/app-session-source', () => ({
   appSessionSource: jest.requireActual('@/test/fake-session-source').delegatingSessionSource,
 }));
@@ -73,8 +75,8 @@ jest.mock('expo-network', () => jest.requireActual('@/test/mock-network').expoNe
 // RevenueCat (revenuecat step 1): the SDK and its paywall UI have no native side in Jest (src/test/mock-purchases.ts).
 jest.mock('react-native-purchases', () => ({ __esModule: true, default: jest.requireActual('@/test/mock-purchases').purchasesMock }));
 jest.mock('react-native-purchases-ui', () => {
-  const { purchasesUiMock, PAYWALL_RESULT } = jest.requireActual('@/test/mock-purchases');
-  return { __esModule: true, default: purchasesUiMock, PAYWALL_RESULT };
+  const { purchasesUiMock } = jest.requireActual('@/test/mock-purchases');
+  return { __esModule: true, default: purchasesUiMock };
 });
 
 // The side panel (expo-router/drawer, trips-drawer) runs on gesture-handler and Reanimated, which have no native

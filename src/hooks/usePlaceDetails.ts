@@ -5,7 +5,7 @@ import { fetchAppPlaceDetails } from '@/data/app-trip-plan';
 import { currentUserEpoch } from '@/data/local-store';
 import { keepPlaceLocations } from '@/data/trip-plan-offline';
 import { PLACE_LOCATIONS_KEY } from '@/hooks/usePlaceLocations';
-import { useRefetchOnReconnect } from '@/hooks/useTripPlan';
+import { useRefetchOnReconnect } from '@/hooks/useRefetchOnReconnect';
 import type { PlaceDetails, PlaceDetailsRequest, TripPlan } from '@/schemas';
 
 export const placeDetailsKey = (placeIds: string[], locale: PlaceDetailsRequest['locale']) => ['place-details', locale, [...placeIds].sort()] as const;

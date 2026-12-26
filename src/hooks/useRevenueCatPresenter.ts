@@ -1,13 +1,11 @@
-import { router } from 'expo-router';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import RevenueCatUI, { PAYWALL_RESULT } from 'react-native-purchases-ui';
 
 import { useIsOffline } from '@/providers/BudgetSync';
 import { useIsProIdentityConfirmed } from '@/providers/Purchases';
 
 /**
- * Opens RevenueCat screens (paywall, customer center). A screen that fails or cannot be opened is reported as translated
+ * Opens RevenueCat screens (the customer center). A screen that fails or cannot be opened is reported as translated
  * text via `onError`.
  */
 export function useRevenueCatPresenter(onError: (message: string) => void) {
@@ -35,12 +33,5 @@ export function useRevenueCatPresenter(onError: (message: string) => void) {
     if (failed) onError(t(errorKey));
   }
 
-  const presentPaywall = () =>
-    present(async () => {
-      const result = await RevenueCatUI.presentPaywall();
-      if (result === PAYWALL_RESULT.PURCHASED) router.push('/pro-welcome');
-      return result === PAYWALL_RESULT.ERROR;
-    }, 'settings.pro.error');
-
-  return { present, presentPaywall, confirmed };
+  return { present, confirmed };
 }

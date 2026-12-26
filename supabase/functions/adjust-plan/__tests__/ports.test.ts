@@ -248,3 +248,10 @@ it('friendMemberIds: member id by linked user', async () => {
   expect(queries[0]).toEqual([['from', 'trip_members'], ['select', 'id,user_id'], ['eq', 'trip_id', TRIP_ID]]);
   await expect(ports.friendMemberIds(TRIP_ID)).rejects.toBeTruthy();
 });
+
+it('isPro is the trip-aware check: an unlocked trip is PRO without asking RevenueCat', async () => {
+  const { ports, queries, fetchMock } = setup([data({ trip_id: TRIP_ID })], async () => res(500));
+  expect(await ports.isPro(USER, TRIP_ID)).toBe(true);
+  expect(fetchMock).not.toHaveBeenCalled();
+  expect(queries[0]).toEqual([['from', 'trip_unlocks'], ['select', 'trip_id'], ['eq', 'trip_id', TRIP_ID], ['maybeSingle']]);
+});

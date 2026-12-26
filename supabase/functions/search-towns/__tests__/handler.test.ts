@@ -24,6 +24,7 @@ const GOOGLE = {
 function makePorts(overrides: Partial<SearchTownsPorts> = {}) {
   const calls: string[] = [];
   const bodies: unknown[] = [];
+  const proArgs: [string, string][] = [];
   const ports: SearchTownsPorts = {
     airports: [LIS],
     authenticate: async () => {
@@ -34,8 +35,9 @@ function makePorts(overrides: Partial<SearchTownsPorts> = {}) {
       calls.push(`loadTrip:${tripId}`);
       return { ownerId: 'u1', destination: 'LIS' };
     },
-    isPro: async () => {
+    isPro: async (ownerId, tripId) => {
       calls.push('isPro');
+      proArgs.push([ownerId, tripId]);
       return true;
     },
     consumeQuota: async (_userId, limit) => {
@@ -49,7 +51,7 @@ function makePorts(overrides: Partial<SearchTownsPorts> = {}) {
     },
     ...overrides,
   };
-  return { ports, calls, bodies };
+  return { ports, calls, bodies, proArgs };
 }
 
 const req = (body: unknown = { tripId: TRIP_ID, query: `  ${QUERY}  `, locale: 'pl' }, over: Partial<Parameters<typeof handleSearchTowns>[0]> = {}) => ({
@@ -121,6 +123,12 @@ describe('handleSearchTowns', () => {
     const { ports, calls } = makePorts({ isPro: async () => false });
     expect(await handleSearchTowns(req(), ports)).toEqual({ status: 403, body: { error: 'pro_required' } });
     expect(calls).toEqual(['authenticate', `loadTrip:${TRIP_ID}`]);
+  });
+
+  it('the PRO check gets the organizer and the requested trip', async () => {
+    const { ports, proArgs } = makePorts();
+    await handleSearchTowns(req(), ports);
+    expect(proArgs).toEqual([['u1', TRIP_ID]]);
   });
 
   it('503 upstream_failed when the PRO check fails', async () => {

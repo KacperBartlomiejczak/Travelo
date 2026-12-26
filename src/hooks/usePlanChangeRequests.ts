@@ -3,7 +3,8 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { fetchAppPlanChangeRequests } from '@/data/app-plan-adjust';
-import { tripPlanKey, useRefetchOnReconnect } from '@/hooks/useTripPlan';
+import { useRefetchOnReconnect } from '@/hooks/useRefetchOnReconnect';
+import { tripPlanKey } from '@/hooks/useTripPlan';
 import type { PlanChangeRequest } from '@/schemas';
 
 export const planChangeRequestsKey = (tripId: string) => ['plan-change-requests', tripId] as const;

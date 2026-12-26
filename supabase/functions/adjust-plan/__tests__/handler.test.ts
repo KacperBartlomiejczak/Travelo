@@ -23,6 +23,9 @@ const TRIP_ID = '22222222-2222-4222-8222-222222222222';
 const MEMBER = '33333333-3333-4333-8333-333333333333';
 const REQ = '44444444-4444-4444-8444-444444444444';
 const OTHER_REQ = '77777777-7777-4777-8777-777777777777';
+const OTHER_TRIP = '88888888-8888-4888-8888-888888888888';
+/** PRO only through an unlock of this owner's trip (trip-pro): true for exactly one organizer + trip pair. */
+const unlockedFor = (tripId: string) => async (ownerId: string, id: string) => ownerId === OWNER && id === tripId;
 const DATE = '2026-12-02';
 const DAY1 = '2026-12-01';
 const VERSION = '2026-12-01T10:00:00.123456+00:00';
@@ -125,6 +128,7 @@ function setup({ user = OWNER, trip = TRIP, days = DAYS, requests = [], over = {
     accepted?: { days: StoredPlanDay[]; expectedVersion: string; nextCreatedAt: string };
     quota?: [string, number];
     pro?: string;
+    proTrip?: string;
   } = { prompts: [], searches: [], located: [] };
   const base: AdjustPorts = {
     airports: AIRPORTS,
@@ -133,8 +137,9 @@ function setup({ user = OWNER, trip = TRIP, days = DAYS, requests = [], over = {
     // As in the database, an accepted change is what the next read gets.
     loadPlan: async () => ({ plan: planOf(seen.accepted?.days ?? days), version: VERSION }),
     isViewer: async (_tripId, userId) => userId === FRIEND || userId === FRIEND2,
-    isPro: async (userId) => {
+    isPro: async (userId, tripId) => {
       seen.pro = userId;
+      seen.proTrip = tripId;
       return true;
     },
     consumeQuota: async (userId, limit) => {
@@ -362,6 +367,18 @@ describe('propose: checks in order', () => {
     expect((await proposed(ports, propose(TARGETS.item))).remainingToday).toBe(2);
     expect(seen.quota).toEqual([FRIEND, 3]);
     expect(seen.pro).toBe(OWNER);
+    expect(seen.proTrip).toBe(TRIP_ID);
+  });
+
+  it("a friend proposes on the organizer's unlocked trip; an unlock of another trip does not count", async () => {
+    await proposed(setup({ user: FRIEND, over: { isPro: unlockedFor(TRIP_ID) } }).ports, propose(TARGETS.item));
+    const other = setup({ user: FRIEND, over: { isPro: unlockedFor(OTHER_TRIP) } });
+    expect(await call(other.ports, propose(TARGETS.item))).toEqual(error(403, 'pro_required'));
+  });
+
+  it('a failed PRO check logs only pro_check_failed', async () => {
+    await call(setup({ over: { isPro: boom } }).ports, propose(TARGETS.item));
+    expect(logged).toEqual([['pro_check_failed']]);
   });
 });
 
@@ -807,6 +824,17 @@ describe('accept', () => {
     expect(await call(down.ports, act('accept'))).toEqual(error(503, 'upstream_failed'));
   });
 
+  it("accepting a friend's request works on the unlocked trip, not with an unlock of another trip", async () => {
+    const requests = [requestOf('item', { requestedBy: FRIEND })];
+    const unlocked = setup({ requests, over: { isPro: unlockedFor(TRIP_ID) } });
+    expect((await call(unlocked.ports, act('accept'))).status).toBe(200);
+    const other = setup({ requests: [requestOf('item', { requestedBy: FRIEND })], over: { isPro: unlockedFor(OTHER_TRIP) } });
+    expect(await call(other.ports, act('accept'))).toEqual(error(403, 'pro_required'));
+    const { ports, seen } = setup({ requests: [requestOf('item', { requestedBy: FRIEND })] });
+    await call(ports, act('accept'));
+    expect([seen.pro, seen.proTrip]).toEqual([OWNER, TRIP_ID]);
+  });
+
   it.each<[string, Kind, StoredPlanDay[], Partial<PlanChangeRequest>]>([
     ['the place left the slot', 'item', [{ ...DAYS[1]!, items: [item('park', 'evening')] }], {}],
     ['the slot got another place', 'slot', [{ ...DAYS[1]!, items: [...DAYS[1]!.items, item('extra', 'afternoon')] }], {}],
@@ -938,6 +966,16 @@ describe('Discover places', () => {
       const down = friend({ over: { isPro: boom } });
       expect(await call(down.ports, proposePlace())).toEqual(error(503, 'upstream_failed'));
       for (const t of [without, down]) expect(t.calls).not.toContain('addPlaceProposal');
+    });
+
+    it("a friend proposes a place on the organizer's unlocked trip; an unlock of another trip does not count", async () => {
+      expect((await call(friend({ over: { isPro: unlockedFor(TRIP_ID) } }).ports, proposePlace())).status).toBe(200);
+      const other = friend({ over: { isPro: unlockedFor(OTHER_TRIP) } });
+      expect(await call(other.ports, proposePlace())).toEqual(error(403, 'pro_required'));
+      expect(other.calls).not.toContain('addPlaceProposal');
+      const { ports, seen } = friend();
+      await call(ports, proposePlace());
+      expect([seen.pro, seen.proTrip]).toEqual([OWNER, TRIP_ID]);
     });
 
     it.each(['cafe', 'lay'])('409 already_in_plan for %s', async (placeId) => {

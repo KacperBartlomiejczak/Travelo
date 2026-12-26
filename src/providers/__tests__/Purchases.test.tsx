@@ -8,7 +8,7 @@ import * as purchasesData from '@/data/purchases';
 import { createInMemoryProfileRepository } from '@/data/profile-repository';
 import { createInMemoryTripRepository } from '@/data/trip-repository';
 import { AppProviders } from '@/providers/AppProviders';
-import { useIsPro, useIsProIdentityConfirmed } from '@/providers/Purchases';
+import { useIsPro, useIsProIdentityConfirmed, useProStatus } from '@/providers/Purchases';
 import { createFakeSessionSource, type FakeSession } from '@/test/fake-session-source';
 import { SIGNED_IN_USER_ID } from '@/test/fake-supabase';
 import { customerInfoFixture, emitCustomerInfo, purchasesMock } from '@/test/mock-purchases';
@@ -432,5 +432,59 @@ describe('PurchasesProvider', () => {
     } finally {
       error.mockRestore();
     }
+  });
+});
+
+describe('useProStatus', () => {
+  function StatusProbe() {
+    return (
+      <>
+        <Text testID="status">{String(useProStatus())}</Text>
+        <Text testID="pro">{String(useIsPro())}</Text>
+      </>
+    );
+  }
+  async function setupStatus(fake: FakeSession = createFakeSessionSource(signedIn)) {
+    await render(
+      <AppProviders queryClient={new QueryClient()} sessionSource={fake.source} tripRepository={createInMemoryTripRepository()} profileRepository={createInMemoryProfileRepository()}>
+        <StatusProbe />
+      </AppProviders>,
+    );
+    return fake;
+  }
+  const expectStatus = (expected: boolean | null) => waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent(String(expected)));
+
+  it.each([
+    [true, proInfo],
+    [false, customerInfoFixture({ pro: false })],
+  ])('null while logIn and the cached status are pending, then %s', async (expected, info) => {
+    let resolveLogIn = (_: { customerInfo: CustomerInfo; created: boolean }) => {};
+    purchasesMock.getCustomerInfo.mockReturnValueOnce(new Promise(() => {}));
+    purchasesMock.logIn.mockReturnValueOnce(new Promise((resolve) => { resolveLogIn = resolve; }));
+    await setupStatus();
+    await waitFor(() => expect(Purchases.logIn).toHaveBeenCalledTimes(1));
+    expect(screen.getByTestId('status')).toHaveTextContent('null');
+    expect(screen.getByTestId('pro')).toHaveTextContent('false');
+    await act(async () => resolveLogIn({ customerInfo: info, created: false }));
+    await expectStatus(expected);
+    await expectPro(expected);
+  });
+
+  it('an SDK error is false, not null', async () => {
+    purchasesMock.logIn.mockRejectedValueOnce(new Error('offline'));
+    await setupStatus();
+    await waitFor(() => expect(Purchases.logIn).toHaveBeenCalled());
+    await expectStatus(false);
+  });
+
+  it('a user switch is null again until the next user is answered', async () => {
+    purchasesMock.logIn.mockResolvedValueOnce({ customerInfo: proInfo, created: false });
+    purchasesMock.logIn.mockReturnValueOnce(new Promise(() => {}));
+    const fake = await setupStatus();
+    await expectStatus(true);
+    await act(async () => fake.emit({ type: 'signedIn', userId: OTHER_USER_ID }));
+    await waitFor(() => expect(Purchases.logIn).toHaveBeenCalledTimes(2));
+    await expectStatus(null);
+    expect(screen.getByTestId('pro')).toHaveTextContent('false');
   });
 });

@@ -161,21 +161,30 @@
 - **Settings redesign (2026-11-11, updated in alpine-redesign):**
   - The account e-mail is missing after an offline start with an expired session, or one within 90 s of expiry (it cannot be read then).
 - **Profile upgrade (2026-11-11):** Past trips are a plain `map` without paging (O4). A list copy saved before this change has no `travellerCount`, so its cards show no friends line until the next online read. Airport city names are English in both languages (R3). The screen-reader label of a card without a friends line joins name and place with a literal ", " (no i18n key). Tapping a past trip keeps it as the current trip (R2).
+- **PRO for one trip (2026-12-25, `prompts/trip-pro/plan.md`):**
+  - A refund does not take the unlock away (P4); that needs a RevenueCat webhook.
+  - "Paid, not recorded yet" is remembered only in memory. After an app restart the server is still asked first, but if RevenueCat has not listed the payment by then, the store can open again (also later, if an older payment turns up meanwhile and is mistaken for the waiting one). A payment waiting for approval does not block the button at all (D3). A second payment is not lost: it stays unused and unlocks the next trip.
+  - Signing out while the store sheet is open drops the run: a payment that still goes through is not recorded then. RevenueCat should keep it for its buyer, whose next tap on the button uses it (not checked with a real store).
+  - The unlock is not stored on the phone: offline the status is `unknown`, so no locks and no offer.
+  - If the unlock cannot be read, the delete sheet shows no warning and deleting still works.
+  - App Review buys in the sandbox, which `unlock-trip` refuses by default; set `SANDBOX_PURCHASE_STORES=app_store` for the review and unset it afterwards; `test_store` only while testing before the release.
+  - `unlock-trip` has no call limit; each call by a trip owner asks RevenueCat once. A flood could hit RevenueCat's rate limit and make subscribers' PRO checks answer 503 (cve-auditor, 2026-12-25; the limit itself was not checked). Fix if it ever shows: a daily quota like the other functions.
+  - Deleting the account also deletes the record of used purchases. If a store ever restored a used one-trip purchase to a new account, it could unlock one more trip (not checked with real stores).
+  - Anyone who knows a user's account id can read that user's RevenueCat purchase data with the public SDK key; the app never shows that id.
+  - `trip_pro` must be a **consumable** in Google Play, the App Store and RevenueCat, or a second purchase fails on Android.
+  - Only checked with a Test Store purchase read by the server code; not in the app, on a device or with a real store.
 - **PRO subscription (2026-11-11, `prompts/revenuecat/plan.md`):**
-  - The status is only in the app (RevenueCat SDK); the server does not know who is PRO, so a server-side PRO limit (e.g. Discover searches) needs a RevenueCat → Supabase webhook first (R3).
+  - No webhook: the server asks RevenueCat on each PRO request instead of knowing who is PRO (R3).
   - The key is a Test Store `test_` key; release builds need the App Store / Google Play apps and `appl_` / `goog_` keys (R1). A missing or invalid key does not crash the app: everyone is silently non-PRO.
-  - The paywall and Customer Center use RevenueCat's own look, not Alpine Origin (R4; custom 5D paywall is planned in Part B10); the disabled banner only greys its text, the gradient art is not dimmed.
+  - Customer Center uses RevenueCat's own look, not Alpine Origin (R4); the disabled banner only greys its text, the gradient art is not dimmed.
   - Not covered by tests: a listener update during the same-user `logIn` window is dropped (`logIn` refreshes anyway); `logOut` and a quick next `logIn` are not serialized by the app (order left to the SDK).
   - The banner stays disabled until the RevenueCat identity is confirmed (D6, 2026-11-12): briefly while `logIn` for a just-signed-in user is pending, and, if that `logIn` fails, until the next session change or app restart (no automatic retry, Z7). The disabled banner shows no reason text (Z8).
   - Identity calls are not serialized: a late `logIn(A)` still running across a sign-out and a sign-in as B could, in theory, switch the native SDK back to A after B is confirmed (CodeRabbit on D6, not reproduced; would need native overlap of `logIn` / `logOut`). Hardening option: queue `logIn` / `logOut`.
   - After an offline start with an expired session, or one within 90 s of expiry (`userId` null), the banner and the PRO „Subskrypcja” row (P6) stay disabled, without a reason text once the phone is back online, until a token refresh gives the session its user id (about 30–60 s after reconnect, app in the foreground) and the identity is confirmed; if the refresh never arrives or `logIn` then fails, until the next session change or app restart (D7, Z9).
-  - `PAYWALL_RESULT.NOT_PRESENTED` (e.g. no current offering) shows nothing, like a cancel.
   - Checked on an emulator: purchase in Test Store, Customer Center and the offline-disabled „Subskrypcja” row (2026-11-11, PRO account); the offline-disabled banner and, after an offline cold start, the banner enabled again ≤ ~18 s after reconnect (2026-12-15, non-PRO account). Not checked on a device: the „Subskrypcja” row after an offline cold start (needs a PRO account) and switching accounts.
-  - **The paywall does not open in Expo Go (2026-12-01, alpine-redesign device test).** Expo Go has no `RNPaywalls`
-    native module, so `react-native-purchases-ui` 11.0.1 runs in "Preview API mode" and routes `presentPaywall()` to
-    the RevenueCat web SDK (`@revenuecat/purchases-js`), which throws "document is not available. This SDK requires a
-    browser environment…"; the app shows its `settings.pro.error` snackbar. Not an app bug: test the paywall and
-    Customer Center in a development build (`npx expo run:android` or `eas build --profile development`).
+  - **Customer Center does not open in Expo Go (2026-12-01).** Expo Go has no RevenueCat native modules, so the SDK runs in
+    "Preview API mode". Not an app bug: test purchases and Customer Center in a development build (`npx expo run:android` or
+    `eas build --profile development`).
 - Trip spend chart (`prompts/trip-spend-chart/plan.md`, A13, 2026-11-20): Jest does not run React Compiler (only Metro enables it via `experiments.reactCompiler`), so a render-time read the compiler caches once per instance cannot be caught by a unit test. The fix for Home re-reading the chart style (state refreshed in `useFocusEffect`) has no red run in Jest; the device retest is the evidence. Any other zero-input read in render (e.g. a sync KV read) has the same blind spot.
 - **Ticket import, PDF images (`prompts/coderabbit-pr48-fixes/plan.md`, 2026-11-24):** `extract-ticket` stage 1 drops each PDF image above `MAX_PDF_IMAGE_PIXELS` (400 000 px, pdf.js `maxImageSize`) before it is decoded, but the number of images is not bounded before decoding: pdf.js decodes every image of a page in `getOperatorList`, and `MAX_PDF_IMAGES` only limits how many are read for barcodes. A crafted PDF with ~100 images just under the cap can still take ~120 MB (RGB, 3 B/px) to ~160 MB (other colour spaces, decoded by pdf.js as RGBA, 4 B/px); only the 6 images that are read get an extra RGBA copy. A barcode inside a larger image (e.g. a full-page screenshot) is not read at stage 1; the text path or Gemini takes over.
 

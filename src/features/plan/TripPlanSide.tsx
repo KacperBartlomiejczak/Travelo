@@ -13,16 +13,16 @@ import { SkeletonBlock } from '@/components/SkeletonBlock';
 import { Snackbar } from '@/components/Snackbar';
 import { TextButton } from '@/components/TextButton';
 import { TripPlanCallError, TripPlanPlaceUnavailableError, TripPlanTownUnavailableError } from '@/data/trip-plan';
-import { useAnnounce } from '@/hooks/useAnnounce';
+import { ProPaywall } from '@/features/pro/ProPaywall';
 import { useGenerateTripPlan } from '@/hooks/useGenerateTripPlan';
 import { planPlaceIds, usePlaceDetails } from '@/hooks/usePlaceDetails';
 import { usePlaceLocations } from '@/hooks/usePlaceLocations';
 import { replanErrorCode, useReplanDay } from '@/hooks/useReplanDay';
 import { usePlanChangeRequests } from '@/hooks/usePlanChangeRequests';
 import { useIsTripOwner, useMyProfile } from '@/hooks/useProfile';
-import { useRevenueCatPresenter } from '@/hooks/useRevenueCatPresenter';
 import { useToday } from '@/hooks/useToday';
 import { useTripPlan } from '@/hooks/useTripPlan';
+import { useTripPro } from '@/hooks/useTripPro';
 import { findAirport } from '@/lib/airport-search';
 import { toLocale } from '@/lib/app-locale';
 import { planPeopleView } from '@/lib/plan-people-view';
@@ -30,7 +30,6 @@ import { slotsFrom } from '@/lib/replan-slots';
 import { tripDayCount } from '@/lib/trip-days';
 import { deviceToday } from '@/lib/trip-sections';
 import { useIsOffline } from '@/providers/BudgetSync';
-import { useIsPro } from '@/providers/Purchases';
 import { MAX_PLAN_DAYS, PLANS_PER_DAY, type GenerateTripPlanRequest, type PlanChangeTarget, type PlanPersonRef, type PlanSlot, type TripMember, type TripSummary } from '@/schemas';
 import { semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
@@ -107,13 +106,13 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   const [wizardInitial, setWizardInitial] = useState<PlanWizardChoices | undefined>();
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [lastRequest, setLastRequest] = useState<GenerateTripPlanRequest | null>(null);
-  const isPro = useIsPro();
+  // Locked only when the trip is known to be free: while unknown the action goes on and the server's pro_required opens the sheet.
+  const isPro = useTripPro(trip.id) !== 'free';
   const replan = useReplanDay(trip.id);
   const [snackbar, setSnackbar] = useState<string | null>(null);
-  // The paywall's error shows in the open sheet: the snackbar would be behind it.
-  const [sheetError, setSheetError] = useState<string | null>(null);
-  const { presentPaywall } = useRevenueCatPresenter((text) => (sheetOpen ? setSheetError(text) : setSnackbar(text)));
-  useAnnounce(sheetError);
+  // Whether the PRO sheet is open, and whether a sheet was open at that moment: it renders inside that sheet (iOS cannot show two
+  // sibling modals), so it is closed when that sheet goes.
+  const [proIn, setProIn] = useState<boolean | null>(null);
   // Slots and date are fixed when the sheet opens (D2), so a clock tick mid-flow does not change the request.
   const [replanFrom, setReplanFrom] = useState<{ date: string; slots: PlanSlot[] } | null>(null);
   // A friend sees statuses on the plan; the organizer gets the pending proposals in a sheet.
@@ -132,7 +131,8 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
   }, [focused, refetchChanges]);
   const [adjusting, setAdjusting] = useState<Exclude<PlanChangeTarget, { kind: 'place' }> | null>(null);
   const sheetOpen = !!replanFrom || !!adjusting || reviewing;
-  if (!sheetOpen && sheetError) setSheetError(null);
+  if (proIn !== null && proIn !== sheetOpen) setProIn(null);
+  const proSheet = <ProPaywall tripId={trip.id} visible={proIn !== null} onClose={() => setProIn(null)} />;
   const destination = findAirport(trip.destination);
   const canGenerate = owner && !offline && !!destination;
   const hideHeader = generate.isPending || (wizard && !!destination);
@@ -185,10 +185,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
       myUserId: me?.id ?? null,
       myPhotoUri: me?.avatarUrl,
     });
-  const upgrade = () => {
-    setSheetError(null);
-    void presentPaywall();
-  };
+  const upgrade = () => setProIn(sheetOpen);
   // `mutateAsync` also settles after this screen is gone (trip switched), so used picks are still cleared.
   const start = (request: GenerateTripPlanRequest) => {
     setLastRequest(request);
@@ -446,7 +443,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           isOffline={cutOff}
           errorCode={replanError}
           applyError={replan.apply.isError}
-          paywallError={sheetError}
+          proSheet={proSheet}
           onPropose={({ reasons, otherText }) =>
             replan.propose.mutate({ action: 'propose', tripId: trip.id, date: replanFrom.date, fromSlot: replanFrom.slots[0]!, reasons, otherText, locale })
           }
@@ -464,7 +461,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           owner={owner}
           isOffline={cutOff}
           resolvePeople={resolvePeople}
-          paywallError={sheetError}
+          proSheet={proSheet}
           onClose={() => setAdjusting(null)}
           onDone={(text) => {
             setAdjusting(null);
@@ -484,7 +481,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           isOffline={cutOff}
           locked={!isPro}
           resolvePeople={resolvePeople}
-          paywallError={sheetError}
+          proSheet={proSheet}
           onClose={(text) => {
             setReviewing(false);
             if (text) setSnackbar(text);
@@ -492,6 +489,7 @@ export function TripPlanSide({ trip, members, organizerUsername, onHideHeaderCha
           onUpgrade={upgrade}
         />
       )}
+      {sheetOpen ? null : proSheet}
       <Snackbar message={snackbar} onHide={() => setSnackbar(null)} />
       <ConfirmDialog
         visible={confirmReplace}

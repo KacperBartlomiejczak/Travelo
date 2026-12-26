@@ -4,29 +4,46 @@ import { PLAN_NEARBY_FIELD_MASK } from '../../../../src/lib/place-types';
 import { REPLAN_DAY_TIMEOUT_MS } from '../../../../src/data/fetch-timeout';
 import type { StoredPlanDay } from '../../../../src/schemas/trip-plan';
 import { PLACES_TIMEOUT_MS } from '../../generate-trip-plan/ports';
-import { createIsPro, createReplanPorts, REPLAN_GEMINI_TIMEOUT_MS, REVENUECAT_TIMEOUT_MS } from '../ports';
+import { createIsPro, createIsTripPro, createReplanPorts, isTripUnlocked, REPLAN_GEMINI_TIMEOUT_MS, REVENUECAT_TIMEOUT_MS } from '../ports';
 
 const env = { placesApiKey: 'p', geminiApiKey: 'g', geminiModel: 'm', revenueCatSecretKey: 'rc-secret' };
 const ok = (json: unknown) => ({ ok: true, status: 200, json: async () => json }) as Response;
 const bad = (status: number) => ({ ok: false, status, json: async () => ({}) }) as Response;
 const withEntitlements = (entitlements: unknown) => ok({ subscriber: { entitlements } });
 
-function setup(fetchImpl: (url: string, init?: RequestInit) => Promise<Response>) {
+/** A fake `from('trip_unlocks').select(..).eq(..).maybeSingle()` answering from a set of unlocked trip ids. */
+function unlocksAdmin(unlocked = new Set<string>(), error: unknown = null) {
+  const calls: unknown[][] = [];
+  const from = (table: string) => {
+    calls.push(['from', table]);
+    let tripId: unknown;
+    const chain = {
+      select: (...args: unknown[]) => (calls.push(['select', ...args]), chain),
+      eq: (column: string, value: unknown) => (calls.push(['eq', column, value]), (tripId = value), chain),
+      maybeSingle: async () =>
+        error ? { data: null, error } : { data: unlocked.has(String(tripId)) ? { trip_id: tripId } : null, error: null },
+    };
+    return chain;
+  };
+  return { admin: { from } as unknown as SupabaseClient, calls, unlocked };
+}
+
+function setup(fetchImpl: (url: string, init?: RequestInit) => Promise<Response>, admin = unlocksAdmin().admin) {
   const fetchMock = jest.fn(fetchImpl);
   const ports = createReplanPorts({
-    admin: {} as SupabaseClient,
+    admin,
     fetch: fetchMock as unknown as typeof fetch,
     env,
     airports: [],
   });
   return { ports, fetchMock };
 }
-const isPro = (response: Response) => setup(async () => response).ports.isPro('user 1/x');
+const isPro = (response: Response) => setup(async () => response).ports.isPro('user 1/x', 't1');
 
 describe('replan-day ports: RevenueCat Pro check', () => {
   it('GETs the URL-encoded subscriber with the secret as Bearer and a timeout', async () => {
     const { ports, fetchMock } = setup(async () => withEntitlements({}));
-    await ports.isPro('user 1/x');
+    await ports.isPro('user 1/x', 't1');
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe('https://api.revenuecat.com/v1/subscribers/user%201%2Fx');
     expect(init?.method ?? 'GET').toBe('GET');
@@ -56,7 +73,7 @@ describe('replan-day ports: RevenueCat Pro check', () => {
     await expect(isPro(ok({ nope: true }))).rejects.toThrow();
     await expect(isPro(withEntitlements({ travelo_pro: { expires_date: 5 } }))).rejects.toThrow();
     const timeout = Object.assign(new Error('timed out'), { name: 'TimeoutError' });
-    await expect(setup(async () => Promise.reject(timeout)).ports.isPro('u')).rejects.toThrow('timed out');
+    await expect(setup(async () => Promise.reject(timeout)).ports.isPro('u', 't1')).rejects.toThrow('timed out');
   });
 });
 
@@ -260,12 +277,12 @@ describe('replan-day ports: cached Pro answers', () => {
 
   const cached = async (response: Response, ttlMs: number) => {
     const { ports, fetchMock } = setup(async () => response);
-    const first = await ports.isPro('u');
+    const first = await ports.isPro('u', 't1');
     now += ttlMs - 1;
-    expect(await ports.isPro('u')).toBe(first);
+    expect(await ports.isPro('u', 't1')).toBe(first);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     now += 1;
-    await ports.isPro('u');
+    await ports.isPro('u', 't1');
     expect(fetchMock).toHaveBeenCalledTimes(2);
   };
 
@@ -282,9 +299,9 @@ describe('replan-day ports: cached Pro answers', () => {
   it('keeps each user apart and never keeps an error', async () => {
     const { ports, fetchMock } = setup(async () => PRO);
     fetchMock.mockResolvedValueOnce(bad(500));
-    await expect(ports.isPro('u')).rejects.toThrow();
-    expect(await ports.isPro('u')).toBe(true);
-    await ports.isPro('other');
+    await expect(ports.isPro('u', 't1')).rejects.toThrow();
+    expect(await ports.isPro('u', 't1')).toBe(true);
+    await ports.isPro('other', 't1');
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 });
@@ -315,5 +332,61 @@ it.each([
   expect(fetchMock).toHaveBeenCalledWith('https://api.revenuecat.com/v1/subscribers/user%201%2Fx', {
     headers: { Authorization: 'Bearer rc-secret' },
     signal: expect.any(AbortSignal),
+  });
+});
+
+describe('replan-day ports: PRO for one trip', () => {
+  const PRO = withEntitlements({ travelo_pro: { expires_date: null } });
+
+  it('isTripUnlocked: row, no row, error', async () => {
+    const { admin, calls } = unlocksAdmin(new Set(['t1']));
+    expect(await isTripUnlocked(admin, 't1')).toBe(true);
+    expect(calls).toEqual([['from', 'trip_unlocks'], ['select', 'trip_id'], ['eq', 'trip_id', 't1']]);
+    expect(await isTripUnlocked(admin, 't2')).toBe(false);
+    await expect(isTripUnlocked(unlocksAdmin(new Set(), new Error('db')).admin, 't1')).rejects.toThrow('db');
+  });
+
+  it('an unlocked trip is PRO without asking RevenueCat, even when RevenueCat fails', async () => {
+    const { admin, calls } = unlocksAdmin(new Set(['t1']));
+    const { ports, fetchMock } = setup(async () => bad(500), admin);
+    expect(await ports.isPro('u', 't1')).toBe(true);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(calls).toEqual([['from', 'trip_unlocks'], ['select', 'trip_id'], ['eq', 'trip_id', 't1']]);
+  });
+
+  it('another trip of the same owner without an unlock or a subscription is not PRO', async () => {
+    const { ports } = setup(async () => bad(404), unlocksAdmin(new Set(['t1'])).admin);
+    expect(await ports.isPro('u', 't2')).toBe(false);
+  });
+
+  it('a subscribed owner is PRO on a trip that is not unlocked', async () => {
+    expect(await setup(async () => PRO).ports.isPro('u', 't2')).toBe(true);
+  });
+
+  it('not unlocked and RevenueCat fails → throws', async () => {
+    await expect(setup(async () => bad(500)).ports.isPro('u', 't2')).rejects.toThrow();
+  });
+
+  it('a database error throws and RevenueCat is not asked', async () => {
+    const { ports, fetchMock } = setup(async () => PRO, unlocksAdmin(new Set(), new Error('db')).admin);
+    await expect(ports.isPro('u', 't1')).rejects.toThrow('db');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('an unlock right after a "not PRO" answer counts on the next call; every call asks the database', async () => {
+    const store = unlocksAdmin();
+    const { ports, fetchMock } = setup(async () => bad(404), store.admin);
+    expect(await ports.isPro('u', 't1')).toBe(false);
+    store.unlocked.add('t1');
+    expect(await ports.isPro('u', 't1')).toBe(true);
+    expect(store.calls.filter(([kind]) => kind === 'from')).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('createIsTripPro alone answers like ports.isPro', async () => {
+    const fetchMock = jest.fn(async () => PRO);
+    const isTripPro = createIsTripPro({ admin: unlocksAdmin().admin, fetch: fetchMock as unknown as typeof fetch, revenueCatSecretKey: 'rc-secret' });
+    expect(await isTripPro('u', 't1')).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

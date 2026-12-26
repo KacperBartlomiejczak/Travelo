@@ -1,6 +1,6 @@
 # Polityka prywatności aplikacji Travelo
 
-Wersja z 24 grudnia 2026 r.
+Wersja z 25 grudnia 2026 r.
 
 Ta polityka wyjaśnia, jakie dane osobowe przetwarza aplikacja mobilna Travelo („Aplikacja”), po co, jak długo i jakie masz prawa.
 
@@ -69,11 +69,12 @@ Aplikacja **nie używa** narzędzi reklamowych ani analityki marketingowej i **n
 - Aplikacja mierzy też wydajność: czas otwierania ekranów i zapytań do serwera oraz to, które części kodu zajmują czas procesora.
 - **Nie dołączamy** do raportów Twojego e-maila, nicku, imion znajomych, treści podróży, wydatków ani zdjęć, zrzutów ekranu ani nagrań ekranu. Sentry nie zapisuje przy raporcie Twojego adresu IP.
 
-### 2.10 Subskrypcja Travelo PRO (RevenueCat)
-- Subskrypcję PRO kupujesz w Google Play (Android) albo w App Store (iPhone). Płatność obsługuje odpowiednio Google albo Apple jako osobny administrator — nie dostajemy danych Twojej karty ani konta płatniczego.
-- Do obsługi subskrypcji używamy RevenueCat. Aplikacja przekazuje RevenueCat identyfikator Twojego konta w Aplikacji (losowy ciąg znaków, bez e-maila i nicku) oraz losowy identyfikator nadawany przed zalogowaniem.
+### 2.10 Travelo PRO (RevenueCat)
+- PRO (subskrypcję albo zakup na jedną podróż) kupujesz w Google Play (Android) albo w App Store (iPhone). Płatność obsługuje odpowiednio Google albo Apple jako osobny administrator — nie dostajemy danych Twojej karty ani konta płatniczego.
+- Do obsługi zakupów PRO używamy RevenueCat. Aplikacja przekazuje RevenueCat identyfikator Twojego konta w Aplikacji (losowy ciąg znaków, bez e-maila i nicku) oraz losowy identyfikator nadawany przed zalogowaniem.
 - RevenueCat dostaje od Google Play albo App Store dane zakupów: produkt, cenę i walutę, daty zakupu, odnowienia i wygaśnięcia oraz identyfikatory transakcji. Zapisuje też wersję Aplikacji, platformę i wersję systemu oraz przybliżony kraj ustalony na podstawie połączenia.
 - Na tej podstawie Aplikacja i nasz serwer sprawdzają, czy masz aktywne PRO.
+- Gdy kupisz PRO na jedną podróż, nasz serwer sprawdza ten zakup w RevenueCat i zapisuje w naszej bazie: identyfikator transakcji, podróż, Twoje konto, informację, czy zakup był testowy, i datę odblokowania. Dzięki temu jeden zakup odblokowuje jedną podróż.
 
 ## 3. Cele i podstawy prawne
 
@@ -85,7 +86,7 @@ Aplikacja **nie używa** narzędzi reklamowych ani analityki marketingowej i **n
 | Odkrywanie miejsc, plan podróży, „Przebuduj resztę dnia” i „Dostosuj” (AI), propozycje zmian w planie, pogoda | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Import biletu lotniczego (odczyt danych lotu z pliku) | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Bezpieczeństwo, logi, limit zapytań AI i pogody, zapobieganie nadużyciom | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: bezpieczeństwo usługi |
-| Obsługa subskrypcji PRO: zakup, odnowienia, sprawdzanie dostępu (RevenueCat) | art. 6 ust. 1 lit. b — wykonanie umowy |
+| Obsługa PRO: zakup, odnowienia, sprawdzanie dostępu (RevenueCat) | art. 6 ust. 1 lit. b — wykonanie umowy |
 | Wykrywanie i naprawianie błędów, pomiar wydajności (Sentry) | art. 6 ust. 1 lit. f — prawnie uzasadniony interes: stabilne i sprawne działanie Aplikacji |
 | Odpowiedzi na wiadomości, reklamacje, obrona przed roszczeniami | art. 6 ust. 1 lit. f oraz art. 6 ust. 1 lit. c (obowiązki z prawa konsumenckiego) |
 
@@ -100,7 +101,7 @@ Nie podejmujemy wobec Ciebie decyzji opartych wyłącznie na zautomatyzowanym pr
 - **Google** — (a) jeśli logujesz się przez Google: Google jako osobny administrator uwierzytelnia Cię i przekazuje nam e-mail; (b) Google Places API, Weather API i Gemini API dostają tylko dane opisane w punkcie 2.6 (miasta, położenie lotniska docelowego, zainteresowania, daty i godziny podróży, miejsca, osoby oznaczone symbolami, tekst wpisany przy powodzie „Inne” i przy szukaniu miejscowości), a Gemini API — także plik biletu, gdy automatyczny odczyt nie wystarczy (patrz 2.8). Zapytanie wysyła nasz serwer, nie Twój telefon. Używamy płatnej wersji Gemini API, w której Google nie wykorzystuje zapytań do trenowania modeli.
 - **Google Play** i **Apple (App Store)** — jeśli kupujesz PRO, sklep jako osobny administrator obsługuje płatność (patrz 2.10).
 - **Discord Inc.** — jeśli logujesz się przez Discord, jako osobny administrator.
-- **RevenueCat, Inc.** — obsługa subskrypcji PRO (podmiot przetwarzający, patrz 2.10).
+- **RevenueCat, Inc.** — obsługa zakupów PRO (podmiot przetwarzający, patrz 2.10).
 - **Functional Software, Inc. (Sentry)** — raporty błędów i dane o wydajności Aplikacji (podmiot przetwarzający, patrz 2.9). Dane są przechowywane w regionie **Unii Europejskiej (Niemcy)**.
 - **Znajomi z kontem**, których dodasz do podróży lub którzy dodali Ciebie — widzą dane tej podróży (patrz 2.3).
 - Organy publiczne — tylko gdy wymaga tego prawo.
@@ -121,7 +122,8 @@ Supabase, Google, Apple, Discord, Sentry i RevenueCat to firmy z USA (albo ich s
 - Logi techniczne — przez okres ustawiony przez dostawcę hostingu, zwykle kilka dni.
 - Raporty błędów i dane o wydajności (Sentry) — nie dłużej niż 90 dni.
 - Historia wysłanych e-maili z kodem logowania (Brevo) — przez miesiąc od wysłania, także po usunięciu konta; potem jest kasowana automatycznie, co może potrwać kilka dni.
-- Dane subskrypcji (RevenueCat) — do usunięcia konta; wtedy prosimy RevenueCat o usunięcie Twojego rekordu. Zapisy zakupów w Google Play i App Store przechowują Google i Apple na własnych zasadach.
+- Zapis o PRO kupionym na jedną podróż — do usunięcia konta. Po usunięciu samej podróży zostaje identyfikator transakcji powiązany z Twoim kontem, żeby tego samego zakupu nie dało się użyć drugi raz.
+- Dane zakupów PRO (RevenueCat) — do usunięcia konta; wtedy prosimy RevenueCat o usunięcie Twojego rekordu. Zapisy zakupów w Google Play i App Store przechowują Google i Apple na własnych zasadach.
 - Korespondencja z nami — do czasu załatwienia sprawy, a jeśli dotyczy reklamacji lub roszczeń — do upływu terminu przedawnienia.
 
 ## 7. Twoje prawa
@@ -143,7 +145,7 @@ Jeśli jesteś osobą dodaną do czyjejś podróży bez konta i chcesz usunięci
 
 Konto usuniesz sam w Aplikacji: **Profil → Ustawienia → Usuń konto** (wymaga internetu). Usunięcie kasuje konto, profil, zdjęcie profilowe i wszystkie podróże, których jesteś organizatorem, razem z ich wydatkami i zdjęciami — także dla dodanych znajomych. Możesz też poprosić o usunięcie konta e-mailem (zob. [Usuń konto](delete-account.pl.html)).
 
-Przy usuwaniu konta prosimy też RevenueCat o usunięcie Twojego rekordu subskrypcji. Usunięcie konta nie anuluje subskrypcji PRO w Google Play ani w App Store — anuluj ją tam wcześniej, bo inaczej sklep będzie dalej pobierać opłaty.
+Przy usuwaniu konta prosimy też RevenueCat o usunięcie Twojego rekordu zakupów. PRO kupione na jedną podróż przepada razem z kontem. Usunięcie konta nie anuluje subskrypcji PRO w Google Play ani w App Store — anuluj ją tam wcześniej, bo inaczej sklep będzie dalej pobierać opłaty.
 
 ## 9. Bezpieczeństwo
 
