@@ -126,7 +126,7 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 
 ## Kroki
 - [x] 1. [frontend] Data powrotu startuje od daty wylotu (D6). Niezależny od reszty.
-- [ ] 2. [backend] Schematy Zod i ich testy. Reguła zainteresowań wchodzi do kreatora dopiero w kroku 6, żeby po drodze nie zablokować starego ekranu.
+- [x] 2. [backend] Schematy Zod i ich testy. Reguła zainteresowań wchodzi do kreatora dopiero w kroku 6, żeby po drodze nie zablokować starego ekranu.
 - [ ] 3. [backend] Migracja z dwiema funkcjami, testy SQL i RLS, typy, parity. Tylko lokalnie.
 - [ ] 4. [backend] Repozytorium i hooki: dodaj, zmień, usuń; mapowanie błędów; niewysłane wydatki i budżet.
 - [ ] 5. [frontend] `ErrorModal`, nowa karta znajomego, panel kodu i panel zainteresowań.
@@ -144,6 +144,9 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - 2026-12-26: na prośbę Kacpra dodany wzór wyglądu: link do prototypu, kopia plików i 5 zrzutów w `reference/`.
 - 2026-12-26: plan zaakceptowany przez Kacpra.
 - Krok 1 (2026-12-26): testy napisane (red ✓: 3 testy, kalendarz startował 2026-10-04 zamiast w lutym) · `src/app/trips/new/index.tsx` podpowiada pierwszemu odcinkowi powrotu przylot, a bez niego wylot ostatniego odcinka „tam” · green ✓: 10 zestawów, 215 testów (kreator i `SegmentCard`), typecheck ✓, lint zmienionych plików ✓; pełny zestaw nieuruchamiany (zasada Kacpra) · verifier PASS · bez odstępstw. Uwaga verifiera: wersja webowa pola daty ignoruje podpowiedzi (jak wcześniej dla przesiadek), a aplikacja jest mobilna.
+- Krok 2 (2026-12-26): testy napisane (red ✓: 27 z 29, potem osobno „imię i zainteresowania naraz”) · nowy `src/schemas/trip-member-edit.ts` z 4 schematami · green ✓: 3 zestawy, 118 testów, typecheck ✓, lint `src/schemas` ✓ · verifier PASS · odstępstwo: reguła zainteresowań jest w nowym `TripFriendInputSchema`, a nie w `FriendInputSchema`, żeby obecny kreator działał do kroku 6.
+  - Do kroku 4: repozytorium nie zmienia osoby połączonej kodem (Z1), bo schemat tego nie pilnuje.
+  - Do kroku 6: kreator przechodzi na `TripFriendInputSchema`, a test „valid until step 6” odwracamy.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.

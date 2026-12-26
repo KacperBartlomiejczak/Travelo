@@ -25,6 +25,7 @@ export * from './ticket';
 export * from './town';
 export * from './trip';
 export * from './trip-budget';
+export * from './trip-member-edit';
 export * from './trip-photo';
 export * from './trip-plan';
 export * from './trip-unlock';
