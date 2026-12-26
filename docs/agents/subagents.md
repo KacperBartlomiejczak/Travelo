@@ -11,7 +11,7 @@ Definitions live in `.claude/agents/<Agent>.md`, mirrored in `.agents/agents/<na
 
 | Agent | Model | Does | Edits | Must not |
 |---|---|---|---|---|
-| **explorer** | Haiku 5.5, effort medium | Answers one concrete question: where X lives, which schemas / components / tests / patterns exist; `file:line` + short conclusions | nothing | Edit, propose implementations |
+| **explorer** | Haiku 5.5, effort medium | Answers one concrete question: where X lives, which schemas / components / tests / patterns exist; returns only paths, line ranges and a 2–3 sentence summary, no pasted code | nothing | Edit, propose implementations |
 | **planner** | Opus 5.5, effort low | Drafts a plan in the plan template, steps tagged `[backend]` / `[frontend]` | nothing (returns the draft) | Implement, edit `plan.md` |
 | **backend** | Sonnet 5.6, effort medium (Kacper, 2026-12-22) | One approved backend step, test-first | `src/schemas/`, `src/data/`, `src/lib/`, `src/providers/`, `src/test/` (Kacper 2026-10-20), `supabase/migrations/`, `supabase/functions/` | Touch UI code, return with a failing test |
 | **frontend** | Sonnet 5.6, effort medium (Kacper, 2026-12-22) | One approved frontend step, test-first, per `context/design-context.md` | `src/` outside schemas and the data layer | Change schemas / data layer / `supabase/` (report instead), return with a failing test |
@@ -25,7 +25,7 @@ Definitions live in `.claude/agents/<Agent>.md`, mirrored in `.agents/agents/<na
 - Before drafting a plan, when the touched files, schemas, components or tests are not known yet (findings go into the plan's Files section).
 - Before writing a step brief, so it names exact files, patterns and test helpers.
 - When a subagent returns `Status: question` about the codebase (requirement questions go to Kacper).
-- Every file / PNG read the orchestrator needs goes through it (Haiku, medium); not a substitute for asking Kacper.
+- Multi-file repo searches, codebase exploration and session/history lookups go through it; a single known file is read in the main session, to avoid subagent startup overhead. Not a substitute for asking Kacper.
 
 ## Step flow
 1. Planner (or orchestrator) drafts the plan → **explorer** maps the files the steps touch → the orchestrator groups independent steps into parallel waves (no shared files within a wave) → Kacper approves.
