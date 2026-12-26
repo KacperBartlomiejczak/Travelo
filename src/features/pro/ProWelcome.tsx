@@ -21,7 +21,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { iconography, motion, radii, spacing, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-const { proWelcome: at, duration, easing } = motion;
+const { proWelcome: at, easing } = motion;
 const ART = spacing[16] * 2; // 128 dp
 const STROKE = iconography.strokeWidth;
 const RING_RADIUS = (ART - STROKE) / 2;
@@ -94,10 +94,10 @@ export function ProWelcome({ kind, onDone, visible = true }: Props) {
       fade.value = withTiming(1, { duration: motion.reducedMaxDuration });
     } else {
       const strong = bezier(easing.easeOutStrong);
-      const reveal = { duration: duration.standard, easing: strong };
+      const reveal = { duration: at.reveal, easing: strong };
       flight.value = withTiming(1, { duration: at.flight, easing: bezier(easing.easeInOut) });
       fill.value = withDelay(at.fillAt, withTiming(1, reveal));
-      draw.value = withDelay(at.crownAt, withTiming(1, { duration: duration.emphasis, easing: strong }));
+      draw.value = withDelay(at.crownAt, withTiming(1, { duration: at.crownDraw, easing: strong }));
       rays.value = withDelay(at.raysAt, withTiming(1, reveal));
       title.value = withDelay(at.titleAt, withTiming(1, reveal));
       body.value = withDelay(at.bodyAt, withTiming(1, reveal));

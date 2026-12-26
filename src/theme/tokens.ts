@@ -406,7 +406,8 @@ export const motion = {
   paywall: { enter: 420, exit: 220, borderTurn: 4000 }, // trip-pro D5: the panel slides up, the yearly border turns once per borderTurn
   // trip-pro D6: the PRO welcome, in ms from its start. The plane flies one lap and draws the ring (`flight`), the disk fills as it lands,
   // the crown draws itself, rays burst, then title, body and button rise (`rise`: dp each starts below its place).
-  proWelcome: { flight: 700, fillAt: 620, crownAt: 760, raysAt: 960, titleAt: 900, bodyAt: 960, buttonAt: 1000, rise: { title: 12, body: 8, button: 6 } },
+  // `reveal` is how long the disk fill, rays, title, body and button take to appear; `crownDraw` is how long the crown takes to draw.
+  proWelcome: { flight: 1600, fillAt: 1480, crownAt: 1750, raysAt: 2250, titleAt: 2150, bodyAt: 2250, buttonAt: 2350, reveal: 450, crownDraw: 700, rise: { title: 12, body: 8, button: 6 } },
   planGenerated: { cardEnterDuration: 220, cardStagger: 45, maxStaggeredCards: 6 }, // plan generation reveal
 } as const;
 

@@ -68,6 +68,7 @@ Tabela `trip_unlocks`: `transaction_id` (klucz główny), `trip_id` (unikalny, `
 - [x] 6c. [frontend] Powitanie PRO (D6).
 - [x] 6d. Poprawki dwóch usterek z nagrania (dziennik, kroki 6b i 6c) i ui-critic paywalla i powitania.
 - [x] 6e. [frontend + backend] Poprawki po końcowym verifierze (dziennik, krok 7, część 2). Zatwierdzone przez Kacpra 2026-12-25.
+- [x] 6f. [frontend] Wolniejsza animacja powitania PRO (prośba Kacpra po teście na iPhonie, 2026-12-26).
 - [ ] 7. Dokumentacja, FAQ na stronie („PRO odblokowuje trzy rzeczy”, także wybór miejscowości z planu 1; Kacper, 2026-12-24) i dokumenty prawne, cve-auditor, verifier końcowy, PR, test na telefonie.
 
 ## Po stronie Kacpra
@@ -147,3 +148,5 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Konto z największą liczbą podróży ma przyznane PRO do 2026-12-29, więc nie pokaże kłódek; do testu potrzebne konto bez PRO.
   - **Do poprawy przed premierą (istniało wcześniej, nie z tej gałęzi):** `createIsPro` w `replan-day/ports.ts` nie sprawdza sklepu, więc subskrypcja kupiona w Test Store daje prawdziwe PRO każdemu, kto ma publiczny klucz testowy. Klucza nie ma w repozytorium ani w historii; jest w wersjach testowych aplikacji.
   - Po teście: usunąć `SANDBOX_PURCHASE_STORES` i wiersze `trip_unlocks` z testu.
+- Krok 7, część 6 (2026-12-26): wersja Debug z wbudowanym JS wgrana na iPhone'a 13. Wcześniejszy build wywalał się przy starcie, bo miał Hermesa w wariancie Release; podmieniony na wariant Debug w kopii aplikacji, bez zmian w repo. Za zgodą Kacpra ustawione `SANDBOX_PURCHASE_STORES=test_store`; **do usunięcia po teście**.
+- Krok 6f (2026-12-26): Kacper: animacja powitania jest za szybka, prawie jej nie widać · testy red ✓ (2: stare czasy, brak `reveal` i `crownDraw`) · `motion.proWelcome` w `src/theme/tokens.ts` i `ProWelcome.tsx`: lot 700 → 1600 ms, rysowanie korony 320 → 700 ms, wejście koła, promieni i tekstu 220 → 450 ms, całość ok. 1,2 → 2,8 s; przycisk działa od pierwszej klatki, wariant z ograniczonym ruchem bez zmian · green ✓ (20 zestawów, 967 testów; pełny zestaw nieuruchamiany, zgodnie z zasadą Kacpra), typecheck ✓, lint ✓ · verifier PASS (tylko czytanie) · użyte skille: animate.

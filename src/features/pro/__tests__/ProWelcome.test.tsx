@@ -180,21 +180,20 @@ describe('ProWelcome: the choreography', () => {
   });
 
   it('takes its timings from motion.proWelcome', () => {
-    expect(at).toEqual({ flight: 700, fillAt: 620, crownAt: 760, raysAt: 960, titleAt: 900, bodyAt: 960, buttonAt: 1000, rise: { title: 12, body: 8, button: 6 } });
+    expect(at).toEqual({ flight: 1600, fillAt: 1480, crownAt: 1750, raysAt: 2250, titleAt: 2150, bodyAt: 2250, buttonAt: 2350, reveal: 450, crownDraw: 700, rise: { title: 12, body: 8, button: 6 } });
   });
 
   it('runs the timeline: one flight at t0 (easeInOut), disk, crown, rays, title, body and button on their marks', async () => {
     const bezier = jest.spyOn(Easing, 'bezier');
     await setup();
     const easeOf = (curve: readonly number[]) => bezier.mock.results[bezier.mock.calls.findIndex((call) => call.join() === curve.join())]!.value;
-    const { standard, emphasis } = motion.duration;
     const flights = mockTimings.filter((timing) => timing.config?.duration === at.flight);
     expect(flights).toHaveLength(1); // ring and plane share this ONE progress value
     expect(flights[0]).toMatchObject({ to: 1, config: { easing: easeOf(motion.easing.easeInOut) } });
     expect(flights[0]!.delay).toBeUndefined();
-    const reveal = { to: 1, config: { duration: standard, easing: easeOf(motion.easing.easeOutStrong) } };
+    const reveal = { to: 1, config: { duration: at.reveal, easing: easeOf(motion.easing.easeOutStrong) } };
     expect(withDelayOf(at.fillAt)).toEqual([{ ...reveal, delay: at.fillAt }]);
-    expect(withDelayOf(at.crownAt)).toEqual([{ to: 1, config: { duration: emphasis, easing: easeOf(motion.easing.easeOutStrong) }, delay: at.crownAt }]);
+    expect(withDelayOf(at.crownAt)).toEqual([{ to: 1, config: { duration: at.crownDraw, easing: easeOf(motion.easing.easeOutStrong) }, delay: at.crownAt }]);
     expect(withDelayOf(at.raysAt)).toContainEqual({ ...reveal, delay: at.raysAt });
     expect(withDelayOf(at.bodyAt)).toContainEqual({ ...reveal, delay: at.bodyAt }); // rays and body share a mark
     expect(withDelayOf(at.titleAt)).toEqual([{ ...reveal, delay: at.titleAt }]);
