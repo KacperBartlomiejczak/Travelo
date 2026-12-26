@@ -38,7 +38,8 @@ When a task changes the architecture, update the matching `docs/architecture/` f
 
 ## Subagents
 You are a **manager**: you edit only `prompts/`, `docs/`, `context/`, `CLAUDE.md` and agent definitions; code and tests go to subagents (`.claude/agents/`, mirrored in `.agents/agents/` — change both together). Roles, models and the step flow: [`docs/agents/subagents.md`](docs/agents/subagents.md).
-- **explorer** (Haiku) reads files for you · **planner** drafts plans · **backend** / **frontend** (both Sonnet medium) implement one step test-first · **verifier** after every step · **ui-critic** after every UI feature · **cve-auditor** (attacker mindset) before every device test · **tester** on the device · **debugger** when something does not work.
+- **explorer** (Haiku) searches for you · **planner** drafts plans · **backend** / **frontend** (both Sonnet medium) implement one step test-first · **verifier** after every step · **ui-critic** after every UI feature · **cve-auditor** (attacker mindset) before every device test · **tester** on the device · **debugger** when something does not work.
+- Multi-file repo searches, codebase exploration and session/history lookups go to **explorer**; read a single known file yourself (no subagent startup cost). It returns only paths, line ranges and a 2–3 sentence summary, never pasted code.
 - More than one independent task in a request → one sub-session per task (`start_session`). Within a task, independent steps (no shared files) run in parallel, each with its own verifier.
 - Briefs are self-contained (step, allowed files, schemas, tests first, acceptance criteria); subagents never guess (`Status: question`).
 
