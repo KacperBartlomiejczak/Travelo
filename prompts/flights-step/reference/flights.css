@@ -1,0 +1,208 @@
+/* Travelo · New trip · Flights step. Colours, type and component values come from docs/design/alpine.css (dark mode). */
+.fl{
+  --background:#101813;--surface:#18231D;--surface-secondary:#202D25;--surface-tertiary:#29382F;--surface-elevated:#24352D;
+  --text-primary:#F2F6F2;--text-secondary:#C2CEC4;--text-tertiary:#AAB8AD;
+  --border:#3B4B41;--divider:#29382F;--icon:#DCE4DD;
+  --primary:#75C995;--primary-pressed:#91D9AA;--primary-soft:#173B29;--on-primary:#10231A;--pine:#246B4D;
+  --error:#FF8790;--info:#83B9F0;--neutral-400:#AAB8AD;--sheet-scrim:rgba(0,0,0,.56);
+  /* motion.easing.easeOutStrong from tokens.ts */
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  /* Critically damped spring (stiffness 320, damping 36), sampled: settles fast, never overshoots */
+  --spring:linear(0,.055 5%,.173 10%,.31 15%,.442 20%,.559 25%,.658 30%,.801 40%,.888 50%,.939 60%,.967 70%,.983 80%,.991 90%,1);
+  position:relative;width:390px;overflow:hidden;background:#000;color:var(--text-primary);
+  font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;color-scheme:dark;-webkit-tap-highlight-color:transparent;
+}
+.fl *,.fl *::before,.fl *::after{box-sizing:border-box}
+.fl :where(h1,h2,h3,p){margin:0}
+.fl :where(button,input,select){font:inherit;color:inherit;margin:0}
+.fl :where(button){border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
+.fl button:focus-visible,.fl select:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.fl svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Type scale */
+.fl .h2{font:700 24px/30px Manrope,sans-serif;letter-spacing:-.4px}
+.fl .h3{font:700 20px/26px Manrope,sans-serif;letter-spacing:-.25px}
+.fl .h4{font:700 18px/24px Manrope,sans-serif;letter-spacing:-.2px}
+.fl .body-l{font:400 16px/24px Inter,sans-serif}
+.fl .stitle{font:700 16px/22px Inter,sans-serif;letter-spacing:-.1px}
+.fl .body-m{font:600 14px/20px Inter,sans-serif}
+.fl .body{font:400 14px/20px Inter,sans-serif}
+.fl .label{font:600 12px/16px Inter,sans-serif;letter-spacing:.1px}
+.fl .num{font:700 24px/30px Inter,sans-serif;font-variant-numeric:tabular-nums}
+.fl .c2{color:var(--text-secondary)}
+.fl .c3{color:var(--text-tertiary)}
+
+/* Press feedback */
+.fl .press{transition:transform 160ms var(--ease-out),background-color 160ms ease,opacity 160ms ease}
+.fl .press:active:not(:disabled){transform:scale(.97)}
+
+.fl .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;padding:0 16px;border-radius:12px;font:700 15px/20px Inter,sans-serif;white-space:nowrap}
+.fl .btn-primary{background:var(--primary);color:var(--on-primary)}
+.fl .btn-secondary{background:var(--surface-secondary);color:var(--text-primary)}
+.fl .btn-ghost{width:auto;min-height:48px;color:var(--primary)}
+.fl .btn:active:not(:disabled).btn-primary{background:var(--primary-pressed)}
+.fl .icon-btn{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--icon);flex:none}
+.fl .icon-btn.fill{background:var(--surface-secondary)}
+.fl .icon-btn:disabled{color:var(--text-tertiary);opacity:.45;cursor:default}
+.fl .card{background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.fl .chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;font:600 12px/16px Inter,sans-serif;letter-spacing:.1px;white-space:nowrap}
+
+/* Screen and its scroll area */
+.fl .screen{position:absolute;inset:0;overflow:hidden;background:var(--background);transform-origin:50% 40%}
+.fl .main{position:absolute;top:167px;bottom:98px;left:0;right:0;padding:16px 20px 24px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.fl .bottom{position:absolute;left:0;right:0;bottom:0;padding:12px 20px 34px;background:var(--background)}
+.fl .fade{position:absolute;left:0;right:0;bottom:100%;height:32px;pointer-events:none;opacity:0;background:linear-gradient(to top,var(--background),rgba(16,24,19,0));transition:opacity 160ms ease}
+.fl .fade.top{top:167px;bottom:auto;height:28px;background:linear-gradient(to bottom,var(--background) 25%,rgba(16,24,19,0))}
+
+/* Skip exists only while there are no flights */
+.fl .skip{opacity:0;visibility:hidden;transform:translateX(12px);transition:transform 260ms var(--spring),opacity 120ms ease,visibility 0s 260ms}
+.fl .skip.on{opacity:1;visibility:visible;transform:none;transition:transform 260ms var(--spring),opacity 180ms ease,visibility 0s}
+.fl .skip.on:active{transform:scale(.97)}
+.fl .main::-webkit-scrollbar,.fl .fields::-webkit-scrollbar{display:none}
+
+/* Facts on a flight card: flight number, layover */
+/* two classes, so it wins over .chip */
+.fl .chip.meta{background:var(--surface-secondary);border:1px solid var(--border);color:var(--text-secondary)}
+
+/* Collapsible row: height, opacity and a short rise move together. Transitions, so a tap mid-way just turns them around. */
+.fl .col{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows 320ms var(--spring),opacity 140ms ease,visibility 0s 320ms}
+.fl .col>div{min-height:0;overflow:hidden}
+.fl .col>div>div{padding-bottom:12px;transform:translateY(16px);transition:transform 320ms var(--spring)}
+.fl .col.on{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows 420ms var(--spring) var(--d,0ms),opacity 220ms ease var(--d,0ms),visibility 0s var(--d,0ms)}
+.fl .col.on>div>div{transform:none;transition:transform 420ms var(--spring) var(--d,0ms)}
+.fl .col button:focus-visible{outline-offset:-2px}
+
+/* Texts that swap in place */
+.fl .swap{display:grid}
+.fl .swap>*{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(6px);transition:opacity 80ms ease,transform 160ms var(--ease-out),visibility 0s 80ms}
+.fl .swap>.on{opacity:1;visibility:visible;transform:none;transition:opacity 180ms ease 60ms,transform 220ms var(--ease-out) 60ms,visibility 0s 60ms}
+
+/* Import hero: the button's hit area covers the whole card */
+.fl .hero{position:relative;padding:16px;display:flex;flex-direction:column;gap:16px;transition:transform 160ms var(--ease-out)}
+.fl .hero.idle .btn::after{content:"";position:absolute;inset:0;border-radius:16px}
+.fl .hero.idle:has(.btn:active){transform:scale(.97)}
+.fl .ticket{position:relative;height:84px;border-radius:12px;background:var(--surface-secondary);overflow:hidden;display:flex;align-items:center;gap:12px;padding:0 28px}
+.fl .ticket::before,.fl .ticket::after{content:"";position:absolute;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:999px;background:var(--surface)}
+.fl .ticket::before{left:-10px}.fl .ticket::after{right:-10px}
+.fl .bar{width:56px;height:14px;border-radius:999px;background:var(--border);align-self:center}
+.fl .dash{flex:1;border-top:2px dashed var(--border)}
+.fl .scan{position:absolute;top:0;bottom:0;left:0;width:100%;opacity:0;transition:opacity 160ms ease}
+.fl .scan::after{content:"";position:absolute;top:10px;bottom:10px;left:0;width:2px;border-radius:2px;background:var(--primary)}
+.fl .reading .scan{opacity:1;animation:fl-scan 900ms cubic-bezier(.77,0,.175,1) infinite alternate}
+@keyframes fl-scan{from{transform:translateX(24px)}to{transform:translateX(calc(100% - 26px))}}
+
+/* Missing leg prompt */
+.fl .prompt{display:flex;align-items:center;gap:12px;width:100%;min-height:80px;padding:12px 16px;border-radius:16px;border:2px dashed var(--border);color:var(--text-primary)}
+.fl .prompt .ico{width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--primary-soft);color:var(--primary);flex:none}
+
+/* Travelers: the digit column rolls, only the changed value moves */
+.fl .roll{display:block;height:26px;overflow:hidden;transition:width 220ms var(--spring);-webkit-mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.fl .roll>span{display:block;transition:transform 320ms var(--spring)}
+.fl .roll i{display:block;height:26px;font-style:normal;font-variant-numeric:tabular-nums}
+
+/* Sticky action: mint fades in over the quiet state */
+.fl .cta{position:relative;overflow:hidden;background:var(--surface-secondary);color:var(--text-secondary);transition:transform 160ms var(--ease-out),color 220ms ease}
+.fl .cta::before{content:"";position:absolute;inset:0;background:var(--primary);opacity:0;transition:opacity 220ms ease}
+.fl .cta>*{position:relative}
+.fl .cta:not(:disabled){color:var(--on-primary)}
+.fl .cta:not(:disabled)::before{opacity:1}
+.fl .cta:active:not(:disabled)::before{background:var(--primary-pressed)}
+.fl .cta:disabled{cursor:default}
+.fl .cta .swap{justify-items:center}
+.fl .cta .swap>*{display:flex;align-items:center;gap:8px}
+
+/* Sheet: transform and scrim opacity are written by one spring in the script */
+.fl .scrim{position:absolute;inset:0;width:100%;background:var(--sheet-scrim);opacity:0;visibility:hidden}
+.fl .sheet{position:absolute;left:0;right:0;bottom:0;max-height:90%;display:flex;flex-direction:column;background:var(--surface-elevated);border:1px solid var(--border);border-bottom:0;border-radius:24px 24px 0 0;visibility:hidden;outline:0}
+.fl .grab{padding:12px 8px 4px 20px;touch-action:none;cursor:grab;flex:none}
+.fl .handle{width:36px;height:4px;border-radius:999px;background:var(--neutral-400);margin:0 auto 4px}
+.fl .fields{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 20px 24px;scrollbar-width:none}
+.fl .lay-row{display:block;width:100%;min-height:48px;margin-top:8px;border-radius:12px}
+.fl .lay-row .swap>*{display:flex;align-items:center;gap:8px}
+.fl .fields .col>div>div{padding-bottom:0}
+.fl .foot{flex:none;padding:12px 20px 34px;border-top:1px solid var(--border)}
+
+/* Fields */
+.fl .field{position:relative;display:flex;flex-direction:column;gap:6px;min-width:0}
+.fl .input{position:relative;display:flex;min-width:0;align-items:center;gap:10px;min-height:52px;padding:0 14px;border-radius:12px;background:var(--surface);border:1px solid var(--border);color:var(--text-primary);width:100%;transition:border-color 160ms ease}
+.fl .input:focus-within{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.fl .input.bad{border-color:var(--error);box-shadow:inset 0 0 0 1px var(--error)}
+.fl .input>input[type=text]{border:0;outline:0;background:none;flex:1;min-width:0;height:50px;padding:0;font:400 16px/24px Inter,sans-serif}
+.fl .input input::placeholder{color:var(--text-tertiary);opacity:1}
+.fl select.input{appearance:none;-webkit-appearance:none;font:400 16px/24px Inter,sans-serif;outline-offset:0}
+.fl .dt{min-height:64px;cursor:pointer}
+/* The platform's own date and time picker, under our label: the whole field opens it */
+.fl .dt input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.fl .dt input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.fl .options{position:absolute;z-index:3;top:calc(100% + 4px);left:0;right:0;padding:4px;border-radius:12px;background:var(--surface-tertiary);border:1px solid var(--border);box-shadow:0 10px 22px rgba(16,37,27,.16)}
+.fl .options button{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 10px;border-radius:9px}
+.fl .options button.hi{background:var(--border)}
+
+.fl .snack{position:absolute;left:20px;right:20px;bottom:106px;display:flex;align-items:center;gap:8px;min-height:56px;padding:4px 4px 4px 16px;border-radius:12px;background:var(--surface-elevated);border:1px solid var(--border);opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity 160ms ease,transform 180ms var(--ease-out),visibility 0s 180ms}
+.fl .snack.on{opacity:1;visibility:visible;transform:none;transition:opacity 220ms ease,transform 280ms var(--spring),visibility 0s}
+
+/* Friends step: one input per card, one optional action under it */
+.fl a.icon-btn{text-decoration:none}
+.fl a:focus-visible{outline:2px solid var(--info);outline-offset:-2px}
+.fl .friend{overflow:hidden}
+/* Three layers (typing, named, linked) crossfade in place while the card eases to the height of the shown one */
+.fl .morph{overflow:hidden;transition:height 320ms var(--spring)}
+.fl .layers{position:relative}
+.fl .layer{position:absolute;top:0;left:0;right:0;padding:14px;opacity:0;visibility:hidden;transition:opacity 100ms ease,visibility 0s 100ms}
+.fl .layer.on{position:relative;opacity:1;visibility:visible;transition:opacity 200ms ease 60ms,visibility 0s}
+.fl .layer:has(.code-row){padding-bottom:0}
+.fl .face{position:absolute;z-index:1;top:14px;left:14px;width:44px;height:44px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--surface-tertiary);color:var(--text-secondary);font:700 16px/1 Manrope,sans-serif;pointer-events:none;transition:transform 320ms var(--spring)}
+.fl .face.low{transform:translateY(30px)}
+.fl .head{display:flex;align-items:center;min-height:44px;margin-left:56px}
+.fl .who{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl .side{flex:none;height:48px;margin:-2px -4px -2px 8px;padding:0 12px;border-radius:12px}
+.fl .pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fl .chip{border:1px solid transparent}
+/* Same box as InterestBadge on Home: 28 high, 14 px outline icon, 4 px gap */
+.fl .chip.pill{gap:4px;transition:opacity 180ms ease var(--d,0ms),transform 320ms var(--spring) var(--d,0ms)}
+@starting-style{.fl .chip.pill{opacity:0;transform:translateY(8px) scale(.92)}}
+.fl .chip.edit{position:relative;gap:4px;background:none;border:1px solid var(--border);color:var(--primary)}
+.fl .chip.edit::after{content:"";position:absolute;inset:-10px -4px}
+.fl .add{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface-secondary);color:var(--primary)}
+.fl .reveal{transition:opacity 180ms ease 60ms,transform 320ms var(--spring)}
+@starting-style{.fl .reveal{opacity:0;transform:translateY(-8px)}}
+.fl .code-row{display:flex;align-items:center;gap:10px;width:calc(100% + 28px);min-height:52px;margin:14px -14px 0;padding:0 14px;border-top:1px solid var(--divider);color:var(--primary);text-align:left}
+.fl .code-row:active{background:var(--surface-secondary)}
+.fl .input.code{min-height:64px}
+.fl .input.code>input{height:62px;font:700 24px/30px Inter,sans-serif;letter-spacing:5px;font-variant-numeric:tabular-nums;text-transform:uppercase}
+.fl .input.code{padding-right:8px}
+.fl .paste{flex:none;min-height:48px;padding:0 14px;border-radius:9px;background:var(--surface-tertiary);color:var(--primary)}
+/* The icon and the check share one 16 px slot, so a chip never changes width */
+.fl .tag{display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 14px;border-radius:999px;border:1px solid;font:600 14px/20px Inter,sans-serif;transition:transform 260ms var(--spring),background-color 160ms ease,border-color 160ms ease,color 160ms ease}
+.fl .tag:active{transform:scale(.95);transition-duration:100ms}
+.fl .mark>*{transform:scale(.5)}
+.fl .mark>.on{transform:none;transition:opacity 120ms ease,transform 260ms var(--spring),visibility 0s}
+.fl .roll.small,.fl .roll.small i{height:20px}
+/* Skip: the same button, without the mint */
+.fl .cta.quiet:not(:disabled){color:var(--text-primary)}
+.fl .cta.quiet:not(:disabled)::before{opacity:0}
+
+@media (hover:hover) and (pointer:fine){
+  .fl .btn-secondary:hover,.fl .icon-btn.fill:not(:disabled):hover{background:var(--surface-tertiary)}
+  .fl .options button:hover{background:var(--border)}
+  .fl .code-row:hover,.fl .chip.edit:hover{background:var(--surface-secondary)}
+  .fl .add:hover{background:var(--surface-tertiary)}
+  .fl .prompt:hover{border-color:var(--text-tertiary)}
+}
+
+/* First paint of a prepared state: no entrance */
+.fl.still *,.fl.still *::before{transition:none!important;animation:none!important}
+
+/* Reduced motion: no travel, no scaling, no loops. Short fades stay. */
+@media (prefers-reduced-motion:reduce){
+  .fl .col,.fl .col.on{transition:opacity 120ms ease}
+  .fl .col>div>div,.fl .col.on>div>div,.fl .swap>*,.fl .swap>.on,.fl .snack,.fl .snack.on{transform:none;transition:opacity 120ms ease}
+  .fl .roll,.fl .roll>span,.fl .morph,.fl .face{transition:none}
+  .fl .chip.pill,.fl .reveal,.fl .mark>*{transform:none;transition:opacity 120ms ease}
+  .fl .tag:active{transform:none}
+  @starting-style{.fl .chip.pill,.fl .reveal{opacity:0;transform:none}}
+  .fl .skip,.fl .skip.on{transform:none;transition:opacity 120ms ease}
+  .fl .skip.on:active,.fl .press:active:not(:disabled),.fl .hero.idle:has(.btn:active),.fl .cta:active:not(:disabled){transform:none}
+  .fl .sheet,.fl .scrim{transition:opacity 120ms ease,visibility 120ms}
+  .fl .reading .scan{animation:none;opacity:0}
+}
