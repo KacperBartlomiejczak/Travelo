@@ -67,7 +67,9 @@ function Pill({ tag }: { tag: InterestTag }) {
         flexDirection: 'row',
         alignItems: 'center',
         gap: chip.compactIconGap,
-        height: chip.compactHeight,
+        // minHeight and a shrinking label: at a large font the text wraps inside the card instead of being clipped.
+        minHeight: chip.compactHeight,
+        maxWidth: '100%',
         paddingHorizontal: chip.compactHorizontalPadding,
         borderRadius: chip.radius,
         borderWidth: chip.borderWidth,
@@ -76,7 +78,7 @@ function Pill({ tag }: { tag: InterestTag }) {
       }}
     >
       <Icon testID="interest-pill-icon" size={chip.iconSize} strokeWidth={tokens.iconography.strokeWidth} color={colors.foreground} aria-hidden />
-      <Text style={[tokens.typography.scale.label, { color: colors.foreground }]}>{t(`interests.${tag}`)}</Text>
+      <Text style={[tokens.typography.scale.label, { color: colors.foreground, flexShrink: 1 }]}>{t(`interests.${tag}`)}</Text>
     </View>
   );
 }
@@ -255,7 +257,7 @@ export function FriendCard({
       {friend.interests.length > MAX_PILLS && (
         <View
           style={{
-            height: chip.compactHeight,
+            minHeight: chip.compactHeight,
             justifyContent: 'center',
             paddingHorizontal: chip.compactHorizontalPadding,
             borderRadius: chip.radius,

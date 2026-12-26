@@ -953,4 +953,173 @@ describe('Trip friends: nothing is lost when saves overlap or the user leaves', 
       expect(removeButton(kasiaId).props.accessibilityState).toMatchObject({ busy: true });
     });
   });
+
+  // Step 7b B: failures of two cards are shown one at a time, in the order they happened, none lost.
+  describe('two failures at once', () => {
+    const wait = async (ms: number) => {
+      const end = Date.now() + ms;
+      await waitFor(
+        () => {
+          if (Date.now() < end) throw new Error('waiting');
+        },
+        { timeout: ms + 2000 },
+      );
+    };
+    /** The first update of each card waits for the test to fail it; later ones go through. */
+    function heldUpdates() {
+      const reject: Record<string, (error: Error) => void> = {};
+      const seen = new Set<string>();
+      const patch: Patch = (base) => ({
+        updateMember: (arg) => {
+          if (seen.has(arg.id)) return base.updateMember(arg);
+          seen.add(arg.id);
+          return new Promise<void>((_ok, fail) => (reject[arg.id] = fail));
+        },
+      });
+      return { reject, patch };
+    }
+    async function renameOla(name = 'Ola B.') {
+      await fireEvent.press(cardOf(olaId).getByRole('button', { name: 'Edytuj imię, Ola' }));
+      await typeName(cardOf(olaId), 'Znajomy 2', name);
+      await leaveName(cardOf(olaId), 'Znajomy 2');
+    }
+    /** Kasia's and Ola's saves are on their way; Kasia's fails first, then Ola's. */
+    async function bothFail(held: ReturnType<typeof heldUpdates>) {
+      await openFriends();
+      await renameKasia();
+      await renameOla();
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(2));
+      await act(async () => held.reject[kasiaId](new ServerUnreachableError('x')));
+      await act(async () => held.reject[olaId](new Error('boom')));
+    }
+
+    it('shows the first failure first, retries that person, then shows the second and retries that person', async () => {
+      const held = heldUpdates();
+      await setup(held.patch);
+      await bothFail(held);
+      expect(await screen.findByText(NO_CONNECTION)).toBeTruthy();
+      expect(screen.queryByText(SOMETHING)).toBeNull();
+      await fireEvent.press(button('Spróbuj ponownie'));
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(3));
+      expect(spies.updateMember.mock.calls[2][0]).toEqual({ id: kasiaId, tripId, displayName: 'Kasia B.' });
+      expect(await screen.findByText(SOMETHING)).toBeTruthy();
+      await fireEvent.press(button('Spróbuj ponownie'));
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(4));
+      expect(spies.updateMember.mock.calls[3][0]).toEqual({ id: olaId, tripId, displayName: 'Ola B.' });
+      await waitFor(() => expect(screen.queryByText(SOMETHING)).toBeNull());
+    });
+
+    it('still shows the second failure after the first is closed with "Zamknij"', async () => {
+      const held = heldUpdates();
+      await setup(held.patch);
+      await bothFail(held);
+      await screen.findByText(NO_CONNECTION);
+      await fireEvent.press(button('Zamknij'));
+      expect(await screen.findByText(SOMETHING)).toBeTruthy();
+      expect(screen.queryByText(NO_CONNECTION)).toBeNull();
+      await fireEvent.press(button('Zamknij'));
+      await waitFor(() => expect(screen.queryByText(SOMETHING)).toBeNull());
+      await wait(600);
+      expect(screen.queryByText(SOMETHING)).toBeNull();
+    });
+
+    it('shows the next failure only after the gap, never at once', async () => {
+      const held = heldUpdates();
+      await setup(held.patch);
+      await bothFail(held);
+      await screen.findByText(NO_CONNECTION);
+      await fireEvent.press(button('Zamknij'));
+      expect(screen.queryByText(SOMETHING)).toBeNull(); // not at once
+      expect(await screen.findByText(SOMETHING)).toBeTruthy();
+    });
+
+    it('after "Pokaż wydatki" the second failure does not pop up over the expenses', async () => {
+      const held = heldUpdates();
+      let failRemove: (error: Error) => void = () => {};
+      await setup((base) => ({
+        ...held.patch(base),
+        removeMember: () => new Promise<void>((_ok, fail) => (failRemove = fail)),
+      }));
+      await openFriends();
+      await renameOla();
+      await trigger.remove(); // Kasia
+      await waitFor(() => expect(spies.removeMember).toHaveBeenCalledTimes(1));
+      await act(async () => failRemove(new MemberHasExpensesError('x', 3)));
+      await act(async () => held.reject[olaId](new Error('boom')));
+      expect(await screen.findByText(expensesMessage('3 wydatki'))).toBeTruthy();
+      await fireEvent.press(button('Pokaż wydatki'));
+      await waitFor(() => expect(app.getPathname()).toBe('/expenses'));
+      await wait(700);
+      expect(screen.queryByText(SOMETHING)).toBeNull();
+      expect(screen.queryByText(TITLE.update)).toBeNull();
+    });
+  });
+
+  // Step 7b C: leaving waits for the running saves, then looks at the screen again.
+  describe('leaving while a save runs, and the screen changes during the wait', () => {
+    /** Kasia's name is saving and the user presses back: leaving waits. */
+    async function leaveWhileSaving() {
+      const slow = slowFirstUpdate();
+      await setup(slow.patch);
+      await openFriends();
+      await renameKasia();
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(1));
+      await act(async () => router.back());
+      return slow;
+    }
+
+    it('asks about a new card filled during the wait; "Odrzuć" then leaves', async () => {
+      const slow = await leaveWhileSaving();
+      await fillNewCard('Ewa');
+      await act(async () => slow.release());
+      expect(await screen.findByText('Odrzucić nową osobę?')).toBeTruthy();
+      expect(app.getPathname()).toBe(`/trips/${tripId}/friends`);
+      await fireEvent.press(screen.getByRole('button', { name: 'Odrzuć' }));
+      await waitFor(() => expect(app.getPathname()).toBe('/'));
+      expect(spies.addMember).not.toHaveBeenCalled();
+    });
+
+    it('asks about a new card filled during the wait; "Zostań" stays with the card intact', async () => {
+      const slow = await leaveWhileSaving();
+      await fillNewCard('Ewa');
+      await act(async () => slow.release());
+      await screen.findByText('Odrzucić nową osobę?');
+      await fireEvent.press(screen.getByRole('button', { name: 'Zostań' }));
+      await waitFor(() => expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull());
+      expect(app.getPathname()).toBe(`/trips/${tripId}/friends`);
+      expect(newCard().getByText('Ewa')).toBeTruthy();
+      expect(newCard().getByTestId('interest-pill-museums')).toBeTruthy();
+    });
+
+    it('saves a name typed for another person during the wait before it leaves', async () => {
+      const slow = await leaveWhileSaving();
+      await fireEvent.press(cardOf(olaId).getByRole('button', { name: 'Edytuj imię, Ola' }));
+      await typeName(cardOf(olaId), 'Znajomy 2', 'Ola B.');
+      await act(async () => slow.release());
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledWith({ id: olaId, tripId, displayName: 'Ola B.' }));
+      await waitFor(() => expect(app.getPathname()).toBe('/'));
+    });
+
+    it('does not ask twice about a card whose discard was already confirmed for this leave', async () => {
+      const slow = slowFirstUpdate();
+      await setup(slow.patch);
+      await openFriends();
+      await renameKasia();
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(1));
+      await fillNewCard('Ewa');
+      await act(async () => router.back());
+      await fireEvent.press(await screen.findByRole('button', { name: 'Odrzuć' }));
+      await act(async () => slow.release());
+      await waitFor(() => expect(app.getPathname()).toBe('/'));
+      expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull();
+    });
+
+    it('does not ask about an empty new card added during the wait', async () => {
+      const slow = await leaveWhileSaving();
+      await fireEvent.press(button('Dodaj osobę'));
+      await act(async () => slow.release());
+      await waitFor(() => expect(app.getPathname()).toBe('/'));
+      expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull();
+    });
+  });
 });

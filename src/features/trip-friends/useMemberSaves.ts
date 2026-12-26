@@ -28,8 +28,10 @@ export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
   const [busy, setBusy] = useState<string[]>([]);
   const [saving, setSaving] = useState<Record<string, Saving>>({});
   const [notice, setNotice] = useState<string | null>(null);
-  const [failing, setFailing] = useState<Failing | null>(null);
-  const [failureOpen, setFailureOpen] = useState(false);
+  // Failures wait their turn: `shown` is the one on screen (it keeps its text while it slides out), `queue` the ones after it.
+  const [shown, setShown] = useState<Failing | null>(null);
+  const [queue, setQueue] = useState<Failing[]>([]);
+  const [open, setOpen] = useState(false);
   const [gapOver, setGapOver] = useState(true);
   // Bumped when the failure is closed, so the next one also waits out the exit of this one (e.g. "Spróbuj ponownie" failing at once).
   const [closedCount, setClosedCount] = useState(0);
@@ -38,6 +40,12 @@ export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
   if (blocked !== wasBlocked) {
     setWasBlocked(blocked);
     if (blocked) setGapOver(false);
+  }
+  // The next failure takes over once the previous one is closed and its exit and the gap are over (adjusted while rendering).
+  if (!open && gapOver && !blocked && queue.length > 0) {
+    setShown(queue[0]);
+    setQueue(queue.slice(1));
+    setOpen(true);
   }
   const alive = useRef(true);
   const counts = useRef(new Map<string, number>());
@@ -82,8 +90,7 @@ export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
         return true;
       } catch (error) {
         if (alive.current) {
-          setFailing({ kind, name, error, retry: () => void run(key, kind, name, job, doing) });
-          setFailureOpen(true);
+          setQueue((waiting) => [...waiting, { kind, name, error, retry: () => void run(key, kind, name, job, doing) }]);
         }
         return false;
       } finally {
@@ -112,13 +119,17 @@ export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
     saving,
     notice,
     clearNotice: () => setNotice(null),
-    failing,
-    failureOpen,
-    failureVisible: failureOpen && gapOver && !blocked,
+    failing: shown,
+    failureVisible: open && gapOver && !blocked,
     closeFailure: () => {
-      setFailureOpen(false);
+      setOpen(false);
       setGapOver(false);
       setClosedCount((count) => count + 1);
+    },
+    /** Drops the failures that wait (the user left for another screen, e.g. the expenses). */
+    clearFailures: () => {
+      setQueue([]);
+      setOpen(false);
     },
   };
 }

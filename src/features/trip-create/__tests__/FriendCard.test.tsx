@@ -211,6 +211,18 @@ describe('FriendCard: named summary (5-complete.png)', () => {
     expect(screen.getByText('+2')).toBeTruthy();
   });
 
+  // Step 7b A: at a large font the text must be able to grow the pill instead of being clipped by a fixed height.
+  it('lets the interest pills and "+N" grow with the text: minHeight, no fixed height', async () => {
+    const friend = { ...emptyFriend(), displayName: 'Kasia', interests: ['museums', 'beaches', 'nightlife', 'cycling', 'landmarks'] as FriendDraft['interests'] };
+    await render(card({ friend }));
+    const more = screen.getByText('+2').parent!;
+    for (const pill of [screen.getByTestId('interest-pill-museums'), more]) {
+      const style = StyleSheet.flatten(pill.props.style) as { height?: number; minHeight?: number };
+      expect(style.height).toBeUndefined();
+      expect(style.minHeight).toBe(tokens.components.chip.compactHeight);
+    }
+  });
+
   it('shows no "+N" for 3 interests or fewer', async () => {
     const friend = { ...emptyFriend(), displayName: 'Kasia', interests: ['museums', 'beaches', 'nightlife'] as FriendDraft['interests'] };
     await render(card({ friend }));

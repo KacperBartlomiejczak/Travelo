@@ -251,6 +251,48 @@ describe('FriendCodeSheet (friends-edit step 5, reference 3-code.png)', () => {
       expect(screen.getByText('6 znaków: litery i cyfry')).toBeTruthy();
     });
 
+    // Step 7b D: a clipboard read that answers late must not overwrite newer input.
+    describe('a late clipboard answer', () => {
+      const PASTE = { name: 'Wklej kod ze schowka' };
+      /** A clipboard whose answers the test gives, one per tap. */
+      function slowClipboard() {
+        const answers: ((text: string) => void)[] = [];
+        jest.mocked(Clipboard.getStringAsync).mockImplementation(() => new Promise<string>((resolve) => answers.push(resolve)));
+        return answers;
+      }
+
+      it('is ignored when the user typed since the tap', async () => {
+        const answers = slowClipboard();
+        await render(sheet());
+        await fireEvent.press(screen.getByRole('button', PASTE));
+        await type('AB');
+        await act(async () => answers[0]('5ZMRX8'));
+        expect(field().props.value).toBe('AB');
+      });
+
+      it('is ignored when a newer paste was tapped, which still works', async () => {
+        const answers = slowClipboard();
+        await render(sheet());
+        await fireEvent.press(screen.getByRole('button', PASTE));
+        await fireEvent.press(screen.getByRole('button', PASTE));
+        await act(async () => answers[0]('AAAAAA'));
+        expect(field().props.value).toBe('');
+        await act(async () => answers[1]('5ZMRX8'));
+        expect(field().props.value).toBe('5ZMRX8');
+      });
+
+      it('is ignored when the sheet was closed, also if it was opened again since', async () => {
+        const answers = slowClipboard();
+        const view = await render(sheet());
+        await fireEvent.press(screen.getByRole('button', PASTE));
+        await view.rerender(sheet({ visible: false }));
+        await view.rerender(sheet({ visible: true }));
+        await waitFor(() => expect(field().props.value).toBe(''));
+        await act(async () => answers[0]('5ZMRX8'));
+        expect(field().props.value).toBe('');
+      });
+    });
+
     it('a clipboard that cannot be read changes nothing and shows no error', async () => {
       jest.mocked(Clipboard.getStringAsync).mockRejectedValue(new Error('no access'));
       await render(sheet());

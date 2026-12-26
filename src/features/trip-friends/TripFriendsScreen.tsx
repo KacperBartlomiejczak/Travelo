@@ -92,44 +92,84 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
   });
   const { run, busy } = saves;
 
-  const dirty = newCard !== null && (newCard.friend.displayName.trim() !== '' || newCard.friend.interests.length > 0 || newCard.friend.friendCode !== null);
-  // Leaving first saves a name that was typed but not left, then waits for the saves that run; a failed one keeps the user here.
-  // An unsaved new card asks first.
-  async function flushAndLeave(repeat: () => void) {
+  const filledIn = (card: { friend: FriendDraft } | null) =>
+    card !== null && (card.friend.displayName.trim() !== '' || card.friend.interests.length > 0 || card.friend.friendCode !== null);
+  const dirty = filledIn(newCard);
+  // The new card whose discard the user already confirmed for this leave: not asked about twice.
+  const discardConfirmed = useRef<string | null>(null);
+  // A new object asks for one pass of the leave check; the effect runs it after the render, so it sees fresh state.
+  const [leaveCheck, setLeaveCheck] = useState<{ repeat: () => void } | null>(null);
+  const handledCheck = useRef(leaveCheck);
+  // One pass of leaving: saves the names typed but not left; if any save ran, waits for them and asks for another pass (more may
+  // have changed meanwhile), so nothing is read from a stale render. A new card with something in it asks first; a failed save
+  // keeps the user here. An invalid name (blank or too long) only shows its error: it does not keep the user here, is not saved.
+  async function leavePass(repeat: () => void) {
     if (flushing.current) return;
     flushing.current = true;
     try {
-      members.forEach((member) => {
-        const text = typed[member.id];
-        if (text !== undefined && !busy.includes(member.id)) commitName(member, text);
-      });
-      if (await saves.allSaved()) {
-        setLeaveConfirmed(true);
-        repeat();
+      const started = members.filter((member) => typed[member.id] !== undefined && !busy.includes(member.id) && commitName(member, typed[member.id])).length;
+      if (started > 0 || busy.length > 0) {
+        if (!(await saves.allSaved())) return;
+        setLeaveCheck({ repeat }); // the guard is released below, before the render that runs this pass again
+        return;
       }
+      if (filledIn(newCard) && newCard && discardConfirmed.current !== newCard.id) {
+        const { id } = newCard;
+        setPendingDiscard(
+          (cur) =>
+            cur ?? {
+              confirm: () => {
+                discardConfirmed.current = id;
+                setLeaveCheck({ repeat });
+              },
+            },
+        );
+        return;
+      }
+      setLeaveConfirmed(true);
+      repeat();
     } finally {
       flushing.current = false;
     }
   }
   usePreventRemove(
     (dirty || busy.length > 0 || Object.keys(typed).length > 0) && !leaveConfirmed,
-    ({ repeat }) => (dirty ? setPendingDiscard((cur) => cur ?? { confirm: () => void flushAndLeave(repeat) }) : void flushAndLeave(repeat)),
+    ({ repeat }) => {
+      if (!dirty) return setLeaveCheck({ repeat });
+      setPendingDiscard(
+        (cur) =>
+          cur ?? {
+            confirm: () => {
+              discardConfirmed.current = newCard?.id ?? null;
+              setLeaveCheck({ repeat });
+            },
+          },
+      );
+    },
   );
 
-  function commitName(member: TripMember, raw: string) {
+  /** True when a save was started. */
+  function commitName(member: TripMember, raw: string): boolean {
     const name = raw.trim();
     const parsed = FriendInputSchema.shape.displayName.safeParse(name);
     if (!parsed.success) {
       setNameErrors((errors) => ({ ...errors, [member.id]: parsed.error.issues[0].message }));
-      return;
+      return false;
     }
     if (name === member.displayName) {
       setTyped((all) => without(all, member.id));
-      return;
+      return false;
     }
     setTyped((all) => ({ ...all, [member.id]: name }));
     void run(member.id, 'change', member.displayName, () => update.mutateAsync({ id: member.id, tripId, displayName: name }), 'name');
+    return true;
   }
+
+  useEffect(() => {
+    if (leaveCheck === null || handledCheck.current === leaveCheck) return;
+    handledCheck.current = leaveCheck;
+    void leavePass(leaveCheck.repeat);
+  });
 
   function openInterests(key: string, name: string, interests: readonly InterestTag[]) {
     setSheet({ key, name, selected: [...interests], original: interests });
@@ -338,7 +378,10 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
         onAction={() => {
           saves.closeFailure();
           if (failure?.retry) failing?.retry();
-          else if (failure?.expenses) router.navigate('/expenses');
+          else if (failure?.expenses) {
+            saves.clearFailures(); // nothing may pop up over the expenses
+            router.navigate('/expenses');
+          }
         }}
         onClose={failure?.retry || failure?.expenses ? saves.closeFailure : undefined}
         closeLabel={t('tripFriends.error.close')}

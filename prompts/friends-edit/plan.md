@@ -133,6 +133,7 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - [x] 6. [frontend] Kreator: nowa karta znajomego i nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
 - [x] 7. [frontend] Ekran osób w podróży, wejścia z Home i menu ⋮, wszystkie stany.
 - [x] 7a. [frontend] Trzy drobiazgi z ui-critic, wybrane przez Kacpra (2026-12-26): pytanie przy „Anuluj” na wypełnionej nowej karcie, kółko na przycisku w trakcie zapisu i usuwania, imię w dwóch liniach.
+- [x] 7b. [frontend] Cztery drobne uwagi z końcowej oceny, wybrane przez Kacpra (2026-12-26): tekst zainteresowań nie jest ucinany przy dużej czcionce; dwa błędy zapisu pokazują się po kolei; to, co zaczęto w trakcie wychodzenia, nie znika bez pytania; spóźnione wklejenie kodu nie nadpisuje nowszego tekstu.
 - [ ] 8. Zamknięcie: ui-critic, cve-auditor, dokumentacja, końcowy verifier z CodeRabbit, **migracja na produkcji po osobnej zgodzie Kacpra**, test na telefonie, PR.
 
 ## Weryfikacja
@@ -181,6 +182,10 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - Krok 7a (2026-12-26): testy napisane (red ✓: 11) · pytanie przy „Anuluj”, kółko na użytym przycisku, imię w dwóch liniach (`TextButton` dostał opcjonalne `busy`) · green ✓: 55 zestawów, 1322 testy (kreator, ekran osób, Home, wydatki, profil, wspólne komponenty), typecheck ✓, lint ✓. Test wykrył błąd naprawiony od razu: „Edytuj imię” było aktywne w trakcie usuwania osoby.
 - Krok 8, końcowa ocena (2026-12-26): verifier z CodeRabbit FAIL przez jeden poważny błąd (CodeRabbit: 27 uwag, żadna nie została potwierdzona jako poważna): po udanym „Spróbuj ponownie” karta nowej osoby była tylko ukryta i wracała wypełniona po usunięciu tej osoby. Test (red ✓: 2) · poprawka w `TripFriendsScreen` · green ✓: 119 testów ekranu osób i karty, typecheck ✓, lint ✓. Ponowna ocena: verifier PASS dla całej gałęzi. Drobne uwagi czekają na decyzję Kacpra.
 - Migracja `20261226120000` na produkcji (2026-12-26, Supabase MCP, wersja w historii ustawiona jak w pliku): treść obu funkcji identyczna z plikiem, `anon` bez dostępu, obcy użytkownik dostaje odmowę (42501) w obu. Prawdziwe dodanie i usunięcie osoby sprawdzi test na telefonie.
+- Krok 7b (2026-12-26): testy napisane (red ✓: 11) · tekst zainteresowań zawija się przy dużej czcionce, błędy zapisu czekają w kolejce, wyjście sprawdza ekran ponownie po każdym zapisie, spóźnione wklejenie kodu nie nadpisuje nowszego tekstu · green ✓: 21 zestawów, 510 testów (kreator, karta i panele, ekran osób), typecheck ✓, lint ✓; pełny zestaw nieuruchamiany · verifier PASS.
+  - Pierwsza wersja zawieszała testy: pętla `for (;;)` w `flushAndLeave` czytała `busy` sprzed renderu. Teraz `leavePass` robi jedno przejście na render, uruchamiane stanem `leaveCheck`.
+  - Drobne uwagi verifiera, do decyzji Kacpra: (a) potwierdzone w kodzie: strzałka wstecz w trakcie zapisu, wypełnienie nowej karty, znowu wstecz i „Zostań” → po zakończeniu zapisu to samo pytanie otwiera się drugi raz (nic nie ginie); (b) podejrzenie: zapis, który nie uda się dopiero po „Pokaż wydatki”, może pokazać błąd nad wydatkami; (c) podejrzenie: opuszczenie pola imienia w trakcie wychodzenia może wysłać to samo imię dwa razy.
+  - Cve-auditor i końcowa ocena całej gałęzi były przed tym krokiem, więc w kroku 8 trzeba je powtórzyć przed testem na telefonie.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.

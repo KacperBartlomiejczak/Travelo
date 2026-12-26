@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { Check } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 
@@ -65,11 +65,18 @@ export function FriendCodeSheet({ visible, takenCodes, onFound, onClose, onDismi
   const message = messageKey ? t(messageKey) : undefined;
   const hint = quiet ? message : status === 'empty' || status === 'incomplete' ? t('newTrip.friends.codeSheet.format') : undefined;
 
+  // A clipboard answer counts only if nothing happened since the tap: typing, a newer paste, or the sheet closing or opening.
+  const pasteTurn = useRef(0);
+  useEffect(() => {
+    pasteTurn.current++;
+  }, [visible]);
+
   function paste() {
+    const turn = ++pasteTurn.current;
     Clipboard.getStringAsync()
       .then((pasted) => {
         const next = pasted.trim().toUpperCase().slice(0, FRIEND_CODE_LENGTH);
-        if (next) setText(next);
+        if (next && turn === pasteTurn.current) setText(next);
       })
       .catch(() => {});
   }
@@ -101,7 +108,10 @@ export function FriendCodeSheet({ visible, takenCodes, onFound, onClose, onDismi
             <TextInput
               accessibilityLabel={t('newTrip.friends.code')}
               value={text}
-              onChangeText={(next) => setText(next.toUpperCase())}
+              onChangeText={(next) => {
+                pasteTurn.current++;
+                setText(next.toUpperCase());
+              }}
               onFocus={() => setFocused(true)}
               onBlur={() => setFocused(false)}
               editable={!offline}
