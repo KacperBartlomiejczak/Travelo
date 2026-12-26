@@ -186,6 +186,11 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
   - Pierwsza wersja zawieszała testy: pętla `for (;;)` w `flushAndLeave` czytała `busy` sprzed renderu. Teraz `leavePass` robi jedno przejście na render, uruchamiane stanem `leaveCheck`.
   - Drobne uwagi verifiera, do decyzji Kacpra: (a) potwierdzone w kodzie: strzałka wstecz w trakcie zapisu, wypełnienie nowej karty, znowu wstecz i „Zostań” → po zakończeniu zapisu to samo pytanie otwiera się drugi raz (nic nie ginie); (b) podejrzenie: zapis, który nie uda się dopiero po „Pokaż wydatki”, może pokazać błąd nad wydatkami; (c) podejrzenie: opuszczenie pola imienia w trakcie wychodzenia może wysłać to samo imię dwa razy.
   - Cve-auditor i końcowa ocena całej gałęzi były przed tym krokiem, więc w kroku 8 trzeba je powtórzyć przed testem na telefonie.
+- Krok 8, audyty po 7b (2026-12-26): ui-critic PASS · cve-auditor CLEAN · verifier z CodeRabbit (25 uwag): najpierw FAIL, po poprawkach PASS (Sonnet 5.6).
+  - Naprawione, każde z testem, który bez poprawki pada: „Zostań” odwołuje czekające wyjście; błąd zapisu nie otwiera się nad wydatkami, tylko czeka na powrót (poprzedni test tego nie widział, bo pomijał ukryty ekran); to samo imię nie zapisuje się dwa razy; błąd zapisu zaczętego w trakcie wychodzenia nie ginie razem z ekranem. Green ✓: 21 zestawów, 516 testów, typecheck ✓, lint ✓; pełny zestaw nieuruchamiany.
+  - Dopisane do `known-limitations.md`: usunięcie osoby z utraconą odpowiedzią serwera i czekająca zmiana budżetu.
+  - Drobne, niepoprawione, do decyzji Kacpra: (a) podejrzenie, iOS: wyjście w trakcie wolnego zapisu może otworzyć pytanie nad otwartym panelem; (b) podejrzenie: błąd zapisu w ciągu 0,4 s po zamknięciu okna przepada, gdy od razu nacisnąć wstecz; (c) napis „Zostań” także przy „Anuluj” na nowej karcie; (d) przewijanie do nowej karty nie respektuje ograniczonego ruchu; (e) stary błąd imienia na nowej pustej karcie; (f) nieudane „Wklej” milczy; (g) przycisk w `Snackbar` bez stanu wciśnięcia.
+- Na telefonie testera jest wersja ze Sklepu Play (inny podpis), więc test idzie przez Expo Go, bez odinstalowywania.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.

@@ -58,7 +58,7 @@
   - `create_trip` tells whether a member UUID exists on someone else's trip (`42501` vs success, because `on conflict (id) do nothing` skips rows hidden by RLS). It needs a random v4 UUID the caller does not have and reveals no profile data or friend code (security-hardening step 9 review).
 - Editing the people of a trip (`prompts/friends-edit/plan.md`):
   - An expense saved offline by a linked friend whom the organizer removes meanwhile can never be sent; it stays unsent on the friend's phone. The same holds for an expense the organizer adds in the instant between the check on the phone and the removal.
-  - If the trip cannot be re-read after a removal, a budget change saved with the old list of people is refused by `set_trip_budget` (`22023`) until the next budget save.
+  - If the trip cannot be re-read after a removal, a budget change saved with the old list of people is refused by `set_trip_budget` (`22023`) until the next budget save. The same happens to a waiting budget change when the removal reached the server but its answer was lost and the user closed the error instead of tapping „Spróbuj ponownie”: the change stays on the phone, marked as not sent.
   - The AI plan is not rebuilt after a change of people; the screen only says it will be used when the plan is generated again.
   - After two quick „Odłącz” in the wizard, „Cofnij” restores only the last friend.
   - An error waits a fixed 400 ms after a dialog or sheet closes (`useMemberSaves.ts`), because `ConfirmDialog` does not report the end of its exit.

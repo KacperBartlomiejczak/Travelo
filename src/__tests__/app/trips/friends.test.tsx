@@ -1050,8 +1050,47 @@ describe('Trip friends: nothing is lost when saves overlap or the user leaves', 
       await fireEvent.press(button('Pokaż wydatki'));
       await waitFor(() => expect(app.getPathname()).toBe('/expenses'));
       await wait(700);
-      expect(screen.queryByText(SOMETHING)).toBeNull();
-      expect(screen.queryByText(TITLE.update)).toBeNull();
+      // The friends screen stays mounted (hidden) under the expenses; a native Modal there would cover them.
+      expect(screen.queryByText(SOMETHING, { includeHiddenElements: true })).toBeNull();
+      expect(screen.queryByText(TITLE.update, { includeHiddenElements: true })).toBeNull();
+    });
+
+    // Step 7b findings. The friends screen stays mounted (hidden) under the expenses, so the failure does arrive there.
+    describe('a save still running when "Pokaż wydatki" is pressed', () => {
+      async function openExpensesWhileOlaSaves() {
+        const held = heldUpdates();
+        let failRemove: (error: Error) => void = () => {};
+        await setup((base) => ({
+          ...held.patch(base),
+          removeMember: () => new Promise<void>((_ok, fail) => (failRemove = fail)),
+        }));
+        await openFriends();
+        await renameOla();
+        await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(1));
+        await trigger.remove(); // Kasia
+        await waitFor(() => expect(spies.removeMember).toHaveBeenCalledTimes(1));
+        await act(async () => failRemove(new MemberHasExpensesError('x', 3)));
+        await fireEvent.press(await screen.findByRole('button', { name: 'Pokaż wydatki' }));
+        await waitFor(() => expect(app.getPathname()).toBe('/expenses'));
+        await act(async () => held.reject[olaId](new Error('boom'))); // Ola's save fails only now, over the expenses
+      }
+
+      it('does not show its error over the expenses', async () => {
+        await openExpensesWhileOlaSaves();
+        await wait(700);
+        expect(screen.queryByText(SOMETHING, { includeHiddenElements: true })).toBeNull();
+        expect(screen.queryByText(TITLE.update, { includeHiddenElements: true })).toBeNull();
+      });
+
+      it('shows its error once the user is back on the friends screen, not lost', async () => {
+        await openExpensesWhileOlaSaves();
+        await wait(700);
+        // One back goes to "/" (tab history), a second reaches the friends screen.
+        for (let i = 0; i < 3 && app.getPathname() !== `/trips/${tripId}/friends`; i++) await act(async () => router.back());
+        expect(app.getPathname()).toBe(`/trips/${tripId}/friends`);
+        expect(await screen.findByText(TITLE.update)).toBeTruthy();
+        expect(screen.getByText(SOMETHING)).toBeTruthy();
+      });
     });
   });
 
@@ -1114,12 +1153,100 @@ describe('Trip friends: nothing is lost when saves overlap or the user leaves', 
       expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull();
     });
 
+    it('stays and shows the error of another person whose save failed during the wait; leaves after "Zamknij"', async () => {
+      let release: () => void = () => {};
+      let first = true;
+      await setup((base) => ({
+        updateMember: (arg) => {
+          if (!first) return Promise.reject(new Error('boom')); // Ola's save fails at once
+          first = false;
+          return new Promise<void>((resolve) => (release = () => resolve(base.updateMember(arg))));
+        },
+      }));
+      await openFriends();
+      await renameKasia();
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(1));
+      await act(async () => router.back());
+      await fireEvent.press(cardOf(olaId).getByRole('button', { name: 'Edytuj imię, Ola' }));
+      await typeName(cardOf(olaId), 'Znajomy 2', 'Ola B.');
+      await leaveName(cardOf(olaId), 'Znajomy 2');
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(2));
+      await act(async () => release());
+      expect(await screen.findByText(TITLE.update)).toBeTruthy();
+      expect(screen.getByText(SOMETHING)).toBeTruthy();
+      expect(app.getPathname()).toBe(`/trips/${tripId}/friends`);
+      await fireEvent.press(button('Zamknij'));
+      await waitFor(() => expect(screen.queryByText(TITLE.update)).toBeNull());
+      await act(async () => router.back());
+      await waitFor(() => expect(app.getPathname()).toBe('/'));
+    });
+
     it('does not ask about an empty new card added during the wait', async () => {
       const slow = await leaveWhileSaving();
       await fireEvent.press(button('Dodaj osobę'));
       await act(async () => slow.release());
       await waitFor(() => expect(app.getPathname()).toBe('/'));
       expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull();
+    });
+
+    it('"Zostań" cancels the waiting leave: no second question when the save completes, and a new back asks again', async () => {
+      const slow = await leaveWhileSaving();
+      await fillNewCard('Ewa');
+      await act(async () => router.back());
+      await fireEvent.press(await screen.findByRole('button', { name: 'Zostań' }));
+      await waitFor(() => expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull());
+      await act(async () => slow.release());
+      expect(await cardOf(kasiaId).findByRole('button', { name: 'Edytuj imię, Kasia B.' })).toBeTruthy();
+      await act(async () => {});
+      await act(async () => {});
+      expect(screen.queryByText('Odrzucić nową osobę?')).toBeNull();
+      expect(app.getPathname()).toBe(`/trips/${tripId}/friends`);
+      expect(newCard().getByText('Ewa')).toBeTruthy();
+      expect(newCard().getByTestId('interest-pill-museums')).toBeTruthy();
+
+      await act(async () => router.back());
+      await fireEvent.press(await screen.findByRole('button', { name: 'Odrzuć' }));
+      await waitFor(() => expect(app.getPathname()).toBe('/'));
+      expect(spies.addMember).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a name committed after the leave already started saving it', () => {
+    it('saves that name once', async () => {
+      const slow = slowFirstUpdate();
+      await setup(slow.patch);
+      await openFriends();
+      await fireEvent.press(cardOf(kasiaId).getByRole('button', { name: 'Edytuj imię, Kasia' }));
+      await typeName(cardOf(kasiaId), 'Znajomy 1', 'Kasia B.');
+      // iOS can still send blur to a field that was disabled meanwhile (RNTL would skip it), so call the handler itself.
+      const blur = cardOf(kasiaId).getByLabelText('Znajomy 1').props.onBlur as () => void;
+      await act(async () => router.back()); // the leave pass starts the save
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(1));
+      await act(async () => blur()); // the field is left after that
+      await act(async () => slow.release());
+      await waitFor(() => expect(app.getPathname()).toBe('/'));
+      expect(spies.updateMember).toHaveBeenCalledTimes(1);
+    });
+
+    it('still saves a later rename, also back to the original name', async () => {
+      const slow = slowFirstUpdate();
+      await setup(slow.patch);
+      await openFriends();
+      await renameKasia(); // the save of "Kasia B." is running
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(1));
+      await act(async () => slow.release());
+      await cardOf(kasiaId).findByRole('button', { name: 'Edytuj imię, Kasia B.' });
+      await fireEvent.press(cardOf(kasiaId).getByRole('button', { name: 'Edytuj imię, Kasia B.' }));
+      await typeName(cardOf(kasiaId), 'Znajomy 1', 'Kasia C.');
+      await leaveName(cardOf(kasiaId), 'Znajomy 1');
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(2));
+      expect(spies.updateMember.mock.calls[1][0]).toEqual({ id: kasiaId, tripId, displayName: 'Kasia C.' });
+      await cardOf(kasiaId).findByRole('button', { name: 'Edytuj imię, Kasia C.' });
+      await fireEvent.press(cardOf(kasiaId).getByRole('button', { name: 'Edytuj imię, Kasia C.' }));
+      await typeName(cardOf(kasiaId), 'Znajomy 1', 'Kasia');
+      await leaveName(cardOf(kasiaId), 'Znajomy 1');
+      await waitFor(() => expect(spies.updateMember).toHaveBeenCalledTimes(3));
+      expect(spies.updateMember.mock.calls[2][0]).toEqual({ id: kasiaId, tripId, displayName: 'Kasia' });
     });
   });
 });

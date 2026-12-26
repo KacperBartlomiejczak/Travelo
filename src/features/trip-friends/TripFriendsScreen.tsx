@@ -1,5 +1,5 @@
 import { randomUUID } from 'expo-crypto';
-import { useRouter } from 'expo-router';
+import { useIsFocused, useRouter } from 'expo-router';
 import { useHeaderHeight, usePreventRemove } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -43,6 +43,7 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const router = useRouter();
+  const focused = useIsFocused();
   const insets = useSafeAreaInsets();
   const headerHeight = useHeaderHeight();
   const offline = useIsOffline();
@@ -81,13 +82,18 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
   const [pendingDiscard, setPendingDiscard] = useState<{ confirm: () => void } | null>(null);
   const [leaveConfirmed, setLeaveConfirmed] = useState(false);
   const flushing = useRef(false);
+  // "Zostań" cancels a leave that still waits for saves; a new back press or a confirm arms it again.
+  const leaveCancelled = useRef(false);
+  // The name being saved per member: a commit of the same name meanwhile (a late blur) is not saved twice.
+  const savingName = useRef(new Map<string, string>());
   const scrollRef = useRef<ScrollViewInstance>(null);
   const scrolledTo = useRef<string | null>(null);
   const keyboardScroll = useScrollFocusedFieldIntoView(scrollRef, tokens.spacing[4]);
   const saves = useMemberSaves({
     hasPlan,
     // Every modal of this screen: iOS presents one at a time.
-    blocked: removeOpen || sheetOpen || codeOpen || pendingDiscard !== null || missingOpen,
+    // Not focused (e.g. the expenses are open on top): a failure waits and shows when the user is back.
+    blocked: removeOpen || sheetOpen || codeOpen || pendingDiscard !== null || missingOpen || !focused,
     onDone: (key) => setTyped((all) => without(all, key)), // the card shows the trip's real data again
   });
   const { run, busy } = saves;
@@ -104,15 +110,16 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
   // have changed meanwhile), so nothing is read from a stale render. A new card with something in it asks first; a failed save
   // keeps the user here. An invalid name (blank or too long) only shows its error: it does not keep the user here, is not saved.
   async function leavePass(repeat: () => void) {
-    if (flushing.current) return;
+    if (flushing.current || leaveCancelled.current) return;
     flushing.current = true;
     try {
       const started = members.filter((member) => typed[member.id] !== undefined && !busy.includes(member.id) && commitName(member, typed[member.id])).length;
       if (started > 0 || busy.length > 0) {
-        if (!(await saves.allSaved())) return;
+        if (!(await saves.allSaved()) || leaveCancelled.current) return;
         setLeaveCheck({ repeat }); // the guard is released below, before the render that runs this pass again
         return;
       }
+      if (saves.hasFailure) return; // a save failed meanwhile: its error is shown, the user stays until it is closed
       if (filledIn(newCard) && newCard && discardConfirmed.current !== newCard.id) {
         const { id } = newCard;
         setPendingDiscard(
@@ -120,6 +127,7 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
             cur ?? {
               confirm: () => {
                 discardConfirmed.current = id;
+                leaveCancelled.current = false;
                 setLeaveCheck({ repeat });
               },
             },
@@ -135,12 +143,14 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
   usePreventRemove(
     (dirty || busy.length > 0 || Object.keys(typed).length > 0) && !leaveConfirmed,
     ({ repeat }) => {
+      leaveCancelled.current = false;
       if (!dirty) return setLeaveCheck({ repeat });
       setPendingDiscard(
         (cur) =>
           cur ?? {
             confirm: () => {
               discardConfirmed.current = newCard?.id ?? null;
+              leaveCancelled.current = false;
               setLeaveCheck({ repeat });
             },
           },
@@ -156,12 +166,22 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
       setNameErrors((errors) => ({ ...errors, [member.id]: parsed.error.issues[0].message }));
       return false;
     }
+    if (savingName.current.get(member.id) === name) return false;
     if (name === member.displayName) {
       setTyped((all) => without(all, member.id));
       return false;
     }
     setTyped((all) => ({ ...all, [member.id]: name }));
-    void run(member.id, 'change', member.displayName, () => update.mutateAsync({ id: member.id, tripId, displayName: name }), 'name');
+    savingName.current.set(member.id, name);
+    const job = async () => {
+      savingName.current.set(member.id, name); // a retry is a save again
+      try {
+        await update.mutateAsync({ id: member.id, tripId, displayName: name });
+      } finally {
+        if (savingName.current.get(member.id) === name) savingName.current.delete(member.id);
+      }
+    };
+    void run(member.id, 'change', member.displayName, job, 'name');
     return true;
   }
 
@@ -362,7 +382,10 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
         message={t('tripFriends.leave.message')}
         confirmLabel={t('tripFriends.leave.confirm')}
         cancelLabel={t('tripFriends.leave.cancel')}
-        onCancel={() => setPendingDiscard(null)}
+        onCancel={() => {
+          leaveCancelled.current = true;
+          setPendingDiscard(null);
+        }}
         onConfirm={() => {
           const discard = pendingDiscard;
           setPendingDiscard(null);
@@ -378,10 +401,7 @@ export function TripFriendsScreen({ tripId }: { tripId: string }) {
         onAction={() => {
           saves.closeFailure();
           if (failure?.retry) failing?.retry();
-          else if (failure?.expenses) {
-            saves.clearFailures(); // nothing may pop up over the expenses
-            router.navigate('/expenses');
-          }
+          else if (failure?.expenses) router.navigate('/expenses');
         }}
         onClose={failure?.retry || failure?.expenses ? saves.closeFailure : undefined}
         closeLabel={t('tripFriends.error.close')}

@@ -13,7 +13,7 @@ const MODAL_GAP_MS = 400;
 
 type Options = {
   hasPlan: boolean;
-  /** Any dialog, sheet or error of the screen is open: a failure waits until it is gone, plus a gap for its exit. */
+  /** Any dialog, sheet or error of the screen is open, or the screen is not in front: a failure waits until it is gone, plus a gap for its exit. */
   blocked: boolean;
   /** A save of `key` is over, whatever the result: the card shows the trip's real data again. */
   onDone: (key: string) => void;
@@ -121,15 +121,12 @@ export function useMemberSaves({ hasPlan, blocked, onDone }: Options) {
     clearNotice: () => setNotice(null),
     failing: shown,
     failureVisible: open && gapOver && !blocked,
+    /** A failure is on screen or waits for its turn: it is not lost, so a leave must not run over it. */
+    hasFailure: open || queue.length > 0,
     closeFailure: () => {
       setOpen(false);
       setGapOver(false);
       setClosedCount((count) => count + 1);
-    },
-    /** Drops the failures that wait (the user left for another screen, e.g. the expenses). */
-    clearFailures: () => {
-      setQueue([]);
-      setOpen(false);
     },
   };
 }
