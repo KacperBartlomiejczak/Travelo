@@ -1,0 +1,153 @@
+# Zadanie: nowy ekran znajomych i edycja osób po utworzeniu podróży
+Status: w trakcie
+
+Gałąź: `feature/friends-edit` (z `origin/main` 8fda43f8).
+
+## Wzór wyglądu — przeczytaj przed krokami 5–7
+Prototyp zaakceptowany przez Kacpra 2026-12-26: **[Travelo – New trip, ekran Friends](https://claude.ai/artifact/K7e1bxyksxvLgVutj2jeX6#artboard-Friends)** (link prywatny, klikalny). Subagenci go nie otworzą, więc kopia z tego dnia jest w `reference/`. Brief kroków 5–7 dla `frontend`, `verifier` i `ui-critic` zawsze podaje te pliki.
+
+| Stan | Zrzut | Krok |
+|---|---|---|
+| Pusta karta: jedno pole i wiersz z kodem | [1-empty.png](reference/1-empty.png) | 5, 6 |
+| Wpisane imię: pojawia się dodawanie zainteresowań | [2-typing.png](reference/2-typing.png) | 5, 6 |
+| Panel kodu znajomego | [3-code.png](reference/3-code.png) | 5 |
+| Panel zainteresowań | [4-likes.png](reference/4-likes.png) | 5 |
+| Gotowe karty: ręczna i połączona kodem | [5-complete.png](reference/5-complete.png) | 5, 6, 7 |
+
+Wymiary, ikony, teksty i ruch: [Friends.dc.html](reference/Friends.dc.html) i [flights.css](reference/flights.css). To wzór, nie kod do skopiowania: kolory, odstępy i ruch bierzemy z `src/theme/tokens.ts`, a komponenty z `src/components/`.
+
+**Gdzie plan wygrywa z prototypem:**
+
+| W prototypie | W aplikacji |
+|---|---|
+| `Edit` i `+ Edit` | `Edit name` i `+ Add more` (D4) |
+| `Add interests (optional)`, `Optional ·`, `Skip` | bez „optional” i bez `Skip` (D5) |
+| „First names are enough.” | tekst mówiący o imieniu i zainteresowaniach (D5) |
+| wyłączony przycisk „Add 2 names to continue” | aktywny `Next` i pełny ekran z powodem (D2, Z4) |
+| `Unlink` | w kreatorze bez zmian; w istniejącej podróży „Usuń z podróży” (Z1) |
+| tylko ciemny motyw i angielski | jasny i ciemny motyw, pl / en / id |
+
+Prototyp nie pokazuje pełnego ekranu błędu, ekranu osób w istniejącej podróży, stanu offline ani limitu kodów. Ich wygląd wynika z tego planu i `context/design-context.md`; ekran błędu i ekran osób Kacper ogląda na zrzutach przed commitem kroku.
+
+## Zrozumienie i założenia
+- **Problem:** na karcie znajomego są dwa pola, a pierwsze to `Friend code`. Babcia Kacpra pomyliła się na tym ekranie. Po utworzeniu podróży nie da się nikogo dodać, usunąć ani poprawić.
+- **Gotowe, gdy:**
+  1. Krok znajomych w kreatorze wygląda i działa jak prototyp, z różnicami z D4–D6.
+  2. Organizator może w istniejącej podróży dodać osobę, usunąć ją oraz zmienić imię i zainteresowania.
+  3. Bez co najmniej jednego zainteresowania nie da się dodać osoby.
+  4. Gdy coś się nie uda, pełny ekran mówi co i dlaczego.
+  5. Data powrotu otwiera się w miesiącu wylotu, a nie w bieżącym.
+
+### Decyzje Kacpra (2026-12-26)
+- **D1. Usuwanie osoby z wydatkami:** zablokowane, z wyjaśnieniem na pełnym ekranie („Ania ma 3 wydatki. Usuń je albo przypisz komuś innemu”). Żadna kwota nie ginie.
+- **D2. Błąd na pełny ekran:** przy brakach (imię, zainteresowania) po stuknięciu `Next` oraz gdy zapis lub usunięcie się nie uda. Zły kod znajomego, limit kodów i brak internetu w panelu kodu zostają komunikatem pod polem.
+- **D3. Budżet nowej osoby:** taki jak organizatora, bez dodatkowego pola. Zmiana później w „Zmień budżet”.
+- **D4. Napisy na karcie:** `Edit name` przy imieniu, `+ Add more` przy zainteresowaniach.
+- **D5. Zainteresowania są obowiązkowe:** znikają `(optional)`, `Skip` w panelu i zdanie „First names are enough”.
+- **D6. Data powrotu:** gdy wylot jest w lutym, wybór daty powrotu też zaczyna się w lutym.
+
+### Założenia wynikające z kodu (popraw, jeśli któreś jest złe)
+- **Z1.** Osoba połączona kodem ma imię i zainteresowania ze swojego konta, więc organizator ich nie zmienia (jak dziś w kreatorze, friend-invite D3). Może ją usunąć z podróży; ta osoba traci wtedy do niej dostęp.
+- **Z2.** Edycja osób wymaga internetu. Offline przyciski są wyłączone z krótkim wyjaśnieniem, a lista zostaje widoczna. Zgodne z `decisions.md` (offline działają tylko wydatki i budżety).
+- **Z3.** Osoby dodane wcześniej bez zainteresowań zostają. Karta zachęca do ich dodania, ale niczego nie blokuje.
+- **Z4.** `Next` jest zawsze aktywny. W prototypie był wyłączony z napisem „Add 2 names to continue”, ale wtedy pełny ekran z D2 nigdy by się nie pokazał.
+- **Z5.** Istniejący plan AI nie przelicza się sam, bo to kosztuje jeden z 3 planów dziennie. Po zmianie osób lub zainteresowań pokazujemy: „Plan dnia uwzględni to, gdy wygenerujesz go ponownie”.
+- **Z6.** Limit zostaje: 19 znajomych plus organizator.
+
+### Poza zakresem
+Przebudowa kroku Flights z tego samego prototypu, opuszczanie podróży przez znajomego i łączenie z kontem osoby dodanej wcześniej po imieniu (dziś: usuń i dodaj kodem).
+
+## Podejście
+- **Jedna karta w dwóch miejscach.** `FriendCard` dostaje nowy wygląd (wpisywanie / gotowa / połączona), a kreator i nowy ekran podróży używają tego samego komponentu oraz tych samych paneli.
+- **Nowy ekran `/trips/[tripId]/friends`.** Wejście: `Edytuj` na karcie „Podróżnicy” na Home i wiersz w menu ⋮. Widzi je tylko organizator.
+- **Każda zmiana zapisuje się od razu**, osobno dla każdej osoby, więc błąd zawsze dotyczy konkretnej akcji. Odrzucone: jeden przycisk „Zapisz” na cały ekran, bo przy błędzie nie byłoby wiadomo, co się zapisało.
+- **Usuwanie** pyta o potwierdzenie (`ConfirmDialog`), bo dotyczy danych na serwerze.
+- **Baza:** dwie nowe funkcje, bez nowych tabel i kolumn.
+  - `add_trip_member(member jsonb)`: `security invoker`. Dodaje osobę, a kod łączy przez istniejące `private.link_trip_member` (ten sam limit 30 dziennie, te same błędy `FI001`, `FI003`, `23505`). Ponowienie z tym samym `id` nic nie dubluje. Pilnuje limitu 19 osób.
+  - `remove_trip_member(member_id uuid)`: `security definer` ze sprawdzeniem właściciela. Gdy osoba ma aktywne wydatki, zwraca własny kod błędu i nic nie zmienia. Gdy ma tylko wydatki już skasowane, usuwa te ślady razem z osobą. Bez tego osoba, której wydatki usunięto zgodnie z D1, dalej byłaby nie do usunięcia przez klucz obcy `on delete restrict`.
+  - Zmiana imienia i zainteresowań: zwykły `update`, bo uprawnienia do tych kolumn już są.
+- **Niewysłane dane na telefonie.** Przed usunięciem osoby aplikacja wysyła oczekujące wydatki. Gdy się to nie uda, usunięcie się zatrzymuje. Z oczekującej zmiany budżetu usuwamy tę osobę, bo `set_trip_budget` odrzuca całą zmianę, gdy zawiera kogoś spoza podróży.
+- **Pełny ekran błędu:** nowy `ErrorModal` (natywny `Modal`) z tytułem, powodem i przyciskiem. Wygląd bierze z istniejącego `FullScreenError`. Po zamknięciu ekran przewija do pierwszej osoby z brakiem.
+- **Data powrotu (D6):** pierwszy odcinek powrotu nie dostaje dziś podpowiedzi, więc kalendarz startuje od bieżącej daty. Dostanie datę przylotu ostatniego odcinka „tam”, a gdy jej brak, datę wylotu. Data z biletu i data już wybrana mają pierwszeństwo.
+
+## Struktury danych (Zod)
+```ts
+// create-trip-form.ts — zmiana; konto połączone kodem ma zainteresowania ze swojego profilu
+FriendInputSchema = z.object({ displayName, interests, friendCode }) // pola bez zmian
+  .refine((f) => f.friendCode !== null || f.interests.length > 0,
+          { path: ['interests'], error: 'validation.interestsRequired' });
+
+// member.ts — nowe
+AddTripMemberInputSchema = z.object({
+  id: z.uuid(),            // z telefonu, więc ponowienie nie dubluje osoby
+  tripId: z.uuid(),
+  friend: FriendInputSchema,
+  dailyBudgetMinor: DailyMinorSchema,
+});
+UpdateTripMemberInputSchema = z.object({
+  id: z.uuid(),
+  tripId: z.uuid(),
+  displayName: FriendInputSchema.shape.displayName.optional(),
+  interests: z.array(InterestTagSchema).min(1, { error: 'validation.interestsRequired' }).optional(),
+}).refine((c) => c.displayName !== undefined || c.interests !== undefined);
+RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
+```
+- Ładunek do bazy to istniejący `CreateTripMemberPayloadSchema`.
+- `TripMemberSchema` nadal pozwala na pustą listę, inaczej starsze podróże przestałyby się wczytywać (Z3).
+- Jeśli import `member.ts` ↔ `create-trip-form.ts` zrobi pętlę, nowe schematy trafią do `src/schemas/trip-member-edit.ts`.
+
+## Testy (najpierw)
+- **Data powrotu:** wylot w lutym → powrót otwiera się w lutym; bez przylotu bierze datę wylotu; data z biletu i wybrana ręcznie wygrywają; bez dat „tam” działa jak dziś.
+- **Schematy:** brak zainteresowań odrzucony, konto z kodem przyjęte, pusta zmiana odrzucona, stary członek z pustą listą nadal się wczytuje.
+- **SQL (`supabase/tests/trip_members_edit.sql`):**
+  - właściciel dodaje, zmienia i usuwa; obcy, połączony znajomy i anon nie mogą;
+  - ponowione dodanie nie dubluje; własny kod, ten sam znajomy dwa razy, limit kodów, 20. znajomy odrzucone;
+  - aktywny wydatek blokuje usunięcie; same skasowane wydatki nie blokują; po usunięciu połączona osoba nie widzi podróży.
+- **Repozytorium:** wywołania RPC, każdy kod błędu na własną klasę, brak sieci, aktualizacja kopii na telefonie, niewysłany wydatek zatrzymuje usunięcie, usunięta osoba znika z oczekującej zmiany budżetu.
+- **Karta i panele:** jedno pole na start; trzy stany karty; `Edit name`, `+ Add more`, `Unlink` z cofnięciem; panel zainteresowań nie zamknie się przyciskiem przy 0 wybranych; wszystkie stany kodu z obecnych testów zostają.
+- **Kreator:** `Next` z brakami otwiera pełny ekran z imieniem osoby i powodem, a po zamknięciu przewija do niej; komplet danych przechodzi dalej.
+- **Ekran podróży:** dodanie, zmiana, usunięcie z potwierdzeniem, blokada przez wydatki z ich liczbą, błąd serwera z ponowieniem, ładowanie, pusta lista, offline; znajomy nie ma wejścia do edycji.
+- **Plan:** pozycja planu tylko dla usuniętej osoby nie psuje ekranu.
+
+## Pliki
+- **Nowe:** `src/components/ErrorModal.tsx`, `src/components/interest-icons.ts` (17 ikon Lucide z prototypu), `src/features/trip-create/FriendCodeSheet.tsx`, `src/features/trip-create/FriendInterestsSheet.tsx`, `src/features/trip-friends/TripFriendsScreen.tsx`, `src/app/trips/[tripId]/friends.tsx`, `src/hooks/useTripMembers.ts`, jedna migracja, `supabase/tests/trip_members_edit.sql`.
+- **Zmieniane:**
+  - kreator: `src/app/trips/new/index.tsx`, `src/app/trips/new/friends.tsx`, `src/features/trip-create/FriendCard.tsx`, `draft.ts`
+  - Home i trasy: `src/features/home/CurrentTrip.tsx`, `TripMenuSheet.tsx`, `src/app/_layout.tsx`
+  - dane: `src/schemas/member.ts`, `create-trip-form.ts`, `src/data/trip-repository.ts`, `supabase-trip-repository.ts`, `local-store.ts`, `trip-rows.ts`, `errors.ts`, `database.types.ts` (generowany)
+  - wspólne: `src/features/auth/FullScreenError.tsx`, `src/components/InterestChips.tsx` (tylko opcjonalne ikony; profil bez zmian), teksty `pl.json`, `en.json`, `id.json`
+- **Dokumentacja:** `docs/architecture/` (`frontend.md`, `backend.md`, `shared.md`, `decisions.md`, `known-limitations.md`), `context/app-context.md`.
+
+## Skille
+- `test-driven-development` — kroki 1–7
+- `supabase`, `supabase-postgres-best-practices` — krok 3
+- `emil-design-eng`, `animate`, `choreograph` — kroki 5–7 (ruch jak w prototypie, na tokenach z `tokens.ts`)
+- `better-writing` — kroki 4–7 (teksty błędów)
+
+## Kroki
+- [x] 1. [frontend] Data powrotu startuje od daty wylotu (D6). Niezależny od reszty.
+- [ ] 2. [backend] Schematy Zod i ich testy. Reguła zainteresowań wchodzi do kreatora dopiero w kroku 6, żeby po drodze nie zablokować starego ekranu.
+- [ ] 3. [backend] Migracja z dwiema funkcjami, testy SQL i RLS, typy, parity. Tylko lokalnie.
+- [ ] 4. [backend] Repozytorium i hooki: dodaj, zmień, usuń; mapowanie błędów; niewysłane wydatki i budżet.
+- [ ] 5. [frontend] `ErrorModal`, nowa karta znajomego, panel kodu i panel zainteresowań.
+- [ ] 6. [frontend] Kreator: nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
+- [ ] 7. [frontend] Ekran osób w podróży, wejścia z Home i menu ⋮, wszystkie stany.
+- [ ] 8. Zamknięcie: ui-critic, cve-auditor, dokumentacja, końcowy verifier z CodeRabbit, **migracja na produkcji po osobnej zgodzie Kacpra**, test na telefonie, PR.
+
+## Weryfikacja
+- Każdy krok: czerwony → zielony test, `pnpm typecheck`, `pnpm lint`, verifier, commit i push. W trakcie testy zmienionych plików i ich ekranów, pełny zestaw przed commitem kroku. Testy uruchamia tylko główna sesja, a subagent działa jeden naraz.
+- Krok 3 dodatkowo: `pnpm test:db` i parity.
+- **Na telefonie:** prawdziwa klawiatura w panelu kodu, mały ekran, duża czcionka, jasny i ciemny motyw, pl / en / id, ograniczony ruch. Potem babcia dostaje jedno zdanie: „dodaj dwie osoby, z którymi lecisz”.
+
+## Dziennik postępu
+- 2026-12-26: plan napisany, decyzje D1–D6 zebrane. Kod bez zmian.
+- 2026-12-26: na prośbę Kacpra dodany wzór wyglądu: link do prototypu, kopia plików i 5 zrzutów w `reference/`.
+- 2026-12-26: plan zaakceptowany przez Kacpra.
+- Krok 1 (2026-12-26): testy napisane (red ✓: 3 testy, kalendarz startował 2026-10-04 zamiast w lutym) · `src/app/trips/new/index.tsx` podpowiada pierwszemu odcinkowi powrotu przylot, a bez niego wylot ostatniego odcinka „tam” · green ✓: 10 zestawów, 215 testów (kreator i `SegmentCard`), typecheck ✓, lint zmienionych plików ✓; pełny zestaw nieuruchamiany (zasada Kacpra) · verifier PASS · bez odstępstw. Uwaga verifiera: wersja webowa pola daty ignoruje podpowiedzi (jak wcześniej dla przesiadek), a aplikacja jest mobilna.
+
+## Ryzyka i otwarte pytania
+- **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.
+- **Drugi telefon offline:** jeśli połączony znajomy zapisał wydatek bez internetu, a organizator go w tym czasie usunął, ten wydatek nie dojdzie i zostanie u znajomego jako niewysłany. Trafi do `known-limitations.md`.
+- **Starsza wersja aplikacji** nadal pozwoli utworzyć osobę bez zainteresowań. Baza tego nie blokuje, bo popsułoby to starsze wersje i dawne podróże.
+- **Propozycje zmian planu** od usuniętej osoby zostają i są podpisane ogólnym „znajomy”; organizator może je odrzucić.
+- **iOS i data powrotu:** kółko wpisuje pokazaną datę od razu po otwarciu. Bez zmiany będzie to chwila przylotu „tam”, więc istniejąca walidacja poprosi o późniejszą datę.

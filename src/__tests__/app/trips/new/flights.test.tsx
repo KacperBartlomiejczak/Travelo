@@ -32,14 +32,18 @@ jest.mock('expo-camera', () => {
 
 // Native picker stand-in: pressing it picks `mockPicked`.
 let mockPicked = new Date();
+let mockPickerValue: Date | null = null; // what the open picker was given to start at
 jest.mock('@expo/ui/community/datetime-picker', () => {
   const { Pressable, Text } = jest.requireActual('react-native');
   return {
-    DateTimePicker: (props: { onValueChange: (e: object, d: Date) => void }) => (
-      <Pressable testID="picker" onPress={() => props.onValueChange({}, mockPicked)}>
-        <Text>picker</Text>
-      </Pressable>
-    ),
+    DateTimePicker: (props: { value: Date; onValueChange: (e: object, d: Date) => void }) => {
+      mockPickerValue = props.value;
+      return (
+        <Pressable testID="picker" onPress={() => props.onValueChange({}, mockPicked)}>
+          <Text>picker</Text>
+        </Pressable>
+      );
+    },
   };
 });
 
@@ -80,6 +84,13 @@ async function pickDateTime(scope: ReturnType<typeof card>, label: 'Wylot' | 'Pr
   await fireEvent.press(scope.getByRole('button', { name: label })); // open
   await fireEvent.press(scope.getByTestId('picker'));
   await fireEvent.press(scope.getByRole('button', { name: label })); // close
+}
+
+// The date the wheel starts at when an empty field is opened (iOS writes it into the field too).
+async function openedAt(scope: ReturnType<typeof card>, label: 'Wylot' | 'Przylot') {
+  mockPickerValue = null;
+  await fireEvent.press(scope.getByRole('button', { name: label }));
+  return mockPickerValue;
 }
 
 async function fillValidTrip() {
@@ -269,6 +280,63 @@ describe('Flights step', () => {
     await fireEvent(screen.getByTestId('Powrót-Odcinek 1'), 'layout', layout(40));
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 300 + 40 - 16, animated: true });
     announce.mockRestore();
+  });
+
+  describe('where an empty return departure starts', () => {
+    it('is the arrival of the last outbound flight, not the current month', async () => {
+      await openFlights();
+      const out = card('Odcinek 1', 'Lot tam');
+      await pickDateTime(out, 'Wylot', '2027-02-10T10:00');
+      await pickDateTime(out, 'Przylot', '2027-02-10T18:00');
+      await showDirection('Powrót');
+      expect(await openedAt(card('Odcinek 1', 'Powrót'), 'Wylot')).toEqual(toPickerDate('2027-02-10T18:00'));
+    });
+
+    it('is the last outbound departure when that flight has no arrival yet', async () => {
+      await openFlights();
+      await pickDateTime(card('Odcinek 1', 'Lot tam'), 'Wylot', '2027-02-10T10:00');
+      await showDirection('Powrót');
+      expect(await openedAt(card('Odcinek 1', 'Powrót'), 'Wylot')).toEqual(toPickerDate('2027-02-10T10:00'));
+    });
+
+    it('uses the last outbound segment when there are layovers', async () => {
+      await openFlights();
+      await fireEvent.press(screen.getAllByRole('button', { name: 'Dodaj przesiadkę' })[0]);
+      await pickDateTime(card('Odcinek 1', 'Lot tam'), 'Przylot', '2027-02-10T18:00');
+      await pickDateTime(card('Odcinek 2', 'Lot tam'), 'Wylot', '2027-02-11T09:00');
+      await pickDateTime(card('Odcinek 2', 'Lot tam'), 'Przylot', '2027-02-11T20:00');
+      await showDirection('Powrót');
+      expect(await openedAt(card('Odcinek 1', 'Powrót'), 'Wylot')).toEqual(toPickerDate('2027-02-11T20:00'));
+    });
+
+    it('keeps the date already chosen on the return', async () => {
+      await openFlights();
+      await pickDateTime(card('Odcinek 1', 'Lot tam'), 'Przylot', '2027-02-10T18:00');
+      await showDirection('Powrót');
+      const back = card('Odcinek 1', 'Powrót');
+      await pickDateTime(back, 'Wylot', '2027-03-05T08:00');
+      expect(await openedAt(back, 'Wylot')).toEqual(toPickerDate('2027-03-05T08:00'));
+    });
+
+    it('falls back to today when the outbound has no dates', async () => {
+      await openFlights();
+      await showDirection('Powrót');
+      expect(await openedAt(card('Odcinek 1', 'Powrót'), 'Wylot')).toEqual(toPickerDate('2026-10-04T12:00'));
+    });
+
+    it('starts a return layover at the previous return segment arrival', async () => {
+      await openFlights();
+      await pickDateTime(card('Odcinek 1', 'Lot tam'), 'Przylot', '2027-02-10T18:00');
+      await showDirection('Powrót');
+      await fireEvent.press(screen.getAllByRole('button', { name: 'Dodaj przesiadkę' })[0]);
+      await pickDateTime(card('Odcinek 1', 'Powrót'), 'Przylot', '2027-02-20T13:00');
+      expect(await openedAt(card('Odcinek 2', 'Powrót'), 'Wylot')).toEqual(toPickerDate('2027-02-20T13:00'));
+    });
+
+    it('leaves the first outbound segment at today', async () => {
+      await openFlights();
+      expect(await openedAt(card('Odcinek 1', 'Lot tam'), 'Wylot')).toEqual(toPickerDate('2026-10-04T12:00'));
+    });
   });
 
   it('explains a time that does not add up', async () => {

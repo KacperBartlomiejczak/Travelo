@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New trip: Friends</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="flights.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="fl {{still}}" style="height: {{screenH}}">
+
+<div class="screen" ref="{{screenRef}}">
+<header style="position:absolute;top:47px;left:8px;right:8px;height:48px;display:flex;align-items:center">
+<a href="RoundTrip.dc.html" class="icon-btn press" aria-label="Back to flights"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"></path><path d="m12 19-7-7 7-7"></path></svg></a>
+<h1 class="h4" style="position:absolute;left:64px;right:64px;text-align:center;pointer-events:none">New trip</h1>
+</header>
+
+<div role="progressbar" aria-label="Step 2 of 4: Friends" aria-valuemin="1" aria-valuemax="4" aria-valuenow="2" style="position:absolute;top:103px;left:20px;right:20px;display:flex;flex-direction:column;gap:8px">
+<span class="label c2">Step 2 of 4</span>
+<div aria-hidden="true" style="display:flex;align-items:center;gap:6px;padding:0 4px">
+<span style="width:10px;height:10px;border-radius:999px;background:var(--primary);flex:none"></span>
+<span style="flex:1;border-top:2px solid var(--primary)"></span>
+<span style="width:12px;height:12px;border-radius:999px;background:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);flex:none"></span>
+<span style="flex:1;border-top:2px dashed var(--border)"></span>
+<span style="width:10px;height:10px;border-radius:999px;border:2px solid var(--border);background:var(--surface);flex:none"></span>
+<span style="flex:1;border-top:2px dashed var(--border)"></span>
+<span style="width:10px;height:10px;border-radius:999px;border:2px solid var(--border);background:var(--surface);flex:none"></span>
+</div>
+<div aria-hidden="true" class="label c2" style="display:flex;justify-content:space-between"><span>Flights</span><span style="color:var(--text-primary)">Friends</span><span>Budget</span><span>Summary</span></div>
+</div>
+
+<main class="main" ref="{{mainRef}}" onScroll="{{edges}}"><div ref="{{stackRef}}">
+<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:16px">
+<h2 class="h2">Who’s flying with you?</h2>
+<p class="body-l c2">First names are enough.</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{friends}}" as="f" hint-placeholder-count="2">
+<section class="card friend" aria-label="{{f.title}}">
+<div class="morph"><div class="layers" ref="{{f.body}}">
+<span class="face {{f.faceLow}}" aria-hidden="true">{{f.mark}}</span>
+
+<div class="layer {{f.entryOn}}">
+<div class="field" style="margin-left:56px">
+<label class="body-m c2" for="{{f.id}}">{{f.title}}</label>
+<div class="input"><input id="{{f.id}}" type="text" autocomplete="off" autocapitalize="words" maxlength="40" placeholder="First name" value="{{f.name}}" onChange="{{f.type}}" onFocus="{{f.focus}}" onBlur="{{f.blur}}" onKeyDown="{{f.key}}"></div>
+</div>
+<sc-if value="{{f.hasName}}" hint-placeholder-val="{{false}}"><div class="reveal" style="margin:10px 0 0 56px"><button type="button" class="add press body-m" onMouseDown="{{hold}}" onClick="{{f.askLikes}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>{{f.likesLabel}}</button></div></sc-if>
+<button type="button" class="code-row press body-m" onMouseDown="{{hold}}" onClick="{{f.askCode}}"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12L16 12"></path></svg><span style="flex:1">Has Travelo? Use their code</span><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+
+<div class="layer {{f.manualOn}}">
+<div class="head"><span class="h4 who">{{f.shownName}}</span>
+<button type="button" class="side press body-m" style="color:var(--primary)" aria-label="{{f.editNameAria}}" onClick="{{f.editName}}">Edit</button></div>
+<div class="pills"><sc-for list="{{f.pills}}" as="c" hint-placeholder-count="2"><span class="chip pill" style="--d: {{c.delay}}; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.line}}"><sc-if value="{{c.icon}}" hint-placeholder-val="{{true}}"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.icon}}"></path></svg></sc-if>{{c.text}}</span></sc-for><sc-if value="{{f.hasPills}}" hint-placeholder-val="{{true}}"><button type="button" class="chip edit press" aria-label="{{f.editLikesAria}}" onClick="{{f.askLikes}}"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg>Edit</button></sc-if><sc-if value="{{f.noPills}}" hint-placeholder-val="{{false}}"><button type="button" class="add press body-m" onClick="{{f.askLikes}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"></path></svg><span>Add interests (optional)</span></button></sc-if></div>
+</div>
+
+<div class="layer {{f.linkedOn}}">
+<div class="head"><span class="who"><span class="h4 who" style="display:block">{{f.linkedName}}</span><span class="body-m" style="display:flex;align-items:center;gap:6px;color:var(--primary)"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Uses Travelo</span></span>
+<button type="button" class="side press body-m c2" aria-label="{{f.unlinkAria}}" onClick="{{f.unlink}}">Unlink</button></div>
+<div class="pills"><sc-for list="{{f.linkedPills}}" as="c" hint-placeholder-count="2"><span class="chip pill" style="--d: {{c.delay}}; background: {{c.bg}}; color: {{c.fg}}; border-color: {{c.line}}"><sc-if value="{{c.icon}}" hint-placeholder-val="{{true}}"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.icon}}"></path></svg></sc-if>{{c.text}}</span></sc-for></div>
+</div>
+</div></div>
+</section>
+</sc-for>
+</div>
+</div></main>
+<div class="fade top" aria-hidden="true" ref="{{topFadeRef}}"></div>
+
+<div class="bottom"><div class="fade" aria-hidden="true" ref="{{bottomFadeRef}}"></div>
+<button type="button" class="btn cta press" disabled="{{notReady}}" onClick="{{next}}"><span class="swap"><span class="{{notReadyOn}}">{{needText}}</span><span class="{{readyOn}}">Next<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></span></button>
+</div>
+
+<div class="snack {{snackOn}}" role="status">
+<span class="body-m" style="flex:1">{{snackText}}</span>
+<button type="button" class="btn btn-ghost press" onClick="{{snackAct}}">{{snackLabel}}</button>
+</div>
+</div>
+
+<button type="button" class="scrim" tabindex="-1" aria-label="Close" ref="{{scrimRef}}" onClick="{{closeSheet}}"></button>
+
+<div class="sheet" role="dialog" aria-modal="true" aria-label="{{sheetTitle}}" tabindex="-1" ref="{{sheetRef}}" onKeyDown="{{sheetKey}}">
+<div class="grab" onPointerDown="{{grab}}" onPointerMove="{{drag}}" onPointerUp="{{drop}}" onPointerCancel="{{drop}}">
+<div class="handle" aria-hidden="true"></div>
+<div style="display:flex;align-items:center"><h2 class="h4" style="flex:1">{{sheetTitle}}</h2>
+<button type="button" class="icon-btn press" aria-label="Close" onClick="{{closeSheet}}"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div>
+</div>
+
+<div class="fields" ref="{{fieldsRef}}">
+<sc-if value="{{isCode}}" hint-placeholder-val="{{false}}">
+<p class="body-l c2" style="margin-bottom:16px">Ask your friend for the code. It’s in Travelo, on their Profile tab.</p>
+<div class="field">
+<label class="body-m c2" for="friend-code">Friend code</label>
+<div class="input code {{codeBad}}"><input id="friend-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" value="{{code}}" aria-describedby="code-status" onChange="{{setCode}}" onKeyDown="{{codeKey}}"><button type="button" class="paste press body-m" onClick="{{paste}}">Paste</button></div>
+</div>
+<p id="code-status" class="body-l" role="status" style="min-height:24px;margin-top:10px;color: {{codeColor}}">{{codeStatus}}</p>
+</sc-if>
+<sc-if value="{{isLikes}}" hint-placeholder-val="{{false}}">
+<p class="body-l c2" style="margin-bottom:16px">Optional · We’ll use this for the day plans.</p>
+<div style="display:flex;flex-direction:column;gap:18px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="6">
+<div role="group" aria-label="{{g.name}}">
+<div class="body-m c2" style="margin-bottom:8px">{{g.name}}</div>
+<div style="display:flex;flex-wrap:wrap;gap:8px"><sc-for list="{{g.tags}}" as="i" hint-placeholder-count="3"><button type="button" class="tag" aria-pressed="{{i.on}}" style="background: {{i.bg}}; color: {{i.fg}}; border-color: {{i.line}}" onClick="{{i.toggle}}"><span class="swap mark" aria-hidden="true"><span class="{{i.iconOn}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="{{i.icon}}"></path></svg></span><span class="{{i.checkOn}}"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span></span>{{i.text}}</button></sc-for></div>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<div class="foot">
+<button type="button" class="btn cta press {{sheetQuiet}}" aria-label="{{sheetAction}}" disabled="{{sheetBlocked}}" onClick="{{sheetDone}}"><span class="swap"><span class="{{addOn}}">Add friend</span><span class="{{skipOn}}">Skip</span><span class="{{doneOn}}" style="gap:0">Done&nbsp;(<span class="roll small" style="width: {{countW}}"><span style="transform: {{countY}}"><sc-for list="{{counts}}" as="n" hint-placeholder-count="3"><i>{{n}}</i></sc-for></span></span>)</span></span></button>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"start":{"editor":"enum","options":["empty","code","likes","complete"],"default":"empty"},"friends":{"editor":"int","min":1,"max":19,"default":2},"phoneHeight":{"editor":"enum","options":["844","740","667"],"default":"844"},"$preview":{"width":390,"height":844}}'>
+// Interests, groups and colours are the app's own (INTEREST_GROUPS, GROUP_CATEGORY, interest-* tokens in dark mode).
+// Icons: Lucide outlines, stroke 2, like the interest badges on Home (which has no emoji). Each node list is one path.
+const GROUPS = [
+  ['Fun', '#482638', '#FFBBD2', '#704057', [
+    ['Nightlife', 'M18 5h4M20 3v4M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401'], // moon-star
+    ['Theme parks & aquaparks', 'M10 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M12 2v4M6.8 15l-3.5 2M20.7 7l-3.5 2M6.8 9 3.3 7M20.7 17l-3.5-2M9 22l3-8 3 8M8 22h8M18 18.7a9 9 0 1 0-12 0'], // ferris-wheel
+    ['Concerts & festivals', 'M9 18V5l12-2v13M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'], // music
+  ]],
+  ['Nature', '#1C3D2B', '#A9E0BC', '#356348', [
+    ['Mountains & hiking', 'M8 3l4 8 5-5 5 15H2L8 3z'], // mountain
+    ['Beaches', 'M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14'], // tree-palm
+    ['National parks & nature', 'M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0ZM7 16v6M13 19v3M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5'], // trees
+  ]],
+  ['Culture', '#342B49', '#D6C5FF', '#584878', [
+    ['Museums', 'M10 2v5.632c0 .424-.272.795-.653.982A6 6 0 0 0 6 14c.006 4 3 7 5 8M10 5H8a2 2 0 0 0 0 4h.68M14 2v5.632c0 .424.272.795.652.982A6 6 0 0 1 18 14c0 4-3 7-5 8M14 5h2a2 2 0 0 1 0 4h-.68M18 22H6M9 2h6'], // amphora
+    ['Landmarks & architecture', 'M10 18v-7M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949zM14 18v-7M18 18v-7M3 22h18M6 18v-7'], // landmark
+    ['Art & galleries', 'M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8zM13 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0M17 10.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0M6 12.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0M8 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0'], // palette
+  ]],
+  ['Food', '#49301F', '#FFD0A8', '#765036', [
+    ['Local cuisine', 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7'], // utensils
+    ['Cafés & desserts', 'M10 2v2M14 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1M6 2v2'], // coffee
+    ['Street food & markets', 'M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05'], // store
+  ]],
+  ['Active', '#463B1D', '#F4D987', '#6A592B', [
+    ['Water sports', 'M2 12q2.5 2 5 0t5 0 5 0 5 0M2 19q2.5 2 5 0t5 0 5 0 5 0M2 5q2.5 2 5 0t5 0 5 0 5 0'], // waves-horizontal
+    ['Cycling & excursions', 'M15 17.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M2 17.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0M12 17.5V14l-3-3 4-3 2 3h2'], // bike
+  ]],
+  ['Relax & more', '#20394A', '#B5DDF5', '#36566B', [
+    ['Spa & wellness', 'M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1M10 8a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M12 10v12M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5ZM12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5Z'], // flower-2
+    ['Shopping', 'M16 10a4 4 0 0 1-8 0M3.103 6.034h17.794M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z'], // shopping-bag
+    ['Photography', 'M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4zM9 13a3 3 0 1 0 6 0a3 3 0 1 0 -6 0'], // camera
+  ]],
+].map(([name, bg, fg, line, tags]) => ({ name, tags: tags.map(([text, icon]) => ({ text, icon, bg, fg, line })) }));
+const TAGS = GROUPS.flatMap((g) => g.tags);
+const PLAIN = { bg: 'var(--surface-secondary)', fg: 'var(--text-secondary)', line: 'var(--border)' };
+// Simulated accounts: the pasted code is Marek, any other possible code is Zofia
+const PASTED = 'M4R3K9';
+const accountOf = (code) => (code === PASTED ? { name: 'Marek', likes: ['Beaches', 'Local cuisine', 'Photography'] } : { name: 'Zofia', likes: ['Museums', 'Spa & wellness'] });
+const VALID = /^[A-HJKMNP-Z2-9]{6}$/; // the app's alphabet: no 0 O 1 I L
+// done: the name is confirmed and the card shows a summary. pills: what the card shows; it follows likes when the sheet closes.
+const blank = () => ({ name: '', done: false, likes: [], pills: [], linked: null, last: accountOf(PASTED) });
+const STAGGER = [0, 50, 90, 120];
+const pillsOf = (likes) => [
+  ...likes.slice(0, 3).map((text) => TAGS.find((t) => t.text === text)),
+  ...(likes.length > 3 ? [{ text: '+' + (likes.length - 3), ...PLAIN }] : []),
+].map((p, i) => ({ ...p, delay: STAGGER[i] + 'ms' }));
+
+class Component extends DCLogic {
+  state = { still: 'still', friends: [blank(), blank()], mode: 'code', at: 0, code: '', check: 'typing', adding: false, snack: null, snackOn: false };
+  // One value drives the sheet, the scrim and the screen behind it: y = distance from rest, v = px/s.
+  y = 0; v = 0; goal = 0; raf = 0; dragging = null; shown = false;
+  timers = {};
+  bodies = {};
+  // The card takes the height of the layer it shows; CSS eases it there, so every change of a card is one morph.
+  cards = new ResizeObserver((entries) => requestAnimationFrame(() => entries.forEach(({ target }) => { if (target.parentElement) target.parentElement.style.height = target.offsetHeight + 'px'; })));
+
+  componentDidMount() {
+    this.motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    this.seed();
+    this.sizes = new ResizeObserver(() => this.edges());
+    [this.main, this.stack].forEach((el) => el && this.sizes.observe(el));
+  }
+  componentDidUpdate(prev) {
+    if (prev && (prev.start !== this.props.start || prev.friends !== this.props.friends)) this.seed();
+  }
+  componentWillUnmount() {
+    cancelAnimationFrame(this.raf);
+    if (this.sizes) this.sizes.disconnect();
+    this.cards.disconnect();
+    Object.values(this.timers).forEach(clearTimeout);
+  }
+  after(name, wait, fn) { clearTimeout(this.timers[name]); this.timers[name] = setTimeout(fn, wait); }
+
+  seed(start = this.props.start) {
+    Object.values(this.timers).forEach(clearTimeout);
+    const friends = Array.from({ length: Math.max(1, Math.min(19, Number(this.props.friends) || 2)) }, blank);
+    const ania = ['Museums', 'Cafés & desserts'];
+    if (start === 'likes' || start === 'complete') friends[0] = { ...blank(), name: 'Ania', done: true, likes: ania, pills: ania };
+    if (start === 'complete') friends.forEach((f, i) => { if (i) friends[i] = i === 1 ? { ...f, linked: { ...accountOf(PASTED), code: PASTED } } : { ...f, name: 'Friend ' + (i + 1), done: true }; });
+    this.setState({ still: 'still', friends, mode: start === 'likes' ? 'likes' : 'code', at: 0, code: '', check: 'typing', adding: false, snackOn: false });
+    this.after('still', 60, () => this.setState({ still: '' }));
+    this.after('seat', 0, () => this.jump(start === 'code' || start === 'likes'));
+  }
+
+  // The fades show only while content really runs under the pinned bars.
+  edges = () => {
+    if (!this.main || !this.topFade || !this.bottomFade) return;
+    const { scrollTop, scrollHeight, clientHeight } = this.main;
+    this.topFade.style.opacity = scrollTop > 1 ? 1 : 0;
+    this.bottomFade.style.opacity = scrollTop + clientHeight < scrollHeight - 25 ? 1 : 0; // the last 24px are empty padding
+  };
+
+  // --- Sheet spring -------------------------------------------------------
+  height() { return this.sheet ? this.sheet.offsetHeight : 700; }
+  reduced() { return !!(this.motionQuery && this.motionQuery.matches); }
+  paint() {
+    if (!this.sheet || !this.screen || !this.scrim) return;
+    const h = this.height();
+    const p = Math.max(0, Math.min(1, 1 - this.y / h));
+    const visible = this.shown || p > 0.001 ? 'visible' : 'hidden';
+    const flat = this.reduced();
+    this.sheet.style.visibility = this.scrim.style.visibility = visible;
+    this.scrim.style.opacity = p;
+    this.sheet.style.opacity = flat ? p : 1;
+    this.sheet.style.transform = flat ? 'none' : 'translateY(' + this.y + 'px)';
+    this.screen.style.transform = flat || p === 0 ? 'none' : 'scale(' + (1 - 0.04 * p) + ')';
+    this.screen.style.borderRadius = flat ? 0 : 24 * p + 'px';
+  }
+  jump(open) {
+    cancelAnimationFrame(this.raf);
+    this.shown = open; this.v = 0; this.y = this.goal = open ? 0 : this.height();
+    if (this.screen) this.screen.inert = open;
+    this.paint();
+  }
+  spring(goal, velocity) {
+    if (velocity !== undefined) this.v = velocity;
+    this.goal = goal;
+    cancelAnimationFrame(this.raf);
+    if (this.reduced()) { this.y = goal; this.v = 0; this.paint(); return; }
+    let last = performance.now();
+    const step = (now) => {
+      const dt = Math.min(0.032, Math.max(0, (now - last) / 1000)) / 4;
+      last = now;
+      for (let i = 0; i < 4; i++) {
+        this.v += (-320 * (this.y - this.goal) - 36 * this.v) * dt; // stiffness 320, damping 36, mass 1
+        this.y += this.v * dt;
+      }
+      const done = Math.abs(this.y - this.goal) < 0.5 && Math.abs(this.v) < 8;
+      if (done) { this.y = this.goal; this.v = 0; }
+      this.paint();
+      if (!done) this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+  openSheet(changes) {
+    this.opener = document.activeElement;
+    this.setState({ ...changes, snackOn: false }, () => {
+      if (this.sheet.style.visibility === 'hidden') this.y = this.height(); // else: caught mid-close, turn around from here
+      this.shown = true;
+      if (this.screen) this.screen.inert = true;
+      if (this.fields) this.fields.scrollTop = 0;
+      this.spring(0);
+      this.paint();
+      if (this.sheet) this.sheet.focus({ preventScroll: true });
+    });
+  }
+  hideSheet(velocity) {
+    if (!this.shown) return;
+    this.shown = false;
+    clearTimeout(this.timers.check);
+    // The picked interests land on the card once the sheet has cleared it
+    this.after('pills', 140, () => this.setState((s) => ({ friends: s.friends.map((f) => ({ ...f, pills: f.likes })) })));
+    if (this.screen) this.screen.inert = false;
+    this.spring(this.height(), velocity);
+    if (this.opener && this.opener.isConnected) this.opener.focus({ preventScroll: true });
+    if (this.sheet.contains(document.activeElement)) document.activeElement.blur(); // the opener is gone: close the phone keyboard
+  }
+  grab = (e) => {
+    if (this.dragging || (e.target.closest && e.target.closest('button'))) return;
+    cancelAnimationFrame(this.raf);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    this.dragging = { id: e.pointerId, from: e.clientY - this.y, lastY: e.clientY, lastT: performance.now(), v: 0 };
+  };
+  drag = (e) => {
+    const d = this.dragging;
+    if (!d || d.id !== e.pointerId) return;
+    const now = performance.now();
+    if (now > d.lastT) d.v = 0.6 * ((e.clientY - d.lastY) / (now - d.lastT)) * 1000 + 0.4 * d.v;
+    d.lastY = e.clientY; d.lastT = now;
+    const raw = e.clientY - d.from;
+    this.y = raw >= 0 ? raw : -(24 * 0.15 * -raw) / (24 + 0.15 * -raw); // same rubber band as BottomSheet.tsx
+    this.paint();
+  };
+  drop = (e) => {
+    const d = this.dragging;
+    if (!d || d.id !== e.pointerId) return;
+    this.dragging = null;
+    const v = performance.now() - d.lastT > 80 ? 0 : d.v;
+    if (this.y > 0 && this.y + v * 0.2 > this.height() / 2) this.hideSheet(v);
+    else this.spring(0, v);
+  };
+
+  // --- Friends ------------------------------------------------------------
+  notify(text, action, fn) {
+    this.setState({ snack: { text, action, fn }, snackOn: true });
+    this.after('snack', 6000, () => this.setState({ snackOn: false }));
+  }
+  change(i, changes) { this.setState((s) => ({ friends: s.friends.map((f, n) => (n === i ? { ...f, ...changes } : f)) })); }
+
+  setCode(text) {
+    const code = text.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+    clearTimeout(this.timers.check);
+    const taken = this.state.friends.some((f) => f.linked && f.linked.code === code);
+    const check = code.length < 6 ? 'typing' : !VALID.test(code) ? 'unknown' : taken ? 'duplicate' : 'checking';
+    this.setState({ code, check, adding: false });
+    if (check === 'checking') this.after('check', 700, () => { this.setState({ check: 'found' }); if (this.state.adding) this.link(); });
+  }
+  link() {
+    const linked = { ...accountOf(this.state.code), code: this.state.code };
+    this.change(this.state.at, { linked, last: linked });
+    this.hideSheet();
+  }
+  sheetDone() {
+    const { mode, check } = this.state;
+    if (mode === 'likes') this.hideSheet();
+    else if (check === 'found') this.link();
+    else if (check === 'checking') this.setState({ adding: true }); // tapped before the answer: added as soon as it comes
+  }
+
+  renderVals() {
+    const s = this.state;
+    const on = (x) => (x ? 'on' : '');
+    const missing = s.friends.filter((f) => !f.linked && !f.name.trim()).length;
+    const target = s.friends[s.at] || s.friends[0];
+    const left = 6 - s.code.length;
+    const status = {
+      typing: s.code ? left + ' more to go' : '6 letters and numbers', checking: s.adding ? 'Adding…' : 'Checking the code…', found: 'Found ' + accountOf(s.code).name + '!',
+      unknown: 'No one has this code. Check it again.', duplicate: 'This friend is already added.',
+    };
+    const picked = target.likes.length;
+    const isCode = s.mode === 'code';
+    const bad = s.check === 'unknown' || s.check === 'duplicate';
+    return {
+      still: s.still, screenH: (this.props.phoneHeight || 844) + 'px',
+      screenRef: (el) => { this.screen = el; }, scrimRef: (el) => { this.scrim = el; }, sheetRef: (el) => { this.sheet = el; }, fieldsRef: (el) => { this.fields = el; },
+      mainRef: (el) => { this.main = el; }, stackRef: (el) => { this.stack = el; }, topFadeRef: (el) => { this.topFade = el; }, bottomFadeRef: (el) => { this.bottomFade = el; }, edges: this.edges,
+
+      hold: (e) => e.preventDefault(), // keeps the focus in the name field, so the card does not change under the finger
+      friends: s.friends.map((f, i) => {
+        const name = f.name.trim(), link = f.linked || f.last, entry = !f.linked && !f.done;
+        const settle = () => this.change(i, { done: true });
+        return {
+          id: 'friend-' + i, title: 'Friend ' + (i + 1), name: f.name, shownName: name, hasName: !!name,
+          mark: f.linked ? f.linked.name[0] : name ? name[0].toUpperCase() : String(i + 1), faceLow: entry ? 'low' : '',
+          entryOn: on(entry), manualOn: on(!f.linked && f.done), linkedOn: on(f.linked),
+          body: (el) => { if (el && this.bodies[i] !== el) { this.bodies[i] = el; this.cards.observe(el); } },
+          pills: pillsOf(f.pills), hasPills: f.pills.length > 0, noPills: !f.pills.length, likesLabel: f.likes.length ? 'Edit interests (' + f.likes.length + ')' : 'Add interests (optional)',
+          linkedPills: pillsOf(link.likes), linkedName: link.name,
+          editNameAria: 'Edit the name ' + name, editLikesAria: 'Edit what ' + name + ' likes', unlinkAria: 'Unlink ' + link.name,
+          type: (e) => this.change(i, { name: e.target.value }),
+          focus: () => clearTimeout(this.timers['settle' + i]),
+          // A short wait: the tap that took the focus away must land before the card changes height
+          blur: () => { if (name) this.after('settle' + i, 180, settle); },
+          key: (e) => {
+            if (e.key !== 'Enter') return;
+            const next = s.friends.findIndex((x, n) => n > i && !x.linked && !x.name.trim());
+            const el = next >= 0 && document.getElementById('friend-' + next);
+            if (el) el.focus(); else e.target.blur();
+          },
+          editName: () => this.setState((p) => ({ friends: p.friends.map((x, n) => (n === i ? { ...x, done: false } : x)) }), () => { const el = document.getElementById('friend-' + i); if (el) { el.focus(); el.select(); } }),
+          askLikes: () => { settle(); this.openSheet({ mode: 'likes', at: i }); },
+          askCode: () => this.openSheet({ mode: 'code', at: i, code: '', check: 'typing', adding: false }),
+          unlink: () => {
+            const linked = f.linked;
+            this.change(i, { ...blank(), last: linked });
+            this.notify(linked.name + ' unlinked', 'Undo', () => { this.change(i, { linked }); this.setState({ snackOn: false }); });
+          },
+        };
+      }),
+      notReady: missing > 0, notReadyOn: on(missing), readyOn: on(!missing),
+      needText: missing > 1 ? 'Add ' + missing + ' names to continue' : 'Add 1 name to continue',
+      next: () => this.notify('Budget opens here.', 'Start over', () => this.seed('empty')),
+      snackOn: on(s.snackOn), snackText: s.snack ? s.snack.text : '', snackLabel: s.snack ? s.snack.action : '', snackAct: () => s.snack && s.snack.fn(),
+
+      isCode, isLikes: s.mode === 'likes',
+      sheetTitle: s.mode === 'code' ? 'Add with a friend code' : 'What does ' + (target.name.trim() || 'your friend') + ' like?',
+      closeSheet: () => this.hideSheet(), sheetKey: (e) => { if (e.key === 'Escape') this.hideSheet(); }, grab: this.grab, drag: this.drag, drop: this.drop,
+      code: s.code, codeBad: bad ? 'bad' : '', setCode: (e) => this.setCode(e.target.value), paste: () => this.setCode(PASTED), codeKey: (e) => { if (e.key === 'Enter') this.sheetDone(); },
+      codeStatus: status[s.check], codeColor: bad ? 'var(--error)' : s.check === 'found' ? 'var(--primary)' : 'var(--text-secondary)',
+      groups: GROUPS.map((g) => ({ name: g.name, tags: g.tags.map((t) => {
+        const has = target.likes.includes(t.text);
+        return {
+          ...t, ...(has ? {} : { ...PLAIN, fg: 'var(--text-primary)' }), on: has, iconOn: on(!has), checkOn: on(has),
+          toggle: () => this.setState((p) => ({ friends: p.friends.map((f, n) => (n !== p.at ? f : { ...f, likes: f.likes.includes(t.text) ? f.likes.filter((x) => x !== t.text) : [...f.likes, t.text] })) })),
+        };
+      }) })),
+      // Six possible characters are enough to press the button; the answer may come a moment later
+      sheetBlocked: isCode && s.check !== 'found' && s.check !== 'checking', sheetQuiet: !isCode && !picked ? 'quiet' : '',
+      addOn: on(isCode), skipOn: on(!isCode && !picked), doneOn: on(!isCode && picked), sheetAction: isCode ? 'Add friend' : picked ? 'Done, ' + picked + ' picked' : 'Skip',
+      counts: Array.from({ length: TAGS.length + 1 }, (_, n) => n), countY: 'translateY(' + -20 * picked + 'px)', countW: picked > 9 ? '18px' : '9px',
+      sheetDone: () => this.sheetDone(),
+    };
+  }
+}
+</script>
+</body>
+</html>

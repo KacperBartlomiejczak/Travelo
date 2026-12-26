@@ -131,6 +131,12 @@ export default function FlightsStep() {
         <LayoutAnimationConfig key={direction} skipEntering>
           {segments.map((segment, index) => {
             const previous = segments[index - 1];
+            // The first return flight starts near where the outbound ended, so the picker opens in that month.
+            const lastOutbound = draft.outbound.at(-1);
+            const suggestedDeparture =
+              previous?.arriveAt ||
+              (direction === 'return' && !previous ? lastOutbound?.arriveAt || lastOutbound?.departAt : undefined) ||
+              undefined;
             const layover = previous ? layoverMinutes(previous, segment) : null;
             const cardTitle = t('newTrip.flights.segment', { number: index + 1 });
             return (
@@ -154,7 +160,7 @@ export default function FlightsStep() {
                   // A single flight is bare fields; titles appear once there are layovers (mockup 2A).
                   title={segments.length > 1 ? cardTitle : undefined}
                   segment={segment}
-                  suggestedDeparture={previous?.arriveAt || undefined}
+                  suggestedDeparture={suggestedDeparture}
                   errors={{
                     from: errorFor(direction, index, 'fromIata', 'departTz'),
                     to: errorFor(direction, index, 'toIata', 'arriveTz'),
