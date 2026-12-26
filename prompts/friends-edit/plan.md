@@ -180,6 +180,7 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - 2026-12-26: Kacper zgodził się na nałożenie migracji `20261226120000_trip_member_edit.sql` na produkcję **po końcowym PASS** verifiera.
 - Krok 7a (2026-12-26): testy napisane (red ✓: 11) · pytanie przy „Anuluj”, kółko na użytym przycisku, imię w dwóch liniach (`TextButton` dostał opcjonalne `busy`) · green ✓: 55 zestawów, 1322 testy (kreator, ekran osób, Home, wydatki, profil, wspólne komponenty), typecheck ✓, lint ✓. Test wykrył błąd naprawiony od razu: „Edytuj imię” było aktywne w trakcie usuwania osoby.
 - Krok 8, końcowa ocena (2026-12-26): verifier z CodeRabbit FAIL przez jeden poważny błąd (CodeRabbit: 27 uwag, żadna nie została potwierdzona jako poważna): po udanym „Spróbuj ponownie” karta nowej osoby była tylko ukryta i wracała wypełniona po usunięciu tej osoby. Test (red ✓: 2) · poprawka w `TripFriendsScreen` · green ✓: 119 testów ekranu osób i karty, typecheck ✓, lint ✓. Ponowna ocena: verifier PASS dla całej gałęzi. Drobne uwagi czekają na decyzję Kacpra.
+- Migracja `20261226120000` na produkcji (2026-12-26, Supabase MCP, wersja w historii ustawiona jak w pliku): treść obu funkcji identyczna z plikiem, `anon` bez dostępu, obcy użytkownik dostaje odmowę (42501) w obu. Prawdziwe dodanie i usunięcie osoby sprawdzi test na telefonie.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.
