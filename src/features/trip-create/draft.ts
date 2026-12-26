@@ -25,11 +25,8 @@ import type { BoardingPass, TicketSegment } from '@/schemas/ticket';
  * so the time pickers can open on it. The schema strips both.
  */
 export type SegmentDraft = z.input<typeof SegmentInputSchema> & { key: string; suggestedDate?: string };
-/**
- * `codeText` is the friend code as typed (UI state, never sent); `friendCode` is set only once that code was found on the
- * server (friend-invite D3, D9). A friend without code fields behaves as one without a code.
- */
-export type FriendDraft = z.input<typeof FriendInputSchema> & { codeText?: string };
+/** `friendCode` is set only once that code was found on the server (friend-invite D3, D9). */
+export type FriendDraft = z.input<typeof FriendInputSchema>;
 type DetailsInput = z.input<typeof TripDetailsInputSchema>;
 export type TripDraft = Omit<z.input<typeof FlightsStepInputSchema>, 'outbound' | 'return'> & {
   outbound: SegmentDraft[];
@@ -67,26 +64,12 @@ export function emptyDraft(): TripDraft {
 }
 
 export function emptyFriend(): FriendDraft {
-  return { displayName: '', interests: [], friendCode: null, codeText: '' };
-}
-
-/**
- * The friend with the code text changed. A friend that was found by the old code goes back to an empty manual card (D9):
- * the nick and interests belonged to that account. One that was not found keeps the name and interests typed by hand.
- */
-export function withCodeText(friend: FriendDraft, codeText: string): FriendDraft {
-  if (friend.friendCode) return { ...emptyFriend(), codeText };
-  return { ...friend, codeText };
+  return { displayName: '', interests: [], friendCode: null };
 }
 
 /** The friend filled in from the account that has `code`: its nick as the name, its interests (D3). */
 export function withFoundFriend(friend: FriendDraft, code: string, found: FoundFriend): FriendDraft {
-  return { ...friend, displayName: found.username, interests: found.interests, friendCode: code, codeText: code };
-}
-
-/** Something is typed in the code field and no friend was found for it: "Dalej" waits (D13). */
-export function hasUnresolvedCode(friend: FriendDraft): boolean {
-  return (friend.codeText ?? '').trim() !== '' && !friend.friendCode;
+  return { ...friend, displayName: found.username, interests: found.interests, friendCode: code };
 }
 
 /** One friend per companion; filled-in friends (code state included) are kept when the count changes (D10). */
@@ -186,7 +169,6 @@ export function toCreateTripInput(draft: TripDraft, locale: string): z.input<typ
   const organizerDaily = parseAmountToMinor(draft.budget.amountText, currency, locale) ?? 0;
   return {
     flights: { outbound: draft.outbound, return: draft.return, companionCount: draft.companionCount },
-    // The typed code text stays on the phone; only a found code (`friendCode`) is sent (friend-invite D12).
     friends: {
       friends: draft.friends.map(({ displayName, interests, friendCode }) => ({ displayName, interests, friendCode })),
     },

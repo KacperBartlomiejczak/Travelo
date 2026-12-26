@@ -146,7 +146,21 @@ describe('unchanged schemas', () => {
     expect(TripMemberSchema.safeParse(member).success).toBe(true);
   });
 
-  it('FriendsStepInputSchema accepts a friend without interests (valid until step 6)', () => {
-    expect(FriendsStepInputSchema.safeParse({ friends: [{ displayName: 'Ola', interests: [] }] }).success).toBe(true);
+  it('FriendsStepInputSchema now holds the interests rule too (step 6): the wizard and an existing trip agree', () => {
+    expect(FriendsStepInputSchema.safeParse({ friends: [{ displayName: 'Ola', interests: [] }] }).success).toBe(false);
+    expect(FriendsStepInputSchema.safeParse({ friends: [{ displayName: 'Ola', interests: ['beaches'] }] }).success).toBe(true);
+    expect(FriendsStepInputSchema.safeParse({ friends: [{ displayName: 'kacper_b', interests: [], friendCode: CODE }] }).success).toBe(true);
+  });
+
+  it('TripFriendInputSchema and the wizard friend reject and accept the same input', () => {
+    const cases = [
+      { displayName: 'Ola', interests: [] },
+      { displayName: 'Ola', interests: ['beaches'] },
+      { displayName: 'kacper_b', interests: [], friendCode: CODE },
+      { displayName: ' ', interests: ['beaches'] },
+    ];
+    for (const input of cases) {
+      expect(TripFriendInputSchema.safeParse(input).success).toBe(FriendsStepInputSchema.safeParse({ friends: [input] }).success);
+    }
   });
 });

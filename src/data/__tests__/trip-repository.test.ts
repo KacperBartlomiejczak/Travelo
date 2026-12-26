@@ -82,7 +82,7 @@ describe('buildTrip', () => {
     const { trip, members } = build();
     expect(members).toEqual([
       expect.objectContaining({ tripId: trip.id, userId: null, displayName: 'Kasia', role: 'viewer', interests: ['beaches', 'nightlife'] }),
-      expect.objectContaining({ tripId: trip.id, userId: null, displayName: 'Ola', role: 'viewer', interests: [] }),
+      expect.objectContaining({ tripId: trip.id, userId: null, displayName: 'Ola', role: 'viewer', interests: ['museums'] }),
     ]);
     members.forEach((member) => expect(TripMemberSchema.safeParse(member).success).toBe(true));
   });
@@ -156,7 +156,7 @@ describe('in-memory trip repository', () => {
       });
     const inputWithCodes = (...codes: (string | null)[]) => {
       const input = createTripInputFixture();
-      input.friends.friends = codes.map((friendCode, i) => ({ displayName: `Friend ${i}`, interests: [], friendCode }));
+      input.friends.friends = codes.map((friendCode, i) => ({ displayName: `Friend ${i}`, interests: ['museums'], friendCode }));
       input.flights.companionCount = codes.length;
       input.budget.friendDailyMinor = codes.map(() => input.budget.organizerDailyMinor);
       return input;
@@ -210,7 +210,7 @@ describe('in-memory trip repository', () => {
         { ...input.flights.return[0], fromIata: 'DXB', departTz: 'Asia/Dubai', departAt: '2026-10-25T09:00', arriveAt: '2026-10-25T13:00' },
       ];
       input.flights.companionCount = 1;
-      input.friends.friends = [{ displayName: 'Ola', interests: [] }];
+      input.friends.friends = [{ displayName: 'Ola', interests: ['museums'] }];
       input.budget.friendDailyMinor = [input.budget.organizerDailyMinor];
       input.details.name = name;
       return input;

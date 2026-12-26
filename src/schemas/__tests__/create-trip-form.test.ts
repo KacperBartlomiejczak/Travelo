@@ -244,41 +244,60 @@ describe('FlightsStepInput', () => {
 });
 
 describe('FriendInput', () => {
-  it('accepts a friend with or without interests', () => {
+  it('accepts a friend with interests', () => {
     expect(FriendInputSchema.safeParse({ displayName: 'Kasia', interests: ['beaches'] }).success).toBe(true);
-    expect(FriendInputSchema.safeParse({ displayName: 'Ola', interests: [] }).success).toBe(true);
+  });
+
+  it('requires at least one interest for a friend without a code (friends-edit D5)', () => {
+    const result = FriendInputSchema.safeParse({ displayName: 'Ola', interests: [] });
+    expect(issues(result)).toEqual([{ path: ['interests'], message: 'validation.interestsRequired' }]);
+    expect(FriendInputSchema.safeParse({ displayName: 'Ola', interests: [], friendCode: null }).success).toBe(false);
+  });
+
+  it('accepts a friend with a code and no interests: they come from the account', () => {
+    expect(FriendInputSchema.safeParse({ displayName: 'kacper_b', interests: [], friendCode: CODE_A }).success).toBe(true);
+  });
+
+  it('reports a missing name and missing interests together, each at its own path', () => {
+    const result = FriendInputSchema.safeParse({ displayName: '  ', interests: [] });
+    expect(issues(result)).toEqual(
+      expect.arrayContaining([
+        { path: ['displayName'], message: 'validation.nameRequired' },
+        { path: ['interests'], message: 'validation.interestsRequired' },
+      ]),
+    );
   });
 
   it('trims the name and rejects an empty one', () => {
-    expect(FriendInputSchema.parse({ displayName: ' Ola ', interests: [] }).displayName).toBe('Ola');
-    const result = FriendInputSchema.safeParse({ displayName: '  ', interests: [] });
+    expect(FriendInputSchema.parse({ displayName: ' Ola ', interests: ['beaches'] }).displayName).toBe('Ola');
+    const result = FriendInputSchema.safeParse({ displayName: '  ', interests: ['beaches'] });
     expect(issues(result)).toEqual([{ path: ['displayName'], message: 'validation.nameRequired' }]);
   });
 
   it('rejects a name longer than 40 characters and unknown interests', () => {
-    expect(FriendInputSchema.safeParse({ displayName: 'a'.repeat(41), interests: [] }).success).toBe(false);
+    expect(FriendInputSchema.safeParse({ displayName: 'a'.repeat(41), interests: ['beaches'] }).success).toBe(false);
     expect(FriendInputSchema.safeParse({ displayName: 'Ola', interests: ['knitting'] }).success).toBe(false);
   });
 
   it('defaults friendCode to null (a friend without an account)', () => {
-    expect(FriendInputSchema.parse({ displayName: 'Ola', interests: [] }).friendCode).toBeNull();
+    expect(FriendInputSchema.parse({ displayName: 'Ola', interests: ['beaches'] }).friendCode).toBeNull();
   });
 
   it('accepts the friend code of a friend found by it, and rejects anything that is not a friend code', () => {
     expect(FriendInputSchema.parse({ displayName: 'kacper_b', interests: [], friendCode: CODE_A }).friendCode).toBe(CODE_A);
     for (const bad of ['k7qx2m', 'K7QX2', 'K7QX2MM', 'K7QX20', '', USER_A]) {
-      expect(FriendInputSchema.safeParse({ displayName: 'Ola', interests: [], friendCode: bad }).success).toBe(false);
+      expect(FriendInputSchema.safeParse({ displayName: 'Ola', interests: ['beaches'], friendCode: bad }).success).toBe(false);
     }
   });
 
   it('no longer carries a userId: the app never sends an account id', () => {
-    const parsed = FriendInputSchema.parse({ displayName: 'Ola', interests: [], userId: USER_A });
+    const parsed = FriendInputSchema.parse({ displayName: 'Ola', interests: ['beaches'], userId: USER_A });
     expect('userId' in parsed).toBe(false);
   });
 });
 
 describe('FriendsStepInput (friend-invite)', () => {
-  const linked = (friendCode: string | null, displayName = 'Friend') => ({ displayName, interests: [], friendCode });
+  const linked = (friendCode: string | null, displayName = 'Friend') => ({ displayName, interests: ['beaches'], friendCode });
 
   it('rejects two friends with the same friendCode, on the later one', () => {
     const result = FriendsStepInputSchema.safeParse({ friends: [linked(CODE_A, 'a'), linked(null), linked(CODE_A, 'b')] });
@@ -287,6 +306,13 @@ describe('FriendsStepInput (friend-invite)', () => {
 
   it('accepts several friends without an account', () => {
     expect(FriendsStepInputSchema.safeParse({ friends: [linked(null, 'a'), linked(null, 'b')] }).success).toBe(true);
+  });
+
+  it('requires interests of every friend without a code, at the path of that friend (friends-edit D5)', () => {
+    const result = FriendsStepInputSchema.safeParse({
+      friends: [{ displayName: 'Kasia', interests: ['beaches'] }, { displayName: 'Ola', interests: [] }, { displayName: 'kacper_b', interests: [], friendCode: CODE_A }],
+    });
+    expect(issues(result)).toEqual([{ path: ['friends', 1, 'interests'], message: 'validation.interestsRequired' }]);
   });
 
   it('accepts two different linked friends', () => {
@@ -385,7 +411,7 @@ describe('CreateTripInput', () => {
     friends: {
       friends: [
         { displayName: 'Kasia', interests: ['beaches'] },
-        { displayName: 'Ola', interests: [] },
+        { displayName: 'Ola', interests: ['museums'] },
       ],
     },
     budget: { mode: 'shared', currency: 'THB', organizerDailyMinor: 100000, friendDailyMinor: [100000, 100000] },
@@ -413,6 +439,13 @@ describe('CreateTripInput', () => {
     };
     expect(issues(CreateTripInputSchema.safeParse(twice))).toEqual([
       { path: ['friends', 'friends', 1, 'friendCode'], message: 'validation.friendDuplicate' },
+    ]);
+  });
+
+  it('rejects a wizard where a friend without a code has no interests, at that friend', () => {
+    const missing = { ...input, friends: { friends: [input.friends.friends[0], { displayName: 'Ola', interests: [] }] } };
+    expect(issues(CreateTripInputSchema.safeParse(missing))).toEqual([
+      { path: ['friends', 'friends', 1, 'interests'], message: 'validation.interestsRequired' },
     ]);
   });
 

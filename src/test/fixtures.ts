@@ -45,7 +45,7 @@ export function createTripInputFixture(): z.input<typeof CreateTripInputSchema> 
     friends: {
       friends: [
         { displayName: 'Kasia', interests: ['beaches', 'nightlife'] },
-        { displayName: 'Ola', interests: [] },
+        { displayName: 'Ola', interests: ['museums'] },
       ],
     },
     budget: { mode: 'shared', currency: 'THB', organizerDailyMinor: 100000, friendDailyMinor: [100000, 100000] },

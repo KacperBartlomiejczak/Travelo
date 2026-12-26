@@ -5,11 +5,8 @@ import { InterestTagSchema } from './interests';
 
 // Editing the people of an existing trip (friends-edit). Separate from create-trip-form.ts to avoid an import cycle.
 
-/** A friend added to an existing trip: without a friend code at least one interest; with a code they come from the account. */
-export const TripFriendInputSchema = FriendInputSchema.refine(
-  (friend) => friend.friendCode !== null || friend.interests.length > 0,
-  { path: ['interests'], error: 'validation.interestsRequired' },
-);
+/** A friend added to an existing trip: the same rule as in the wizard (interests unless found by a code). */
+export const TripFriendInputSchema = FriendInputSchema;
 export type TripFriendInput = z.infer<typeof TripFriendInputSchema>;
 
 export const AddTripMemberInputSchema = z.object({

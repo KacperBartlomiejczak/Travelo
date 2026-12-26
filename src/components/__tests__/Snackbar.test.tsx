@@ -417,3 +417,49 @@ describe('Snackbar (DESIGN §8.13)', () => {
     expect(containerStyle().opacity).toBe(1);
   });
 });
+
+// friends-edit step 6: an optional action (Undo) next to the message.
+describe('Snackbar with an action', () => {
+  const withAction = (onPress: () => void = () => {}) => (
+    <SafeAreaProvider initialMetrics={metrics}>
+      <Snackbar message="Odłączono ola_b." onHide={() => {}} action={{ label: 'Cofnij', onPress }} />
+    </SafeAreaProvider>
+  );
+
+  it('shows the action label as a button that calls onPress', async () => {
+    const onPress = jest.fn();
+    await render(withAction(onPress));
+    expect(screen.getByText('Odłączono ola_b.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cofnij' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes the button a target of at least 48 dp, with its hit slop', async () => {
+    await render(withAction());
+    const button = screen.getByRole('button', { name: 'Cofnij' });
+    const style = StyleSheet.flatten(button.props.style) as { minHeight?: number };
+    const slop = (button.props.hitSlop ?? {}) as { top?: number; bottom?: number };
+    expect((style.minHeight ?? 0) + (slop.top ?? 0) + (slop.bottom ?? 0)).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
+  });
+
+  it('is not one accessible element, so a screen reader can reach the button', async () => {
+    await render(withAction());
+    expect(screen.getByTestId('snackbar').props.accessible).not.toBe(true);
+    expect(screen.getByRole('button', { name: 'Cofnij' })).toBeTruthy();
+  });
+
+  it('without an action it is one accessible alert, as before', async () => {
+    await render(ui('Podróż usunięta.'));
+    expect(screen.getByTestId('snackbar').props.accessible).toBe(true);
+    expect(screen.queryByRole('button')).toBeNull();
+    // The layout is as it was before the action existed: centred text, no row.
+    const style = StyleSheet.flatten(screen.getByTestId('snackbar').props.style) as { justifyContent?: string; flexDirection?: string };
+    expect(style.justifyContent).toBe('center');
+    expect(style.flexDirection).toBeUndefined();
+  });
+
+  it('has a longer stay for an undo, kept as a token', () => {
+    expect(snackbar.undoDuration).toBe(6000);
+    expect(snackbar.undoDuration).toBeGreaterThan(snackbar.duration);
+  });
+});

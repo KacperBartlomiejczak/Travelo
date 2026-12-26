@@ -89,6 +89,9 @@ function TripsProbe() {
   );
 }
 
+// A friend found by a code has the interests of their account, which can be none.
+let mockLinkedFriendHasNoInterests = false;
+
 // Stand-in for steps 1–3: WAW → DXB → BKK, back BKK → WAW, `companions` friends, 3000 THB a day per person.
 function filledSteps(companions: number, linkedFirstFriend = false, individualBudget = false) {
   return function FilledFlights() {
@@ -107,8 +110,8 @@ function filledSteps(companions: number, linkedFirstFriend = false, individualBu
             { ...emptySegment(), fromIata: 'BKK', departTz: 'Asia/Bangkok', toIata: 'WAW', arriveTz: 'Europe/Warsaw', departAt: '2026-11-15T09:00', arriveAt: '2026-11-15T17:00' },
           ],
           friends: withFriends.friends.map((friend, i) => {
-            if (i === 0 && linkedFirstFriend) return withFoundFriend(emptyFriend(), '5ZMRX8', { username: 'ola_b', interests: ['museums'] });
-            return i === 0 ? { ...emptyFriend(), displayName: 'Kasia', interests: ['beaches', 'nightlife'] } : { ...emptyFriend(), displayName: 'Ola' };
+            if (i === 0 && linkedFirstFriend) return withFoundFriend(emptyFriend(), '5ZMRX8', { username: 'ola_b', interests: mockLinkedFriendHasNoInterests ? [] : ['museums'] });
+            return i === 0 ? { ...emptyFriend(), displayName: 'Kasia', interests: ['beaches', 'nightlife'] } : { ...emptyFriend(), displayName: 'Ola', interests: ['cycling'] };
           }),
           budget: individualBudget
             ? { mode: 'individual', amountText: '3000', friendAmountTexts: ['2000', '1000'], currency: '' }
@@ -149,6 +152,7 @@ const thb = (major: number) => formatMoney({ amountMinor: major * 100, currency:
 const section = (name: string) => within(screen.getByTestId(`summary-${name}`));
 
 beforeEach(async () => {
+  mockLinkedFriendHasNoInterests = false;
   mockSaveFails = false;
   mockSaveError = null;
   mockCreateInput = null;
@@ -207,7 +211,7 @@ describe('Summary step', () => {
     expect(people.getByText('Kasia')).toBeTruthy();
     expect(people.getByText('Plaże, Imprezy i nocne życie')).toBeTruthy();
     expect(people.getByText('Ola')).toBeTruthy();
-    expect(people.getByText('Bez zainteresowań')).toBeTruthy();
+    expect(people.getByText('Rowery i wycieczki')).toBeTruthy();
   });
 
   it('gives each friend row two levels: the name in bodyMedium, the interests in caption textSecondary, 4dp apart (P3-a)', async () => {
@@ -224,7 +228,13 @@ describe('Summary step', () => {
     const people = section('travellers');
     expect(people.getByText('ola_b')).toBeTruthy();
     expect(people.getByText('Muzea')).toBeTruthy();
-    expect(people.getByText('Bez zainteresowań')).toBeTruthy();
+    expect(people.getByText('Rowery i wycieczki')).toBeTruthy();
+  });
+
+  it('says "Bez zainteresowań" for a linked friend whose account has none', async () => {
+    mockLinkedFriendHasNoInterests = true;
+    await openSummary(2, TripsProbe, true);
+    expect(section('travellers').getByText('Bez zainteresowań')).toBeTruthy();
   });
 
   it('sends the friend code of a linked friend to the repository, and no typed code text (friend-invite)', async () => {
@@ -237,7 +247,7 @@ describe('Summary step', () => {
         friends: {
           friends: [
             { displayName: 'ola_b', interests: ['museums'], friendCode: '5ZMRX8' },
-            { displayName: 'Ola', interests: [], friendCode: null },
+            { displayName: 'Ola', interests: ['cycling'], friendCode: null },
           ],
         },
       }),
@@ -628,7 +638,7 @@ describe('Summary step', () => {
   describe('the server refuses a friend code (friend-invite D14)', () => {
     it.each([
       ['your own code', new OwnFriendCodeError('FI001'), 'To Twój kod.'],
-      ['the daily code limit', new FriendCodeLimitError('FI003'), 'Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Usuń kod, żeby dodać znajomego bez niego, albo spróbuj jutro.'],
+      ['the daily code limit', new FriendCodeLimitError('FI003'), 'Dzisiejszy limit wyszukiwania kodów znajomych został wykorzystany. Wróć do znajomych, odłącz osobę dodaną kodem i wpisz jej imię albo spróbuj jutro.'],
       ['the same friend twice', new FriendAlreadyAddedError('23505'), 'Ten znajomy jest już dodany.'],
     ])('%s: shows that text instead of the general error, announces it, and keeps everything', async (_name, error, message) => {
       const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
@@ -648,7 +658,7 @@ describe('Summary step', () => {
       mockSaveError = new FriendCodeLimitError('FI003');
       await openSummary(2, TripsProbe, true);
       await fireEvent.press(screen.getByRole('button', { name: 'Create trip' }));
-      expect(await screen.findByText("You've reached today's limit for friend code searches. Remove the code to add your friend without it, or try again tomorrow.")).toBeTruthy();
+      expect(await screen.findByText("You've reached today's limit for friend code searches. Go back to friends, unlink the person added by code and type their name, or try again tomorrow.")).toBeTruthy();
     });
 
     it('still shows the general error for any other failure', async () => {

@@ -122,6 +122,10 @@ export const FriendInputSchema = z.object({
   interests: z.array(InterestTagSchema),
   /** Set when the friend was found by their code (friend-invite D1, D12); null = friend without an account. */
   friendCode: FriendCodeSchema.nullable().default(null),
+}).refine((friend) => friend.friendCode !== null || friend.interests.length > 0, {
+  // A friend with a code has the interests of their account.
+  path: ['interests'],
+  error: 'validation.interestsRequired',
 });
 export type FriendInput = z.infer<typeof FriendInputSchema>;
 

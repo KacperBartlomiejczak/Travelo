@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -19,6 +19,8 @@ type Props = {
   announce?: boolean;
   /** A new value restarts the full duration while the same message stays on screen (P16). */
   restartKey?: number;
+  /** A text button after the message, e.g. Undo. The owner decides what a press does and when to hide. */
+  action?: { label: string; onPress: () => void };
 };
 
 const { snackbar } = tokens.components;
@@ -28,7 +30,7 @@ const [x1, y1, x2, y2] = tokens.motion.easing.easeOutStrong;
 // `message` is set and calls `onHide` after 3000 ms; the owner clears `message` in `onHide`, and the snackbar then
 // slides down by its own height and fades out (or disappears at once with reduce motion), keeping the last text on
 // screen meanwhile.
-export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackbar.duration, announce = true, restartKey }: Props) {
+export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackbar.duration, announce = true, restartKey, action }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -105,19 +107,32 @@ export function Snackbar({ message, onHide, bottomOffset = 0, duration = snackba
     >
       <View
         testID="snackbar"
-        accessible
-        accessibilityRole="alert"
+        // With an action the button must be reachable on its own, so the wrapper is not one element.
+        accessible={!action}
+        accessibilityRole={action ? undefined : 'alert'}
         style={{
           minHeight: snackbar.minHeight,
           maxWidth: tokens.layout.maxContentWidth,
           paddingHorizontal: snackbar.horizontalPadding,
           paddingVertical: tokens.spacing[3],
           borderRadius: snackbar.radius,
-          justifyContent: 'center',
+          // As before for a message alone; only an action puts the button beside the text.
+          ...(action ? { flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] } : { justifyContent: 'center' }),
           backgroundColor: theme.snackbarBackground,
         }}
       >
-        <Text style={[tokens.typography.scale.bodyMedium, { color: tokens.neutral[0] }]}>{message ?? rendered}</Text>
+        <Text style={[tokens.typography.scale.bodyMedium, { color: tokens.neutral[0], ...(action && { flexShrink: 1 }) }]}>{message ?? rendered}</Text>
+        {action && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={action.label}
+            hitSlop={{ top: tokens.spacing[1], bottom: tokens.spacing[1], left: tokens.spacing[2], right: tokens.spacing[2] }}
+            onPress={action.onPress}
+            style={{ minHeight: tokens.layout.touchTarget - 2 * tokens.spacing[1], justifyContent: 'center' }}
+          >
+            <Text style={[tokens.typography.scale.label, { color: tokens.neutral[0], textDecorationLine: 'underline' }]}>{action.label}</Text>
+          </Pressable>
+        )}
       </View>
     </Animated.View>
   );

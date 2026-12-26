@@ -1,129 +1,307 @@
-import { useEffect } from 'react';
+import { Check, ChevronRight, Link } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInputInstance } from 'react-native';
+import Animated, { Easing, FadeIn } from 'react-native-reanimated';
 
+import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
-import { Field } from '@/components/Field';
-import { InterestChips } from '@/components/InterestChips';
-import { TextField } from '@/components/TextField';
-import { useFriendLookup } from '@/hooks/useFriendLookup';
-import { useMyProfile } from '@/hooks/useProfile';
-import { useIsOffline } from '@/providers/BudgetSync';
-import { FRIEND_CODE_LENGTH } from '@/schemas';
-import { tokens } from '@/theme/tokens';
+import { Field, inputBoxStyle, inputCursorProps, inputTextStyle } from '@/components/Field';
+import { GROUP_CATEGORY } from '@/components/InterestChips';
+import { INTEREST_ICONS } from '@/components/interest-icons';
+import { useRowMotion } from '@/components/rowMotion';
+import { TextButton } from '@/components/TextButton';
+import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { INTEREST_GROUPS, InterestGroupSchema, type InterestTag } from '@/schemas';
+import { interestColors, semantic, tokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/useTheme';
 
-import { withCodeText, withFoundFriend, type FriendDraft } from './draft';
-import { friendCodeStatus, type CodeStatus } from './friend-code';
+import type { FriendDraft } from './draft';
 
 type Props = {
+  /** The field label, e.g. "Znajomy 1". */
   title: string;
+  /** Shown in the avatar until there is a name. */
+  number: number;
   friend: FriendDraft;
-  onChange: (friend: FriendDraft) => void;
-  /** Translated name error. */
+  onNameChange: (name: string) => void;
+  /** The screen owns the interests sheet (and the code sheet): the card only asks. */
+  onOpenInterests: () => void;
+  onOpenCode: () => void;
+  /** Translated name error; it takes the card back to the name field. */
   nameError?: string;
-  /** Translated error of the form schema for the code, e.g. the same friend twice. */
+  /** Translated interests error, shown as text on the card. */
+  interestsError?: string;
+  /** Translated error for the friend code, e.g. the same friend twice. */
   codeError?: string;
-  /** Codes already found in the other cards (friend-invite: the same friend cannot be added twice). */
-  takenCodes?: readonly string[];
-  /** True once "Dalej" was pressed: a code that is still short is then reported. */
-  submitted?: boolean;
+  /** The one action of a card linked by a code; the label comes from the screen (wizard: "Odłącz"). */
+  linkedAction?: { label: string; onPress: () => void };
   onLayout?: (event: LayoutChangeEvent) => void;
   testID?: string;
 };
 
-// Look-alike letters and nobody having the code read the same: there is no such user.
-const MESSAGE_KEYS: Partial<Record<CodeStatus, string>> = {
-  unknown: 'newTrip.friends.codeUnknown',
-  own: 'newTrip.friends.codeOwn',
-  duplicate: 'newTrip.friends.codeDuplicate',
-  offline: 'newTrip.friends.codeOffline',
-  unreachable: 'newTrip.friends.codeOffline',
-  failed: 'newTrip.friends.codeCheckFailed',
-};
+const MAX_PILLS = 3;
+const { chip } = tokens.components;
 
-// One friend: an optional friend code, name and interests grouped as in D11 (D32). A found code fills in the nick and the
-// interests of that account and locks them (friend-invite D3); editing the code gives the card back (D9).
-export function FriendCard({ title, friend, onChange, nameError, codeError, takenCodes = [], submitted = false, onLayout, testID }: Props) {
+const groupOf = (tag: InterestTag) => InterestGroupSchema.options.find((group) => INTEREST_GROUPS[group].includes(tag)) ?? 'relax';
+
+function Pill({ tag }: { tag: InterestTag }) {
   const { t } = useTranslation();
   const theme = useTheme();
-  const offline = useIsOffline();
-  const { data: mine } = useMyProfile();
-  const ownCode = mine?.profile.friendCode;
+  const colors = interestColors[GROUP_CATEGORY[groupOf(tag)]][theme.mode];
+  const Icon = INTEREST_ICONS[tag];
+  return (
+    <View
+      testID={`interest-pill-${tag}`}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: chip.compactIconGap,
+        height: chip.compactHeight,
+        paddingHorizontal: chip.compactHorizontalPadding,
+        borderRadius: chip.radius,
+        borderWidth: chip.borderWidth,
+        backgroundColor: colors.background,
+        borderColor: colors.border,
+      }}
+    >
+      <Icon testID="interest-pill-icon" size={chip.iconSize} strokeWidth={tokens.iconography.strokeWidth} color={colors.foreground} aria-hidden />
+      <Text style={[tokens.typography.scale.label, { color: colors.foreground }]}>{t(`interests.${tag}`)}</Text>
+    </View>
+  );
+}
 
-  const codeText = friend.codeText ?? '';
-  const trimmed = codeText.trim();
+// A pill-shaped button: the look is `height`, the 48 dp target is reached with the hit slop so a wrapped row keeps its height.
+function AddPill({ label, accessibilityLabel, onPress, large = false }: { label: string; accessibilityLabel: string; onPress: () => void; large?: boolean }) {
+  const theme = useTheme();
+  const height = large ? chip.largeHeight : chip.compactHeight;
+  const slop = (chip.hitHeight - height) / 2;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      hitSlop={{ top: slop, bottom: slop }}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        minHeight: height,
+        alignSelf: 'flex-start',
+        justifyContent: 'center',
+        paddingHorizontal: large ? tokens.spacing[4] : chip.compactHorizontalPadding,
+        borderRadius: chip.radius,
+        borderWidth: chip.borderWidth,
+        borderColor: theme.border,
+        backgroundColor: pressed ? theme.surfaceTertiary : theme.surfaceSecondary,
+      })}
+    >
+      <Text style={[large ? tokens.typography.scale.bodyMedium : tokens.typography.scale.label, { color: theme.primary }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+// One companion (friends-edit, reference 1-empty / 2-typing / 5-complete): the name while typing, a summary once the name
+// field was left, or a read-only card for a friend found by a code (Z1). The card keeps no friend of its own: the screen
+// passes it and owns the sheets, so the same card serves the wizard and the screen of an existing trip.
+export function FriendCard({
+  title,
+  number,
+  friend,
+  onNameChange,
+  onOpenInterests,
+  onOpenCode,
+  nameError,
+  interestsError,
+  codeError,
+  linkedAction,
+  onLayout,
+  testID,
+}: Props) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const { layout } = useRowMotion();
+  const reduceMotion = useReduceMotion() !== false;
+  const nameRef = useRef<TextInputInstance>(null);
+  const [focused, setFocused] = useState(false);
+
+  const name = friend.displayName.trim();
   const linked = Boolean(friend.friendCode);
+  const [summary, setSummary] = useState(name !== '');
+  const focusAfterEdit = useRef(false);
+  // A blank or invalid name always means the name field; the summary comes back only after the field is left again.
+  if (summary && (name === '' || nameError)) setSummary(false);
+  const showSummary = summary && !linked;
 
-  // What the phone can decide itself comes first; only a plain, new code is sent to the server, once.
-  const known = { text: codeText, linked, offline, ownCode, takenCodes };
-  const { status: beforeServer, code } = friendCodeStatus(known);
-  const needsServer = beforeServer === 'checking';
-  const { data: found, error: lookupError, isError: lookupFailed } = useFriendLookup(needsServer ? code : null);
-  const { status } = friendCodeStatus({ ...known, lookup: { data: found, error: lookupError, isError: lookupFailed } });
-
-  // The answer arrives: the card takes the nick and interests of the account.
   useEffect(() => {
-    if (needsServer && code !== null && found) onChange(withFoundFriend(friend, code, found));
-  }, [needsServer, code, found, friend, onChange]);
+    if (!focusAfterEdit.current) return;
+    focusAfterEdit.current = false;
+    nameRef.current?.focus();
+  }, [showSummary]);
 
-  const messageKey = MESSAGE_KEYS[status];
-  const message = messageKey ? t(messageKey) : status === 'incomplete' && submitted ? t('newTrip.friends.codeIncomplete') : undefined;
-  // Offline with nothing typed is not an error, only the reason the field is off.
-  const quiet = status === 'offline' && trimmed === '';
+  const fade = FadeIn.duration(reduceMotion ? tokens.motion.reducedMaxDuration : tokens.motion.duration.fast).easing(
+    Easing.bezier(...tokens.motion.easing.easeOutStrong).factory(),
+  );
+  const initial = name ? name.charAt(0).toLocaleUpperCase() : String(number);
+  // Decorative: the name is always next to it, so a screen reader would hear it twice.
+  const avatarView = (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Avatar testID="friend-avatar" name={name || title} initial={initial} size="md" />
+    </View>
+  );
+  const pills = (
+    <>
+      {friend.interests.slice(0, MAX_PILLS).map((tag) => (
+        <Pill key={tag} tag={tag} />
+      ))}
+      {friend.interests.length > MAX_PILLS && (
+        <View
+          style={{
+            height: chip.compactHeight,
+            justifyContent: 'center',
+            paddingHorizontal: chip.compactHorizontalPadding,
+            borderRadius: chip.radius,
+            borderWidth: chip.borderWidth,
+            borderColor: theme.border,
+            backgroundColor: theme.surfaceSecondary,
+          }}
+        >
+          <Text style={[tokens.typography.scale.label, { color: theme.textSecondary }]}>{`+${friend.interests.length - MAX_PILLS}`}</Text>
+        </View>
+      )}
+    </>
+  );
+  // The avatar stays level with the input box (under the label), also when an error line shows below it.
+  const nameTop = tokens.typography.scale.label.lineHeight + tokens.components.input.labelGap + (tokens.components.input.height - tokens.components.avatar.md) / 2;
+  const pillRow = { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: tokens.spacing[2] } as const;
+  const errorText = (text: string) => (
+    <Text accessibilityRole="alert" style={[tokens.typography.scale.caption, { color: semantic.error[theme.mode] }]}>
+      {text}
+    </Text>
+  );
 
   return (
     <Card testID={testID} onLayout={onLayout}>
-      <View testID="friend-card-fields" style={{ gap: tokens.layout.formFieldGap }}>
-        <Text style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>{title}</Text>
-        <View style={{ gap: tokens.spacing[1] }}>
-          <TextField
-            label={t('newTrip.friends.code')}
-            optional
-            value={codeText}
-            hint={quiet ? message : undefined}
-            error={quiet ? undefined : (message ?? codeError)}
-            editable={!offline}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            autoComplete="off"
-            // D40: Android IMEs hold a composing word until blur, so JS saw 5 or 1 characters; this keyboard does not compose.
-            keyboardType="visible-password"
-            maxLength={FRIEND_CODE_LENGTH}
-            onChangeText={(text) => onChange(withCodeText(friend, text.toUpperCase()))}
-          />
-          {status === 'limit' && (
-            // Not a field error: it says nothing is wrong with the code, and the friend can still be added by name.
-            <Text testID="friend-code-limit" accessibilityRole="alert" style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>
-              {t('newTrip.friends.codeLimit')}
-            </Text>
-          )}
-          {status === 'checking' && (
-            <View
-              testID="friend-code-checking"
-              accessible
-              accessibilityLabel={t('newTrip.friends.codeChecking')}
-              accessibilityLiveRegion="polite"
-              accessibilityState={{ busy: true }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[2] }}
-            >
-              <ActivityIndicator color={theme.textSecondary} />
-              <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('newTrip.friends.codeChecking')}</Text>
+      <Animated.View testID="friend-card-body" layout={layout}>
+        {linked ? (
+          <Animated.View key="linked" entering={fade} style={{ gap: tokens.spacing[3] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] }}>
+              {avatarView}
+              <View style={{ flex: 1, minWidth: 0, gap: tokens.spacing[1] }}>
+                <Text numberOfLines={1} style={[tokens.typography.scale.h4, { color: theme.textPrimary }]}>
+                  {friend.displayName}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[1] }}>
+                  <Check size={tokens.iconography.size.xs} strokeWidth={tokens.iconography.strokeWidth} color={semantic.success[theme.mode]} aria-hidden />
+                  <Text style={[tokens.typography.scale.caption, { color: theme.textSecondary }]}>{t('newTrip.friends.usesTravelo')}</Text>
+                </View>
+              </View>
+              {linkedAction && (
+                <TextButton
+                  variant="ghost"
+                  compact
+                  label={linkedAction.label}
+                  accessibilityLabel={`${linkedAction.label}, ${friend.displayName}`}
+                  onPress={linkedAction.onPress}
+                />
+              )}
             </View>
-          )}
-        </View>
-        <TextField
-          label={t('newTrip.friends.name')}
-          value={friend.displayName}
-          error={nameError}
-          editable={!linked}
-          autoCapitalize="words"
-          onChangeText={(displayName) => onChange({ ...friend, displayName })}
-        />
-        <Field label={t('newTrip.friends.interests')}>
-          <InterestChips selected={friend.interests} disabled={linked} onChange={(interests) => onChange({ ...friend, interests })} />
-        </Field>
-      </View>
+            {friend.interests.length > 0 && <View style={pillRow}>{pills}</View>}
+            {codeError && errorText(codeError)}
+          </Animated.View>
+        ) : showSummary ? (
+          <Animated.View key="summary" entering={fade} style={{ gap: tokens.spacing[3] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: tokens.spacing[3] }}>
+              {avatarView}
+              <Text numberOfLines={1} style={[tokens.typography.scale.h4, { color: theme.textPrimary, flex: 1 }]}>
+                {friend.displayName}
+              </Text>
+              <TextButton
+                variant="ghost"
+                compact
+                label={t('newTrip.friends.editName')}
+                accessibilityLabel={t('newTrip.friends.editNameLabel', { name })}
+                onPress={() => {
+                  focusAfterEdit.current = true;
+                  setSummary(false);
+                }}
+              />
+            </View>
+            <View style={pillRow}>
+              {pills}
+              <AddPill
+                label={t(friend.interests.length > 0 ? 'newTrip.friends.addMore' : 'newTrip.friends.addInterests')}
+                accessibilityLabel={t(friend.interests.length > 0 ? 'newTrip.friends.addMoreLabel' : 'newTrip.friends.addInterestsLabel', { name })}
+                onPress={onOpenInterests}
+              />
+            </View>
+            {interestsError && errorText(interestsError)}
+            {codeError && errorText(codeError)}
+          </Animated.View>
+        ) : (
+          <Animated.View key="entry" entering={fade}>
+            <View testID="friend-card-fields" style={{ gap: tokens.layout.formFieldGap }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: tokens.spacing[3] }}>
+                <View style={{ marginTop: nameTop }}>{avatarView}</View>
+                <View style={{ flex: 1 }}>
+                  <Field label={title} error={nameError}>
+                    <TextInput
+                      ref={nameRef}
+                      accessibilityLabel={title}
+                      accessibilityHint={nameError}
+                      value={friend.displayName}
+                      placeholder={t('newTrip.friends.name')}
+                      placeholderTextColor={theme.textTertiary}
+                      autoCapitalize="words"
+                      onChangeText={onNameChange}
+                      onFocus={() => setFocused(true)}
+                      onBlur={() => {
+                        setFocused(false);
+                        if (name !== '') setSummary(true);
+                      }}
+                      {...inputCursorProps(theme)}
+                      style={[inputBoxStyle(theme, { focused, error: Boolean(nameError) }), inputTextStyle(theme)]}
+                    />
+                  </Field>
+                </View>
+              </View>
+              {name !== '' && (
+                <View style={{ paddingLeft: tokens.components.avatar.md + tokens.spacing[3] }}>
+                  <AddPill
+                    large
+                    label={t('newTrip.friends.addInterests')}
+                    accessibilityLabel={t('newTrip.friends.addInterestsLabel', { name })}
+                    onPress={onOpenInterests}
+                  />
+                  {interestsError && errorText(interestsError)}
+                </View>
+              )}
+              {codeError && errorText(codeError)}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('newTrip.friends.codeRow')}
+                onPress={onOpenCode}
+                // Edge to edge and flush with the card's bottom, as in the prototype.
+                style={({ pressed }) => ({
+                  minHeight: tokens.layout.touchTarget,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: tokens.spacing[2],
+                  marginHorizontal: -tokens.components.card.padding,
+                  marginBottom: -tokens.components.card.padding,
+                  paddingHorizontal: tokens.components.card.padding,
+                  borderTopWidth: tokens.components.card.borderWidth,
+                  borderTopColor: theme.divider,
+                  borderBottomLeftRadius: tokens.components.card.radius - tokens.components.card.borderWidth,
+                  borderBottomRightRadius: tokens.components.card.radius - tokens.components.card.borderWidth,
+                  backgroundColor: pressed ? theme.surfaceSecondary : 'transparent',
+                })}
+              >
+                <Link size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={theme.primary} aria-hidden />
+                <Text style={[tokens.typography.scale.bodyMedium, { color: theme.primary, flex: 1 }]}>{t('newTrip.friends.codeRow')}</Text>
+                <ChevronRight size={tokens.iconography.size.sm} strokeWidth={tokens.iconography.strokeWidth} color={theme.primary} aria-hidden />
+              </Pressable>
+            </View>
+          </Animated.View>
+        )}
+      </Animated.View>
     </Card>
   );
 }

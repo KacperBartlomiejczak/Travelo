@@ -130,7 +130,7 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - [x] 3. [backend] Migracja z dwiema funkcjami, testy SQL i RLS, typy, parity. Tylko lokalnie.
 - [x] 4. [backend] Repozytorium i hooki: dodaj, zmień, usuń; mapowanie błędów; niewysłane wydatki i budżet.
 - [x] 5. [frontend] `ErrorModal`, panel kodu i panel zainteresowań (karta przeniesiona do kroku 6).
-- [ ] 6. [frontend] Kreator: nowa karta znajomego i nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
+- [x] 6. [frontend] Kreator: nowa karta znajomego i nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
 - [ ] 7. [frontend] Ekran osób w podróży, wejścia z Home i menu ⋮, wszystkie stany.
 - [ ] 8. Zamknięcie: ui-critic, cve-auditor, dokumentacja, końcowy verifier z CodeRabbit, **migracja na produkcji po osobnej zgodzie Kacpra**, test na telefonie, PR.
 
@@ -163,6 +163,13 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
   - Odstępstwa: karta znajomego przeszła do kroku 6 razem z ekranem, który jej używa; `ErrorModal` jest osobny, a nie rozszerza `FullScreenError`.
   - Do kroku 6: ochrona przed podwójnym stuknięciem `Dodaj znajomego`; stary tekst `codeLimit` do usunięcia razem z polem kodu na karcie.
   - Na telefonie: stopka panelu przy otwartej klawiaturze i na małym ekranie, VoiceOver na ekranie błędu.
+- Krok 6 (2026-12-26): testy napisane (red ✓: 87, osobno 3 dla `Snackbar`) · nowa `FriendCard` (wpisywanie / gotowa / połączona), `friends.tsx` z jednym panelem zainteresowań i jednym panelem kodu, pełny ekran braków, `Odłącz` z „Cofnij” przez 6 s (`Snackbar` dostał opcjonalny przycisk) · green ✓: kreator, karta, schematy, i18n i wszystkie zestawy używające wspólnych danych podróży, typecheck ✓, lint ✓ · verifier PASS, 4 drobne uwagi naprawione · zrzuty 7 stanów pokazane Kacprowi · skille: emil-design-eng, animate, choreograph, better-writing.
+  - Reguła zainteresowań jest w `FriendInputSchema`, a `TripFriendInputSchema` to jej alias.
+  - Stare testy pola kodu na karcie mają następców w `FriendCodeSheet.test.tsx` i `friends.test.tsx`; zachowania zależne od `codeText` skończyły się razem z polem.
+  - `codeLimit` zostaje, bo używa go podsumowanie; ma nową treść („odłącz osobę dodaną kodem”).
+  - Znane: po szybkim odłączeniu dwóch osób „Cofnij” przywraca tylko ostatnią.
+  - Do kroku 7: karta zgłasza każdą literę imienia, więc ekran podróży potrzebuje sygnału „imię gotowe” (np. `onNameCommit`), żeby nie zapisywać po każdej literze.
+  - Na telefonie: stuknięcie przycisku na karcie przy otwartej klawiaturze.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.

@@ -75,7 +75,7 @@ describe('toCreateTripArgs', () => {
     const { members } = toCreateTripArgs(created());
     expect(members).toEqual([
       expect.objectContaining({ trip_id: '00000000-0000-4000-8000-000000000001', friend_code: null, display_name: 'Kasia', role: 'viewer', interests: ['beaches', 'nightlife'] }),
-      expect.objectContaining({ display_name: 'Ola', interests: [], friend_code: null }),
+      expect.objectContaining({ display_name: 'Ola', interests: ['museums'], friend_code: null }),
     ]);
     (members as object[]).forEach((member) => expect(member).not.toHaveProperty('user_id'));
   });

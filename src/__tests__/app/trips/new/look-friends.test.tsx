@@ -1,7 +1,7 @@
 import { useFonts } from 'expo-font';
 import { useRouter } from 'expo-router';
 import { fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
-import { Pressable, Text } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import TabsLayout from '@/app/(drawer)/(tabs)/_layout';
 import HomeScreen from '@/app/(drawer)/(tabs)/index';
@@ -41,17 +41,21 @@ const { scale } = tokens.typography;
 type Step = 'friends' | 'budget' | 'summary';
 
 // Stand-in for step 1: a complete flights draft with two friends and 3000 per person, then a jump to `step`.
+// `emptySecond` leaves the second card empty, to see a card in its entry state next to a named one.
 function Seed() {
   const { setDraft } = useTripDraft();
   const router = useRouter();
-  function go(step: Step) {
+  function go(step: Step, emptySecond = false) {
     setDraft((draft) => {
       const withFriends = withCompanionCount(draft, 2);
       return {
         ...withFriends,
         outbound: [{ ...emptySegment(), fromIata: 'WAW', departTz: 'Europe/Warsaw', toIata: 'BKK', arriveTz: 'Asia/Bangkok', departAt: inDays(29, '22:00'), arriveAt: inDays(30, '14:00') }],
         return: [{ ...emptySegment(), fromIata: 'BKK', departTz: 'Asia/Bangkok', toIata: 'WAW', arriveTz: 'Europe/Warsaw', departAt: inDays(42, '09:00'), arriveAt: inDays(42, '17:00') }],
-        friends: [{ ...emptyFriend(), displayName: 'Kasia', interests: ['beaches'] }, { ...emptyFriend(), displayName: 'Ola' }],
+        friends: [
+          { ...emptyFriend(), displayName: 'Kasia', interests: ['beaches'] },
+          emptySecond ? emptyFriend() : { ...emptyFriend(), displayName: 'Ola', interests: ['museums'] },
+        ],
         budget: { mode: 'shared', amountText: '3000', friendAmountTexts: [], currency: '' },
       };
     });
@@ -64,11 +68,14 @@ function Seed() {
           <Text>{`test: go to ${step}`}</Text>
         </Pressable>
       ))}
+      <Pressable onPress={() => go('friends', true)}>
+        <Text>test: go to friends with an empty second card</Text>
+      </Pressable>
     </>
   );
 }
 
-async function open(step: 'flights' | Step) {
+async function open(step: 'flights' | Step | 'friends with an empty second card') {
   const rendered = await renderRouter(
     {
       _layout: RootLayout,
@@ -111,28 +118,27 @@ describe('Friends step look', () => {
     ['light', lightTheme],
     ['dark', darkTheme],
   ] as const)(
-    'uses Alpine h2 heading, body hint, outlined cards, h4 title, label interests heading and D6 chips in %s mode',
+    'uses Alpine h2 heading, body hint, outlined cards, a label on the name field and category pills in %s mode',
     async (scheme, theme) => {
       mockScheme = scheme;
-      await open('friends');
+      await open('friends with an empty second card');
       expect(screen.getByTestId('wizard-screen')).toHaveStyle({ backgroundColor: theme.background });
       expect(screen.getByRole('header', { name: 'Kto leci z Tobą?' })).toHaveStyle({ ...scale.h2, color: theme.textPrimary });
-      expect(screen.getByText('Zaznacz, co lubią — plan dnia to uwzględni.')).toHaveStyle({ ...scale.body, color: theme.textSecondary });
+      expect(screen.getByText('Wpisz imiona i zaznacz, co kto lubi. Plan dnia to uwzględni.')).toHaveStyle({ ...scale.body, color: theme.textSecondary });
 
-      const card = screen.getByTestId('friend-1');
-      expect(card).toHaveStyle({
-        backgroundColor: theme.surface,
-        borderRadius: tokens.components.card.radius,
-        borderColor: theme.border,
-        borderWidth: tokens.components.card.borderWidth,
-      });
-      expect(within(card).getByText('Znajomy 1')).toHaveStyle({ ...scale.h4, color: theme.textPrimary });
-      expect(within(card).getByText('Co lubi?')).toHaveStyle({ ...scale.label, color: theme.textSecondary });
+      // Card 1 is named (summary), card 2 is empty (entry).
+      for (const number of [1, 2]) {
+        expect(screen.getByTestId(`friend-${number}`)).toHaveStyle({
+          backgroundColor: theme.surface,
+          borderRadius: tokens.components.card.radius,
+          borderColor: theme.border,
+          borderWidth: tokens.components.card.borderWidth,
+        });
+      }
+      expect(within(screen.getByTestId('friend-2')).getByText('Znajomy 2')).toHaveStyle({ ...scale.label, color: theme.textSecondary });
 
       // D6: beaches belongs to the nature group -> Alpine nature interest palette.
-      const beachChip = within(card).getByRole('checkbox', { name: 'Plaże' });
-      expect(beachChip).toBeChecked();
-      expect(beachChip).toHaveStyle({
+      expect(within(screen.getByTestId('friend-1')).getByTestId('interest-pill-beaches')).toHaveStyle({
         backgroundColor: interestColors.nature[scheme].background,
         borderColor: interestColors.nature[scheme].border,
       });
@@ -142,13 +148,14 @@ describe('Friends step look', () => {
   it.each([
     ['light', lightTheme],
     ['dark', darkTheme],
-  ] as const)('shows the code check as a caption textSecondary line with a textSecondary spinner in %s mode', async (scheme, theme) => {
+  ] as const)('shows the code check in the sheet as a caption textSecondary line with a textSecondary spinner in %s mode', async (scheme, theme) => {
     mockScheme = scheme;
     const base = await repositoryWithProfile(createInMemoryProfileRepository({}));
     setAppProfileRepository({ ...base, findByFriendCode: () => new Promise(() => {}) });
-    await open('friends');
-    await fireEvent.changeText(within(screen.getByTestId('friend-1')).getByLabelText(/Kod znajomego/), '5ZMRX8');
-    const row = await within(screen.getByTestId('friend-1')).findByTestId('friend-code-checking');
+    await open('friends with an empty second card');
+    await fireEvent.press(within(screen.getByTestId('friend-2')).getByRole('button', { name: /Ma Travelo\? Użyj kodu/ }));
+    await fireEvent.changeText(await screen.findByLabelText('Kod znajomego'), '5ZMRX8');
+    const row = await screen.findByLabelText('Sprawdzam kod…');
     expect(within(row).getByText('Sprawdzam kod…', { includeHiddenElements: true })).toHaveStyle({
       ...scale.caption,
       color: theme.textSecondary,
@@ -158,20 +165,19 @@ describe('Friends step look', () => {
     expect(spinners[0].props.color).toBe(theme.textSecondary);
   });
 
-  it('separates friend card field groups by layout.formFieldGap (16dp)', async () => {
-    await open('friends');
-    expect(within(screen.getByTestId('friend-1')).getByTestId('friend-card-fields')).toHaveStyle({ gap: tokens.layout.formFieldGap });
+  it('separates the name field and the code row of an entry card by layout.formFieldGap (16dp)', async () => {
+    await open('friends with an empty second card');
+    expect(within(screen.getByTestId('friend-2')).getByTestId('friend-card-fields')).toHaveStyle({ gap: tokens.layout.formFieldGap });
   });
 
-  it('keeps friend card inputs and chips at >= 48 dp touch targets', async () => {
-    await open('friends');
-    const card = within(screen.getByTestId('friend-1'));
-    expect(card.getByLabelText('Kod znajomego')).toHaveStyle({ minHeight: tokens.components.input.height });
-    expect(card.getByLabelText('Imię')).toHaveStyle({ minHeight: tokens.components.input.height });
+  it('keeps the name input and the code row of an entry card at >= 48 dp touch targets', async () => {
+    await open('friends with an empty second card');
+    const card = within(screen.getByTestId('friend-2'));
+    expect(card.getByLabelText('Znajomy 2')).toHaveStyle({ minHeight: tokens.components.input.height });
     expect(tokens.components.input.height).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
-    const chip = card.getByRole('checkbox', { name: 'Plaże' });
-    const hitSlop = chip.props.hitSlop as { top: number; bottom: number };
-    expect(tokens.components.chip.visualHeight + hitSlop.top + hitSlop.bottom).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
+    const row = card.getByRole('button', { name: /Ma Travelo\? Użyj kodu/ });
+    const flat = StyleSheet.flatten(row.props.style) as { minHeight?: number };
+    const slop = (row.props.hitSlop ?? {}) as { top?: number; bottom?: number };
+    expect((flat.minHeight ?? 0) + (slop.top ?? 0) + (slop.bottom ?? 0)).toBeGreaterThanOrEqual(tokens.layout.touchTarget);
   });
 });
-

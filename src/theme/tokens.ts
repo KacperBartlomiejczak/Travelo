@@ -447,6 +447,7 @@ export const components = {
   chip: {
     visualHeight: 36,
     compactHeight: 28,
+    largeHeight: 44,
     hitHeight: 48,
     horizontalPadding: 12,
     compactHorizontalPadding: 10,
@@ -497,7 +498,7 @@ export const components = {
   // D13 exception to DESIGN §8.11: the tab bar stays the floating pill of the README (64 high, 16 inset, 1 border, level 2).
   tabBar: { pillHeight: 64, inset: 16, borderWidth: 1, iconSize: 22, iconAreaWidth: 56, iconAreaHeight: 30, labelGap: 2, elevationLevel: 'level2' },
   dialog: { maxWidth: 420, horizontalMargin: 20, radius: radii.lg, padding: 24, actionHeight: 48 },
-  snackbar: { minHeight: 48, radius: radii.sm, horizontalPadding: 16, duration: 3000, copyDuration: 2200 },
+  snackbar: { minHeight: 48, radius: radii.sm, horizontalPadding: 16, duration: 3000, copyDuration: 2200, undoDuration: 6000 },
   progress: { trackHeight: 8, largeTrackHeight: 12, radius: radii.pill, markerSize: 16 }, // sizes §8; marker from Sunline progress
   skeleton: { lineHeight: 14, titleHeight: 22, radius: radii.sm, reducedHighlightOpacity: 0.5 }, // D22: static two-tone under reduced motion
   // skeleton geometry (above) kept from Sunline (sunline-redesign D5)
