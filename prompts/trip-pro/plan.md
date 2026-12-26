@@ -154,3 +154,5 @@ Po każdym kroku: testy, `pnpm typecheck`, `pnpm lint`, verifier, commit i push.
   - Uwaga: po wgraniu wolniejszej animacji (kod z 13:05) nie ma już żadnego zakupu, więc nic nie potwierdza, że Kacper widział ją po zakupie.
   - Niepotwierdzone w danych: zamknięcie aplikacji zaraz po płatności (wymaga drugiego zakupu), druga podróż nadal zablokowana, reinstalacja.
   - Wiersz `trip_unlocks` z testu usunięty za zgodą Kacpra (2026-12-26). Testowy zakup zostaje w RevenueCat: przy ponownym włączeniu `SANDBOX_PURCHASE_STORES` odblokuje podróż bez nowej płatności.
+- Krok 7, część 8 (2026-12-26): drugi zakup Kacpra (13:09) utknął na „Dokończ odblokowanie”, bo chwilę wcześniej (ok. 13:08) wyłączono `SANDBOX_PURCHASE_STORES`; to nie błąd kodu · decyzja Kacpra: bez nowej kolumny w `trips`, bez zmian w kodzie, `SANDBOX_PURCHASE_STORES=test_store` włączone ponownie **do końca jego testu**, potem do usunięcia razem z testowymi wierszami `trip_unlocks`.
+  - W RevenueCat czekają dwa nieużyte zakupy testowe: dwie pierwsze podróże odblokują się bez płatności, prawdziwy kolejny zakup dopiero na trzeciej.
