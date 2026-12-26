@@ -1,6 +1,6 @@
 # Edit and delete a trip
 
-Entry: the ⋮ button on the home screen, owner only (`TripMenuSheet`: "Name and photo", "Change budget", "Delete trip"). Renaming, the cover and deleting need internet; "Change budget" works offline (see [trip-budget.md](trip-budget.md)). Offline, the other two rows are disabled with the hint "You need internet to rename or delete the trip."
+Entry: the ⋮ button on the home screen, owner only (`TripMenuSheet`: "Name and photo", "People on the trip" (see [trip-members.md](trip-members.md)), "Change budget", "Delete trip"). Renaming, the cover and deleting need internet; "Change budget" works offline (see [trip-budget.md](trip-budget.md)). Offline, the people can still be viewed, and "Name and photo" and "Delete trip" are disabled with the hint "You need internet to rename or delete the trip."
 
 - **Sheets:** `TripDetailsSheet` ("Name and photo", "Save", error "Couldn't save. Try again."; its cover picker gets `trip.coverUrls`, see [trip-cover.md](trip-cover.md)). `DeleteTripSheet` (title "Delete trip “{{name}}”?", "Flights, members, budget and photos will be gone. This can't be undone.", "Delete trip" / "Cancel", error "Couldn't delete the trip. Try again."; both buttons are disabled while pending; when PRO was bought for the trip, a line says it will be lost, and "Delete trip" waits for that read, at most 20 s, see [subscription.md](subscription.md)). Hooks: `useUpdateTripDetails`, `useDeleteTrip` (cancels running trip reads on mutate, resets the current trip, invalidates the list).
 

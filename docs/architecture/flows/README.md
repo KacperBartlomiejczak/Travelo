@@ -16,6 +16,7 @@ Feature flows live in [`features/`](features/), one file per feature that exists
 | Home screen, trip list, side panel | [trip-home.md](features/trip-home.md) | no (copies) |
 | Weather on Home (Google Weather, `weather`) | [trip-home.md](features/trip-home.md) | yes (shown up to 1 hour offline, memory only) |
 | Edit and delete a trip | [trip-edit.md](features/trip-edit.md) | yes |
+| People of an existing trip | [trip-members.md](features/trip-members.md) | no (view only) |
 | Trip budget | [trip-budget.md](features/trip-budget.md) | no (offline write) |
 | Trip photos | [trip-photos.md](features/trip-photos.md) | add/delete: yes |
 | Pill navigation, confirm dialog | [pill-navigation.md](features/pill-navigation.md) | no |

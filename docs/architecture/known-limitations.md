@@ -52,10 +52,17 @@
 - Friend invite (`prompts/friend-invite/plan.md` Risks):
   - Friend codes can be guessed (31⁶ ≈ 887 M); the lookup is limited to 30 calls per user per UTC day (security-hardening, #94), so guessing needs many accounts. A hit still returns nick + interests. Codes linked by `create_trip` use the same pool (security-hardening Q3), so one friend added by code costs 2 units (lookup + save, Q5).
   - A linked member's `display_name` is a snapshot of the nick at save time (R2).
-  - A linked member cannot leave a trip and the organizer cannot unlink (D10, later feature); there is no member editing.
+  - A linked member cannot leave a trip on their own (D10, later feature). The organizer can remove them (friends-edit), but cannot link an account to a friend added by name: remove and add by code.
   - If the own profile has not loaded yet, typing the own code asks the server; the save then fails with FI001 and the summary says „To Twój kod.”.
   - A friend saved with a code that was unknown at save time stays without an account forever; re-saves do not re-link (security-hardening Q4).
   - `create_trip` tells whether a member UUID exists on someone else's trip (`42501` vs success, because `on conflict (id) do nothing` skips rows hidden by RLS). It needs a random v4 UUID the caller does not have and reveals no profile data or friend code (security-hardening step 9 review).
+- Editing the people of a trip (`prompts/friends-edit/plan.md`):
+  - An expense saved offline by a linked friend whom the organizer removes meanwhile can never be sent; it stays unsent on the friend's phone. The same holds for an expense the organizer adds in the instant between the check on the phone and the removal.
+  - If the trip cannot be re-read after a removal, a budget change saved with the old list of people is refused by `set_trip_budget` (`22023`) until the next budget save.
+  - The AI plan is not rebuilt after a change of people; the screen only says it will be used when the plan is generated again.
+  - After two quick „Odłącz” in the wizard, „Cofnij” restores only the last friend.
+  - An error waits a fixed 400 ms after a dialog or sheet closes (`useMemberSaves.ts`), because `ConfirmDialog` does not report the end of its exit.
+  - The database accepts a friend without interests from `create_trip`, so an older app version can still create one.
   - An owner may briefly see the read-only view on first render, before the own profile is read.
   - Photo-viewer delete was not checked on a device (no photos on the test trip; covered by `photos.test.tsx`).
 - Theme split and profile pre-fill (`prompts/theme-split-and-profile-prefill/plan.md`):

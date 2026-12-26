@@ -67,7 +67,7 @@ Platforms: iOS and Android (Expo / React Native). Languages: Polish (`pl`), Engl
 
 ### Ideas recorded, not planned yet
 - A QR code for the friend code (profile-upgrade O3).
-- Leaving a trip as a linked friend, and unlinking a friend as the organizer (friend-invite D10).
+- Leaving a trip as a linked friend (friend-invite D10).
 
 ### Next (after the MVP)
 - Receipt photo / one-sentence expense entry parsed by AI.
@@ -97,6 +97,7 @@ Root Stack (a gate decides which group exists)
 │       ├── /plan          Plan      — empty state without a trip; with a trip a „Plan” (AI trip plan) / „Odkryj” (Discover) switch
 │       └── /profile       Profil    — photo, nick, travel stats; gear → /settings
 ├── /trips/new/*           Create-trip wizard (nested Stack, 4 steps)
+├── /trips/[tripId]/friends People of the trip (organizer only)
 └── /trips/[tripId]/photos Full-screen photo viewer
 ```
 The pill is not shown in the wizard or in the photo viewer. Without a trip the screen "Plan" shows loading, an error or an empty state with „Utwórz podróż”; when there is a current trip, the title is replaced by a „Plan” / „Odkryj” switch: „Plan” shows the AI trip plan (`prompts/ai-trip-plan/`), „Odkryj” shows Discover places inside the tab (`prompts/plan-discover-switch/`).
@@ -111,7 +112,7 @@ The trip view, top to bottom:
 - **Metrics** — the length of the trip, the number of travellers and the daily budget.
 - **Photo strip** — a "+" tile, then the trip's photos ordered by date taken.
 - **"Loty"** — the outbound and return routes in airport-local time; tapping the card opens a sheet with every leg and layover (also offline), where the organizer can import a ticket („Importuj bilet”).
-- **"Podróżni · N"** — "Ty" plus the friends' names. A linked friend sees "<organizer's nick> (organizator)" (or "Organizator" without a nick), "Ty", then the others.
+- **"Podróżni · N"** — "Ty" plus the friends' names; the organizer's "Edytuj" opens the people of the trip (add, rename, interests, remove; someone with expenses cannot be removed). A linked friend sees "<organizer's nick> (organizator)" (or "Organizator" without a nick), "Ty", then the others.
 - **A linked friend's view** is read-only (their own expenses excepted, D15 in `prompts/expenses/plan.md`): no ⋮, no "Zmień" on the budget, no "+" photo tile, no delete in the photo viewer, and no photo strip on a trip without photos.
 - **"Pogoda"** — the temperature at the destination; tapping opens the hours, high / low and rain. Hidden after the trip and in countries without data.
 - **"Budżet"** — the daily budget and the total for the trip, then the signed-in user's own spending as a chart (style chosen in Settings; tapping opens "Wydatki"); "Zmień" opens the budget sheet; a sync indicator shows while a change has not been sent.
@@ -120,16 +121,16 @@ The trip view, top to bottom:
 "Twoje podróże", with sections "Nadchodzące" (not ended yet, soonest first) and "Minione" (most recently ended first). A row has a thumbnail, the name (2 lines) and the dates; the open trip is marked. Tapping another trip makes it the current trip and closes the panel. Footer: "Nowa podróż" (starts the wizard). Loading, error, empty and offline states exist.
 
 ### 3.4 Trip menu (⋮)
-A bottom sheet with: **"Nazwa i zdjęcie"** (rename up to 60 characters, change the cover — a cover is always required), **"Zmień budżet"** and **"Usuń podróż"** (a confirmation sheet; afterwards the home screen shows the default trip or the empty state and a "Podróż usunięta." snackbar). Rename, cover change and delete go straight to Supabase and are **disabled offline**.
+A bottom sheet with: **"Nazwa i zdjęcie"** (rename up to 60 characters, change the cover — a cover is always required), **"Osoby w podróży"** (add, rename, interests, remove), **"Zmień budżet"** and **"Usuń podróż"** (a confirmation sheet; afterwards the home screen shows the default trip or the empty state and a "Podróż usunięta." snackbar). Rename, cover change and delete go straight to Supabase and are **disabled offline**.
 
 ### 3.5 Create-trip wizard (`/trips/new`)
 Four steps. Each step validates its slice with a Zod schema on "Dalej". Leaving with entered data asks through the in-app confirm dialog ("Odrzucić wpisane dane?").
 
-1. **Flights** — "Wczytaj bilet" (ticket import), a "Lot tam" / "Powrót" switch shows one direction at a time. Segment cards with airport search (a bundled list of ~3,150 airports), date/time pickers in the airport's local time, an optional flight number, "Dodaj przesiadkę" for layovers, layover labels between segments, and a stepper for the number of companions (0–19). The return is suggested as the outbound reversed.
-2. **Friends** — a card per friend: an optional "Kod znajomego", then a name and interest chips. Skipped when travelling alone.
-   - The code is uppercased and checked after the 6th character ("Sprawdzam kod…"). A found code fills the card with the friend's nick and interests, not editable; editing the code gives back an empty card.
-   - Messages: "To Twój kod.", "Nie ma użytkownika z tym kodem.", "Ten znajomy jest już dodany.", "Połącz się z internetem, żeby sprawdzić kod." (the field is disabled offline), "Nie udało się sprawdzić kodu. Spróbuj ponownie.", "Kod ma 6 znaków.", and a message when the daily limit of code lookups is used up.
-   - "Dalej" waits until every typed code is found or cleared.
+1. **Flights** — "Wczytaj bilet" (ticket import), a "Lot tam" / "Powrót" switch shows one direction at a time. Segment cards with airport search (a bundled list of ~3,150 airports), date/time pickers in the airport's local time, an optional flight number, "Dodaj przesiadkę" for layovers, layover labels between segments, and a stepper for the number of companions (0–19). The return is suggested as the outbound reversed, and its date picker opens at the outbound arrival.
+2. **Friends** — a card per friend with one field, the name, and at least one interest chosen in a sheet. Skipped when travelling alone.
+   - A friend with an account is added through "Ma Travelo? Użyj kodu": a sheet with one field, checked after the 6th character, and "Wklej". The card then shows their nick and interests, read-only; "Odłącz" empties it, with "Cofnij".
+   - Code messages stay under the field: "To Twój kod.", "Nie ma użytkownika z tym kodem.", "Ten znajomy jest już dodany.", "Połącz się z internetem, żeby sprawdzić kod.", "Nie udało się sprawdzić kodu. Spróbuj ponownie.", and one for the daily limit.
+   - "Dalej" with a missing name or interests opens a full-screen message saying who lacks what and why it matters.
 3. **Budget** — a daily amount per person (without flights) and a currency (destination currency, PLN, EUR, USD); with friends a „Razem / Osobno” switch (one amount for everyone / an amount per person); shows each person's total and the group total for the trip.
 4. **Summary** — the trip name (default "<from city> → <destination city>", max 60), the cover, and cards with "Zmień" back to each step. "Utwórz podróż" saves (needs internet) and returns home; the new trip becomes the current trip.
 
@@ -223,6 +224,7 @@ Key facts:
 |---|---|---|
 | Create a trip | Supabase (`create_trip` RPC) | **No** — needs internet |
 | Rename, cover, delete trip | Supabase | **No** — disabled offline |
+| Add, change, remove people of a trip | Supabase (`add_trip_member`, `remove_trip_member`, column update) | **No** — the list is visible, actions are disabled |
 | Trip photos (add, delete) | Supabase Storage + `trip_photos` | **No** |
 | **Daily budgets** | SQLite first, synced to Supabase | **Yes** — last write wins by `budgetUpdatedAt` |
 | Read the trip list and any trip opened before | SQLite copies of Supabase data | **Yes** — read-only |
@@ -259,6 +261,7 @@ Key facts:
   - A private bucket `trip-photos`, JPEG only, 10 MiB per file. Objects are `<tripId>/<photoId>.jpg` and `<tripId>/<photoId>_thumb.jpg`, shown through signed URLs valid for 1 hour. Deleting a trip removes its files first.
   - A private bucket `avatars`, JPEG only, 2 MiB. Objects are `<userId>/<avatarId>.jpg`, and only the owner can access them.
 - **RPC:** `create_trip(trip, members, segments)` — one transaction, idempotent per id; a member with a friend code is linked to that account by the server (the app never sends an account id).
+- **RPC (people of a trip):** `add_trip_member(member)` and `remove_trip_member(trip_id, member_id)`, organizer only (friends-edit).
 - **Friend invite:** `find_profile_by_friend_code` (nick + interests only), `trip_organizer_username` (the organizer's nick, only for the trip's people). Only the server sets `trip_members.user_id`, and only from a friend code.
 - **Migrations** mirror the Zod schemas. Order for any data change: Zod → migration → regenerate types (`pnpm db:types`) → parity check. Applied migrations are never edited. Kacper pushes migrations to the project.
 - **Tests:** plain-SQL RLS tests in `supabase/tests/` (`pnpm test:db`, needs `DB_URL` and, for Storage, a local Supabase in Docker).
