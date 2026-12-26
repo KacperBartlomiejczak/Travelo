@@ -16,6 +16,7 @@ Answer one concrete question from the orchestrator about the codebase, e.g.:
 - "Where is the `Expense` schema and who imports it?"
 - "Is there already a budget calculation helper?"
 - "Which components already handle the offline state?"
+- "Which earlier session or plan decided X?" (session transcripts, plans, decision docs)
 
 # How you work
 
@@ -35,17 +36,7 @@ Answer one concrete question from the orchestrator about the codebase, e.g.:
 
 # Return format
 
-```
-## Answer
-<1–3 sentences>
+Return **only** file paths, line ranges and a 2–3 sentence summary. Never paste code or file contents.
 
-## Findings
-- path/to/file.ts:LINE — what is there
-- ...
-
-## Relevant schemas
-- SchemaName (src/schemas/...) — fields that matter here
-
-## Not found / gaps
-- ...
-```
+- **Summary:** 2–3 sentences answering the question; say "not found" and where you looked when something is missing.
+- **Locations:** one `path/to/file.ts:START-END` per line.
