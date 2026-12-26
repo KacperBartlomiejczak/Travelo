@@ -51,10 +51,11 @@ type Props = {
 
 export function AppProviders({ children, queryClient, tripRepository, profileRepository, expenseRepository, expenseSync, sessionSource = appSessionSource }: Props) {
   const [client] = useState(() => queryClient ?? new QueryClient());
-  const [repository] = useState(() => tripRepository ?? createAppTripRepository());
+  // One expense sync (one queue): removing a member sends the waiting expenses through it too (friends-edit).
+  const [expensesSync] = useState(() => expenseSync ?? createAppExpenseSync());
+  const [repository] = useState(() => tripRepository ?? createAppTripRepository({ syncExpenses: () => expensesSync.sync() }));
   const [profiles] = useState(() => profileRepository ?? createAppProfileRepository());
   const [expenses] = useState(() => expenseRepository ?? createAppExpenseRepository());
-  const [expensesSync] = useState(() => expenseSync ?? createAppExpenseSync());
   return (
     <ReduceMotionProvider>
       <QueryClientProvider client={client}>

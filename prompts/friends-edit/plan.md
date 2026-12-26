@@ -128,7 +128,7 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
 - [x] 1. [frontend] Data powrotu startuje od daty wylotu (D6). Niezależny od reszty.
 - [x] 2. [backend] Schematy Zod i ich testy. Reguła zainteresowań wchodzi do kreatora dopiero w kroku 6, żeby po drodze nie zablokować starego ekranu.
 - [x] 3. [backend] Migracja z dwiema funkcjami, testy SQL i RLS, typy, parity. Tylko lokalnie.
-- [ ] 4. [backend] Repozytorium i hooki: dodaj, zmień, usuń; mapowanie błędów; niewysłane wydatki i budżet.
+- [x] 4. [backend] Repozytorium i hooki: dodaj, zmień, usuń; mapowanie błędów; niewysłane wydatki i budżet.
 - [ ] 5. [frontend] `ErrorModal`, nowa karta znajomego, panel kodu i panel zainteresowań.
 - [ ] 6. [frontend] Kreator: nowy krok znajomych, obowiązkowe zainteresowania, pełny ekran przy brakach.
 - [ ] 7. [frontend] Ekran osób w podróży, wejścia z Home i menu ⋮, wszystkie stany.
@@ -153,6 +153,10 @@ RemoveTripMemberInputSchema = z.object({ id: z.uuid(), tripId: z.uuid() });
   - Testy na osobnej kopii struktury bazy, bo dane demo w lokalnej bazie mają te same identyfikatory co `friend_invite.sql` i `trips_rls.sql`. Migracja nie jest nałożona ani na wspólną lokalną bazę, ani na produkcję.
   - Odstępstwo: usuwanie przyjmuje też `trip_id`, żeby ponowienie po sukcesie było bezpieczne.
   - Kody dla kroku 4: `FI004` limit 19, `FI005` wydatki (liczba w `details`), `23503` wydatek przywrócony w trakcie, `22023` brak zainteresowań.
+- Krok 4 (2026-12-26): testy napisane (red ✓: 45) · `addMember`, `updateMember`, `removeMember` w repozytorium (Supabase i w pamięci), 4 nowe klasy błędów, `useTripMembers.ts` · green ✓: 10 zestawów, 601 testów, typecheck ✓, lint ✓ · verifier PASS · 4 testy poprawione po pierwszym przebiegu, bo same miały błąd (nazwa pola, odczyt przed odświeżeniem ekranu).
+  - Odstępstwo: kopii podróży na telefonie nie zmieniamy ręcznie, hooki odczytują podróż ponownie.
+  - Drobne uwagi verifiera, do decyzji w kroku 8: (a) gdy ponowny odczyt po usunięciu się nie uda, zapis budżetu ze starą listą osób będzie odrzucany do następnego zapisu; (b) wydatek dodany w ułamku sekundy między sprawdzeniem a usunięciem zostanie na telefonie jako niewysłany.
+  - Do kroku 7: `UnsentExpensesError` pojawia się też, gdy zniknie internet, więc tekst ma obejmować oba przypadki.
 
 ## Ryzyka i otwarte pytania
 - **Kolejność wydania:** migracja musi być na produkcji przed nową wersją aplikacji. Funkcje są nowe, więc starsze wersje działają bez zmian.

@@ -887,3 +887,82 @@ describe('forgetTrip and expenses (expenses step 5)', () => {
     expect((await db.getAllAsync<{ id: string }>('select id from expenses', [])).map((row) => row.id)).toEqual(['b']);
   });
 });
+
+describe('a removed trip member (friends-edit step 4)', () => {
+  const MEMBER_ID = '5a4d2b9d-1f98-4b90-8faa-7e1d5d2d6f06';
+  const OTHER_MEMBER_ID = '6b5e3cae-2a09-4ca1-9abb-8f2e6e3e7a07';
+  const AT = '2026-10-06T09:00:00.000Z';
+  type Db = Awaited<ReturnType<typeof store>>['db'];
+  const insertExpense = (db: Db, id: string, row: { tripId?: string; memberId?: string | null; syncStatus?: string; deletedAt?: string | null }) =>
+    db.runAsync(
+      `insert into expenses (id, trip_id, member_id, name, amount_minor, currency, category, spent_on, created_at, updated_at, deleted_at, sync_status)
+       values (?, ?, ?, 'Taxi', 1000, 'EUR', 'transport', '2026-11-03', ?, ?, ?, ?)`,
+      [id, row.tripId ?? TRIP_ID, row.memberId === undefined ? MEMBER_ID : row.memberId, AT, AT, row.deletedAt ?? null, row.syncStatus ?? 'pending'],
+    );
+
+  describe('hasUnsyncedMemberExpenses', () => {
+    it.each([
+      ['pending', { syncStatus: 'pending' }],
+      ['failed', { syncStatus: 'failed' }],
+      ['soft-deleted and not sent', { syncStatus: 'pending', deletedAt: AT }],
+    ])('is true for a %s expense of that member in that trip', async (_label, row) => {
+      const { db, local } = await store();
+      await insertExpense(db, 'a', row);
+      await expect(local.hasUnsyncedMemberExpenses(TRIP_ID, MEMBER_ID)).resolves.toBe(true);
+    });
+
+    it.each([
+      ['nothing on the phone', []],
+      ['only synced expenses of that member', [{ syncStatus: 'synced' }]],
+      ['unsent expenses of another member, of the organizer or of another trip', [{ memberId: OTHER_MEMBER_ID }, { memberId: null }, { tripId: OTHER_TRIP_ID }]],
+    ])('is false with %s', async (_label, rows) => {
+      const { db, local } = await store();
+      for (const [index, row] of (rows as Parameters<typeof insertExpense>[2][]).entries()) await insertExpense(db, `e${index}`, row);
+      await expect(local.hasUnsyncedMemberExpenses(TRIP_ID, MEMBER_ID)).resolves.toBe(false);
+    });
+  });
+
+  describe('dropMemberFromBudgetChange', () => {
+    const waiting = {
+      ...change,
+      members: [
+        { memberId: MEMBER_ID, dailyBudgetMinor: 4500 },
+        { memberId: OTHER_MEMBER_ID, dailyBudgetMinor: 3000 },
+      ],
+    };
+
+    it('removes only that member from the waiting change, keeping its time, the other amounts and its sync state', async () => {
+      const { local } = await store();
+      await local.saveBudgetChange(waiting);
+      await local.recordBudgetAttempt(waiting, { syncStatus: 'failed', error: 'refused', at: AT });
+
+      await local.dropMemberFromBudgetChange(TRIP_ID, MEMBER_ID);
+
+      await expect(local.budgetChange(TRIP_ID)).resolves.toEqual({
+        ...waiting,
+        members: [{ memberId: OTHER_MEMBER_ID, dailyBudgetMinor: 3000 }],
+        syncStatus: 'failed',
+        syncError: 'refused',
+        attempts: 1,
+        lastAttemptAt: AT,
+      });
+    });
+
+    it('leaves the changes of other trips alone and does nothing without a change', async () => {
+      const { local } = await store();
+      await local.saveBudgetChange({ ...waiting, tripId: OTHER_TRIP_ID });
+      await local.dropMemberFromBudgetChange(TRIP_ID, MEMBER_ID);
+      await expect(local.budgetChange(TRIP_ID)).resolves.toBeNull();
+      await expect(local.budgetChange(OTHER_TRIP_ID)).resolves.toEqual(expect.objectContaining({ members: waiting.members }));
+    });
+
+    it('with an epoch from before a sign-out changes nothing', async () => {
+      const { local } = await store();
+      const stale = currentUserEpoch();
+      await local.clearUserData();
+      await local.saveBudgetChange(waiting);
+      await local.dropMemberFromBudgetChange(TRIP_ID, MEMBER_ID, stale);
+      await expect(local.budgetChange(TRIP_ID)).resolves.toEqual(expect.objectContaining({ members: waiting.members }));
+    });
+  });
+});

@@ -72,6 +72,9 @@ describe('useCurrentTrip', () => {
       addPhoto: () => Promise.reject(new Error('offline')),
       deletePhoto: () => Promise.reject(new Error('offline')),
       addSegments: () => Promise.reject(new Error('offline')),
+      addMember: () => Promise.reject(new Error('offline')),
+      updateMember: () => Promise.reject(new Error('offline')),
+      removeMember: () => Promise.reject(new Error('offline')),
     };
     const { result } = await renderHook(() => useCurrentTrip(), { wrapper: setup(failing) });
     await waitFor(() => expect(result.current.isError).toBe(true));

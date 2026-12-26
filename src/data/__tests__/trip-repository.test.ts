@@ -1,4 +1,4 @@
-import { FriendAlreadyAddedError, OwnFriendCodeError } from '@/data/errors';
+import { FriendAlreadyAddedError, MemberNotEditableError, OwnFriendCodeError, TripMemberLimitError } from '@/data/errors';
 import { buildTrip, createInMemoryTripRepository, LOCAL_OWNER_ID } from '@/data/trip-repository';
 import {
   CreateTripInputSchema,
@@ -741,5 +741,89 @@ describe('in-memory addSegments (ticket-import-gaps #99)', () => {
   it('rejects an unknown trip', async () => {
     const { repo } = await withTrip();
     await expect(repo.addSegments({ tripId: '00000000-0000-4000-8000-0000000000ff', segments: [SIN_BKK] })).rejects.toThrow('trip-not-found');
+  });
+});
+
+describe('in-memory trip repository: editing the people of a trip (friends-edit step 4)', () => {
+  const OLA_ACCOUNT = '5b1f0f6a-2c7d-4a8e-9b3c-1d2e3f4a5b6c';
+  const NEW_ID = '7d3b2b8c-4e9f-4ca0-9d5e-3f4a5b6c7d8e';
+  const UNKNOWN_ID = '1c0f8d5f-7b54-4d5c-8b66-3a7f1f8f2b02';
+  const memberId = (n: number) => `8e4c3c9d-5fa0-4db1-8e6f-${String(n).padStart(12, '0')}`;
+
+  async function withTrip() {
+    const repo = createInMemoryTripRepository({
+      now: () => NOW,
+      newId: sequentialIds(),
+      friendAccounts: { '5ZMRX8': OLA_ACCOUNT },
+      ownFriendCode: 'T3ST42',
+    });
+    const trip = await repo.create(createTripInputFixture()); // Kasia and Ola, no accounts
+    const members = async () => (await repo.current())?.overview.members ?? [];
+    return { repo, tripId: trip.id, members };
+  }
+  const add = (tripId: string, id = NEW_ID, friend: { displayName: string; interests: string[]; friendCode: string | null } = { displayName: 'Ewa', interests: ['museums'], friendCode: null }) =>
+    ({ id, tripId, friend, dailyBudgetMinor: 100000 }) as Parameters<ReturnType<typeof createInMemoryTripRepository>['addMember']>[0];
+
+  it('adds a friend with the given id, name, interests and daily amount, seen by current() and the traveller count', async () => {
+    const { repo, tripId, members } = await withTrip();
+    await repo.addMember(add(tripId));
+    expect((await members()).at(-1)).toEqual(
+      expect.objectContaining({ id: NEW_ID, tripId, userId: null, displayName: 'Ewa', role: 'viewer', interests: ['museums'], dailyBudgetMinor: 100000 }),
+    );
+    expect((await repo.current())?.overview.trip.travellerCount).toBe(4);
+  });
+
+  it('adding the same id again changes nothing (a retry)', async () => {
+    const { repo, tripId, members } = await withTrip();
+    await repo.addMember(add(tripId));
+    await repo.addMember(add(tripId));
+    expect((await members()).filter((member) => member.id === NEW_ID)).toHaveLength(1);
+  });
+
+  it('links a friend code to its account, and refuses the own code or the same account twice', async () => {
+    const { repo, tripId, members } = await withTrip();
+    await repo.addMember(add(tripId, NEW_ID, { displayName: 'Ola', interests: [], friendCode: '5ZMRX8' }));
+    expect((await members()).at(-1)?.userId).toBe(OLA_ACCOUNT);
+    await expect(repo.addMember(add(tripId, memberId(1), { displayName: 'Me', interests: [], friendCode: 'T3ST42' }))).rejects.toBeInstanceOf(OwnFriendCodeError);
+    await expect(repo.addMember(add(tripId, memberId(2), { displayName: 'Ola', interests: [], friendCode: '5ZMRX8' }))).rejects.toBeInstanceOf(FriendAlreadyAddedError);
+    expect(await members()).toHaveLength(3);
+  });
+
+  it('refuses a 20th friend with TripMemberLimitError', async () => {
+    const { repo, tripId, members } = await withTrip();
+    for (let n = 1; n <= 17; n++) await repo.addMember(add(tripId, memberId(n)));
+    expect(await members()).toHaveLength(19);
+    await expect(repo.addMember(add(tripId, memberId(18)))).rejects.toBeInstanceOf(TripMemberLimitError);
+    expect(await members()).toHaveLength(19);
+  });
+
+  it('rejects a friend without a code and without interests, and an unknown trip', async () => {
+    const { repo, tripId } = await withTrip();
+    await expect(repo.addMember(add(tripId, NEW_ID, { displayName: 'Ewa', interests: [], friendCode: null }))).rejects.toMatchObject({ name: 'ZodError' });
+    await expect(repo.addMember(add(UNKNOWN_ID))).rejects.toThrow();
+  });
+
+  it('changes only the given name or interests of a friend', async () => {
+    const { repo, tripId, members } = await withTrip();
+    const [kasia] = await members();
+    await repo.updateMember({ id: kasia.id, tripId, displayName: 'Kasia B.' });
+    await repo.updateMember({ id: kasia.id, tripId, interests: ['mountains_hiking'] });
+    expect((await members())[0]).toEqual({ ...kasia, displayName: 'Kasia B.', interests: ['mountains_hiking'] });
+  });
+
+  it('refuses to change a friend linked by code, or an unknown one, with MemberNotEditableError', async () => {
+    const { repo, tripId } = await withTrip();
+    await repo.addMember(add(tripId, NEW_ID, { displayName: 'Ola', interests: [], friendCode: '5ZMRX8' }));
+    await expect(repo.updateMember({ id: NEW_ID, tripId, displayName: 'Ola K.' })).rejects.toBeInstanceOf(MemberNotEditableError);
+    await expect(repo.updateMember({ id: UNKNOWN_ID, tripId, displayName: 'Nobody' })).rejects.toBeInstanceOf(MemberNotEditableError);
+  });
+
+  it('removes a friend; removing an unknown one changes nothing', async () => {
+    const { repo, tripId, members } = await withTrip();
+    const [kasia, ola] = await members();
+    await repo.removeMember({ id: kasia.id, tripId });
+    await repo.removeMember({ id: UNKNOWN_ID, tripId });
+    expect(await members()).toEqual([ola]);
+    expect((await repo.current())?.overview.trip.travellerCount).toBe(2);
   });
 });

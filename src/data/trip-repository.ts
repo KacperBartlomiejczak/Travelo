@@ -7,11 +7,14 @@ import { defaultTripId, deviceToday } from '@/lib/trip-sections';
 import { photoPaths, sortTripPhotos } from '@/lib/trip-photos';
 import {
   AddFlightsInputSchema,
+  AddTripMemberInputSchema,
   CreateTripInputSchema,
   CurrentTripSchema,
   DEFAULT_COVER,
   FlightSegmentSchema,
+  MAX_COMPANIONS,
   PickedPhotoSchema,
+  RemoveTripMemberInputSchema,
   SelectedTripSchema,
   TripListItemSchema,
   TripMemberSchema,
@@ -21,6 +24,7 @@ import {
   TripBudgetChangeSchema,
   TripDetailsInputSchema,
   TripSummarySchema,
+  UpdateTripMemberInputSchema,
   type AddFlightsInput,
   type CoverChoice,
   type CoverUrls,
@@ -39,7 +43,7 @@ import {
 } from '@/schemas';
 
 import type { SyncResult } from './budget-sync';
-import { FriendAlreadyAddedError, OwnFriendCodeError } from './errors';
+import { FriendAlreadyAddedError, MemberNotEditableError, OwnFriendCodeError, TripMemberLimitError } from './errors';
 import { LOCAL_PROFILE_ID } from './profile-repository';
 import { sortSegments } from './trip-rows';
 
@@ -110,6 +114,18 @@ export interface TripRepository {
    * warnings are not checked here: the caller classifies the legs first (D4–D6).
    */
   addSegments(input: z.input<typeof AddFlightsInputSchema>): Promise<FlightSegment[]>;
+  /**
+   * Adds a friend to an existing trip (friends-edit). Online only; the caller makes the id, so a retry adds nothing twice.
+   * A friend code links the account like `create`; at most MAX_COMPANIONS friends (TripMemberLimitError).
+   */
+  addMember(input: z.input<typeof AddTripMemberInputSchema>): Promise<void>;
+  /** Changes the name and/or interests of a friend without an account; a friend linked by code is not editable (Z1). */
+  updateMember(input: z.input<typeof UpdateTripMemberInputSchema>): Promise<void>;
+  /**
+   * Removes a friend. Refused while the friend has expenses (MemberHasExpensesError) or unsent ones on this phone
+   * (UnsentExpensesError). The caller re-reads the trip afterwards.
+   */
+  removeMember(input: z.input<typeof RemoveTripMemberInputSchema>): Promise<void>;
 }
 
 type Deps = { now: Date; newId: () => string; ownerId: string };
@@ -353,6 +369,31 @@ export function createInMemoryTripRepository(
       const added = appendSegments(parsed, found.segments, deps.newId);
       found.segments = sortSegments([...found.segments, ...added]);
       return added;
+    },
+    async addMember(input) {
+      const { id, tripId, friend, dailyBudgetMinor } = AddTripMemberInputSchema.parse(input);
+      const found = stored.find((entry) => entry.trip.id === tripId);
+      if (!found) throw new Error('trip-not-found');
+      if (found.members.some((member) => member.id === id)) return;
+      if (found.members.length >= MAX_COMPANIONS) throw new TripMemberLimitError('trip-member-limit');
+      const member = TripMemberSchema.parse({ id, tripId, userId: null, displayName: friend.displayName, role: 'viewer', interests: friend.interests, dailyBudgetMinor });
+      const friendCodes = friend.friendCode ? { ...found.friendCodes, [id]: friend.friendCode } : found.friendCodes;
+      // Linking again from scratch also refuses an account already in the trip, like the server's unique index.
+      found.members = linkFriends({ ...found, members: [...found.members, member], friendCodes });
+      found.friendCodes = friendCodes;
+    },
+    async updateMember(input) {
+      const { id, tripId, displayName, interests } = UpdateTripMemberInputSchema.parse(input);
+      const found = stored.find((entry) => entry.trip.id === tripId);
+      const index = found?.members.findIndex((member) => member.id === id && member.userId === null) ?? -1;
+      if (!found || index < 0) throw new MemberNotEditableError('member-not-editable');
+      const member = found.members[index];
+      found.members[index] = { ...member, displayName: displayName ?? member.displayName, interests: interests ?? member.interests };
+    },
+    async removeMember(input) {
+      const { id, tripId } = RemoveTripMemberInputSchema.parse(input);
+      const found = stored.find((entry) => entry.trip.id === tripId);
+      if (found) found.members = found.members.filter((member) => member.id !== id);
     },
   };
 }

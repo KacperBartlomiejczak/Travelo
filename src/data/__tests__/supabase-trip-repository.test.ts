@@ -2,7 +2,16 @@ import { createClient } from '@supabase/supabase-js';
 
 import { NotSignedInError } from '@/data/auth';
 import type { Database } from '@/data/database.types';
-import { FriendAlreadyAddedError, FriendCodeLimitError, OwnFriendCodeError, ServerUnreachableError } from '@/data/errors';
+import {
+  FriendAlreadyAddedError,
+  FriendCodeLimitError,
+  MemberHasExpensesError,
+  MemberNotEditableError,
+  OwnFriendCodeError,
+  ServerUnreachableError,
+  TripMemberLimitError,
+  UnsentExpensesError,
+} from '@/data/errors';
 import { REQUEST_TIMEOUT_MS, withTimeout } from '@/data/fetch-timeout';
 import { migrateLocalDb } from '@/data/local-db';
 import { createLocalStore } from '@/data/local-store';
@@ -2694,5 +2703,259 @@ describe('addSegments (ticket-import-gaps #99)', () => {
       'return0:BKK-WAW',
       'return1:BKK-HKT',
     ]);
+  });
+});
+
+describe('editing the people of a trip (friends-edit step 4)', () => {
+  const TRIP_ID = PAST_ID;
+  const MEMBER_ID = '7d3b2b8c-4e9f-4ca0-9d5e-3f4a5b6c7d8e';
+  const OTHER_MEMBER_ID = '8e4c3c9d-5fa0-4db1-8e6f-4a5b6c7d8e9f';
+  const AT = '2026-10-06T09:00:00.000Z';
+  const addInput = (friendCode: string | null = null) => ({
+    id: MEMBER_ID,
+    tripId: TRIP_ID,
+    friend: { displayName: ' Ewa ', interests: friendCode ? [] : (['museums'] as const).slice(), friendCode },
+    dailyBudgetMinor: 100000,
+  });
+  const insertExpense = (db: Awaited<ReturnType<typeof setup>>['db'], id: string, row: { memberId?: string; syncStatus?: string; deletedAt?: string | null } = {}) =>
+    db.runAsync(
+      `insert into expenses (id, trip_id, member_id, name, amount_minor, currency, category, spent_on, created_at, updated_at, deleted_at, sync_status)
+       values (?, ?, ?, 'Taxi', 1000, 'THB', 'transport', '2026-05-02', ?, ?, ?, ?)`,
+      [id, TRIP_ID, row.memberId ?? MEMBER_ID, AT, AT, row.deletedAt ?? null, row.syncStatus ?? 'pending'],
+    );
+
+  describe('addMember', () => {
+    it('signs in, then sends one add_trip_member with the member payload: a viewer, its friend code, never a user_id', async () => {
+      const { supabase, repository } = await setup();
+      await repository.addMember(addInput('5ZMRX8'));
+
+      expect(supabase.auth.getSession).toHaveBeenCalled();
+      expect(supabase.rpc).toHaveBeenCalledTimes(1);
+      const [name, args] = supabase.rpc.mock.calls[0];
+      expect(name).toBe('add_trip_member');
+      const member = (args as { member: Record<string, unknown> }).member;
+      expect(member).toEqual(
+        expect.objectContaining({ id: MEMBER_ID, trip_id: TRIP_ID, display_name: 'Ewa', role: 'viewer', interests: [], daily_budget_minor: 100000, friend_code: '5ZMRX8' }),
+      );
+      expect(member).not.toHaveProperty('user_id');
+    });
+
+    it('sends friend_code null for a friend without a code, and the same id again on a retry', async () => {
+      const { supabase, repository } = await setup();
+      await repository.addMember(addInput());
+      await repository.addMember(addInput());
+      const members = supabase.rpc.mock.calls.map(([, args]) => (args as { member: Record<string, unknown> }).member);
+      expect(members).toEqual([
+        expect.objectContaining({ id: MEMBER_ID, interests: ['museums'], friend_code: null }),
+        expect.objectContaining({ id: MEMBER_ID, interests: ['museums'], friend_code: null }),
+      ]);
+    });
+
+    it('rejects a friend without a code and without interests before any network call', async () => {
+      const { supabase, repository } = await setup();
+      await expect(repository.addMember({ ...addInput(), friend: { displayName: 'Ewa', interests: [], friendCode: null } })).rejects.toMatchObject({ name: 'ZodError' });
+      expect(supabase.auth.getSession).not.toHaveBeenCalled();
+      expect(supabase.rpc).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['its own code (FI001)', { message: 'cannot link yourself', code: 'FI001' }, OwnFriendCodeError],
+      ['the daily friend code limit (FI003)', { message: 'friend code lookup limit reached', code: 'FI003' }, FriendCodeLimitError],
+      ['a 20th friend (FI004)', { message: 'trip member limit reached', code: 'FI004' }, TripMemberLimitError],
+      [
+        'the same friend twice (23505 on trip_members_trip_user_key)',
+        { message: 'duplicate key value violates unique constraint "trip_members_trip_user_key"', code: '23505' },
+        FriendAlreadyAddedError,
+      ],
+    ])('rejects with a typed error when the server refuses %s', async (_label, error, expected) => {
+      const { supabase, repository } = await setup();
+      supabase.rpc.mockResolvedValueOnce({ data: null, error, status: 400 });
+      const rejection = repository.addMember(addInput());
+      await expect(rejection).rejects.toBeInstanceOf(expected);
+      await expect(rejection).rejects.toThrow(error.message);
+    });
+
+    it('leaves any other server error a plain error', async () => {
+      const { supabase, repository } = await setup();
+      supabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'permission denied', code: '42501' }, status: 403 });
+      const rejection = repository.addMember(addInput());
+      await expect(rejection).rejects.toThrow('permission denied');
+      await expect(rejection).rejects.not.toBeInstanceOf(TripMemberLimitError);
+      await expect(rejection).rejects.not.toBeInstanceOf(ServerUnreachableError);
+    });
+
+    it('offline: rejects as unreachable', async () => {
+      const { supabase, repository } = await setup();
+      supabase.rpc.mockResolvedValueOnce(NETWORK_FAILURE);
+      await expect(repository.addMember(addInput())).rejects.toBeInstanceOf(ServerUnreachableError);
+    });
+
+    it('rejects with NotSignedInError when nobody is signed in, and sends nothing', async () => {
+      const { supabase, repository } = await setup();
+      supabase.storedSession('none');
+      await expect(repository.addMember(addInput())).rejects.toBeInstanceOf(NotSignedInError);
+      expect(supabase.rpc).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateMember', () => {
+    it('updates only the given fields of a friend without an account in that trip, and asks the row back', async () => {
+      const { supabase, repository } = await setup();
+      supabase.respond('trip_members', { data: [{ id: MEMBER_ID }] }, { data: [{ id: MEMBER_ID }] });
+
+      await repository.updateMember({ id: MEMBER_ID, tripId: TRIP_ID, displayName: ' Ewa B. ' });
+      await repository.updateMember({ id: MEMBER_ID, tripId: TRIP_ID, interests: ['museums'] });
+
+      expect(supabase.auth.getSession).toHaveBeenCalled();
+      type Op = [string, unknown[]];
+      const filters: Op[] = [
+        ['eq', ['id', MEMBER_ID]],
+        ['eq', ['trip_id', TRIP_ID]],
+        ['is', ['user_id', null]],
+        ['select', ['id']],
+      ];
+      const expected: { table: string; ops: Op[] }[] = [
+        { table: 'trip_members', ops: [['update', [{ display_name: 'Ewa B.' }]], ...filters] },
+        { table: 'trip_members', ops: [['update', [{ interests: ['museums'] }]], ...filters] },
+      ];
+      expect(supabase.queries).toEqual(expected.map((query) => ({ ...query, ops: expect.arrayContaining(query.ops) })));
+      supabase.queries.forEach((query) => {
+        expect(query.ops[0][0]).toBe('update');
+        expect(query.ops).toHaveLength(5);
+      });
+    });
+
+    it.each([
+      ['an empty change', { id: MEMBER_ID, tripId: TRIP_ID }],
+      ['no interests', { id: MEMBER_ID, tripId: TRIP_ID, interests: [] }],
+    ])('rejects %s before any network call', async (_label, input) => {
+      const { supabase, repository } = await setup();
+      await expect(repository.updateMember(input)).rejects.toMatchObject({ name: 'ZodError' });
+      expect(supabase.queries).toHaveLength(0);
+      expect(supabase.auth.getSession).not.toHaveBeenCalled();
+    });
+
+    it('rejects with MemberNotEditableError when no row changed (a friend linked by code, or gone)', async () => {
+      const { supabase, repository } = await setup();
+      supabase.respond('trip_members', { data: [] });
+      await expect(repository.updateMember({ id: MEMBER_ID, tripId: TRIP_ID, displayName: 'Ewa' })).rejects.toBeInstanceOf(MemberNotEditableError);
+    });
+
+    it('offline: rejects as unreachable', async () => {
+      const { supabase, repository } = await setup();
+      supabase.respond('trip_members', NETWORK_FAILURE);
+      await expect(repository.updateMember({ id: MEMBER_ID, tripId: TRIP_ID, displayName: 'Ewa' })).rejects.toBeInstanceOf(ServerUnreachableError);
+    });
+  });
+
+  describe('removeMember', () => {
+    const input = { id: MEMBER_ID, tripId: TRIP_ID };
+
+    it('signs in, sends the waiting expenses, then calls remove_trip_member', async () => {
+      const syncExpenses = jest.fn(async () => undefined);
+      const { supabase, repository } = await setup({ syncExpenses });
+
+      await repository.removeMember(input);
+
+      expect(supabase.rpc.mock.calls).toEqual([['remove_trip_member', { trip_id: TRIP_ID, member_id: MEMBER_ID }]]);
+      const [session] = supabase.auth.getSession.mock.invocationCallOrder;
+      const [sync] = syncExpenses.mock.invocationCallOrder;
+      const [rpc] = supabase.rpc.mock.invocationCallOrder;
+      expect(session).toBeLessThan(sync);
+      expect(sync).toBeLessThan(rpc);
+    });
+
+    it('rejects an id that is not a UUID before any network call', async () => {
+      const syncExpenses = jest.fn(async () => undefined);
+      const { supabase, repository } = await setup({ syncExpenses });
+      await expect(repository.removeMember({ id: 'nope', tripId: TRIP_ID })).rejects.toMatchObject({ name: 'ZodError' });
+      expect(supabase.auth.getSession).not.toHaveBeenCalled();
+      expect(syncExpenses).not.toHaveBeenCalled();
+      expect(supabase.rpc).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['pending', {}],
+      ['failed', { syncStatus: 'failed' }],
+      ['soft-deleted and not sent', { deletedAt: AT }],
+    ])('stops with UnsentExpensesError when a %s expense of that member is still on the phone after the send', async (_label, row) => {
+      const { db, supabase, repository } = await setup({ syncExpenses: jest.fn(async () => undefined) });
+      await insertExpense(db, 'a', row);
+      await expect(repository.removeMember(input)).rejects.toBeInstanceOf(UnsentExpensesError);
+      expect(supabase.rpc).not.toHaveBeenCalled();
+    });
+
+    it('goes on when only another member has unsent expenses, or the send cleared them', async () => {
+      const { db, supabase, repository } = await setup({
+        syncExpenses: jest.fn(async () => {
+          await db.runAsync("update expenses set sync_status = 'synced' where id = 'mine'", []);
+        }),
+      });
+      await insertExpense(db, 'mine');
+      await insertExpense(db, 'theirs', { memberId: OTHER_MEMBER_ID });
+      await repository.removeMember(input);
+      expect(supabase.rpc).toHaveBeenCalledWith('remove_trip_member', { trip_id: TRIP_ID, member_id: MEMBER_ID });
+    });
+
+    it.each([
+      ['active expenses (FI005), with their count', { message: 'member has expenses', code: 'FI005', details: '3' }, 3],
+      ['the foreign key (23503), count unknown', { message: 'violates foreign key constraint', code: '23503' }, null],
+    ])('rejects with MemberHasExpensesError when the server refuses for %s', async (_label, error, count) => {
+      const { supabase, repository } = await setup();
+      supabase.rpc.mockResolvedValueOnce({ data: null, error, status: 400 });
+      const rejection = repository.removeMember(input);
+      await expect(rejection).rejects.toBeInstanceOf(MemberHasExpensesError);
+      await expect(rejection).rejects.toMatchObject({ count });
+    });
+
+    it('offline: rejects as unreachable', async () => {
+      const { supabase, repository } = await setup();
+      supabase.rpc.mockResolvedValueOnce(NETWORK_FAILURE);
+      await expect(repository.removeMember(input)).rejects.toBeInstanceOf(ServerUnreachableError);
+    });
+
+    it('rejects with NotSignedInError when nobody is signed in, and sends nothing', async () => {
+      const syncExpenses = jest.fn(async () => undefined);
+      const { supabase, repository } = await setup({ syncExpenses });
+      supabase.storedSession('none');
+      await expect(repository.removeMember(input)).rejects.toBeInstanceOf(NotSignedInError);
+      expect(syncExpenses).not.toHaveBeenCalled();
+      expect(supabase.rpc).not.toHaveBeenCalled();
+    });
+
+    describe('a budget change waiting on this phone', () => {
+      async function withWaitingChange() {
+        const ctx = await setup();
+        const server = serverTrip();
+        await ctx.repository.select(server.trip.id);
+        ctx.supabase.respond('trips', { data: server.row });
+        const members = (await ctx.repository.current())!.overview.members;
+        await ctx.repository.setBudget(server.trip, {
+          organizerDailyMinor: 250000,
+          members: members.map((member, index) => ({ memberId: member.id, dailyMinor: 1000 * (index + 1) })),
+        });
+        const before = (await ctx.local.budgetChange(server.trip.id))!;
+        return { ...ctx, trip: server.trip, members, before };
+      }
+
+      it('loses the removed member and keeps its time, the other amounts and its sync state', async () => {
+        const { local, repository, trip, members, before } = await withWaitingChange();
+        await repository.removeMember({ id: members[0].id, tripId: trip.id });
+        await expect(local.budgetChange(trip.id)).resolves.toEqual({ ...before, members: before.members.slice(1) });
+      });
+
+      it('stays as it was when the server refuses the removal', async () => {
+        const { supabase, local, repository, trip, members, before } = await withWaitingChange();
+        supabase.rpc.mockResolvedValueOnce({ data: null, error: { message: 'member has expenses', code: 'FI005', details: '1' }, status: 400 });
+        await expect(repository.removeMember({ id: members[0].id, tripId: trip.id })).rejects.toBeInstanceOf(MemberHasExpensesError);
+        await expect(local.budgetChange(trip.id)).resolves.toEqual(before);
+      });
+
+      it('a failing clean-up does not reject: the member is already gone on the server', async () => {
+        const { local, repository, trip, members } = await withWaitingChange();
+        jest.spyOn(local, 'dropMemberFromBudgetChange').mockRejectedValueOnce(new Error('disk full'));
+        await expect(repository.removeMember({ id: members[0].id, tripId: trip.id })).resolves.toBeUndefined();
+      });
+    });
   });
 });

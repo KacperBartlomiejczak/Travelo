@@ -7,15 +7,19 @@ import { photoPaths, sortTripPhotos } from '@/lib/trip-photos';
 import { defaultTripId, deviceToday } from '@/lib/trip-sections';
 import {
   AddFlightsInputSchema,
+  AddTripMemberInputSchema,
   CoverSchema,
+  CreateTripMemberPayloadSchema,
   FlightDirectionSchema,
   CreateTripInputSchema,
   CurrentTripSchema,
   PickedPhotoSchema,
+  RemoveTripMemberInputSchema,
   TripBudgetChangeSchema,
   TripDetailsInputSchema,
   TripPhotoListSchema,
   TripPhotoSchema,
+  UpdateTripMemberInputSchema,
   UsernameSchema,
   type Cover,
   type CoverUrls,
@@ -27,10 +31,19 @@ import {
   type TripPhotoList,
 } from '@/schemas';
 
-import { ensureSession } from './auth';
+import { ensureSession, NotSignedInError } from './auth';
 import { syncBudgetChanges, type SyncResult } from './budget-sync';
 import type { Database } from './database.types';
-import { FriendAlreadyAddedError, FriendCodeLimitError, OwnFriendCodeError, ServerUnreachableError } from './errors';
+import {
+  FriendAlreadyAddedError,
+  FriendCodeLimitError,
+  MemberHasExpensesError,
+  MemberNotEditableError,
+  OwnFriendCodeError,
+  ServerUnreachableError,
+  TripMemberLimitError,
+  UnsentExpensesError,
+} from './errors';
 import { currentUserEpoch, type LocalStore } from './local-store';
 import { phoneIsOffline } from './network';
 import { preparePhoto } from './photo-files';
@@ -64,11 +77,17 @@ const UNIQUE_VIOLATION = '23505';
 /** SQLSTATEs `create_trip` raises for a friend code: the organizer's own code, and the daily lookup limit (security-hardening). */
 const OWN_FRIEND_CODE = 'FI001';
 const FRIEND_CODE_LIMIT = 'FI003';
+/** `add_trip_member`: the trip already has MAX_COMPANIONS friends; `remove_trip_member`: the member has expenses (details = count). */
+const TRIP_MEMBER_LIMIT = 'FI004';
+const MEMBER_HAS_EXPENSES = 'FI005';
+/** Postgres' "foreign key violation": an expense still points at the member. */
+const FOREIGN_KEY_VIOLATION = '23503';
 
 /** Why `create_trip` refused: a friend code problem gets its own error, anything else stays a plain one. */
 function createFailure(error: { message: string; code?: string; details?: string }): Error {
   if (error.code === OWN_FRIEND_CODE) return new OwnFriendCodeError(error.message);
   if (error.code === FRIEND_CODE_LIMIT) return new FriendCodeLimitError(error.message);
+  if (error.code === TRIP_MEMBER_LIMIT) return new TripMemberLimitError(error.message);
   if (error.code === UNIQUE_VIOLATION && `${error.message} ${error.details ?? ''}`.includes('trip_members_trip_user_key')) {
     return new FriendAlreadyAddedError(error.message);
   }
@@ -100,6 +119,8 @@ type Deps = {
   preparePhoto?: typeof preparePhoto;
   /** Puts a local image into the image cache under a key (trip-photos); tests replace it, it needs native code. */
   seedImageCache?: (uri: string, cacheKey: string) => Promise<void>;
+  /** Sends the phone's waiting expenses; `removeMember` runs it first so a member's expenses are not left behind (friends-edit). */
+  syncExpenses?: () => Promise<unknown>;
 };
 
 /** Trips in Supabase (trips-supabase D1); budget changes saved on the device first and synced later. */
@@ -110,6 +131,7 @@ export function createSupabaseTripRepository({
   newId = randomUUID,
   preparePhoto: prepare = preparePhoto,
   seedImageCache: seed = writeToImageCache,
+  syncExpenses,
 }: Deps): TripRepository {
   async function signedIn(): Promise<string> {
     try {
@@ -574,6 +596,67 @@ export function createSupabaseTripRepository({
         // Ignored on purpose, see above.
       }
       return added;
+    },
+
+    async addMember(input) {
+      const { id, tripId, friend, dailyBudgetMinor } = AddTripMemberInputSchema.parse(input);
+      await signedIn();
+      // No `user_id`: the server links an account only from a friend code it resolves itself (friend-invite D12).
+      const member = CreateTripMemberPayloadSchema.parse({
+        id,
+        trip_id: tripId,
+        display_name: friend.displayName,
+        role: 'viewer',
+        interests: friend.interests,
+        daily_budget_minor: dailyBudgetMinor,
+        friend_code: friend.friendCode,
+      });
+      const { error, status } = await supabase.rpc('add_trip_member', { member });
+      if (error) throw status === 0 ? failure(error, status) : createFailure(error);
+    },
+
+    async updateMember(input) {
+      const { id, tripId, displayName, interests } = UpdateTripMemberInputSchema.parse(input);
+      await signedIn();
+      const changes = { ...(displayName !== undefined ? { display_name: displayName } : {}), ...(interests ? { interests } : {}) };
+      // Only a friend without an account (Z1); asking the row back, because RLS and the filter refuse by changing no row.
+      const { data, error, status } = await supabase
+        .from('trip_members')
+        .update(changes)
+        .eq('id', id)
+        .eq('trip_id', tripId)
+        .is('user_id', null)
+        .select('id');
+      if (error) throw failure(error, status);
+      if (!data?.length) throw new MemberNotEditableError('member-not-editable');
+    },
+
+    async removeMember(input) {
+      const epoch = currentUserEpoch();
+      const { id, tripId } = RemoveTripMemberInputSchema.parse(input);
+      await signedIn();
+      const local = await localStore;
+      // A failed send is judged by what is left on the phone below; only a lost session stops here.
+      try {
+        await syncExpenses?.();
+      } catch (error) {
+        if (error instanceof NotSignedInError) throw error;
+      }
+      if (await local.hasUnsyncedMemberExpenses(tripId, id)) throw new UnsentExpensesError('unsent-expenses');
+      const { error, status } = await supabase.rpc('remove_trip_member', { trip_id: tripId, member_id: id });
+      if (error) {
+        if (error.code === MEMBER_HAS_EXPENSES) {
+          throw new MemberHasExpensesError(error.message, /^\d+$/.test(error.details ?? '') ? Number(error.details) : null);
+        }
+        if (error.code === FOREIGN_KEY_VIOLATION) throw new MemberHasExpensesError(error.message, null);
+        throw failure(error, status);
+      }
+      // Best effort: the member is gone on the server; a change still naming them would be refused whole by set_trip_budget.
+      try {
+        await local.dropMemberFromBudgetChange(tripId, id, epoch);
+      } catch {
+        // Ignored on purpose, see above.
+      }
     },
 
     async hasUnsentChanges() {

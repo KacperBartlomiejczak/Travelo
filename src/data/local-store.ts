@@ -414,6 +414,21 @@ export function createLocalStore(db: LocalDb) {
       return (await db.getFirstAsync('select 1 from expenses where sync_status != ? limit 1', ['synced'])) != null;
     },
 
+    /** True while an expense of that member in that trip (soft-deleted ones too) is pending or failed (friends-edit). */
+    async hasUnsyncedMemberExpenses(tripId: string, memberId: string): Promise<boolean> {
+      const row = await db.getFirstAsync('select 1 from expenses where trip_id = ? and member_id = ? and sync_status != ? limit 1', [tripId, memberId, 'synced']);
+      return row != null;
+    },
+
+    /** A removed member leaves the waiting budget change (set_trip_budget refuses one naming someone outside the trip); the rest stays. */
+    async dropMemberFromBudgetChange(tripId: string, memberId: string, epoch?: number): Promise<void> {
+      if (!current(epoch)) return;
+      const row = await db.getFirstAsync<BudgetChangeRow>('select * from trip_budget_changes where trip_id = ?', [tripId]);
+      if (!row) return;
+      const members = budgetChangeFromRow(row).members.filter((member) => member.memberId !== memberId);
+      await db.runAsync('update trip_budget_changes set members_json = ? where trip_id = ?', [JSON.stringify(members), tripId]);
+    },
+
     /**
      * The change reached the server: the device copy of the trip gets it (so offline it is not the old amount),
      * then the change is forgotten. A newer change saved meanwhile stays.
